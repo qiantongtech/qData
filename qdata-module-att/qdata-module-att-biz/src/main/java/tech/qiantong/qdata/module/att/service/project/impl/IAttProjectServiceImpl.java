@@ -67,6 +67,7 @@ import tech.qiantong.qdata.security.context.PermissionContextHolder;
 import javax.annotation.Resource;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -393,6 +394,15 @@ public class IAttProjectServiceImpl extends ServiceImpl<AttProjectMapper, AttPro
      * @param userId User ID
      * @return
      */
+    @Override
+    public List<AttProjectRespDTO> getCurrentUserList() {
+        Long userId = SecurityUtils.getUserId();
+        if (userId == null) {
+            return Collections.emptyList();
+        }
+        return BeanUtils.toBean(getCurrentUserList(userId), AttProjectRespDTO.class);
+    }
+
     @Override
     public List<AttProjectDO> getCurrentUserList(Long userId) {
         if (userId == 1) {

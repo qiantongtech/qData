@@ -159,10 +159,10 @@ qData はフロントエンドとバックエンドを分離したモジュー�
 
 ## 千桐科技のその他のオープンソースプロジェクト
 
-- <a href="https://github.com/qiantongtech/qData-mdm" target="_blank" rel="noopener noreferrer">qData-mdm</a> - コード体系の統一とシステム間のデータ共有を支えるオープンソースのマスターデータ管理プラットフォーム
-- <a href="https://github.com/qiantongtech/qOntology" target="_blank" rel="noopener noreferrer">qOntology</a> - 業務データの意味をモデル化するためのオープンソースのオントロジーエンジニアリングプラットフォーム
-- <a href="https://github.com/qiantongtech/qKnow" target="_blank" rel="noopener noreferrer">qKnow</a> - 知識を活用する AI エージェントを構築するためのオープンソースプラットフォーム
-- <a href="https://github.com/qiantongtech/qModel" target="_blank" rel="noopener noreferrer">qModel</a> - 既存のアルゴリズムを API として公開できるオープンソースのモデル管理プラットフォーム
+- [qData-mdm](https://github.com/qiantongtech/qData-mdm) - コード体系の統一とシステム間のデータ共有を支えるオープンソースのマスターデータ管理プラットフォーム
+- [qOntology](https://github.com/qiantongtech/qOntology) - 業務データの意味をモデル化するためのオープンソースのオントロジーエンジニアリングプラットフォーム
+- [qKnow](https://github.com/qiantongtech/qKnow) - 知識を活用する AI エージェントを構築するためのオープンソースプラットフォーム
+- [qModel](https://github.com/qiantongtech/qModel) - 既存のアルゴリズムを API として公開できるオープンソースのモデル管理プラットフォーム
 
 <a id="license-and-services"></a>
 

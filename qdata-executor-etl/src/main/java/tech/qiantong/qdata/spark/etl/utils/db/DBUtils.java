@@ -118,7 +118,10 @@ public class DBUtils {
                     || StringUtils.equals(DbType.SQL_SERVER2008.getDb(), dbType)) {
                 options.put("dbtable", dbName + "." + sid + "." + connection.getString("table"));
             } else if (StringUtils.isNotBlank(dbName)) {
-                options.put("dbtable", dbName + "." + connection.getString("table"));
+                String database = DbType.MYSQL == DbType.getDbType(dbType)
+                        ? "`" + dbName.replace("`", "``") + "`"
+                        : dbName;
+                options.put("dbtable", database + "." + connection.getString("table"));
             } else {
                 options.put("dbtable", connection.getString("table"));
             }

@@ -174,8 +174,12 @@ public class ApiMappingEngine {
                 || org.apache.commons.lang3.StringUtils.equals(DbType.POSTGRE_SQL.getDb(), executeConfig.getDbType())
                 || org.apache.commons.lang3.StringUtils.equals(DbType.SQL_SERVER.getDb(), executeConfig.getDbType())) {
             tableName = org.apache.commons.lang3.StringUtils.isNotBlank(executeConfig.getDbName()) ? executeConfig.getDbName() + "." + executeConfig.getSid() + "." + tableName : tableName;
-        }  else {
-            tableName = org.apache.commons.lang3.StringUtils.isNotBlank(executeConfig.getDbName()) ? executeConfig.getDbName() + "." + tableName : tableName;
+        } else if (org.apache.commons.lang3.StringUtils.isNotBlank(executeConfig.getDbName())) {
+            String dbName = executeConfig.getDbName();
+            if (DbType.MYSQL == DbType.getDbType(executeConfig.getDbType())) {
+                dbName = "`" + dbName.replace("`", "``") + "`";
+            }
+            tableName = dbName + "." + tableName;
         }
         Table table = new Table(tableName);
         String[] resParams = dataApi.getResParamsList().stream().map(s -> s.getFieldName()).toArray(String[]::new);

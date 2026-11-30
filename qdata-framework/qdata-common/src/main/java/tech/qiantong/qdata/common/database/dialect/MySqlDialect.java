@@ -133,7 +133,7 @@ public class MySqlDialect extends AbstractDbDialect {
     @Override
     public String buildTableNameByDbType(DbQueryProperty dbQueryProperty, String tableName) {
         if (StringUtils.isNotEmpty(dbQueryProperty.getDbName())) {
-            return dbQueryProperty.getDbName() + "." + tableName;
+            return "`" + dbQueryProperty.getDbName().replace("`", "``") + "`." + tableName;
         }
 
         return tableName;
@@ -351,7 +351,7 @@ public class MySqlDialect extends AbstractDbDialect {
                 .collect(Collectors.joining(", "));
 
         // Construct the final SQL query statement
-        return "SELECT " + fields + " FROM " + dbQueryProperty.getDbName() + "." + tableName;
+        return "SELECT " + fields + " FROM " + buildTableNameByDbType(dbQueryProperty, tableName);
     }
 
     @Override

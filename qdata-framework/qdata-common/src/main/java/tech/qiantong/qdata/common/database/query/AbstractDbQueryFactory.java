@@ -752,6 +752,8 @@ public abstract class AbstractDbQueryFactory implements DbQuery {
             tableName = writerProperty.getDbName() + "." + writerProperty.getSid() + "." + tableName;
         } else if (org.apache.commons.lang3.StringUtils.equals(DbType.OSCAR.getDb(), writerProperty.getDbType())) {
             tableName = writerProperty.getSid() + "." + tableName;
+        } else if (DbType.MYSQL == DbType.getDbType(writerProperty.getDbType())) {
+            tableName = dbDialect.buildTableNameByDbType(writerProperty, tableName);
         } else if (!StringUtils.isEmpty(writerProperty.getDbName())) {
             tableName = writerProperty.getDbName() + "." + tableName;
         }

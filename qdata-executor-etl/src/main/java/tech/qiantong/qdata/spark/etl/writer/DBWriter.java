@@ -29,6 +29,7 @@ import org.apache.spark.sql.Column;
 import org.apache.spark.sql.Dataset;
 import org.apache.spark.sql.Row;
 import tech.qiantong.qdata.common.database.DbQuery;
+import tech.qiantong.qdata.common.database.DialectFactory;
 import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
 import tech.qiantong.qdata.common.database.constants.DbType;
 import tech.qiantong.qdata.common.database.datasource.AbstractDataSourceFactory;
@@ -184,9 +185,10 @@ public class DBWriter implements Writer {
                             || StringUtils.equals(DbType.SQL_SERVER2008.getDb(), writerProperty.getDbType())) {
                         tableName = StringUtils.isNotBlank(writerProperty.getDbName()) ? writerProperty.getDbName() + "." + writerProperty.getSid() + "." + tableName : tableName;
                         tmpTableName = StringUtils.isNotBlank(writerProperty.getDbName()) ? writerProperty.getDbName() + "." + writerProperty.getSid() + "." + tmpTableName : tmpTableName;
-                    }  else {
-                        tableName = StringUtils.isNotBlank(writerProperty.getDbName()) ? writerProperty.getDbName() + "." + tableName : tableName;
-                        tmpTableName = StringUtils.isNotBlank(writerProperty.getDbName()) ? writerProperty.getDbName() + "." + tmpTableName : tmpTableName;
+                    } else if (DbType.MYSQL != DbType.getDbType(writerProperty.getDbType())
+                            && StringUtils.isNotBlank(writerProperty.getDbName())) {
+                        tableName = writerProperty.getDbName() + "." + tableName;
+                        tmpTableName = writerProperty.getDbName() + "." + tmpTableName;
                     }
                     writerOptions.put("dbtable", tmpTableName);
 
@@ -252,6 +254,8 @@ public class DBWriter implements Writer {
                 || StringUtils.equals(DbType.SQL_SERVER.getDb(), writerProperty.getDbType())
                 || StringUtils.equals(DbType.SQL_SERVER2008.getDb(), writerProperty.getDbType())) {
             tableName = writerProperty.getDbName() + "." + writerProperty.getSid() + "." + tableName;
+        } else if (DbType.MYSQL == DbType.getDbType(writerProperty.getDbType())) {
+            tableName = DialectFactory.getDialect(DbType.MYSQL).buildTableNameByDbType(writerProperty, tableName);
         } else if (StringUtils.isNotBlank(writerProperty.getDbName())) {
             tableName = writerProperty.getDbName() + "." + tableName;
         }
@@ -268,7 +272,7 @@ public class DBWriter implements Writer {
             rs = statement.executeQuery(queryColumnSql);
             ResultSetMetaData rsMetaData = rs.getMetaData();
             for (int i = 0, len = rsMetaData.getColumnCount(); i < len; i++) {
-                columnMetaData.getLeft().add(rsMetaData.getColumnName(i + 1));
+                columnMetaData.getLeft().add(columns.get(i));
                 columnMetaData.getMiddle().add(rsMetaData.getColumnType(i + 1));
                 columnMetaData.getRight().add(
                         rsMetaData.getColumnTypeName(i + 1));

@@ -157,6 +157,13 @@ qData separates the frontend and backend and uses a modular design to make it ea
 
 Start by adding scripts, reusing task templates, or extending cleansing and quality rules. You can also customize modules and data source connectors. See the [source setup guide](https://docs.qdata.tech/en/qData/deploy/build-from-source.html) for the development environment and startup instructions.
 
+## Other open-source projects from Qiantong Tech
+
+- [qData-mdm](https://github.com/qiantongtech/qData-mdm) - An open-source master data management platform for unified coding and cross-system data sharing
+- [qOntology](https://github.com/qiantongtech/qOntology) - An open-source ontology engineering platform for business semantic modeling
+- [qKnow](https://github.com/qiantongtech/qKnow) - An open-source platform for building knowledge-enhanced AI agents
+- [qModel](https://github.com/qiantongtech/qModel) - An open-source model management platform for exposing existing algorithms as APIs
+
 <a id="license-and-services"></a>
 
 ## License and commercial services

@@ -157,6 +157,13 @@ qData はフロントエンドとバックエンドを分離したモジュー�
 
 はじめに、業務用スクリプトの追加、タスクテンプレートの再利用、クレンジングや品質チェックのルールの拡張などを行えます。業務モジュールやデータソース用コネクターのカスタマイズも可能です。開発環境の準備と起動手順は[ソースコードからの起動ガイド](https://docs.qdata.tech/ja/qData/deploy/build-from-source.html)をご覧ください。
 
+## 千桐科技のその他のオープンソースプロジェクト
+
+- [qData-mdm](https://github.com/qiantongtech/qData-mdm) - コード体系の統一とシステム間のデータ共有を支えるオープンソースのマスターデータ管理プラットフォーム
+- [qOntology](https://github.com/qiantongtech/qOntology) - 業務データの意味をモデル化するためのオープンソースのオントロジーエンジニアリングプラットフォーム
+- [qKnow](https://github.com/qiantongtech/qKnow) - 知識を活用する AI エージェントを構築するためのオープンソースプラットフォーム
+- [qModel](https://github.com/qiantongtech/qModel) - 既存のアルゴリズムを API として公開できるオープンソースのモデル管理プラットフォーム
+
 <a id="license-and-services"></a>
 
 ## ライセンスと商用サービス

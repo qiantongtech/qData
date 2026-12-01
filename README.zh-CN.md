@@ -27,12 +27,11 @@ qData 是一款面向企业数据团队与个人开发者的开源数据中台�
 
 ✨✨✨**开源版演示地址**✨✨✨ <a href="https://demo.qdata.tech" target="_blank">https://demo.qdata.tech</a> ，账号：`qData` 密码：`qData123`
 
-✨✨✨**专业版演示地址**✨✨✨ <a href="https://pro-demo.qdata.tech" target="_blank">https://pro-demo.qdata.tech</a> ，演示账号请 [联系客服获取](https://docs.qdata.tech/business/policy.html)
+✨✨✨**专业版演示地址**✨✨✨ <a href="https://pro-demo.qdata.tech" target="_blank">https://pro-demo.qdata.tech</a> ，演示账号请 [联系客服获取](https://docs.qdata.tech/business/policy.html#%E8%B4%AD%E4%B9%B0%E6%8E%88%E6%9D%83%E5%92%A8%E8%AF%A2)
 
 > 如果 qData 对您有帮助，请点个 **Star ⭐️**，这是我们持续更新的最大动力！ 🚀
 
-许可：Apache License 2.0 及 qData 附加条件，详见 [LICENSE](LICENSE) 与[商用说明](#license-and-services)。
-
+许可：Apache License 2.0 及 qData 附加条件，详见 [LICENSE](LICENSE) 与[商用说明](https://docs.qdata.tech/business/policy.html)。
 
 ## 核心特点
 
@@ -158,6 +157,13 @@ qData 采用前后端分离与模块化设计，便于开发者理解代码、�
 | 扩展计算引擎 | Flink、Spark 等按需接入的计算组件 |
 
 可以从新增业务脚本、复用任务模板、扩展清洗与稽查规则开始，也可以进一步定制业务模块和数据源适配。开发环境与启动方式见[源码启动指南](https://docs.qdata.tech/qData/deploy/build-from-source.html)。
+
+## 千桐科技的其他开源项目
+
+- [qData-mdm](https://gitee.com/qiantongtech/qData-mdm) - 统一编码、跨系统共享的开源主数据管理平台
+- [qOntology](https://gitee.com/qiantongtech/qOntology) - 面向业务语义建模的开源本体工程平台
+- [qKnow](https://gitee.com/qiantongtech/qKnow) - 以知识增强为特色的开源智能体构建平台
+- [qModel](https://gitee.com/qiantongtech/qModel) - 让已有算法变成 API 的开源模型管理平台
 
 ## QQ交流群
 欢迎加入 qData 官方 QQ 交流群，获取最新动态、技术支持与使用交流。 👉 <a href="https://docs.qdata.tech/discuss.html">点击加入 QQ 交流群</a>

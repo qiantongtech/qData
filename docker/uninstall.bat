@@ -1,19 +1,25 @@
 @echo off
-@rem Copyright © 2025-present Jiangsu Qiantong Technology Co., Ltd.
+@rem This file is part of qData.
 @rem
-@rem This file is part of qData Data Middle Platform (Open Source Edition).
+@rem Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
 @rem
-@rem qData is licensed under Apache License 2.0 with additional qData terms.
-@rem You may use qData for commercial purposes, but you may not remove, hide,
-@rem modify, or replace the qData logo, copyright notices, license notices,
-@rem or attribution information without a separate commercial license.
+@rem Use, reproduction, modification, and distribution of this file are
+@rem subject to the terms of the LICENSE file in the project root directory.
 @rem
-@rem White-label use, OEM distribution, rebranding, or presenting qData as
-@rem another product requires separate commercial authorization from
+@rem For both commercial and non-commercial use, you must comply with the
+@rem requirements in LICENSE to retain the qData logo, copyright notices,
+@rem license notices, and attribution information. Any removal, concealment,
+@rem obscuring, replacement, or modification of such marks or notices requires
+@rem a separate commercial license obtained in advance from
 @rem Jiangsu Qiantong Technology Co., Ltd.
 @rem
-@rem Business License: https://docs.qdata.tech/business/policy.html
-@rem See the LICENSE file in the project root for full license information.
+@rem When reproducing, modifying, or distributing this file or derivative
+@rem source code, you must retain this file header notice in its entirety.
+@rem
+@rem This notice is a summary of the license terms. The LICENSE file governs
+@rem the specific rights and obligations.
+@rem
+@rem Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
 
 REM =============================================================================
 REM qData Docker Uninstaller

@@ -178,9 +178,14 @@ public class DM8Dialect extends AbstractDbDialect {
     }
 
     @Override
+    public String quoteNamespace(String name) {
+        return quoteHyphenatedNamespace(name, "\"", "\"");
+    }
+
+    @Override
     public String buildTableNameByDbType(DbQueryProperty dbQueryProperty, String tableName) {
         if(StringUtils.isNotEmpty(dbQueryProperty.getDbName())){
-            return dbQueryProperty.getDbName() + "." + tableName;
+            return quoteNamespace(dbQueryProperty.getDbName()) + "." + tableName;
         }
 
         return tableName;
@@ -188,12 +193,7 @@ public class DM8Dialect extends AbstractDbDialect {
 
     @Override
     public List<String> someInternalSqlGenerator(DbQueryProperty dbQueryProperty, String tableName, String tableComment, List<DbColumn> dbColumnList) {
-        String dbName = dbQueryProperty.getDbName();
-
-        if (StringUtils.isNotEmpty(dbName)) {
-            tableName = dbName + "." + tableName;
-        }
-
+        tableName = buildTableNameByDbType(dbQueryProperty, tableName);
         List<String> sqlList = generateDmCreateSql(tableName, tableComment, dbColumnList);
 
         return sqlList;
@@ -334,7 +334,7 @@ public class DM8Dialect extends AbstractDbDialect {
                 .collect(Collectors.joining(", "));
 
         // Construct the final SQL query statement
-        return "SELECT " + fields + " FROM " + dbQueryProperty.getDbName() + "." + tableName;
+        return "SELECT " + fields + " FROM " + buildTableNameByDbType(dbQueryProperty, tableName);
     }
 
     @Override

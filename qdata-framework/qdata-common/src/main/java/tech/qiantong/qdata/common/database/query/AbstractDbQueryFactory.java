@@ -754,12 +754,14 @@ public abstract class AbstractDbQueryFactory implements DbQuery {
     public String getInsertOrUpdateSql(DbQueryProperty writerProperty, String tableName, List<String> selectedColumns, List<String> column) {
         if (org.apache.commons.lang3.StringUtils.equals(DbType.KINGBASE8.getDb(), writerProperty.getDbType()) ||
                 org.apache.commons.lang3.StringUtils.equals(DbType.SQL_SERVER.getDb(), writerProperty.getDbType()) ||
+                org.apache.commons.lang3.StringUtils.equals(DbType.SQL_SERVER2008.getDb(), writerProperty.getDbType()) ||
                 org.apache.commons.lang3.StringUtils.equals(DbType.DB2.getDb(), writerProperty.getDbType())) {
-            tableName = writerProperty.getDbName() + "." + writerProperty.getSid() + "." + tableName;
+            tableName = dbDialect.quoteNamespace(writerProperty.getDbName()) + "."
+                    + dbDialect.quoteNamespace(writerProperty.getSid()) + "." + tableName;
         } else if (org.apache.commons.lang3.StringUtils.equals(DbType.OSCAR.getDb(), writerProperty.getDbType())) {
             tableName = writerProperty.getSid() + "." + tableName;
         } else if (!StringUtils.isEmpty(writerProperty.getDbName())) {
-            tableName = writerProperty.getDbName() + "." + tableName;
+            tableName = dbDialect.quoteNamespace(writerProperty.getDbName()) + "." + tableName;
         }
         List<String> valueHolders = new ArrayList<String>(column.size());
         for (int i = 0; i < column.size(); i++) {

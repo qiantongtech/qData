@@ -62,6 +62,8 @@ import tech.qiantong.qdata.module.att.api.cat.dto.AttDataDevCatReqDTO;
 import tech.qiantong.qdata.module.att.api.cat.dto.AttDataDevCatRespDTO;
 import tech.qiantong.qdata.module.att.api.cat.dto.AttTaskCatReqDTO;
 import tech.qiantong.qdata.module.att.api.cat.dto.AttTaskCatRespDTO;
+import tech.qiantong.qdata.module.att.api.project.IAttProjectApi;
+import tech.qiantong.qdata.module.att.api.project.dto.AttProjectRespDTO;
 import tech.qiantong.qdata.module.att.api.service.cat.IAttDataDevCatApiService;
 import tech.qiantong.qdata.module.att.api.service.cat.IAttTaskCatApiService;
 import tech.qiantong.qdata.module.dpp.api.etl.dto.DppEtlTaskRespDTO;
@@ -131,6 +133,8 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
     private IDppEtlTaskInstanceService dppEtlTaskInstanceService;
     @Resource
     private IAttCatService attCatService;
+    @Resource
+    private IAttProjectApi attProjectApi;
     @Resource
     private IAttTaskCatApiService iAttTaskCatApiService;
     @Resource
@@ -1867,7 +1871,13 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
     @Override
     public AjaxResult startDppEtlTask(Long id) {
         DppEtlTaskDO dppEtlTaskDO = dppEtlTaskMapper.selectById(id);
-        if (dppEtlTaskDO == null) {
+        if (dppEtlTaskDO == null || dppEtlTaskDO.getProjectId() == null) {
+            return error(MessageUtils.messageWithFallback(
+                    "dpp.error.task.notfound.refresh", "Task does not exist; refresh and try again"));
+        }
+        List<AttProjectRespDTO> projects = attProjectApi.getCurrentUserList();
+        if (projects == null || projects.stream()
+                .noneMatch(project -> dppEtlTaskDO.getProjectId().equals(project.getId()))) {
             return error(MessageUtils.messageWithFallback(
                     "dpp.error.task.notfound.refresh", "Task does not exist; refresh and try again"));
         }

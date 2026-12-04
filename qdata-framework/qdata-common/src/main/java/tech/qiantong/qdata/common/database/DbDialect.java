@@ -106,6 +106,11 @@ public interface DbDialect {
      */
     String tablesComment(DbQueryProperty dbQueryProperty, String tableName);
 
+    /** Formats a database or schema name for use as one SQL identifier. */
+    default String quoteNamespace(String name) {
+        return name;
+    }
+
     String buildTableNameByDbType(DbQueryProperty dbQueryProperty, String tableName);
 
     /**

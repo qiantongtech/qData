@@ -55,6 +55,7 @@ import tech.qiantong.qdata.common.core.domain.AjaxResult;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.common.database.DataSourceFactory;
 import tech.qiantong.qdata.common.database.DbQuery;
+import tech.qiantong.qdata.common.database.DialectFactory;
 import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
 import tech.qiantong.qdata.common.database.constants.DbType;
 import tech.qiantong.qdata.common.database.core.DbColumn;
@@ -381,16 +382,18 @@ public class DsApiServiceImpl extends ServiceImpl<DsApiMapper, DsApiDO> implemen
         String sql = sqlParseDto.getSqlText();
         sql = sql.replace(SqlBuilderUtil.getInstance().MARK_KEY_START, "");
         sql = sql.replace(SqlBuilderUtil.getInstance().MARK_KEY_END, "");
+        DaDatasourceRespDTO datasourceById = iDaDatasourceApiService.getDatasourceById(Long.valueOf(sourceId));
+        String dbType = datasourceById.getDatasourceType();
+        boolean sqlServer = DbType.SQL_SERVER.getDb().equals(dbType) || DbType.SQL_SERVER2008.getDb().equals(dbType);
         Statement stmt;
         try {
-            stmt = CCJSqlParserUtil.parse(sql);
+            stmt = sqlServer ? CCJSqlParserUtil.parse(sql, parser -> parser.withSquareBracketQuotation(true))
+                    : CCJSqlParserUtil.parse(sql);
         } catch (JSQLParserException e) {
             throw new ServiceException("ds.error.sql.parse", "SQL syntax error, parsing failed");
         }
-        // Query data source information.
-        DaDatasourceRespDTO datasourceById = iDaDatasourceApiService.getDatasourceById(Long.valueOf(sourceId));
         DbQueryProperty dbQueryProperty = new DbQueryProperty(
-                datasourceById.getDatasourceType(),
+                dbType,
                 datasourceById.getIp(),
                 datasourceById.getPort(),
                 datasourceById.getDatasourceConfig());
@@ -657,12 +660,18 @@ public class DsApiServiceImpl extends ServiceImpl<DsApiMapper, DsApiDO> implemen
             executeConfig.setDbName(dataSourceConfig.getString("dbname"));
             executeConfig.setSid(dataSourceConfig.getString("sid"));
         }
-        if (org.apache.commons.lang3.StringUtils.equals(DbType.KINGBASE8.getDb(), executeConfig.getDbType())
-                || org.apache.commons.lang3.StringUtils.equals(DbType.POSTGRE_SQL.getDb(), executeConfig.getDbType())
-                || org.apache.commons.lang3.StringUtils.equals(DbType.SQL_SERVER.getDb(), executeConfig.getDbType())) {
-            tableName = org.apache.commons.lang3.StringUtils.isNotBlank(executeConfig.getDbName()) ? executeConfig.getDbName() + "." + executeConfig.getSid() + "." + tableName : tableName;
-        }  else {
-            tableName = org.apache.commons.lang3.StringUtils.isNotBlank(executeConfig.getDbName()) ? executeConfig.getDbName() + "." + tableName : tableName;
+        DbType dbType = DbType.getDbType(executeConfig.getDbType());
+        String dbName = executeConfig.getDbName();
+        if (dbType == DbType.KINGBASE8
+                || dbType == DbType.POSTGRE_SQL
+                || dbType == DbType.SQL_SERVER
+                || dbType == DbType.SQL_SERVER2008) {
+            if (org.apache.commons.lang3.StringUtils.isNotBlank(dbName)) {
+                tableName = DialectFactory.quoteNamespace(dbType, dbName) + "."
+                        + DialectFactory.quoteNamespace(dbType, executeConfig.getSid()) + "." + tableName;
+            }
+        } else if (org.apache.commons.lang3.StringUtils.isNotBlank(dbName)) {
+            tableName = DialectFactory.quoteNamespace(dbType, dbName) + "." + tableName;
         }
         Table table = new Table(tableName);
         String[] resParams = dataApi.getResParamsList().stream().map(s -> s.getFieldName()).toArray(String[]::new);

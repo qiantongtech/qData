@@ -55,6 +55,7 @@ import tech.qiantong.qdata.module.dpp.api.service.etl.DppEtlTaskInstanceService;
 import tech.qiantong.qdata.module.dpp.api.service.etl.DppEtlTaskService;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -136,6 +137,11 @@ public class DualServiceImpl implements IDsEtlExecutorService, IDsEtlNodeService
     @Override
     public Long getProjectIdByProjectCode(String s) {
         return null;
+    }
+
+    @Override
+    public List<AttProjectRespDTO> getCurrentUserList() {
+        return Collections.emptyList();
     }
 
     @Override

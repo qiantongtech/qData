@@ -353,7 +353,6 @@ const tableStore = reactive({
     sort: true,
     table: {
       stripe: true,
-      fit: false,
       defaultSort: { prop: "", order: "" },
     },
   },
@@ -380,7 +379,7 @@ const tableStore = reactive({
           sortableKey: c.field,
           slot: "cellText",
           showOverflowTooltip: { effect: "light" },
-          width: 230,
+          minWidth: 230,
         }));
         const handleCol = {
           label: td("common.texts.operation", "Operation"),

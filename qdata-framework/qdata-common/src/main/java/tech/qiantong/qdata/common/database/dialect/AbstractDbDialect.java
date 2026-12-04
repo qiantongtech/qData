@@ -79,6 +79,13 @@ public abstract class AbstractDbDialect implements DbDialect {
         return null;
     }
 
+    protected static String quoteHyphenatedNamespace(String name, String prefix, String suffix) {
+        if (name == null || name.indexOf('-') < 0) {
+            return name;
+        }
+        return prefix + name.replace(suffix, suffix + suffix) + suffix;
+    }
+
     @Override
     public String buildTableNameByDbType(DbQueryProperty dbQueryProperty, String tableName) {
         return tableName;

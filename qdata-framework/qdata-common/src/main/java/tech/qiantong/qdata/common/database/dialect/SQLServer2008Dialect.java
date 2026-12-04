@@ -505,7 +505,7 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
                 .collect(Collectors.joining(", "));
 
         // Construct the final SQL query statement
-        return "SELECT " + fields + " FROM " + dbQueryProperty.getDbName() + "." + dbQueryProperty.getSid() + "." + tableName;
+        return "SELECT " + fields + " FROM " + getTableName(dbQueryProperty, tableName);
     }
 
 
@@ -669,8 +669,22 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
     }
 
     @Override
+    public String quoteNamespace(String name) {
+        return quoteHyphenatedNamespace(name, "[", "]");
+    }
+
+    @Override
+    public String buildTableNameByDbType(DbQueryProperty dbQueryProperty, String tableName) {
+        if (StringUtils.isNotEmpty(dbQueryProperty.getSid())) {
+            return quoteNamespace(dbQueryProperty.getSid()) + "." + tableName;
+        }
+
+        return tableName;
+    }
+
+    @Override
     public String getTableName(DbQueryProperty property, String tableName) {
-        return property.getDbName() + "." + property.getSid() + "." + tableName;
+        return quoteNamespace(property.getDbName()) + "." + quoteNamespace(property.getSid()) + "." + tableName;
     }
 
     @Override

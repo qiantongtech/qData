@@ -137,9 +137,14 @@ public class MySqlDialect extends AbstractDbDialect {
     }
 
     @Override
+    public String quoteNamespace(String name) {
+        return name == null || name.isEmpty() ? name : "`" + name.replace("`", "``") + "`";
+    }
+
+    @Override
     public String buildTableNameByDbType(DbQueryProperty dbQueryProperty, String tableName) {
         if (StringUtils.isNotEmpty(dbQueryProperty.getDbName())) {
-            return dbQueryProperty.getDbName() + "." + tableName;
+            return quoteNamespace(dbQueryProperty.getDbName()) + "." + tableName;
         }
 
         return tableName;
@@ -357,7 +362,7 @@ public class MySqlDialect extends AbstractDbDialect {
                 .collect(Collectors.joining(", "));
 
         // Construct the final SQL query statement
-        return "SELECT " + fields + " FROM " + dbQueryProperty.getDbName() + "." + tableName;
+        return "SELECT " + fields + " FROM " + buildTableNameByDbType(dbQueryProperty, tableName);
     }
 
     @Override
@@ -821,7 +826,7 @@ public class MySqlDialect extends AbstractDbDialect {
     @Override
     public String getTableName(DbQueryProperty property, String tableName) {
         if (!org.springframework.util.StringUtils.isEmpty(property.getDbName())) {
-            return "`"+property.getDbName() + "`.`" + tableName + "`";
+            return quoteNamespace(property.getDbName()) + ".`" + tableName + "`";
         }
         return tableName;
     }

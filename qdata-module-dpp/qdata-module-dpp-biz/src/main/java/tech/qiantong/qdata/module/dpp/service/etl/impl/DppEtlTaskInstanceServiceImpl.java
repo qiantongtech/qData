@@ -52,6 +52,7 @@ import tech.qiantong.qdata.common.utils.DateUtils;
 import tech.qiantong.qdata.common.utils.StringUtils;
 import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import tech.qiantong.qdata.module.att.api.project.IAttProjectApi;
+import tech.qiantong.qdata.module.att.api.project.dto.AttProjectRespDTO;
 import tech.qiantong.qdata.module.dpp.api.etl.dto.DppEtlNodeInstanceRespDTO;
 import tech.qiantong.qdata.module.dpp.api.etl.dto.DppEtlTaskInstanceLogStatusRespDTO;
 import tech.qiantong.qdata.module.dpp.api.etl.dto.DppEtlTaskInstanceRespDTO;
@@ -399,7 +400,13 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     @Override
     public AjaxResult execute(Long taskInstanceId, ExecuteType executeType) {
         DppEtlTaskInstanceDO dppEtlTaskInstanceDO = this.getById(taskInstanceId);
-        if (dppEtlTaskInstanceDO == null) {
+        if (dppEtlTaskInstanceDO == null || dppEtlTaskInstanceDO.getProjectId() == null) {
+            return error(MessageUtils.messageWithFallback("dpp.error.task.instance.notfound.refresh",
+                    "Task instance does not exist; refresh and try again"));
+        }
+        List<AttProjectRespDTO> projects = attProjectApi.getCurrentUserList();
+        if (projects == null || projects.stream()
+                .noneMatch(project -> dppEtlTaskInstanceDO.getProjectId().equals(project.getId()))) {
             return error(MessageUtils.messageWithFallback("dpp.error.task.instance.notfound.refresh",
                     "Task instance does not exist; refresh and try again"));
         }

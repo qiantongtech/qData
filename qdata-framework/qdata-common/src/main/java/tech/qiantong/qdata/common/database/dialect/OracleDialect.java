@@ -44,6 +44,11 @@ import java.util.stream.Collectors;
  * @date 2022-11-14
  */
 public class OracleDialect extends AbstractDbDialect {
+    @Override
+    public String quoteNamespace(String name) {
+        return quoteHyphenatedNamespace(name, "\"", "\"");
+    }
+
 
     @Override
     public String columns(String dbName, String tableName) {
@@ -129,7 +134,7 @@ public class OracleDialect extends AbstractDbDialect {
     @Override
     public String buildTableNameByDbType(DbQueryProperty dbQueryProperty, String tableName) {
         if (StringUtils.isNotEmpty(dbQueryProperty.getDbName())) {
-            return dbQueryProperty.getDbName() + "." + tableName;
+            return quoteNamespace(dbQueryProperty.getDbName()) + "." + tableName;
         }
 
         return tableName;
@@ -140,7 +145,7 @@ public class OracleDialect extends AbstractDbDialect {
         String dbName = dbQueryProperty.getDbName();
 
         if (StringUtils.isNotEmpty(dbName)) {
-            tableName = dbName + "." + tableName;
+            tableName = quoteNamespace(dbName) + "." + tableName;
         }
 
         List<String> sqlList = generateOracleCreateSql(tableName, tableComment, dbColumnList);
@@ -612,7 +617,7 @@ public class OracleDialect extends AbstractDbDialect {
                 .collect(Collectors.joining(", "));
 
         // Construct the final SQL query statement
-        return "SELECT " + fields + " FROM " + dbQueryProperty.getDbName() + "." + tableName;
+        return "SELECT " + fields + " FROM " + quoteNamespace(dbQueryProperty.getDbName()) + "." + tableName;
     }
 
     @Override

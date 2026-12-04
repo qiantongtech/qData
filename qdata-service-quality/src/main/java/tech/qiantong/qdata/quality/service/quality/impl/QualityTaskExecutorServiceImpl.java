@@ -40,6 +40,7 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 import tech.qiantong.qdata.common.database.DataSourceFactory;
 import tech.qiantong.qdata.common.database.DbQuery;
+import tech.qiantong.qdata.common.database.DialectFactory;
 import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
 import tech.qiantong.qdata.common.database.constants.DbType;
 import tech.qiantong.qdata.common.database.core.DbColumn;
@@ -713,9 +714,10 @@ public class QualityTaskExecutorServiceImpl implements QualityTaskExecutorServic
         String sid = dbQueryProperty.getSid();
 
         if (StringUtils.equals(DbType.SQL_SERVER.getDb(), dbType)) {
-            // SQL Server splicing method: dbName.sid.tableName
+            DbType sqlServer = DbType.SQL_SERVER;
+            dbName = DialectFactory.quoteNamespace(sqlServer, dbName);
             if (StringUtils.isNotBlank(dbName) && StringUtils.isNotBlank(sid)) {
-                return dbName + "." + sid + "." + tableName;
+                return dbName + "." + DialectFactory.quoteNamespace(sqlServer, sid) + "." + tableName;
             } else if (StringUtils.isNotBlank(dbName)) {
                 return dbName + ".." + tableName; // Just spell the database name
             } else {

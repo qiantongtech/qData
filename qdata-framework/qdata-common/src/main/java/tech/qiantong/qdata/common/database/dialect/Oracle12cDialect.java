@@ -53,7 +53,7 @@ public class Oracle12cDialect extends OracleDialect {
     @Override
     public String buildTableNameByDbType(DbQueryProperty dbQueryProperty, String tableName) {
         if(StringUtils.isNotEmpty(dbQueryProperty.getDbName())){
-            return dbQueryProperty.getDbName() + "." + tableName;
+            return quoteNamespace(dbQueryProperty.getDbName()) + "." + tableName;
         }
 
         return tableName;
@@ -64,7 +64,7 @@ public class Oracle12cDialect extends OracleDialect {
         String dbName = dbQueryProperty.getDbName();
 
         if(StringUtils.isNotEmpty(dbName)){
-            tableName = dbName + "." + tableName;
+            tableName = quoteNamespace(dbName) + "." + tableName;
         }
 
         List<String> sqlList =  generateOracleCreateSql(tableName,tableComment,dbColumnList);
@@ -256,7 +256,7 @@ public class Oracle12cDialect extends OracleDialect {
                 .collect(Collectors.joining(", "));
 
         // Construct the final SQL query statement
-        return "SELECT " + fields + " FROM " +dbQueryProperty.getDbName()+"."+ tableName;
+        return "SELECT " + fields + " FROM " + quoteNamespace(dbQueryProperty.getDbName()) + "." + tableName;
     }
     @Override
     public String getFlinkCDCSQL(DbQueryProperty property, String flinkTableName, String tableName, String tableFieldName) {

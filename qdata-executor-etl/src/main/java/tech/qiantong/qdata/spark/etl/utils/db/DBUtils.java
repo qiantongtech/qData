@@ -21,6 +21,7 @@ package tech.qiantong.qdata.spark.etl.utils.db;
 import com.alibaba.fastjson2.JSONObject;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
+import tech.qiantong.qdata.common.database.DialectFactory;
 import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
 import tech.qiantong.qdata.common.database.constants.DbType;
 
@@ -54,6 +55,7 @@ public class DBUtils {
         JSONObject connection = parameter.getJSONObject("connection");
         String jdbcUrlOld = connection.getString("jdbcUrl");
         String dbType = parameter.getString("dbType");
+        DbType type = DbType.getDbType(dbType);
 
         Map<String, String> options = new HashMap<>();
 
@@ -72,7 +74,7 @@ public class DBUtils {
         //Register driver
         try {
             // Set connection parameters according to different database types
-            switch (DbType.getDbType(dbType)) {
+            switch (type) {
                 case DM8:
                     Class.forName("dm.jdbc.driver.DmDriver");
                     options.put("driver", "dm.jdbc.driver.DmDriver");
@@ -113,24 +115,24 @@ public class DBUtils {
         if (connection.containsKey("table")) {
             //{\"username\":\"qdata_dev\",\"password\":\"2LKqLVMQ!xVDT$Qx\",\"dbname\":\"qdata_dev\",\"sid\":\"public\"}
             //Table query
-            if (StringUtils.equals(DbType.KINGBASE8.getDb(), dbType)
-                    || StringUtils.equals(DbType.SQL_SERVER.getDb(), dbType)
-                    || StringUtils.equals(DbType.SQL_SERVER2008.getDb(), dbType)) {
-                options.put("dbtable", dbName + "." + sid + "." + connection.getString("table"));
-            } else if (StringUtils.isNotBlank(dbName)) {
-                String database = DbType.MYSQL == DbType.getDbType(dbType)
-                        ? "`" + dbName.replace("`", "``") + "`"
-                        : dbName;
-                options.put("dbtable", database + "." + connection.getString("table"));
-            } else {
-                options.put("dbtable", connection.getString("table"));
-            }
+            options.put("dbtable", getTableReference(type, dbName, sid, connection.getString("table")));
             options.put("tableName", connection.getString("table"));
         } else {
             //sql query
             options.put("query", connection.getString("querySql"));
         }
         return options;
+    }
+
+    public static String getTableReference(DbType type, String dbName, String sid, String tableName) {
+        if (type == DbType.KINGBASE8 || type == DbType.SQL_SERVER || type == DbType.SQL_SERVER2008) {
+            return DialectFactory.quoteNamespace(type, dbName) + "."
+                    + DialectFactory.quoteNamespace(type, sid) + "." + tableName;
+        }
+        if (StringUtils.isNotBlank(dbName)) {
+            return DialectFactory.quoteNamespace(type, dbName) + "." + tableName;
+        }
+        return tableName;
     }
 
     public static void init() {

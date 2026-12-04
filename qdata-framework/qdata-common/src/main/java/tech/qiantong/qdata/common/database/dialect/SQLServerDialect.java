@@ -28,7 +28,6 @@ import tech.qiantong.qdata.common.database.utils.DatabaseUtil;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * SQLServer database dialect
@@ -227,32 +226,6 @@ public class SQLServerDialect extends SQLServer2008Dialect {
         return sqlList;
     }
 
-    @Override
-    public String buildQuerySqlFields(List<DbColumn> columns, String tableName, DbQueryProperty dbQueryProperty) {
-        // If no fields are passed in, * will be used by default to query all fields.
-        if (columns == null || columns.isEmpty()) {
-            return "SELECT * FROM " + tableName;
-        }
-
-        // Get all field names based on the passed in DbColumn list, separated by commas
-        String fields = columns.stream()
-                .map(DbColumn::getColName)
-                .collect(Collectors.joining(", "));
-
-        // Construct the final SQL query statement
-        return "SELECT " + fields + " FROM " + dbQueryProperty.getDbName() + "." + dbQueryProperty.getSid() + "." + tableName;
-    }
-
-
-    @Override
-    public String buildTableNameByDbType(DbQueryProperty dbQueryProperty, String tableName) {
-        if (StringUtils.isNotEmpty(dbQueryProperty.getSid())) {
-            return dbQueryProperty.getSid() + "." + tableName;
-        }
-
-        return tableName;
-    }
-
     private static String getOrderByPart(String sql) {
         String loweredString = sql.toLowerCase();
         int orderByIndex = loweredString.indexOf("order by");
@@ -311,11 +284,6 @@ public class SQLServerDialect extends SQLServer2008Dialect {
                 .replace("${username}", property.getUsername())
                 .replace("${password}", property.getPassword());
         return sql;
-    }
-
-    @Override
-    public String getTableName(DbQueryProperty property, String tableName) {
-        return property.getDbName() + "." + property.getSid() + "." + tableName;
     }
 
 

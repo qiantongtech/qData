@@ -33,6 +33,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import tech.qiantong.qdata.common.database.DataSourceFactory;
 import tech.qiantong.qdata.common.database.DbQuery;
+import tech.qiantong.qdata.common.database.DialectFactory;
 import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
 import tech.qiantong.qdata.common.database.constants.DbType;
 import tech.qiantong.qdata.common.database.core.PageResult;
@@ -170,16 +171,18 @@ public class ApiMappingEngine {
             executeConfig.setDbName(dataSourceConfig.getString("dbname"));
             executeConfig.setSid(dataSourceConfig.getString("sid"));
         }
-        if (org.apache.commons.lang3.StringUtils.equals(DbType.KINGBASE8.getDb(), executeConfig.getDbType())
-                || org.apache.commons.lang3.StringUtils.equals(DbType.POSTGRE_SQL.getDb(), executeConfig.getDbType())
-                || org.apache.commons.lang3.StringUtils.equals(DbType.SQL_SERVER.getDb(), executeConfig.getDbType())) {
-            tableName = org.apache.commons.lang3.StringUtils.isNotBlank(executeConfig.getDbName()) ? executeConfig.getDbName() + "." + executeConfig.getSid() + "." + tableName : tableName;
-        } else if (org.apache.commons.lang3.StringUtils.isNotBlank(executeConfig.getDbName())) {
-            String dbName = executeConfig.getDbName();
-            if (DbType.MYSQL == DbType.getDbType(executeConfig.getDbType())) {
-                dbName = "`" + dbName.replace("`", "``") + "`";
+        DbType dbType = DbType.getDbType(executeConfig.getDbType());
+        String dbName = executeConfig.getDbName();
+        if (dbType == DbType.KINGBASE8
+                || dbType == DbType.POSTGRE_SQL
+                || dbType == DbType.SQL_SERVER
+                || dbType == DbType.SQL_SERVER2008) {
+            if (StringUtils.isNotBlank(dbName)) {
+                tableName = DialectFactory.quoteNamespace(dbType, dbName) + "."
+                        + DialectFactory.quoteNamespace(dbType, executeConfig.getSid()) + "." + tableName;
             }
-            tableName = dbName + "." + tableName;
+        } else if (StringUtils.isNotBlank(dbName)) {
+            tableName = DialectFactory.quoteNamespace(dbType, dbName) + "." + tableName;
         }
         Table table = new Table(tableName);
         String[] resParams = dataApi.getResParamsList().stream().map(s -> s.getFieldName()).toArray(String[]::new);

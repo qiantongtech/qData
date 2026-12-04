@@ -29,7 +29,6 @@ import org.apache.spark.sql.Column;
 import org.apache.spark.sql.Dataset;
 import org.apache.spark.sql.Row;
 import tech.qiantong.qdata.common.database.DbQuery;
-import tech.qiantong.qdata.common.database.DialectFactory;
 import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
 import tech.qiantong.qdata.common.database.constants.DbType;
 import tech.qiantong.qdata.common.database.datasource.AbstractDataSourceFactory;
@@ -112,12 +111,19 @@ public class DBWriter implements Writer {
         List<Object> selectedColumns = parameter.getJSONArray("selectedColumns");
         //Target table name
         String tableName = parameter.getJSONObject("connection").getString("table");
+        DbQueryProperty writerProperty = JSONObject.parseObject(parameter.getJSONObject("writerProperty").toString(), DbQueryProperty.class);
+        DbType writerType = DbType.getDbType(writerProperty.getDbType());
         String tmpTableName = null;
         if (writeModeType == 1) {
             tmpTableName = tableName + "_" + DateUtil.format(new Date(), "yyyyMMddHHmmss");
-            writerOptions.put("dbtable", tmpTableName);
+            if (writerType != DbType.MYSQL && writerType != DbType.SQL_SERVER && writerType != DbType.SQL_SERVER2008
+                    && (StringUtils.contains(writerProperty.getDbName(), '-') || StringUtils.contains(writerProperty.getSid(), '-'))) {
+                writerOptions.put("dbtable", DBUtils.getTableReference(writerType,
+                        writerProperty.getDbName(), writerProperty.getSid(), tmpTableName));
+            } else {
+                writerOptions.put("dbtable", tmpTableName);
+            }
         }
-        DbQueryProperty writerProperty = JSONObject.parseObject(parameter.getJSONObject("writerProperty").toString(), DbQueryProperty.class);
 
         //Create connection
         DbQuery dbQuery = dataSourceFactory.createDbQuery(writerProperty);
@@ -180,15 +186,18 @@ public class DBWriter implements Writer {
             //Determine whether a temporary table exists
             if (StringUtils.isNotBlank(tmpTableName)) {
                 if (flag) {
-                    if (StringUtils.equals(DbType.KINGBASE8.getDb(), writerProperty.getDbType())
-                            || StringUtils.equals(DbType.SQL_SERVER.getDb(), writerProperty.getDbType())
-                            || StringUtils.equals(DbType.SQL_SERVER2008.getDb(), writerProperty.getDbType())) {
-                        tableName = StringUtils.isNotBlank(writerProperty.getDbName()) ? writerProperty.getDbName() + "." + writerProperty.getSid() + "." + tableName : tableName;
-                        tmpTableName = StringUtils.isNotBlank(writerProperty.getDbName()) ? writerProperty.getDbName() + "." + writerProperty.getSid() + "." + tmpTableName : tmpTableName;
-                    } else if (DbType.MYSQL != DbType.getDbType(writerProperty.getDbType())
-                            && StringUtils.isNotBlank(writerProperty.getDbName())) {
-                        tableName = writerProperty.getDbName() + "." + tableName;
-                        tmpTableName = writerProperty.getDbName() + "." + tmpTableName;
+                    String originalTableName = tableName;
+                    String dbName = writerProperty.getDbName();
+                    String sid = writerProperty.getSid();
+                    if (StringUtils.isNotBlank(dbName)) {
+                        if (writerType == DbType.SQL_SERVER || writerType == DbType.SQL_SERVER2008) {
+                            String prefix = dbName + "." + sid + ".";
+                            tableName = prefix + tableName;
+                            tmpTableName = prefix + tmpTableName;
+                        } else if (writerType != DbType.MYSQL) {
+                            tableName = DBUtils.getTableReference(writerType, dbName, sid, tableName);
+                            tmpTableName = DBUtils.getTableReference(writerType, dbName, sid, tmpTableName);
+                        }
                     }
                     writerOptions.put("dbtable", tmpTableName);
 
@@ -198,10 +207,7 @@ public class DBWriter implements Writer {
                     LogUtils.writeLog(logParams, MessageUtils.messageEn("etl.writer.drop.target.table", tableName));
 
                     //Change the temporary table name to a formal table
-                    String repTableName = (StringUtils.isNotBlank(writerProperty.getDbName()) ? StringUtils.replace(tableName, writerProperty.getDbName() + ".", "") : tableName);
-                    if (StringUtils.isNotBlank(writerProperty.getSid())) {
-                        repTableName = StringUtils.replace(repTableName, writerProperty.getSid() + ".", "");
-                    }
+                    String repTableName = originalTableName;
                     if (StringUtils.equals(DbType.DORIS.getDb(), writerProperty.getDbType())) {
                         dbQuery.execute("ALTER TABLE " + tmpTableName + " RENAME " + repTableName);
                     } else {
@@ -211,7 +217,7 @@ public class DBWriter implements Writer {
                     LogUtils.writeLog(logParams, MessageUtils.messageEn("etl.writer.rename.temp.table", tmpTableName, tableName));
                 } else {
                     //Delete temporary table
-                    dbQuery.execute("DROP TABLE " + tmpTableName);
+                    dbQuery.execute("DROP TABLE " + writerOptions.get("dbtable"));
                     log.info(MessageUtils.message("etl.writer.drop.temp.table", tmpTableName));
                     LogUtils.writeLog(logParams, MessageUtils.messageEn("etl.writer.drop.temp.table", tmpTableName));
                 }
@@ -250,15 +256,8 @@ public class DBWriter implements Writer {
     Triple<List<String>, List<Integer>, List<String>> getColumnMetaData(Connection conn, List<String> columns, DbQueryProperty writerProperty, String tableName) {
         Statement statement = null;
         ResultSet rs = null;
-        if (StringUtils.equals(DbType.KINGBASE8.getDb(), writerProperty.getDbType())
-                || StringUtils.equals(DbType.SQL_SERVER.getDb(), writerProperty.getDbType())
-                || StringUtils.equals(DbType.SQL_SERVER2008.getDb(), writerProperty.getDbType())) {
-            tableName = writerProperty.getDbName() + "." + writerProperty.getSid() + "." + tableName;
-        } else if (DbType.MYSQL == DbType.getDbType(writerProperty.getDbType())) {
-            tableName = DialectFactory.getDialect(DbType.MYSQL).buildTableNameByDbType(writerProperty, tableName);
-        } else if (StringUtils.isNotBlank(writerProperty.getDbName())) {
-            tableName = writerProperty.getDbName() + "." + tableName;
-        }
+        DbType writerType = DbType.getDbType(writerProperty.getDbType());
+        tableName = DBUtils.getTableReference(writerType, writerProperty.getDbName(), writerProperty.getSid(), tableName);
 
         Triple<List<String>, List<Integer>, List<String>> columnMetaData = new ImmutableTriple<List<String>, List<Integer>, List<String>>(
                 new ArrayList<String>(), new ArrayList<Integer>(),

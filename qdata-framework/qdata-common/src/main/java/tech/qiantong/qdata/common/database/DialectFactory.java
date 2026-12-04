@@ -31,6 +31,11 @@ public class DialectFactory {
 
     private static final DialectRegistry DIALECT_REGISTRY = new DialectRegistry();
 
+    public static String quoteNamespace(DbType dbType, String name) {
+        DbDialect dialect = getDialect(dbType);
+        return dialect == null ? name : dialect.quoteNamespace(name);
+    }
+
     public static DbDialect getDialect(DbType dbType) {
         return DIALECT_REGISTRY.getDialect(dbType);
     }

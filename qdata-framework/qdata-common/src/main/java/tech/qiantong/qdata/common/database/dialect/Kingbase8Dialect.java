@@ -41,6 +41,11 @@ import java.util.stream.Collectors;
  * @date 2024-02-08
  */
 public class Kingbase8Dialect extends AbstractDbDialect {
+    @Override
+    public String quoteNamespace(String name) {
+        return quoteHyphenatedNamespace(name, "\"", "\"");
+    }
+
 
     @Override
     public String columns(String dbName, String tableName) {
@@ -160,7 +165,7 @@ public class Kingbase8Dialect extends AbstractDbDialect {
     @Override
     public String buildTableNameByDbType(DbQueryProperty dbQueryProperty, String tableName) {
         if (StringUtils.isNotEmpty(dbQueryProperty.getSid())) {
-            return dbQueryProperty.getSid() + "." + tableName;
+            return quoteNamespace(dbQueryProperty.getSid()) + "." + tableName;
         }
 
         return " public." + tableName;
@@ -180,7 +185,7 @@ public class Kingbase8Dialect extends AbstractDbDialect {
         String sid = dbQueryProperty.getSid();
 
         if (StringUtils.isNotEmpty(sid)) {
-            tableName = sid + "." + tableName;
+            tableName = quoteNamespace(sid) + "." + tableName;
         }
 
         List<String> sqlList = generateKingbaseCreateSql(tableName, tableComment, dbColumnList);
@@ -367,7 +372,7 @@ public class Kingbase8Dialect extends AbstractDbDialect {
                 .collect(Collectors.joining(", "));
 
         // Construct the final SQL query statement
-        return "SELECT " + fields + " FROM " + dbQueryProperty.getSid() + "." + tableName;
+        return "SELECT " + fields + " FROM " + quoteNamespace(dbQueryProperty.getSid()) + "." + tableName;
     }
 
     @Override
@@ -502,7 +507,7 @@ public class Kingbase8Dialect extends AbstractDbDialect {
 
     @Override
     public String getTableName(DbQueryProperty property, String tableName) {
-        return property.getDbName() + "." + property.getSid() + "." + tableName;
+        return quoteNamespace(property.getDbName()) + "." + quoteNamespace(property.getSid()) + "." + tableName;
     }
 
     @Override

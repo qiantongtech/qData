@@ -136,12 +136,22 @@ public class DorisDialect extends AbstractDbDialect {
     }
 
     @Override
+    public String quoteNamespace(String name) {
+        return quoteHyphenatedNamespace(name, "`", "`");
+    }
+
+    @Override
     public String buildTableNameByDbType(DbQueryProperty dbQueryProperty, String tableName) {
-        if(StringUtils.isNotEmpty(dbQueryProperty.getDbName())){
-            return dbQueryProperty.getDbName() + "." + tableName;
+        if (StringUtils.isNotEmpty(dbQueryProperty.getDbName())) {
+            return quoteNamespace(dbQueryProperty.getDbName()) + "." + tableName;
         }
 
         return tableName;
+    }
+
+    @Override
+    public String getTableName(DbQueryProperty property, String tableName) {
+        return buildTableNameByDbType(property, tableName);
     }
 
 
@@ -510,7 +520,7 @@ public class DorisDialect extends AbstractDbDialect {
                 .collect(Collectors.joining(", "));
 
         // Construct the final SQL query statement
-        return "SELECT " + fields + " FROM " + dbQueryProperty.getDbName() + "." + tableName;
+        return "SELECT " + fields + " FROM " + buildTableNameByDbType(dbQueryProperty, tableName);
     }
 
     @Override

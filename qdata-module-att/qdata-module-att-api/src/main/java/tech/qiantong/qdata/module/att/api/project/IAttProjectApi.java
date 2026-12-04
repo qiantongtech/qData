@@ -28,8 +28,6 @@ import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.module.att.api.project.dto.AttProjectReqDTO;
 import tech.qiantong.qdata.module.att.api.project.dto.AttProjectRespDTO;
 
-import java.util.List;
-
 /**
  * <P>
  * Purpose: Project-related interfaces
@@ -40,7 +38,7 @@ import java.util.List;
  **/
 public interface IAttProjectApi {
 
-    List<AttProjectRespDTO> getCurrentUserList();
+    boolean hasCurrentUserProjectAccess(Long projectId);
 
     /**
      * Get project ID by project code

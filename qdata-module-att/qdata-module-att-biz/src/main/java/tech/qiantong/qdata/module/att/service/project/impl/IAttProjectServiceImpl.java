@@ -25,6 +25,7 @@
 package tech.qiantong.qdata.module.att.service.project.impl;
 
 import cn.hutool.json.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -73,7 +74,6 @@ import tech.qiantong.qdata.security.context.PermissionContextHolder;
 import javax.annotation.Resource;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -401,12 +401,22 @@ public class IAttProjectServiceImpl extends ServiceImpl<AttProjectMapper, AttPro
      * @return
      */
     @Override
-    public List<AttProjectRespDTO> getCurrentUserList() {
+    public boolean hasCurrentUserProjectAccess(Long projectId) {
         Long userId = SecurityUtils.getUserId();
-        if (userId == null) {
-            return Collections.emptyList();
+        if (userId == null || projectId == null) {
+            return false;
         }
-        return BeanUtils.toBean(getCurrentUserList(userId), AttProjectRespDTO.class);
+
+        boolean admin = SecurityUtils.isAdmin(userId);
+        if (!admin && attProjectUserRelMapper.selectCount(new LambdaQueryWrapper<AttProjectUserRelDO>()
+                .eq(AttProjectUserRelDO::getUserId, userId)
+                .eq(AttProjectUserRelDO::getProjectId, projectId)) == 0) {
+            return false;
+        }
+
+        return attProjectMapper.selectCount(new LambdaQueryWrapper<AttProjectDO>()
+                .eq(AttProjectDO::getId, projectId)
+                .eq(!admin, AttProjectDO::getValidFlag, "1")) > 0;
     }
 
     @Override

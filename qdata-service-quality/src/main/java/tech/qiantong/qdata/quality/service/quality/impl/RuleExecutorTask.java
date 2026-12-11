@@ -37,11 +37,14 @@ import tech.qiantong.qdata.quality.service.qa.IDppEvaluateLogService;
 import tech.qiantong.qdata.quality.utils.quality.MongoUtil;
 import tech.qiantong.qdata.quality.utils.quality.QualitySqlGenerateFactory;
 import tech.qiantong.qdata.quality.utils.quality.QualitySqlGenerator;
+import tech.qiantong.qdata.quality.utils.quality.QualitySelectSql;
 
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.PreparedStatement;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -53,7 +56,8 @@ public class RuleExecutorTask implements Callable<QualityCheckResult> {
 
     private final QualityRuleEntity rule;
     private final String batch;
-    private final DbQuery dbQuery;;
+    private final DbQuery dbQuery;
+    private final DbQueryProperty dbQueryProperty;
     private final QualitySqlGenerateFactory sqlFactory;
     private final MongoTemplate mongoTemplate;
     private final HttpTaskLogger logger;
@@ -61,6 +65,7 @@ public class RuleExecutorTask implements Callable<QualityCheckResult> {
 
     public RuleExecutorTask(QualityRuleEntity rule, String batch,
                             DbQuery dbQuery,
+                            DbQueryProperty dbQueryProperty,
                             QualitySqlGenerateFactory sqlFactory,
                             MongoTemplate mongoTemplate,
                             HttpTaskLogger logger,
@@ -68,6 +73,7 @@ public class RuleExecutorTask implements Callable<QualityCheckResult> {
         this.rule = rule;
         this.batch = batch;
         this.dbQuery = dbQuery;
+        this.dbQueryProperty = dbQueryProperty;
         this.sqlFactory = sqlFactory;
         this.mongoTemplate = mongoTemplate;
         this.logger = logger;
@@ -82,19 +88,20 @@ public class RuleExecutorTask implements Callable<QualityCheckResult> {
             // 1. Generate SQL script (strategy mode)
             logger.log(MessageUtils.messageEn("quality.log.sql.generating"));
             QualitySqlGenerator generator = sqlFactory.getGenerator(rule.getRuleType());
-            String checkSql = generator.generateSql(rule);
-            String errorSql = generator.generateErrorSql(rule);
-            logger.log(MessageUtils.messageEn("quality.log.sql.generated", checkSql, errorSql));
-
             // 2. Execute SQL
-            try (Connection conn = getConn(rule,dbQuery).getConnection();
-                 Statement stmt = conn.createStatement()) {
+            try (Connection conn = dbQuery.getConnection()) {
+                QualitySelectSql.Parameters parameters = new QualitySelectSql.Parameters();
+                QualitySelectSql.resolveRule(conn, dbQuery, dbQueryProperty, rule, parameters);
+                String checkSql = generator.generateSql(rule, parameters);
+                String errorSql = generator.generateErrorSql(rule, parameters);
+                logger.log(MessageUtils.messageEn("quality.log.sql.generated", "COUNT", "DETAIL"));
 
                 logger.log(MessageUtils.messageEn("quality.log.sql.executing"));
                 // Query the number of exceptions & total number
                 int errorCount = 0;
                 int totalCount = 0;
-                try (ResultSet rs = stmt.executeQuery(checkSql)) {
+                try (PreparedStatement stmt = parameters.prepare(conn, checkSql);
+                     ResultSet rs = stmt.executeQuery()) {
                     if (rs.next()) {
 //                        errorCount = rs.getInt(1);
 //                        totalCount = rs.getInt(2);
@@ -106,7 +113,8 @@ public class RuleExecutorTask implements Callable<QualityCheckResult> {
                 // Query exception details
                 logger.log(MessageUtils.messageEn("quality.log.error.query"));
                 List<JSONObject> errorList = new ArrayList<>();
-                try (ResultSet rs = stmt.executeQuery(errorSql)) {
+                try (PreparedStatement stmt = parameters.prepare(conn, errorSql);
+                     ResultSet rs = stmt.executeQuery()) {
                     while (rs.next()) {
                         JSONObject row = new JSONObject();
                         for (String col : rule.getShowErrorColumns()) {

@@ -19,10 +19,26 @@
 package tech.qiantong.qdata.quality.utils.quality;
 
 
+import tech.qiantong.qdata.quality.utils.quality.QualitySelectSql.Parameters;
 import tech.qiantong.qdata.quality.dal.dataobject.quality.QualityRuleEntity;
 
 public interface QualitySqlGenerator {
-    String generateSql(QualityRuleEntity rule);
-    String generateErrorSql(QualityRuleEntity rule);
-    String generateValidDataSql(QualityRuleEntity rule, int limit, int offset);
+    /** Generates the count query as SQL text. */
+    default String generateSql(QualityRuleEntity rule) {
+        return generateSql(rule, null);
+    }
+
+    /** Generates the problem-data query as SQL text. */
+    default String generateErrorSql(QualityRuleEntity rule) {
+        return generateErrorSql(rule, null);
+    }
+
+    /** Generates the valid-data query as SQL text. */
+    default String generateValidDataSql(QualityRuleEntity rule, int limit, int offset) {
+        return generateValidDataSql(rule, null, limit, offset);
+    }
+
+    String generateSql(QualityRuleEntity rule, Parameters parameters);
+    String generateErrorSql(QualityRuleEntity rule, Parameters parameters);
+    String generateValidDataSql(QualityRuleEntity rule, Parameters parameters, int limit, int offset);
 }

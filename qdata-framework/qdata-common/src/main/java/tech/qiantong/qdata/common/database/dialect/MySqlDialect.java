@@ -29,6 +29,7 @@ import tech.qiantong.qdata.common.database.core.DbTable;
 import tech.qiantong.qdata.common.database.exception.DataQueryException;
 import tech.qiantong.qdata.common.database.utils.DatabaseUtil;
 
+import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +42,17 @@ import java.util.stream.Collectors;
  * @date 2022-11-14
  */
 public class MySqlDialect extends AbstractDbDialect {
+
+    @Override
+    public boolean usesCatalogForTableNamespace() {
+        return true;
+    }
+
+    @Override
+    public String quoteIdentifier(String name, DatabaseMetaData metadata) {
+        return quoteNamespace(name);
+    }
+
 
 
     // Define a set containing common MySQL reserved keywords (all converted to uppercase for easier comparison)

@@ -20,6 +20,7 @@ package tech.qiantong.qdata.quality.utils.quality.enums;
 
 
 import org.springframework.stereotype.Component;
+import tech.qiantong.qdata.quality.utils.quality.QualitySelectSql.Parameters;
 import tech.qiantong.qdata.quality.dal.dataobject.quality.QualityRuleEntity;
 import tech.qiantong.qdata.quality.utils.quality.QualitySqlGenerator;
 import tech.qiantong.qdata.quality.utils.qualityDB.ComponentItem;
@@ -30,30 +31,35 @@ import tech.qiantong.qdata.quality.utils.qualityDB.ComponentRegistry;
 @Component("CHARACTER_VALIDATION")
 public class CharacterValidationGenerator implements QualitySqlGenerator {
     @Override
-    public String generateSql(QualityRuleEntity rule) {
+    public String generateSql(QualityRuleEntity rule, Parameters parameters) {
         ComponentRegistry registry = new ComponentRegistry();
         ComponentItem componentItem = registry.getComponentItem(rule.getDaDatasourceById().getDatasourceType());
-        return componentItem.generateCharacterValidationSql(rule);
+        return componentItem.generateCharacterValidationSql(rule, parameters);
     }
 
     @Override
-    public String generateErrorSql(QualityRuleEntity rule) {
+    public String generateErrorSql(QualityRuleEntity rule, Parameters parameters) {
         ComponentRegistry registry = new ComponentRegistry();
         ComponentItem componentItem = registry.getComponentItem(rule.getDaDatasourceById().getDatasourceType());
-        return componentItem.generateCharacterValidationErrorSql(rule);
+        return componentItem.generateCharacterValidationErrorSql(rule, parameters);
     }
 
     @Override
-    public String generateValidDataSql(QualityRuleEntity rule, int limit, int offset) {
+    public String generateValidDataSql(QualityRuleEntity rule, Parameters parameters, int limit, int offset) {
         ComponentRegistry registry = new ComponentRegistry();
         ComponentItem componentItem = registry.getComponentItem(rule.getDaDatasourceById().getDatasourceType());
-        return componentItem.generateCharacterValidationValidDataSql(rule,limit,offset);
+        return componentItem.generateCharacterValidationValidDataSql(rule, parameters,limit,offset);
     }
 
 
-    public String generateDataCheckSql(QualityRuleEntity rule,String inputValue) {
+    /** Generates character-check SQL for inspection. */
+    public String generateDataCheckSql(QualityRuleEntity rule, String inputValue) {
+        return generateDataCheckSql(rule, null, inputValue);
+    }
+
+    public String generateDataCheckSql(QualityRuleEntity rule, Parameters parameters,String inputValue) {
         ComponentRegistry registry = new ComponentRegistry();
         ComponentItem componentItem = registry.getComponentItem(rule.getDaDatasourceById().getDatasourceType());
-        return componentItem.generateValidDataCheckSql(rule,inputValue);
+        return componentItem.generateValidDataCheckSql(rule, parameters,inputValue);
     }
 }

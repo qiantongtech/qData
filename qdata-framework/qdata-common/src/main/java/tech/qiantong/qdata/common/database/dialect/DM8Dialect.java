@@ -57,6 +57,14 @@ import java.util.stream.Collectors;
 public class DM8Dialect extends AbstractDbDialect {
 
     @Override
+    public String metadataSchema(Connection connection, DbQueryProperty property)
+            throws SQLException {
+        String schema = property.getDbName();
+        return schema == null || schema.isEmpty() ? connection.getMetaData().getUserName() : schema;
+    }
+
+
+    @Override
     public String columns(String dbName, String tableName) {
         return "SELECT " +
                 "atc.COLUMN_NAME AS COLNAME, " +

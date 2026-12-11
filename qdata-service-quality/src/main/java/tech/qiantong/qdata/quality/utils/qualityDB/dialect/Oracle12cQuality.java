@@ -19,6 +19,7 @@
 package tech.qiantong.qdata.quality.utils.qualityDB.dialect;
 
 
+import tech.qiantong.qdata.quality.utils.quality.QualitySelectSql.Parameters;
 import tech.qiantong.qdata.common.utils.StringUtils;
 import tech.qiantong.qdata.quality.dal.dataobject.quality.QualityRuleEntity;
 import tech.qiantong.qdata.quality.utils.SqlBuilderUtils;
@@ -30,14 +31,14 @@ import java.util.List;
 public class Oracle12cQuality implements ComponentItem {
 
     @Override
-    public String generateCharacterValidationSql(QualityRuleEntity rule) {
+    public String generateCharacterValidationSql(QualityRuleEntity rule, Parameters parameters) {
         String table = rule.getTableName();
         String column = rule.getRuleColumn();
         String whereClause = rule.getWhereClause();
         String regex = (String) rule.getConfig().get("regex");
         boolean ignoreNull = SqlBuilderUtils.parseBoolean(rule.getConfig().get("ignoreNullValue"));
 
-        String condition = String.format("NOT REGEXP_LIKE(%s, '%s')", column, regex);
+        String condition = String.format("NOT REGEXP_LIKE(%s, %s)", column, Parameters.literal(parameters, regex));
         if (ignoreNull) {
             condition += String.format(" AND %s IS NOT NULL AND %s <> ''", column, column);
         }
@@ -61,7 +62,7 @@ public class Oracle12cQuality implements ComponentItem {
      * Return 0 / 1
      */
     @Override
-    public String generateValidDataCheckSql(QualityRuleEntity rule, String inputValue) {
+    public String generateValidDataCheckSql(QualityRuleEntity rule, Parameters parameters, String inputValue) {
 
         String regex = (String) rule.getConfig().get("regex");
         boolean ignoreNull = SqlBuilderUtils.parseBoolean(
@@ -69,10 +70,10 @@ public class Oracle12cQuality implements ComponentItem {
         );
 
         // Input value (escaped single quotes)
-        String valueExpr = "'" + inputValue.replace("'", "''") + "'";
+        String valueExpr = Parameters.literal(parameters, inputValue);
 
         // Regular check
-        String condition = String.format("REGEXP_LIKE(%s, '%s')", valueExpr, regex);
+        String condition = String.format("REGEXP_LIKE(%s, %s)", valueExpr, Parameters.literal(parameters, regex));
 
         // Whether to ignore NULL / empty string
         if (ignoreNull) {
@@ -97,14 +98,14 @@ public class Oracle12cQuality implements ComponentItem {
      * Output: error details
      */
     @Override
-    public String generateCharacterValidationErrorSql(QualityRuleEntity rule) {
+    public String generateCharacterValidationErrorSql(QualityRuleEntity rule, Parameters parameters) {
         String table = rule.getTableName();
         String column = rule.getRuleColumn();
         String whereClause = rule.getWhereClause();
         String regex = (String) rule.getConfig().get("regex");
         boolean ignoreNull = SqlBuilderUtils.parseBoolean(rule.getConfig().get("ignoreNullValue"));
 
-        String condition = String.format("NOT REGEXP_LIKE(%s, '%s')", column, regex);
+        String condition = String.format("NOT REGEXP_LIKE(%s, %s)", column, Parameters.literal(parameters, regex));
         if (ignoreNull) {
             condition += String.format(" AND %s IS NOT NULL AND %s <> ''", column, column);
         }
@@ -128,14 +129,14 @@ public class Oracle12cQuality implements ComponentItem {
      * @return SQL string
      */
     @Override
-    public String generateCharacterValidationValidDataSql(QualityRuleEntity rule, int limit, int offset) {
+    public String generateCharacterValidationValidDataSql(QualityRuleEntity rule, Parameters parameters, int limit, int offset) {
         String table = rule.getTableName();
         String column = rule.getRuleColumn();
         String whereClause = rule.getWhereClause();
         String regex = (String) rule.getConfig().get("regex");
         boolean ignoreNull = SqlBuilderUtils.parseBoolean(rule.getConfig().get("ignoreNullValue"));
 
-        String condition = String.format("REGEXP_LIKE(%s, '%s')", column, regex);
+        String condition = String.format("REGEXP_LIKE(%s, %s)", column, Parameters.literal(parameters, regex));
         if (ignoreNull) {
             condition += String.format(" AND %s IS NOT NULL AND %s <> ''", column, column);
         }
@@ -155,7 +156,7 @@ public class Oracle12cQuality implements ComponentItem {
 
 
     @Override
-    public String generateCompositeUniquenessValidationSql(QualityRuleEntity rule) {
+    public String generateCompositeUniquenessValidationSql(QualityRuleEntity rule, Parameters parameters) {
         String table = rule.getTableName();
         List<String> columns = rule.getRuleColumns();
         String groupBy = String.join(", ", columns);
@@ -172,7 +173,7 @@ public class Oracle12cQuality implements ComponentItem {
     }
 
     @Override
-    public String generateCompositeUniquenessValidationErrorSql(QualityRuleEntity rule) {
+    public String generateCompositeUniquenessValidationErrorSql(QualityRuleEntity rule, Parameters parameters) {
         String table = rule.getTableName();
         List<String> columns = rule.getRuleColumns();
         String groupBy = String.join(", ", columns);
@@ -187,7 +188,7 @@ public class Oracle12cQuality implements ComponentItem {
     }
 
     @Override
-    public String generateCompositeUniquenessValidationValidDataSql(QualityRuleEntity rule, int limit, int offset) {
+    public String generateCompositeUniquenessValidationValidDataSql(QualityRuleEntity rule, Parameters parameters, int limit, int offset) {
         String table = rule.getTableName();
         List<String> columns = rule.getRuleColumns();
         String colList = String.join(", ", columns);
@@ -222,7 +223,7 @@ public class Oracle12cQuality implements ComponentItem {
      * Check the number after the decimal point that exceeds the specified precision, and count the total number of errors + the number of all records.
      */
     @Override
-    public String generateDecimalPrecisionValidationSql(QualityRuleEntity rule) {
+    public String generateDecimalPrecisionValidationSql(QualityRuleEntity rule, Parameters parameters) {
         String table = rule.getTableName();
         String column = rule.getRuleColumn();
         int scale = Integer.parseInt(rule.getConfig().get("scale").toString());
@@ -255,7 +256,7 @@ public class Oracle12cQuality implements ComponentItem {
      * Returns all records with more decimal places than the specified precision.
      */
     @Override
-    public String generateDecimalPrecisionValidationErrorSql(QualityRuleEntity rule) {
+    public String generateDecimalPrecisionValidationErrorSql(QualityRuleEntity rule, Parameters parameters) {
         String table = rule.getTableName();
         String column = rule.getRuleColumn();
         int scale = Integer.parseInt(rule.getConfig().get("scale").toString());
@@ -286,7 +287,7 @@ public class Oracle12cQuality implements ComponentItem {
      * Returns all records that meet the decimal precision requirement (no more than the specified number of decimal places).
      */
     @Override
-    public String generateDecimalPrecisionValidationValidDataSql(QualityRuleEntity rule, int limit, int offset) {
+    public String generateDecimalPrecisionValidationValidDataSql(QualityRuleEntity rule, Parameters parameters, int limit, int offset) {
         String table = rule.getTableName();
         String column = rule.getRuleColumn();
         int scale = Integer.parseInt(rule.getConfig().get("scale").toString());

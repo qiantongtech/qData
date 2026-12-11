@@ -19,6 +19,7 @@
 package tech.qiantong.qdata.quality.utils.qualityDB;
 
 import org.apache.commons.collections4.MapUtils;
+import tech.qiantong.qdata.quality.utils.quality.QualitySelectSql.Parameters;
 import tech.qiantong.qdata.common.utils.StringUtils;
 import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import tech.qiantong.qdata.quality.dal.dataobject.quality.ColumnCompare;
@@ -52,10 +53,10 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Output: number of error data + total number
      */
-    default String generateCharacterValidationSql(QualityRuleEntity rule) {
-        String frag = fragCharacter(rule);
+    default String generateCharacterValidationSql(QualityRuleEntity rule, Parameters parameters) {
+        String frag = fragCharacter(rule, parameters);
         frag = neg(frag, rule);
-        return generateSql(rule, frag);
+        return generateSql(rule, parameters, frag);
     }
 
     /**
@@ -64,10 +65,10 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Output: error details
      */
-    default String generateCharacterValidationErrorSql(QualityRuleEntity rule) {
-        String frag = fragCharacter(rule);
+    default String generateCharacterValidationErrorSql(QualityRuleEntity rule, Parameters parameters) {
+        String frag = fragCharacter(rule, parameters);
         frag = neg(frag, rule);
-        return generateDataSql(rule, frag);
+        return generateDataSql(rule, parameters, frag);
     }
 
     /**
@@ -81,10 +82,10 @@ public interface ComponentItem extends QualityFragSql {
      * @param offset offset (from which line to start)
      * @return SQL string
      */
-    default String generateCharacterValidationValidDataSql(QualityRuleEntity rule, int limit, int offset) {
-        String frag = fragCharacter(rule);
+    default String generateCharacterValidationValidDataSql(QualityRuleEntity rule, Parameters parameters, int limit, int offset) {
+        String frag = fragCharacter(rule, parameters);
         frag = pos(frag, rule);
-        return addPagination(generateDataSql(rule, frag), limit, offset);
+        return addPagination(generateDataSql(rule, parameters, frag), limit, offset);
     }
 
     /**
@@ -93,7 +94,7 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Output: Number of combined field repetitions + total number of records
      */
-    default String generateCompositeUniquenessValidationSql(QualityRuleEntity rule) {
+    default String generateCompositeUniquenessValidationSql(QualityRuleEntity rule, Parameters parameters) {
         String table = rule.getTableName();
         List<String> columns = rule.getRuleColumns();
         String whereClause = rule.getWhereClause();
@@ -127,7 +128,7 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Output: Repeated combination of records
      */
-    default String generateCompositeUniquenessValidationErrorSql(QualityRuleEntity rule) {
+    default String generateCompositeUniquenessValidationErrorSql(QualityRuleEntity rule, Parameters parameters) {
         String table = rule.getTableName();
         List<String> columns = rule.getRuleColumns();
         String colList = String.join(", ", columns);
@@ -155,7 +156,7 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Output: Unduplicated combined data details (i.e. unique records in the combination)
      */
-    default String generateCompositeUniquenessValidationValidDataSql(QualityRuleEntity rule, int limit, int offset) {
+    default String generateCompositeUniquenessValidationValidDataSql(QualityRuleEntity rule, Parameters parameters, int limit, int offset) {
         String table = rule.getTableName();
         List<String> columns = rule.getRuleColumns();
         String colList = String.join(", ", columns);
@@ -184,10 +185,10 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Check the number after the decimal point that exceeds the specified precision, and count the total number of errors + the number of all records.
      */
-    default String generateDecimalPrecisionValidationSql(QualityRuleEntity rule) {
+    default String generateDecimalPrecisionValidationSql(QualityRuleEntity rule, Parameters parameters) {
         String frag = fragDecimalPrecision(rule);
         frag = neg(frag, rule);
-        return generateSql(rule, frag);
+        return generateSql(rule, parameters, frag);
     }
 
     /**
@@ -196,10 +197,10 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Returns all records with more decimal places than the specified precision.
      */
-    default String generateDecimalPrecisionValidationErrorSql(QualityRuleEntity rule) {
+    default String generateDecimalPrecisionValidationErrorSql(QualityRuleEntity rule, Parameters parameters) {
         String frag = fragDecimalPrecision(rule);
         frag = neg(frag, rule);
-        return generateDataSql(rule, frag);
+        return generateDataSql(rule, parameters, frag);
     }
 
     /**
@@ -208,10 +209,10 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Returns all records that meet the decimal precision requirement (no more than the specified number of decimal places).
      */
-    default String generateDecimalPrecisionValidationValidDataSql(QualityRuleEntity rule, int limit, int offset) {
+    default String generateDecimalPrecisionValidationValidDataSql(QualityRuleEntity rule, Parameters parameters, int limit, int offset) {
         String frag = fragDecimalPrecision(rule);
         frag = pos(frag, rule);
-        return addPagination(generateDataSql(rule, frag), limit, offset);
+        return addPagination(generateDataSql(rule, parameters, frag), limit, offset);
      }
 
     /**
@@ -220,10 +221,10 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Check whether the field value is within the specified enumeration value list, and count the illegal number + total number.
      */
-    default String generateEnumValidationSql(QualityRuleEntity rule) {
-        String frag = fragEnum(rule);
+    default String generateEnumValidationSql(QualityRuleEntity rule, Parameters parameters) {
+        String frag = fragEnum(rule, parameters);
         frag = neg(frag, rule);
-        return generateSql(rule, frag);
+        return generateSql(rule, parameters, frag);
     }
 
     /**
@@ -232,10 +233,10 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Returns records whose field values ​​are not in the specified enumeration list.
      */
-    default String generateEnumValidationErrorSql(QualityRuleEntity rule) {
-        String frag = fragEnum(rule);
+    default String generateEnumValidationErrorSql(QualityRuleEntity rule, Parameters parameters) {
+        String frag = fragEnum(rule, parameters);
         frag = neg(frag, rule);
-        return generateDataSql(rule, frag);
+        return generateDataSql(rule, parameters, frag);
     }
 
     /**
@@ -244,10 +245,10 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Returns the records whose field values are in the enumeration list, and supports paging.
      */
-    default String generateEnumValidationValidDataSql(QualityRuleEntity rule, int limit, int offset) {
-        String frag = fragEnum(rule);
+    default String generateEnumValidationValidDataSql(QualityRuleEntity rule, Parameters parameters, int limit, int offset) {
+        String frag = fragEnum(rule, parameters);
         frag = pos(frag, rule);
-        return addPagination(generateDataSql(rule, frag), limit, offset);
+        return addPagination(generateDataSql(rule, parameters, frag), limit, offset);
     }
 
     /**
@@ -256,10 +257,10 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Checks whether the field string length exceeds the [min, max] range and returns the number of errors + total number.
      */
-    default String generateLengthValidationSql(QualityRuleEntity rule) {
+    default String generateLengthValidationSql(QualityRuleEntity rule, Parameters parameters) {
         String frag = fragLength(rule);
         frag = neg(frag, rule);
-        return generateSql(rule, frag);
+        return generateSql(rule, parameters, frag);
     }
 
     /**
@@ -268,10 +269,10 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Returns records whose field length is not within the legal range.
      */
-    default String generateLengthValidationErrorSql(QualityRuleEntity rule) {
+    default String generateLengthValidationErrorSql(QualityRuleEntity rule, Parameters parameters) {
         String frag = fragLength(rule);
         frag = neg(frag, rule);
-        return generateDataSql(rule, frag);
+        return generateDataSql(rule, parameters, frag);
     }
 
     /**
@@ -280,10 +281,10 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Returns records whose field length is within the legal range and supports paging.
      */
-    default String generateLengthValidationValidDataSql(QualityRuleEntity rule, int limit, int offset) {
+    default String generateLengthValidationValidDataSql(QualityRuleEntity rule, Parameters parameters, int limit, int offset) {
         String frag = fragLength(rule);
         frag = pos(frag, rule);
-        return addPagination(generateDataSql(rule, frag), limit, offset);
+        return addPagination(generateDataSql(rule, parameters, frag), limit, offset);
     }
     /**
      * Numeric field range verification - error statistics SQL
@@ -291,10 +292,10 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Check whether the field value exceeds the [min, max] range and return the number of errors + the total number of records.
      */
-    default String generateNumericRangeValidationSql(QualityRuleEntity rule) {
+    default String generateNumericRangeValidationSql(QualityRuleEntity rule, Parameters parameters) {
         String frag = fragNumericRange(rule);
         frag = neg(frag, rule);
-        return generateSql(rule, frag);
+        return generateSql(rule, parameters, frag);
     }
 
     /**
@@ -303,10 +304,10 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Returns records whose field values are not in the range [min, max].
      */
-    default String generateNumericRangeValidationErrorSql(QualityRuleEntity rule) {
+    default String generateNumericRangeValidationErrorSql(QualityRuleEntity rule, Parameters parameters) {
         String frag = fragNumericRange(rule);
         frag = neg(frag, rule);
-        return generateDataSql(rule, frag);
+        return generateDataSql(rule, parameters, frag);
     }
 
     /**
@@ -315,28 +316,28 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Returns records whose field values are within the [min, max] range, and supports paging.
      */
-    default String generateNumericRangeValidationValidDataSql(QualityRuleEntity rule, int limit, int offset) {
+    default String generateNumericRangeValidationValidDataSql(QualityRuleEntity rule, Parameters parameters, int limit, int offset) {
         String frag = fragNumericRange(rule);
         frag = pos(frag, rule);
-        return addPagination(generateDataSql(rule, frag), limit, offset);
+        return addPagination(generateDataSql(rule, parameters, frag), limit, offset);
     }
 
-    default String generateLogicCompareValidationSql(QualityRuleEntity rule) {
+    default String generateLogicCompareValidationSql(QualityRuleEntity rule, Parameters parameters) {
         boolean ignoreNullValue = ignoreNullValue(rule);
         List<ColumnCompare> conditions = BeanUtils.toBean((List<?>) rule.getConfig().get("conditions"), ColumnCompare.class);
-        return generateSql(rule, ColumnCompare.toExpressionsNeg(conditions, ignoreNullValue));
+        return generateSql(rule, parameters, ColumnCompare.toExpressionsNeg(conditions, ignoreNullValue));
     }
 
-    default String generateLogicCompareValidationErrorSql(QualityRuleEntity rule) {
+    default String generateLogicCompareValidationErrorSql(QualityRuleEntity rule, Parameters parameters) {
         boolean ignoreNullValue = ignoreNullValue(rule);
         List<ColumnCompare> conditions = BeanUtils.toBean((List<?>) rule.getConfig().get("conditions"), ColumnCompare.class);
-        return generateDataSql(rule, ColumnCompare.toExpressionsNeg(conditions, ignoreNullValue));
+        return generateDataSql(rule, parameters, ColumnCompare.toExpressionsNeg(conditions, ignoreNullValue));
     }
 
-    default String generateLogicCompareValidationValidDataSql(QualityRuleEntity rule, int limit, int offset) {
+    default String generateLogicCompareValidationValidDataSql(QualityRuleEntity rule, Parameters parameters, int limit, int offset) {
         boolean ignoreNullValue = ignoreNullValue(rule);
         List<ColumnCompare> conditions = BeanUtils.toBean((List<?>) rule.getConfig().get("conditions"), ColumnCompare.class);
-        String sql = generateDataSql(rule, ColumnCompare.toExpressions(conditions, ignoreNullValue));
+        String sql = generateDataSql(rule, parameters, ColumnCompare.toExpressions(conditions, ignoreNullValue));
         return addPagination(sql, limit, offset);
     }
 
@@ -346,12 +347,12 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Check whether any field in the field group is NULL, and count the number and total number of errors.
      */
-    default String generateGroupFieldCompletenessSql(QualityRuleEntity rule) {
+    default String generateGroupFieldCompletenessSql(QualityRuleEntity rule, Parameters parameters) {
         List<String> columns = rule.getRuleColumns();
         Map<String, Object> ruleConfig = rule.getConfig();
         int fillStrategy = MapUtils.getIntValue(ruleConfig, "fillStrategy", 1);
         String frag = String.format("NOT (%s)", fragFieldCompleteness(columns, fillStrategy));
-        return generateSql(rule, frag);
+        return generateSql(rule, parameters, frag);
     }
 
     /**
@@ -360,12 +361,12 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Returns details of records with NULL values in the field group.
      */
-    default String generateGroupFieldCompletenessErrorSql(QualityRuleEntity rule) {
+    default String generateGroupFieldCompletenessErrorSql(QualityRuleEntity rule, Parameters parameters) {
         List<String> columns = rule.getRuleColumns();
         Map<String, Object> ruleConfig = rule.getConfig();
         int fillStrategy = MapUtils.getIntValue(ruleConfig, "fillStrategy", 1);
         String frag = String.format("NOT (%s)", fragFieldCompleteness(columns, fillStrategy));
-        return generateDataSql(rule, frag);
+        return generateDataSql(rule, parameters, frag);
     }
 
     /**
@@ -374,12 +375,12 @@ public interface ComponentItem extends QualityFragSql {
      * <p>
      * Returns records in which all fields in the field group are non-empty, and paging is supported.
      */
-    default String generateGroupFieldCompletenessValidDataSql(QualityRuleEntity rule, int limit, int offset) {
+    default String generateGroupFieldCompletenessValidDataSql(QualityRuleEntity rule, Parameters parameters, int limit, int offset) {
         List<String> columns = rule.getRuleColumns();
         Map<String, Object> ruleConfig = rule.getConfig();
         int fillStrategy = MapUtils.getIntValue(ruleConfig, "fillStrategy", 1);
         String frag = fragFieldCompleteness(columns, fillStrategy);
-        return addPagination(generateDataSql(rule, frag), limit, offset);
+        return addPagination(generateDataSql(rule, parameters, frag), limit, offset);
     }
 
 
@@ -392,13 +393,13 @@ public interface ComponentItem extends QualityFragSql {
      * @param inputValue
      * @return
      */
-    default String generateValidDataCheckSql(QualityRuleEntity rule, String inputValue){
+    default String generateValidDataCheckSql(QualityRuleEntity rule, Parameters parameters, String inputValue){
         // 1. Construct the SQL expression of "input value" (prevent direct spelling of Java variables)
-        String valueExpr = "'" + inputValue.replace("'", "''") + "'";
+        String valueExpr = Parameters.literal(parameters, inputValue);
 
         // 2. Construct a rule verification fragment (based on input values, not fields)
         String regex = (String) rule.getConfig().get("regex");
-        String frag = regex(valueExpr, regex);
+        String frag = regex(valueExpr, Parameters.literal(parameters, regex));
 
         // 3. Whether to ignore NULL when processing
 //        frag = neg(frag, rule);

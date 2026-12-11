@@ -19,6 +19,7 @@
 package tech.qiantong.qdata.quality.utils.qualityDB.dialect;
 
 
+import tech.qiantong.qdata.quality.utils.quality.QualitySelectSql.Parameters;
 import tech.qiantong.qdata.common.utils.StringUtils;
 import tech.qiantong.qdata.quality.dal.dataobject.quality.QualityRuleEntity;
 import tech.qiantong.qdata.quality.utils.SqlBuilderUtils;
@@ -34,7 +35,7 @@ public class OracleQuality implements ComponentItem {
         return SqlBuilderUtils.addOracle11gPagination(sql, limit, offset);
     }
 
-    public String generateCompositeUniquenessValidationSql(QualityRuleEntity rule) {
+    public String generateCompositeUniquenessValidationSql(QualityRuleEntity rule, Parameters parameters) {
         String table = rule.getTableName();
         List<String> columns = rule.getRuleColumns();
         String whereClause = rule.getWhereClause();

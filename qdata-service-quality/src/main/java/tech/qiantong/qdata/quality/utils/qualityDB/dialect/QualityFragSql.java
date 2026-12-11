@@ -21,6 +21,7 @@ package tech.qiantong.qdata.quality.utils.qualityDB.dialect;
 import cn.hutool.core.lang.Assert;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
+import tech.qiantong.qdata.quality.utils.quality.QualitySelectSql.Parameters;
 import tech.qiantong.qdata.quality.dal.dataobject.quality.QualityRuleEntity;
 import tech.qiantong.qdata.quality.utils.SqlBuilderUtils;
 
@@ -49,14 +50,14 @@ public interface QualityFragSql {
         return String.format("(%s is null or not (%s))", rule.getRuleColumn(), frag);
     }
 
-    default String fragCharacter(QualityRuleEntity rule) {
+    default String fragCharacter(QualityRuleEntity rule, Parameters parameters) {
         String column = rule.getRuleColumn();
         String regex = (String) rule.getConfig().get("regex");
-        return regex(column, regex);
+        return regex(column, Parameters.literal(parameters, regex));
     }
 
-    default String regex(String column, String regex) {
-        return String.format("REGEXP_LIKE(%s, '%s')", column, regex);
+    default String regex(String column, String literal) {
+        return String.format("REGEXP_LIKE(%s, %s)", column, literal);
     }
 
     default String fragLength(QualityRuleEntity rule) {
@@ -86,19 +87,18 @@ public interface QualityFragSql {
         return frag;
     }
 
-    default String fragEnum(QualityRuleEntity rule) {
+    default String fragEnum(QualityRuleEntity rule, Parameters parameters) {
         String column = rule.getRuleColumn();
         Map<String, Object> ruleConfig = rule.getConfig();
         List<String> values = (List<String>) ruleConfig.get("validValues");
         boolean ignoreCase = SqlBuilderUtils.parseBoolean(rule.getConfig().get("ignoreCase"));
-        String frag;
-        if (ignoreCase) {
-            Set<String> collect = values.stream().map(String::toUpperCase).collect(Collectors.toSet());
-            frag = String.format("UPPER(%s) in('%s')", column, String.join("','", collect));
-        } else {
-            frag = String.format("%s in('%s')", column, String.join("','", new HashSet<>(values)));
-        }
-        return frag;
+        Set<String> distinct = ignoreCase
+                ? values.stream().map(String::toUpperCase).collect(Collectors.toSet())
+                : new HashSet<>(values);
+        String literals = distinct.isEmpty() ? Parameters.literal(parameters, "")
+                : distinct.stream().map(value -> Parameters.literal(parameters, value)).collect(Collectors.joining(", "));
+        String field = ignoreCase ? "UPPER(" + column + ")" : column;
+        return String.format("%s in(%s)", field, literals);
     }
 
     default String fragNumericRange(QualityRuleEntity rule) {
@@ -147,7 +147,7 @@ public interface QualityFragSql {
         return frag;
     }
 
-    default String fragDatetime(QualityRuleEntity rule) {
+    default String fragDatetime(QualityRuleEntity rule, Parameters parameters) {
         String column = rule.getRuleColumn();
         Collection<?> dateformat = (Collection<?>) rule.getConfig().get("dateformat");
         Collection<?> dateformatError = (Collection<?>) rule.getConfig().get("dateformatError");
@@ -164,14 +164,14 @@ public interface QualityFragSql {
                         .map(Object::toString)
                         .map(formatPatterns::get)
                         .filter(Objects::nonNull)
-                        .map(pattern -> regex(column, pattern))
+                        .map(pattern -> regex(column, Parameters.literal(parameters, pattern)))
                         .collect(Collectors.toList());
 
         // Build error format exclusions
         List<String> errorConditions = CollectionUtils.isEmpty(dateformatError) ?
                 Collections.emptyList() :
                 dateformatError.stream()
-                        .map(error -> String.format("%s <> '%s'", column, error.toString()))
+                        .map(error -> String.format("%s <> %s", column, Parameters.literal(parameters, error.toString())))
                         .collect(Collectors.toList());
 
         // Combine all conditions

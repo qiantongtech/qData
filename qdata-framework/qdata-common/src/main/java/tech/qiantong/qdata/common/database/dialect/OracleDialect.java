@@ -31,7 +31,9 @@ import tech.qiantong.qdata.common.database.exception.DataQueryException;
 import tech.qiantong.qdata.common.database.utils.DatabaseUtil;
 import tech.qiantong.qdata.common.utils.MessageUtils;
 
+import java.sql.Connection;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -44,6 +46,14 @@ import java.util.stream.Collectors;
  * @date 2022-11-14
  */
 public class OracleDialect extends AbstractDbDialect {
+
+    @Override
+    public String metadataSchema(Connection connection, DbQueryProperty property)
+            throws SQLException {
+        String schema = property.getDbName();
+        return schema == null || schema.isEmpty() ? connection.getMetaData().getUserName() : schema;
+    }
+
     @Override
     public String quoteNamespace(String name) {
         return quoteHyphenatedNamespace(name, "\"", "\"");

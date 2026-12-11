@@ -53,6 +53,23 @@ import java.util.stream.Collectors;
 public class SQLServer2008Dialect extends AbstractDbDialect {
 
     @Override
+    public String metadataSchema(Connection connection, DbQueryProperty property) {
+        String schema = property.getSid();
+        return schema == null || schema.trim().isEmpty() ? "dbo" : schema;
+    }
+
+    @Override
+    public String quoteIdentifier(String name, DatabaseMetaData metadata) {
+        return quoteIdentifier(name, "[", "]");
+    }
+
+    @Override
+    public boolean supportsBracketQuotedIdentifiers() {
+        return true;
+    }
+
+
+    @Override
     public String columns(String dbName, String tableName) {
         return "select columns.name AS colName, columns.column_id AS COLPOSITION, columns.max_length AS DATALENGTH, columns.precision AS DATAPRECISION, columns.scale AS DATASCALE, " +
                 "columns.is_nullable AS NULLABLE, types.name AS DATATYPE, CAST(ep.value  AS NVARCHAR(128)) AS COLCOMMENT, (CASE WHEN e.text LIKE '((%)' AND e.text NOT LIKE '%)%''%' THEN SUBSTRING(e.text, 3, LEN(e.text) - 4) WHEN e.text LIKE '(%' THEN SUBSTRING(e.text, 2, LEN(e.text) - 2) ELSE e.text END) AS DATADEFAULT, " +

@@ -19,6 +19,7 @@
 package tech.qiantong.qdata.quality.utils.quality.enums;
 
 import org.springframework.stereotype.Component;
+import tech.qiantong.qdata.quality.utils.quality.QualitySelectSql.Parameters;
 import tech.qiantong.qdata.quality.dal.dataobject.quality.QualityRuleEntity;
 import tech.qiantong.qdata.quality.utils.quality.QualitySqlGenerator;
 import tech.qiantong.qdata.quality.utils.qualityDB.ComponentItem;
@@ -28,23 +29,23 @@ import tech.qiantong.qdata.quality.utils.qualityDB.ComponentRegistry;
 @Component("DECIMAL_PRECISION_VALIDATION")
 public class DecimalPrecisionGenerator implements QualitySqlGenerator {
     @Override
-    public String generateSql(QualityRuleEntity rule) {
+    public String generateSql(QualityRuleEntity rule, Parameters parameters) {
         ComponentRegistry registry = new ComponentRegistry();
         ComponentItem componentItem = registry.getComponentItem(rule.getDaDatasourceById().getDatasourceType());
-        return componentItem.generateDecimalPrecisionValidationSql(rule);
+        return componentItem.generateDecimalPrecisionValidationSql(rule, parameters);
     }
 
     @Override
-    public String generateErrorSql(QualityRuleEntity rule) {
+    public String generateErrorSql(QualityRuleEntity rule, Parameters parameters) {
         ComponentRegistry registry = new ComponentRegistry();
         ComponentItem componentItem = registry.getComponentItem(rule.getDaDatasourceById().getDatasourceType());
-        return componentItem.generateDecimalPrecisionValidationErrorSql(rule);
+        return componentItem.generateDecimalPrecisionValidationErrorSql(rule, parameters);
     }
 
     @Override
-    public String generateValidDataSql(QualityRuleEntity rule, int limit, int offset) {
+    public String generateValidDataSql(QualityRuleEntity rule, Parameters parameters, int limit, int offset) {
         ComponentRegistry registry = new ComponentRegistry();
         ComponentItem componentItem = registry.getComponentItem(rule.getDaDatasourceById().getDatasourceType());
-        return componentItem.generateDecimalPrecisionValidationValidDataSql(rule,limit,offset);
+        return componentItem.generateDecimalPrecisionValidationValidDataSql(rule, parameters,limit,offset);
     }
 }

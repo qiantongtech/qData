@@ -23,8 +23,7 @@ import tech.qiantong.qdata.quality.utils.qualityDB.ComponentItem;
 /** Doris REGEXP is case-sensitive by default and is shared by character/date rules. */
 public class DorisQuality implements ComponentItem {
     @Override
-    public String regex(String column, String regex) {
-        String literal = regex.replace("\\", "\\\\").replace("'", "''");
-        return String.format("REGEXP(%s, '%s')", column, literal);
+    public String regex(String column, String literal) {
+        return String.format("REGEXP(%s, %s)", column, literal);
     }
 }

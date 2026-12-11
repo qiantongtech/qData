@@ -23,6 +23,7 @@
  */
 
 package tech.qiantong.qdata.quality.utils.qualityDB.dialect;
+import tech.qiantong.qdata.quality.utils.quality.QualitySelectSql.Parameters;
 import tech.qiantong.qdata.common.exception.ServiceException;
 
 import org.apache.commons.collections4.MapUtils;
@@ -44,11 +45,11 @@ public class SQLServerQuality implements ComponentItem {
     }
 
     @Override
-    public String fragCharacter(QualityRuleEntity rule) {
+    public String fragCharacter(QualityRuleEntity rule, Parameters parameters) {
         String column = rule.getRuleColumn();
         String pattern = (String) rule.getConfig().get("regex");
         // SQL Server uses PATINDEX to return the matching position, >0 indicates successful matching
-        return String.format("PATINDEX('%s', %s) > 0", pattern, column);
+        return String.format("PATINDEX(%s, %s) > 0", Parameters.literal(parameters, pattern), column);
     }
 
     @Override
@@ -71,7 +72,7 @@ public class SQLServerQuality implements ComponentItem {
     }
 
     @SuppressWarnings("unchecked")
-    public String generateGroupFieldCompletenessValidDataSql(QualityRuleEntity rule, int limit, int offset) {
+    public String generateGroupFieldCompletenessValidDataSql(QualityRuleEntity rule, Parameters parameters, int limit, int offset) {
         List<String> columns = rule.getRuleColumns();
         Map<String, Object> ruleConfig = rule.getConfig();
         int fillStrategy = MapUtils.getIntValue(ruleConfig, "fillStrategy", 1);
@@ -111,7 +112,7 @@ public class SQLServerQuality implements ComponentItem {
         return String.join(" and ", tmp);
     }
 
-    public String generateCompositeUniquenessValidationErrorSql(QualityRuleEntity rule) {
+    public String generateCompositeUniquenessValidationErrorSql(QualityRuleEntity rule, Parameters parameters) {
         String table = rule.getTableName();
         List<String> columns = rule.getRuleColumns();
         if (columns == null || columns.isEmpty()) {
@@ -144,7 +145,7 @@ public class SQLServerQuality implements ComponentItem {
         return sql.toString();
     }
 
-    public String generateCompositeUniquenessValidationValidDataSql(QualityRuleEntity rule, int limit, int offset) {
+    public String generateCompositeUniquenessValidationValidDataSql(QualityRuleEntity rule, Parameters parameters, int limit, int offset) {
         String table = rule.getTableName();
         List<String> columns = rule.getRuleColumns();
         if (columns == null || columns.isEmpty()) {
@@ -194,7 +195,7 @@ public class SQLServerQuality implements ComponentItem {
      * Return 0 / 1
      */
     @Override
-    public String generateValidDataCheckSql(QualityRuleEntity rule, String inputValue) {
+    public String generateValidDataCheckSql(QualityRuleEntity rule, Parameters parameters, String inputValue) {
 
         String regex = (String) rule.getConfig().get("regex");
 
@@ -202,17 +203,17 @@ public class SQLServerQuality implements ComponentItem {
         regex = regex.replace("^[", "%[^")
                 .replace("]+$", "]%")
                 .replace("/s", " ")
-                .replace("[:punct:]", "!\"#$%&''()*+,-./:;<=>?@[\\]^_`{|}~");
+                .replace("[:punct:]", "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~");
 
 //        boolean ignoreNull = SqlBuilderUtils.parseBoolean(
 //                rule.getConfig().get("ignoreNullValue")
 //        );
 
         // Input value (escaped single quotes)
-        String valueExpr = "'" + inputValue.replace("'", "''") + "'";
+        String valueExpr = Parameters.literal(parameters, inputValue);
 
         // Matching conditions (same semantics as table verification)
-        String condition = String.format("%s LIKE '%s'", valueExpr, regex);
+        String condition = String.format("%s LIKE %s", valueExpr, Parameters.literal(parameters, regex));
 
 //        if (ignoreNull) {
 //            condition = String.format(

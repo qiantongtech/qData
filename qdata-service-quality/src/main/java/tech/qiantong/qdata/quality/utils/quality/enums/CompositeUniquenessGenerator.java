@@ -25,6 +25,7 @@
 package tech.qiantong.qdata.quality.utils.quality.enums;
 
 import org.springframework.stereotype.Component;
+import tech.qiantong.qdata.quality.utils.quality.QualitySelectSql.Parameters;
 import tech.qiantong.qdata.quality.dal.dataobject.quality.QualityRuleEntity;
 import tech.qiantong.qdata.quality.utils.quality.QualitySqlGenerator;
 import tech.qiantong.qdata.quality.utils.qualityDB.ComponentItem;
@@ -34,23 +35,23 @@ import tech.qiantong.qdata.quality.utils.qualityDB.ComponentRegistry;
 @Component("COMPOSITE_UNIQUENESS_VALIDATION")
 public class CompositeUniquenessGenerator implements QualitySqlGenerator {
     @Override
-    public String generateSql(QualityRuleEntity rule) {
+    public String generateSql(QualityRuleEntity rule, Parameters parameters) {
         ComponentRegistry registry = new ComponentRegistry();
         ComponentItem componentItem = registry.getComponentItem(rule.getDaDatasourceById().getDatasourceType());
-        return componentItem.generateCompositeUniquenessValidationSql(rule);
+        return componentItem.generateCompositeUniquenessValidationSql(rule, parameters);
     }
 
     @Override
-    public String generateErrorSql(QualityRuleEntity rule) {
+    public String generateErrorSql(QualityRuleEntity rule, Parameters parameters) {
         ComponentRegistry registry = new ComponentRegistry();
         ComponentItem componentItem = registry.getComponentItem(rule.getDaDatasourceById().getDatasourceType());
-        return componentItem.generateCompositeUniquenessValidationErrorSql(rule);
+        return componentItem.generateCompositeUniquenessValidationErrorSql(rule, parameters);
     }
 
     @Override
-    public String generateValidDataSql(QualityRuleEntity rule, int limit, int offset) {
+    public String generateValidDataSql(QualityRuleEntity rule, Parameters parameters, int limit, int offset) {
         ComponentRegistry registry = new ComponentRegistry();
         ComponentItem componentItem = registry.getComponentItem(rule.getDaDatasourceById().getDatasourceType());
-        return componentItem.generateCompositeUniquenessValidationValidDataSql(rule,limit,offset);
+        return componentItem.generateCompositeUniquenessValidationValidDataSql(rule, parameters,limit,offset);
     }
 }

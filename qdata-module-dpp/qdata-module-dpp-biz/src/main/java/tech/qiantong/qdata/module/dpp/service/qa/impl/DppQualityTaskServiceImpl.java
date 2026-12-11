@@ -34,6 +34,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 import tech.qiantong.qdata.api.ds.api.base.DsStatusRespDTO;
 import tech.qiantong.qdata.api.ds.api.etl.*;
@@ -461,6 +462,17 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
             return resultMsg.toString();
         }
 
+    /** Propagates localized quality-service failures to the existing frontend error handler. */
+    private static void requireQualitySuccess(JSONObject response) {
+        if (response == null || !Integer.valueOf(200).equals(response.getInteger("code"))) {
+            if (response != null && StringUtils.isNotBlank(response.getString("msg"))) {
+                throw new ServiceException(response.getString("msg"), response.getInteger("code"));
+            }
+            throw new ServiceException("dpp.quality.query.failed",
+                    "Quality check failed. Please check the rule settings and try again.");
+        }
+    }
+
     @Override
     public String verifyInterfaceValue(DppQualityTaskEvaluateSaveReqVO dppQualityTaskEvaluate) {
         // Handle regex
@@ -476,11 +488,16 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
         headerEntity.setKey("Content-Type");
         headerEntity.setValue("application/json");
         headers.add(headerEntity);  // Set request headers
+        HeaderEntity language = new HeaderEntity();
+        language.setKey("Accept-Language");
+        language.setValue(LocaleContextHolder.getLocale().toLanguageTag());
+        headers.add(language);
         try {
             HttpUtils.ResponseObject responseObject = HttpUtils.sendPost(url + "/generateDataCheck", map, headers);
             System.out.println(responseObject.toString());
             // Cast and parse to JSONObject
             JSONObject json = JSONObject.parseObject(String.valueOf(responseObject.getBody()));
+            requireQualitySuccess(json);
             // Extract data
             String data = json.getString("data");
             if (StringUtils.equals("1",data)) {
@@ -546,11 +563,16 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
         headerEntity.setKey("Content-Type");
         headerEntity.setValue("application/json");
         headers.add(headerEntity);  // Set request headers
+        HeaderEntity language = new HeaderEntity();
+        language.setKey("Accept-Language");
+        language.setValue(LocaleContextHolder.getLocale().toLanguageTag());
+        headers.add(language);
         try {
             HttpUtils.ResponseObject responseObject = HttpUtils.sendPost(url + "/generateValidationErrorDataSql", objectObjectHashMap, headers);
             System.out.println(responseObject.toString());
             // Cast and parse to JSONObject
             JSONObject json = JSONObject.parseObject(String.valueOf(responseObject.getBody()));
+            requireQualitySuccess(json);
             // Extract data
             JSONObject data = json.getJSONObject("data");
             return data;
@@ -567,11 +589,16 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
         headerEntity.setKey("Content-Type");
         headerEntity.setValue("application/json");
         headers.add(headerEntity);  // Set request headers
+        HeaderEntity language = new HeaderEntity();
+        language.setKey("Accept-Language");
+        language.setValue(LocaleContextHolder.getLocale().toLanguageTag());
+        headers.add(language);
         try {
             HttpUtils.ResponseObject responseObject = HttpUtils.sendPost(url + "/generateValidationValidDataSql", objectObjectHashMap, headers);
             System.out.println(responseObject.toString());
             // Cast and parse to JSONObject
             JSONObject json = JSONObject.parseObject(String.valueOf(responseObject.getBody()));
+            requireQualitySuccess(json);
             // Extract data
             JSONObject data = json.getJSONObject("data");
             return data;

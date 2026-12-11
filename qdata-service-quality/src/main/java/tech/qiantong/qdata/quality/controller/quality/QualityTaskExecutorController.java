@@ -32,6 +32,7 @@ import org.springframework.web.bind.annotation.*;
 import tech.qiantong.qdata.common.annotation.Log;
 import tech.qiantong.qdata.common.core.controller.BaseController;
 import tech.qiantong.qdata.common.core.domain.AjaxResult;
+import tech.qiantong.qdata.common.exception.ServiceException;
 import tech.qiantong.qdata.common.enums.BusinessType;
 import tech.qiantong.qdata.common.utils.MessageUtils;
 import tech.qiantong.qdata.quality.controller.quality.vo.CheckErrorDataReqDTO;
@@ -83,6 +84,14 @@ public class QualityTaskExecutorController extends BaseController {
         return AjaxResult.success(success); // data: true / false
     }
 
+
+    /** Returns a localized business error for the DPP client. */
+    @ExceptionHandler(ServiceException.class)
+    public AjaxResult handleServiceException(ServiceException exception) {
+        Integer code = exception.getCode();
+        return code == null ? AjaxResult.error(exception.getMessage())
+                : AjaxResult.error(code, exception.getMessage());
+    }
 
     /**
      * Correct data paging query

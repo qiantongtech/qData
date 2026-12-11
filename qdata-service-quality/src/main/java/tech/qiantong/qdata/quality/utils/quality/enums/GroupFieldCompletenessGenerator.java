@@ -25,6 +25,7 @@
 package tech.qiantong.qdata.quality.utils.quality.enums;
 
 import org.springframework.stereotype.Component;
+import tech.qiantong.qdata.quality.utils.quality.QualitySelectSql.Parameters;
 import tech.qiantong.qdata.quality.dal.dataobject.quality.QualityRuleEntity;
 import tech.qiantong.qdata.quality.utils.quality.QualitySqlGenerator;
 import tech.qiantong.qdata.quality.utils.qualityDB.ComponentItem;
@@ -34,23 +35,23 @@ import tech.qiantong.qdata.quality.utils.qualityDB.ComponentRegistry;
 @Component("GROUP_FIELD_COMPLETENESS")
 public class GroupFieldCompletenessGenerator implements QualitySqlGenerator {
     @Override
-    public String generateSql(QualityRuleEntity rule) {
+    public String generateSql(QualityRuleEntity rule, Parameters parameters) {
         ComponentRegistry registry = new ComponentRegistry();
         ComponentItem componentItem = registry.getComponentItem(rule.getDaDatasourceById().getDatasourceType());
-        return componentItem.generateGroupFieldCompletenessSql(rule);
+        return componentItem.generateGroupFieldCompletenessSql(rule, parameters);
     }
 
     @Override
-    public String generateErrorSql(QualityRuleEntity rule) {
+    public String generateErrorSql(QualityRuleEntity rule, Parameters parameters) {
         ComponentRegistry registry = new ComponentRegistry();
         ComponentItem componentItem = registry.getComponentItem(rule.getDaDatasourceById().getDatasourceType());
-        return componentItem.generateGroupFieldCompletenessErrorSql(rule);
+        return componentItem.generateGroupFieldCompletenessErrorSql(rule, parameters);
     }
 
     @Override
-    public String generateValidDataSql(QualityRuleEntity rule, int limit, int offset) {
+    public String generateValidDataSql(QualityRuleEntity rule, Parameters parameters, int limit, int offset) {
         ComponentRegistry registry = new ComponentRegistry();
         ComponentItem componentItem = registry.getComponentItem(rule.getDaDatasourceById().getDatasourceType());
-        return componentItem.generateGroupFieldCompletenessValidDataSql(rule,limit,offset);
+        return componentItem.generateGroupFieldCompletenessValidDataSql(rule, parameters,limit,offset);
     }
 }

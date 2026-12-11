@@ -74,7 +74,6 @@
 <script setup>
 import useDefaultLang from "@/composables/useDefaultLang"
 import { ref } from 'vue'
-import { ElMessage } from 'element-plus'
 import { validationErrorDataSql, validationValidDataSql } from '@/api/da/quality/qualityTask'
 
 const { td } = useDefaultLang();
@@ -93,12 +92,14 @@ const dataLoaded = ref({
 })
 
 async function openDialog(form) {
-    resetData()
-    currentForm.value = form
-    activeTab.value = 'problem'
-    visible.value = true
+    if (loading.value) return
 
-    await loadData(form, 'problem')
+    resetData()
+    activeTab.value = 'problem'
+    if (await loadData(form, 'problem')) {
+        currentForm.value = form
+        visible.value = true
+    }
 }
 
 async function handleTabClick(tab) {
@@ -139,9 +140,12 @@ async function loadData(form, tabName = activeTab.value) {
                 normalData.value = convertData(dataList, resultText)
                 dataLoaded.value.normal = true
             }
-        } else {
-            resetData()
+            return true
         }
+        return false
+    } catch {
+        // The request interceptor displays the localized failure reason.
+        return false
     } finally {
         loading.value = false
     }

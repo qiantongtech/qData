@@ -24,6 +24,7 @@
 
 package tech.qiantong.qdata.quality.dal.dataobject.quality;
 
+import tech.qiantong.qdata.quality.utils.quality.QualitySelectSql.Parameters;
 import com.google.common.collect.Sets;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -52,6 +53,11 @@ public class ColumnExpression {
     private static final Set<String> OP = Sets.newHashSet("=", "<", ">", "<=", ">=", "<>");
 
     public String toExpression() {
+        return toExpression(null);
+    }
+
+    /** Generates a single precondition and registers its parameters when executing the query. */
+    private String toExpression(Parameters parameters) {
         if ("IS_NULL".equals(operator)) {
             return String.format("%s IS NULL", columnName);
         }
@@ -59,7 +65,8 @@ public class ColumnExpression {
             return String.format("%s IS NOT NULL", columnName);
         }
         if (OP.contains(operator)) {
-            return String.format("%s%s'%s'", columnName, operator, value);
+            String literal = Parameters.literal(parameters, String.valueOf(value));
+            return String.format("%s%s%s", columnName, operator, literal);
         }
         throw new IllegalArgumentException("operator is not supported: " + operator);
     }
@@ -79,6 +86,12 @@ public class ColumnExpression {
 
     public static String toExpressions(List<ColumnExpression> expressions) {
         return expressions.stream().map(ColumnExpression::toExpression).collect(Collectors.joining(" AND "));
+    }
+
+    /** Combines the preconditions with AND and shares the current rule's parameter set. */
+    public static String toExpressions(List<ColumnExpression> expressions, Parameters parameters) {
+        return expressions.stream().map(expression -> expression.toExpression(parameters))
+                .collect(Collectors.joining(" AND "));
     }
 
     public static String toExpressionsNeg(List<ColumnExpression> expressions) {

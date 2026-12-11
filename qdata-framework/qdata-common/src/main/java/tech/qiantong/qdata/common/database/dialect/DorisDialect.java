@@ -33,6 +33,7 @@ import tech.qiantong.qdata.common.database.core.DbTable;
 import tech.qiantong.qdata.common.database.utils.DatabaseUtil;
 import tech.qiantong.qdata.common.utils.MessageUtils;
 
+import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,6 +46,17 @@ import java.util.stream.Collectors;
  * @date 2022-11-14
  */
 public class DorisDialect extends AbstractDbDialect {
+
+    @Override
+    public boolean usesCatalogForTableNamespace() {
+        return true;
+    }
+
+    @Override
+    public String quoteIdentifier(String name, DatabaseMetaData metadata) {
+        return quoteIdentifier(name, "`", "`");
+    }
+
 
 
     // Define a set containing common DORIS reserved keywords (all converted to uppercase for easier comparison)

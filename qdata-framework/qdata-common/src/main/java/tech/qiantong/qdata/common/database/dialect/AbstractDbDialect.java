@@ -83,6 +83,11 @@ public abstract class AbstractDbDialect implements DbDialect {
         if (name == null || name.indexOf('-') < 0) {
             return name;
         }
+        return quoteIdentifier(name, prefix, suffix);
+    }
+
+    /** Quotes one identifier and escapes any embedded closing delimiter. */
+    protected static String quoteIdentifier(String name, String prefix, String suffix) {
         return prefix + name.replace(suffix, suffix + suffix) + suffix;
     }
 

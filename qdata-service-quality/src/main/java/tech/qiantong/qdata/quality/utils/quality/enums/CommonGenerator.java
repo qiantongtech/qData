@@ -25,6 +25,7 @@
 package tech.qiantong.qdata.quality.utils.quality.enums;
 
 import org.apache.commons.collections4.CollectionUtils;
+import tech.qiantong.qdata.quality.utils.quality.QualitySelectSql.Parameters;
 import tech.qiantong.qdata.common.utils.StringUtils;
 import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import tech.qiantong.qdata.quality.dal.dataobject.quality.ColumnExpression;
@@ -35,7 +36,7 @@ import java.util.List;
 
 public interface CommonGenerator {
 
-    static String generateSql(QualityRuleEntity rule, String frag) {
+    static String generateSql(QualityRuleEntity rule, Parameters parameters, String frag) {
         String table = rule.getTableName();
         List<String> where = new ArrayList<>();
         String whereClause = rule.getWhereClause();
@@ -49,7 +50,7 @@ public interface CommonGenerator {
             where.add(whereClause);
         }
         if (CollectionUtils.isNotEmpty(preconditions)) {
-            where.add(ColumnExpression.toExpressions(preconditions));
+            where.add(ColumnExpression.toExpressions(preconditions, parameters));
         }
         if (!where.isEmpty()) {
             query.append(" WHERE (").append(String.join(") and (", where)).append(")");
@@ -57,7 +58,7 @@ public interface CommonGenerator {
         return query.toString();
     }
 
-    static String generateDataSql(QualityRuleEntity rule, String frag) {
+    static String generateDataSql(QualityRuleEntity rule, Parameters parameters, String frag) {
         String table = rule.getTableName();
         String whereClause = rule.getWhereClause();
         List<ColumnExpression> preconditions = BeanUtils.toBean((List<?>) rule.getConfig().get("preconditions"), ColumnExpression.class);
@@ -70,7 +71,7 @@ public interface CommonGenerator {
             query.append(" AND (").append(whereClause).append(")");
         }
         if (CollectionUtils.isNotEmpty(preconditions)) {
-            query.append(" AND (").append(ColumnExpression.toExpressions(preconditions)).append(")");
+            query.append(" AND (").append(ColumnExpression.toExpressions(preconditions, parameters)).append(")");
         }
         return query.toString();
     }

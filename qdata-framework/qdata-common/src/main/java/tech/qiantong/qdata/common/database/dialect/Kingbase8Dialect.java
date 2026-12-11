@@ -34,7 +34,9 @@ import tech.qiantong.qdata.common.database.core.DbTable;
 import tech.qiantong.qdata.common.database.utils.DatabaseUtil;
 import tech.qiantong.qdata.common.utils.MessageUtils;
 
+import java.sql.Connection;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -47,6 +49,14 @@ import java.util.stream.Collectors;
  * @date 2024-02-08
  */
 public class Kingbase8Dialect extends AbstractDbDialect {
+
+    @Override
+    public String metadataSchema(Connection connection, DbQueryProperty property)
+            throws SQLException {
+        String schema = property.getSid();
+        return schema == null || schema.isEmpty() ? connection.getSchema() : schema;
+    }
+
     @Override
     public String quoteNamespace(String name) {
         return quoteHyphenatedNamespace(name, "\"", "\"");

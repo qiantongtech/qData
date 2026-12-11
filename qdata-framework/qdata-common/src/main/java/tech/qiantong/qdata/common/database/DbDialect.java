@@ -32,7 +32,10 @@ import tech.qiantong.qdata.common.database.core.DbTable;
 import org.springframework.jdbc.core.RowMapper;
 
 import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 
@@ -43,6 +46,29 @@ import java.util.Map;
  * @date 2022-11-14
  */
 public interface DbDialect {
+
+    /** Indicates that the SQL namespace is represented by a JDBC catalog. */
+    default boolean usesCatalogForTableNamespace() {
+        return false;
+    }
+
+    /** Resolves the configured schema for JDBC table and column lookup. */
+    default String metadataSchema(Connection connection, DbQueryProperty property)
+            throws SQLException {
+        return usesCatalogForTableNamespace() ? null : connection.getSchema();
+    }
+
+    /** Quotes a verified identifier, or returns null if the driver does not support quoting. */
+    default String quoteIdentifier(String name, DatabaseMetaData metadata) throws SQLException {
+        String quote = metadata.getIdentifierQuoteString().trim();
+        return quote.isEmpty() ? null : quote + name.replace(quote, quote + quote) + quote;
+    }
+
+    /** Indicates whether SQL expressions support square-bracket identifier quoting. */
+    default boolean supportsBracketQuotedIdentifiers() {
+        return false;
+    }
+
 
     RowMapper<DbTable> tableMapper();
 

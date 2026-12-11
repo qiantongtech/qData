@@ -140,6 +140,7 @@ public class DppQualityTaskEvaluateController extends BaseController {
 
     @Operation(summary = "删除数据质量任务-检验功能")
     @Log(title = "log.op.title.dpp.quality.check", businessType = BusinessType.DELETE)
+    @PreAuthorize("@ss.hasPermi('da:dataSource:query')")
     @GetMapping("/verifyInterfaceValue")
     public CommonResult<String> verifyInterfaceValue(DppQualityTaskEvaluateSaveReqVO dppQualityTaskEvaluate) {
 
@@ -148,12 +149,14 @@ public class DppQualityTaskEvaluateController extends BaseController {
     }
 
     @Operation(summary = "删除数据质量任务-错误抽查功能")
+    @PreAuthorize("@ss.hasPermi('da:dataSource:query')")
     @PostMapping("/validationErrorDataSql")
     public AjaxResult validationErrorDataSql(@Valid @RequestBody DppQualityTaskEvaluateSaveReqVO dppQualityTaskEvaluate) {
         return AjaxResult.success(dppQualityTaskService.validationErrorDataSql(dppQualityTaskEvaluate));
     }
 
     @Operation(summary = "删除数据质量任务-成功抽查功能")
+    @PreAuthorize("@ss.hasPermi('da:dataSource:query')")
     @PostMapping("/validationValidDataSql")
     public AjaxResult validationValidDataSql(@Valid @RequestBody DppQualityTaskEvaluateSaveReqVO dppQualityTaskEvaluate) {
         return AjaxResult.success(dppQualityTaskService.validationValidDataSql(dppQualityTaskEvaluate));

@@ -1,10 +1,10 @@
 ![qData open-source data platform](images/en-US/banner.png)
 <p align="center">
-  <img src="https://img.shields.io/badge/JDK-1.8+-brightgreen.svg" alt="JDK">
+  <img src="https://img.shields.io/badge/JDK-8%20%7C%20AI%2017-brightgreen.svg" alt="JDK">
  <img src="https://img.shields.io/badge/Spring%20Boot-2.5.15-blue.svg" alt="Spring Boot">
  <img src="https://img.shields.io/badge/Vue-3.4.31-blue.svg" alt="Vue">
  <img src="https://img.shields.io/badge/license-Apache--2.0-green"/>
- <img src="https://img.shields.io/badge/qData-v1.6.11-blue.svg"/>
+ <img src="https://img.shields.io/badge/qData-v2.0.0-blue.svg"/>
 
  <img src="https://gitee.com/qiantongtech/qData/badge/star.svg"/>
  <img src="https://img.shields.io/github/stars/qiantongtech/qData?label=Github%20Stars"/>
@@ -38,7 +38,7 @@ qData is available under the Apache License 2.0 with additional qData terms. See
 
 ### Start on one machine and scale as needed
 
-qData supports **self-hosted deployment on one machine or as a scaled-out setup**. The default setup runs one qData instance, single-node SeaTunnel Zeta, DolphinScheduler Standalone, MySQL, and Redis. You can run data jobs with all of these components on one machine.
+The lightweight profile checks for **4 CPU cores and 8 GiB of RAM on one host**. It includes one qData instance, a single SeaTunnel Zeta node, DolphinScheduler Standalone, and supporting services. You can get started without a distributed data cluster, which keeps setup and maintenance costs down.
 
 ### Build and operate ETL pipelines, from sync to production
 
@@ -56,13 +56,13 @@ Use natural-language interaction, AI-assisted generation, and analysis across **
 
 Build data pipelines, govern data, manage the data catalog, and share datasets and APIs in one platform. Project workspaces, member roles, and system administration help teams manage the full workflow from ingestion and transformation to everyday use.
 
-### Extend functionality and scale deployment
+### Scale compute, scheduling, and storage independently
 
-The modular architecture lets you extend data source connectors, application modules, cleansing rules, and data quality checks. Reuse business logic through SQL, shell scripts, and task templates. Scale job execution and scheduling as workloads grow.
+The modular architecture lets you run multiple application instances, distribute data synchronization across nodes, and cluster the scheduler. Scale compute, scheduling, and storage independently as you move from individual development to production workloads.
 
 ### High availability with multiple instances and clusters
 
-For production workloads that need higher availability, run multiple qData instances and deploy SeaTunnel Zeta and DolphinScheduler in clusters. Monitor runs and use execution logs, retries, and sync recovery to diagnose and recover from failures.
+Run multiple qData instances and deploy SeaTunnel Zeta and DolphinScheduler in clusters. For production, combine load balancing, database redundancy, and backups to reduce the risk of a single point of failure. Task monitoring, execution logs, and retries help keep production jobs running.
 
 ## Quick start
 
@@ -76,9 +76,12 @@ Start with pipeline development and data modeling. Then explore the data catalog
 
 ### Choose a deployment method
 
-- **[Docker Compose](https://docs.qdata.tech/en/qData/deploy/docker-compose-deployment.html)** — Set up and start a local environment for evaluation or deployment.
-- **[Run from source](https://docs.qdata.tech/en/qData/deploy/build-from-source.html)** — Start the frontend and backend for development and extensions.
-- **[Manual deployment](https://docs.qdata.tech/en/qData/deploy/manual-deployment/)** — Install and manage each service on existing infrastructure or with a custom configuration.
+| Deployment method | Best for | Resource requirements |
+| --- | --- | --- |
+| [One-click Docker Compose deployment](https://docs.qdata.tech/en/qData/quick/deploy.html) | Quick trials and technical evaluation | [Lightweight setup](#deployment-architecture) |
+| [Manual Docker Compose deployment](https://docs.qdata.tech/en/qData/deploy/docker-compose-deployment.html) | Custom components and deployment modes | Depends on the startup mode |
+| [Run from source](https://docs.qdata.tech/en/qData/deploy/build-from-source.html) | Development, debugging, and extensions | [Development environment](https://docs.qdata.tech/en/qData/deploy/build-from-source.html) |
+| [Self-managed deployment](https://docs.qdata.tech/en/qData/deploy/manual-deployment/) | Enterprise production and custom installations | [Enterprise setup](https://docs.qdata.tech/en/qData/deploy/server-resource-specifications.html) |
 
 See the [deployment guide](https://docs.qdata.tech/en/qData/deploy/deploy-open-source.html) for requirements, installation, configuration, and troubleshooting.
 
@@ -128,20 +131,23 @@ See the [feature comparison](https://docs.qdata.tech/en/qData/pro/features.html)
 
 ## Lightweight by default, scalable for production
 
-Start with a lightweight setup for individual development, evaluation, and routine jobs. For larger workloads or higher availability, deploy multiple instances and cluster the services as needed.
+The default lightweight setup lets you develop pipelines and manage data without a full data cluster. As your workload grows, you can expand application, compute, scheduling, and storage resources independently to build a production environment.
 
-| Component | Lightweight defaults | Production scaling options |
+### Deployment architecture
+
+![Single-server setup on the left and a multi-instance setup with clustered engines and redundant storage on the right](images/en-US/deployment-architecture.png)
+
+### Component deployment
+
+| Component | Lightweight default | Enterprise deployment |
 | --- | --- | --- |
-| **qData** | Single instance | Multiple instances for high availability |
-| **SeaTunnel Zeta** | Single node running sync jobs | Distributed cluster to increase execution capacity |
-| **DolphinScheduler** | Standalone node for job scheduling | Cluster to scale scheduling and execution |
-| **MySQL** | Stores application data | High-availability database configuration as needed |
-| **Redis** | Provides caching | High-availability cache configuration as needed |
-| **ZooKeeper** | No separate deployment required | Deploy as required by the cluster configuration |
-
-Flink and Spark can be integrated when needed. See the [feature comparison](https://docs.qdata.tech/en/qData/pro/features.html) for available task types and edition coverage.
-
-The lightweight configuration reduces initial setup, resource use, and maintenance. The scaled-out configuration adds capacity and availability. Choose the combination that fits your workload as it grows.
+| **qData** | Single instance | Multiple instances |
+| **SeaTunnel Zeta** | Single node | Distributed cluster |
+| **DolphinScheduler** | Standalone | Cluster |
+| **MySQL / Dameng 8 (DM8)** | Single instance | High availability |
+| **Redis** | Single instance | High availability |
+| **ZooKeeper** | No separate deployment required | As required by the cluster |
+| **Spark / Flink** | Integrate as needed | Scale as needed |
 
 ## Development and extensions
 

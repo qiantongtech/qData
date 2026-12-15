@@ -1,10 +1,10 @@
 ![qData オープンソースデータプラットフォーム](images/ja-JP/banner.png)
 <p align="center">
-  <img src="https://img.shields.io/badge/JDK-1.8+-brightgreen.svg" alt="JDK">
+  <img src="https://img.shields.io/badge/JDK-8%20%7C%20AI%2017-brightgreen.svg" alt="JDK">
  <img src="https://img.shields.io/badge/Spring%20Boot-2.5.15-blue.svg" alt="Spring Boot">
  <img src="https://img.shields.io/badge/Vue-3.4.31-blue.svg" alt="Vue">
  <img src="https://img.shields.io/badge/license-Apache--2.0-green"/>
- <img src="https://img.shields.io/badge/qData-v1.6.11-blue.svg"/>
+ <img src="https://img.shields.io/badge/qData-v2.0.0-blue.svg"/>
 
  <img src="https://gitee.com/qiantongtech/qData/badge/star.svg"/>
  <img src="https://img.shields.io/github/stars/qiantongtech/qData?label=Github%20Stars"/>
@@ -38,7 +38,7 @@ qData は Apache License 2.0 に qData 固有の追加条件を加えて提供�
 
 ### 1 台から始め、必要に応じて拡張
 
-**1 台で動作するセルフホストの標準構成と、処理規模に応じた拡張構成**を選べます。標準構成では、qData 1 インスタンス、SeaTunnel Zeta 1 ノード、DolphinScheduler Standalone、MySQL、Redis を使い、1 台でデータ処理ジョブを実行できます。
+軽量構成の目安は、**サーバー 1 台、CPU 4 コア、メモリ 8 GiB**です。qData 1 インスタンス、SeaTunnel Zeta 1 ノード、DolphinScheduler Standalone と基本サービスをまとめて導入できます。事前に分散処理クラスタを構築する必要がなく、導入や運用の負担を抑えられます。
 
 ### データ同期から本番運用までの ETL パイプライン開発
 
@@ -56,13 +56,13 @@ qData は Apache License 2.0 に qData 固有の追加条件を加えて提供�
 
 データ処理、ガバナンス、データカタログ、API による共有を一つの環境で扱えます。プロジェクトごとの作業領域、メンバーのロール、システム管理機能を備えており、チームでデータの取り込みから加工、管理、利用まで進められます。
 
-### 機能と構成を用途に合わせて拡張
+### 計算、スケジューリング、ストレージを個別に拡張
 
-モジュール構成を採用し、データソース用のコネクター、業務モジュール、クレンジングや品質チェックのルールを拡張できます。SQL、シェルスクリプト、タスクテンプレートで処理を再利用し、処理量に合わせて実行環境とスケジューラーを拡張できます。
+モジュール構成により、アプリケーションの複数インスタンスでの運用、データ同期エンジンの分散処理、スケジューラーのクラスタ化に対応しています。個人での開発から企業の本番運用まで、処理量に合わせて計算、スケジューリング、ストレージの各リソースを個別に拡張できます。
 
 ### 複数インスタンスとクラスタ構成による高可用性
 
-本番で高い可用性が必要な場合は、qData を複数インスタンスで稼働させ、SeaTunnel Zeta と DolphinScheduler をクラスタ構成にできます。ジョブの監視、実行ログ、再実行、同期の復旧機能を使って、障害を調査し、対応できます。
+qData を複数インスタンスで稼働させ、SeaTunnel Zeta と DolphinScheduler をクラスタ構成にできます。単一障害点のリスクを抑えるため、負荷分散、データベースの冗長化、バックアップを組み合わせて運用できます。ジョブの監視、実行ログ、失敗時の再試行で本番運用を支えます。
 
 ## クイックスタート
 
@@ -76,9 +76,12 @@ qData は Apache License 2.0 に qData 固有の追加条件を加えて提供�
 
 ### インストール方法を選ぶ
 
-- **[Docker Compose で起動](https://docs.qdata.tech/ja/qData/deploy/docker-compose-deployment.html)** — ローカル環境を設定して起動し、すぐに試したり導入したりできます。
-- **[ソースコードから起動](https://docs.qdata.tech/ja/qData/deploy/build-from-source.html)** — フロントエンドとバックエンドの開発環境を起動し、改修や機能拡張を行えます。
-- **[手動でインストール](https://docs.qdata.tech/ja/qData/deploy/manual-deployment/)** — 既存のインフラや独自の構成に合わせて、各サービスを個別に導入・管理できます。
+| 導入方法 | 適した用途 | 必要なリソース |
+| --- | --- | --- |
+| [Docker Compose でワンクリック導入](https://docs.qdata.tech/ja/qData/quick/deploy.html) | お試し、技術検証 | [軽量構成の要件](#導入構成の比較図) |
+| [Docker Compose で手動導入](https://docs.qdata.tech/ja/qData/deploy/docker-compose-deployment.html) | コンポーネントや起動モードの選択 | 起動モードによって異なる |
+| [ソースコードから起動](https://docs.qdata.tech/ja/qData/deploy/build-from-source.html) | 開発、デバッグ、機能拡張 | [開発環境の要件](https://docs.qdata.tech/ja/qData/deploy/build-from-source.html) |
+| [各サービスを個別に導入](https://docs.qdata.tech/ja/qData/deploy/manual-deployment/) | 企業の本番運用、独自構成 | [企業向けの推奨構成](https://docs.qdata.tech/ja/qData/deploy/server-resource-specifications.html) |
 
 動作要件、インストール手順、各コンポーネントの設定、よくある質問は[導入ガイド](https://docs.qdata.tech/ja/qData/deploy/deploy-open-source.html)をご覧ください。
 
@@ -128,20 +131,23 @@ qData は Apache License 2.0 に qData 固有の追加条件を加えて提供�
 
 ## 小規模構成から本番運用まで
 
-個人での開発、技術検証、日常的なデータ処理は小規模な構成から始められます。企業での利用では、処理量や可用性の要件に合わせ、複数インスタンスやクラスタ構成に拡張できます。
+qData の標準構成では、大規模なクラスタを構築せずにデータ処理の開発と管理を始められます。業務の拡大に合わせてアプリケーション、計算、スケジューリング、ストレージの各リソースを増やし、段階的に企業向けの本番環境を構築できます。
 
-| コンポーネント | 小規模向けの標準構成 | 本番環境での拡張構成 |
+### 導入構成の比較図
+
+![左はサーバー 1 台の軽量構成、右は複数インスタンス、分散処理、ストレージの冗長化を組み合わせた構成](images/ja-JP/deployment-architecture.png)
+
+### コンポーネント別の構成比較
+
+| コンポーネント | 標準の軽量構成 | 企業向けの拡張構成 |
 | --- | --- | --- |
-| **qData** | 1 インスタンス | 複数インスタンスで高可用性に対応 |
-| **SeaTunnel Zeta** | シングルノードで同期ジョブを実行 | 分散クラスタで処理能力を拡張 |
-| **DolphinScheduler** | Standalone 構成でジョブをスケジューリング | クラスタ構成でスケジューリングと実行能力を拡張 |
-| **MySQL** | アプリケーションのデータを保存 | 本番の要件に合わせて冗長化 |
-| **Redis** | キャッシュ | 本番の要件に合わせて冗長化 |
-| **ZooKeeper** | 個別の導入は不要 | クラスタ構成に応じて導入 |
-
-用途に応じて Flink や Spark などの処理エンジンを連携できます。対象タスクの種類や提供範囲は[機能比較表](https://docs.qdata.tech/ja/qData/pro/features.html)をご覧ください。
-
-標準構成は、導入や保守の手間とリソース消費を抑えます。拡張構成では、より多くの処理と高い可用性に対応できます。利用規模や運用段階に合わせて構成を選べます。
+| **qData** | 単一インスタンス | 複数インスタンス |
+| **SeaTunnel Zeta** | 単一ノード | 分散クラスタ |
+| **DolphinScheduler** | Standalone | クラスタ |
+| **MySQL / Dameng 8（DM8）** | 単一インスタンス | 高可用性構成 |
+| **Redis** | 単一インスタンス | 高可用性構成 |
+| **ZooKeeper** | 個別の導入は不要 | クラスタの要件に応じて導入 |
+| **Spark / Flink** | 必要に応じて連携 | 必要に応じて拡張 |
 
 ## 開発と拡張
 

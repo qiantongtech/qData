@@ -1,10 +1,10 @@
 ![banner.png](images/zh-CN/banner.png)
 <p align="center">
-  <img src="https://img.shields.io/badge/JDK-1.8+-brightgreen.svg" alt="JDK">
+  <img src="https://img.shields.io/badge/JDK-8%20%7C%20AI%2017-brightgreen.svg" alt="JDK">
  <img src="https://img.shields.io/badge/Spring%20Boot-2.5.15-blue.svg" alt="Downloads">
  <img src="https://img.shields.io/badge/Vue-3.4.31-blue.svg" alt="Downloads">
  <img src="https://img.shields.io/badge/license-Apache--2.0-green"/>
- <img src="https://img.shields.io/badge/qData-v1.6.11-blue.svg"/>
+ <img src="https://img.shields.io/badge/qData-v2.0.0-blue.svg"/>
 
  <img src="https://gitee.com/qiantongtech/qData/badge/star.svg"/>
  <img src="https://img.shields.io/github/stars/qiantongtech/qData?label=Github%20Stars"/>
@@ -37,7 +37,7 @@ qData 是一款面向企业数据团队与个人开发者的开源数据中台�
 
 ### 轻量易用：单机起步，按需扩展
 
-提供 **轻量默认、企业扩展两种部署形态**。默认采用单实例 qData、单节点 SeaTunnel Zeta 与 DolphinScheduler Standalone，配合 MySQL、Redis 即可组织数据任务，无需先搭建一整套大数据集群。
+默认采用轻量化部署，起步参考配置为 **单台服务器、4 核 CPU、8 GiB 内存**。集成单实例 qData、单节点 SeaTunnel Zeta、DolphinScheduler Standalone 及基础服务，无需预先搭建分布式大数据集群，降低部署、使用和运维成本。
 
 ### 强大数据研发：从数据同步到生产运维，一站贯通
 
@@ -55,13 +55,13 @@ qData 是一款面向企业数据团队与个人开发者的开源数据中台�
 
 统一组织数据生产、治理、资产管理与共享应用，配套项目空间、成员角色和系统管理。团队可以在同一平台连续完成数据的接入、加工、管理与使用。
 
-### 易扩展：按业务增加能力，按规模扩展部署
+### 易扩展：计算、调度、存储独立扩展
 
-采用模块化架构，支持数据源适配、业务模块、清洗与稽查规则的扩展和二次开发。通过 SQL、Shell 与模板复用业务逻辑，按任务规模扩展执行与调度组件。
+采用模块化架构，支持应用服务多实例部署、数据同步引擎分布式扩展及任务调度集群化部署。可根据业务规模独立扩展计算、调度和存储资源，满足从个人开发到企业生产的不同需求。
 
-### 高可用：支持多实例与集群部署，面向持续运行
+### 高可用：多实例与集群部署，保障持续运行
 
-支持 qData 多实例、SeaTunnel Zeta 分布式集群及 DolphinScheduler 集群，构建面向生产的运行环境。结合实例监控、运行日志、失败重试与同步恢复，让任务状态可观测、运行异常可处理。
+支持 qData 多实例、SeaTunnel Zeta 分布式集群及 DolphinScheduler 集群部署。生产环境可结合负载均衡、数据库高可用及数据备份方案，降低单点故障风险。配合任务监控、运行日志和失败重试，保障生产任务稳定运行。
 
 ## 快速开始
 
@@ -75,9 +75,12 @@ qData 是一款面向企业数据团队与个人开发者的开源数据中台�
 
 ### 选择部署方式
 
-- **[Docker Compose 部署](https://docs.qdata.tech/qData/deploy/docker-compose-deployment.html)**：按文档配置并启动本地环境，适合快速体验与部署。
-- **[源码启动](https://docs.qdata.tech/qData/deploy/build-from-source.html)**：启动前后端开发环境，开展二次开发与功能扩展。
-- **[自主部署](https://docs.qdata.tech/qData/deploy/manual-deployment/)**：自行安装与管理服务，适合已有基础设施及个性化部署需求。
+| 部署方式 | 适用场景 | 资源要求 |
+| --- | --- | --- |
+| [Docker Compose 一键部署](https://docs.qdata.tech/qData/quick/deploy.html) | 快速体验、技术验证 | [查看轻量部署规格](#部署架构对比图) |
+| [Docker Compose 手动部署](https://docs.qdata.tech/qData/deploy/docker-compose-deployment.html) | 自定义组件及部署模式 | 根据启动模式确定 |
+| [源码启动](https://docs.qdata.tech/qData/deploy/build-from-source.html) | 开发调试、二次开发 | [查看开发环境规格](https://docs.qdata.tech/qData/deploy/build-from-source.html) |
+| [自主部署](https://docs.qdata.tech/qData/deploy/manual-deployment/) | 企业生产、个性化部署 | [查看企业部署规格](https://docs.qdata.tech/qData/deploy/server-resource-specifications.html) |
 
 环境要求、安装步骤、组件配置与常见问题，统一查阅[部署指南](https://docs.qdata.tech/qData/deploy/deploy-open-source.html)。
 
@@ -129,20 +132,23 @@ qData 是一款面向企业数据团队与个人开发者的开源数据中台�
 
 ## 轻量默认，企业级扩展
 
-两种部署形态服务于不同的使用规模：个人开发、技术验证及日常数据任务可从轻量形态开始；企业可根据任务规模与可用性要求，扩展为多实例和集群部署。
+qData 默认采用轻量化部署架构，无需搭建完整的大数据集群即可开展数据研发与管理。当业务规模扩大时，可按需扩展应用、计算、调度和存储资源，逐步构建企业级生产环境。
 
-| 组件 | 轻量默认形态 | 企业扩展形态 |
+### 部署架构对比图
+
+![左侧为单机轻量部署，右侧为应用多实例、同步与调度集群及存储高可用方案](images/zh-CN/deployment-architecture.png)
+
+### 组件部署对比
+
+| 组件 | 轻量默认 | 企业扩展 |
 | --- | --- | --- |
-| **qData** | 单实例 | 多实例，支持高可用扩展 |
-| **SeaTunnel Zeta** | 单节点，执行数据同步任务 | 分布式集群，扩展任务执行能力 |
-| **DolphinScheduler** | Standalone 单节点，统一任务调度 | 集群部署，扩展调度与任务执行能力 |
-| **MySQL** | 存储平台运行数据 | 按生产要求配置数据库高可用方案 |
-| **Redis** | 提供缓存服务 | 按生产要求配置缓存高可用方案 |
-| **ZooKeeper** | 默认形态无需独立部署 | 按集群方案部署 |
-
-Flink、Spark 等计算引擎可纳入扩展架构，按业务需要对接。具体任务开发类型与开放范围见[功能对照表](https://docs.qdata.tech/qData/pro/features.html)。
-
-轻量化着重降低默认部署、资源使用和维护的负担；企业扩展着重提升运行规模与可用性。开发者可围绕同一平台，根据业务阶段选择合适的部署组合。
+| **qData** | 单实例 | 多实例 |
+| **SeaTunnel Zeta** | 单节点 | 分布式集群 |
+| **DolphinScheduler** | Standalone | 集群 |
+| **MySQL / 达梦8** | 单实例方案 | 高可用方案 |
+| **Redis** | 单实例方案 | 高可用方案 |
+| **ZooKeeper** | 无需独立部署 | 按集群要求部署 |
+| **Spark / Flink** | 按需接入 | 按需扩展 |
 
 ## 开发与扩展
 

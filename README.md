@@ -117,14 +117,14 @@ See the [deployment guide](https://docs.qdata.tech/en/qData/deploy/deploy-open-s
 
 ## Capabilities overview
 
-| Core capability | Highlights |
-| --- | --- |
-| **30+ types of data sources** | Connect to widely used databases, databases developed in China, data warehouses, message queues, and file storage to move data across disparate systems. |
-| **Comprehensive data integration** | Run batch sync, real-time change data capture (CDC), and full-database sync, with support for full and incremental loads and migrations across databases. |
-| **One-stop data development** | Combine ETL, SQL development, DAG workflows, cron scheduling, and job operations in one platform, from development through production. |
-| **Enterprise data warehouse modeling** | Build a warehouse with five layers (ODS, DIM, DWD, DWS, and ADS). Use logical models, a shared metrics framework, and data standards to keep the warehouse consistent. |
-| **End-to-end data governance** | Bring together metadata management, data standards, quality checks, and data lineage to govern data from discovery through quality control. |
-| **Data assets and service publishing** | Catalog data assets, find them with intelligent search, query them with SQL, and publish them as API services. |
+| Core capability                                 | Highlights |
+|-------------------------------------------------| --- |
+| **25+ types of data sources**                   | Connect to widely used databases, databases developed in China, data warehouses, message queues, and file storage to move data across disparate systems. |
+| **Comprehensive data integration**              | Run batch sync, real-time change data capture (CDC), and full-database sync, with support for full and incremental loads and migrations across databases. |
+| **One-stop data development**                   | Combine ETL, SQL development, DAG workflows, cron scheduling, and job operations in one platform, from development through production. |
+| **Enterprise data warehouse modeling**          | Build a warehouse with five layers (ODS, DIM, DWD, DWS, and ADS). Use logical models, a shared metrics framework, and data standards to keep the warehouse consistent. |
+| **End-to-end data governance**                  | Bring together metadata management, data standards, quality checks, and data lineage to govern data from discovery through quality control. |
+| **Data assets and service publishing**          | Catalog data assets, find them with intelligent search, query them with SQL, and publish them as API services. |
 | **AI agents for data development and analysis** | AI agents and assistants help with data development and let you ask questions about data in natural language, generate SQL, analyze charts, and uncover insights. |
 
 See the [feature comparison](https://docs.qdata.tech/en/qData/pro/features.html) for details, supported data sources, and availability by edition.

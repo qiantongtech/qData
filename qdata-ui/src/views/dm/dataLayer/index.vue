@@ -24,41 +24,12 @@
 <template>
   <div class="app-container" ref="app-container">
     <div v-loading="loading" class="page-body">
-      <div class="main-white-card architecture-card">
-        <div class="page-header">
-          <div class="h2-titles">数据架构总览</div>
-          <div
-            class="header-desc hidden-sm-and-down"
-            title="展示数据从业务系统接入 → 数仓加工 → 汇总应用 → 数据服务的整体流转过程，帮助你快速理解三个分层在数据建设中的位置和关系。"
-          >
-            展示数据从业务系统接入 &rarr; 数仓加工 &rarr; 汇总应用 &rarr;
-            数据服务的整体流转过程，帮助你快速理解三个分层在数据建设中的位置和关系。
-          </div>
-          <el-button
-            type="primary"
-            plain
-            size="small"
-            class="collapse-btn"
-            @click="toggleCollapse"
-          >
-            <el-icon
-              class="collapse-icon"
-              :class="{ 'is-collapsed': isCollapsed }"
-            >
-              <img :src="collapseIcon" alt="" />
-            </el-icon>
-            {{ isCollapsed ? "展开" : "收起" }}
-          </el-button>
-        </div>
-
-        <div v-show="!isCollapsed" class="architecture-divider"></div>
-        <div v-show="!isCollapsed" class="architecture-body">
-          <img
-            :src="architectureIcon"
-            alt="数据架构总览"
-            class="architecture-img"
-          />
-        </div>
+      <div class="architecture-body">
+        <img
+          :src="architectureIcon"
+          alt="数据源经 DIM 维度层和 DWD 明细层汇入 DWS 汇总层，供指标服务和数据应用使用"
+          class="architecture-img"
+        />
       </div>
 
       <div class="page-header config-header">
@@ -279,8 +250,7 @@ import {
   updateDataLayer,
 } from "@/api/dm/dataLayer/dataLayer.js";
 import { deptUserTree } from "@/api/system/system/user.js";
-import collapseIcon from "@/assets/modules/dm/icons/dataLayer/collapse.svg";
-import architectureIcon from "@/assets/modules/dm/images/dataLayer/architecture.png";
+import architectureIcon from "@/assets/modules/dm/images/dataLayer/architecture-overview.png";
 import logicalModelCountIcon from "@/assets/modules/dm/icons/dataLayer/logical-model-count.svg";
 import todoFillIcon from "@/assets/modules/dm/icons/dataLayer/todo-fill.svg";
 import ownerIcon from "@/assets/modules/dm/icons/dataLayer/owner.svg";
@@ -288,7 +258,6 @@ import ownerIcon from "@/assets/modules/dm/icons/dataLayer/owner.svg";
 const { proxy } = getCurrentInstance();
 const router = useRouter();
 
-const isCollapsed = ref(false);
 const loading = ref(false);
 const submitLoading = ref(false);
 const list = ref([]);
@@ -320,13 +289,6 @@ const LAYER_TAB_MAP = {
   3: "事实逻辑表",
   4: "汇总逻辑表",
 };
-
-/**
- * 切换架构图展开收起
- */
-function toggleCollapse() {
-  isCollapsed.value = !isCollapsed.value;
-}
 
 /**
  * 获取负责人下拉选项
@@ -471,7 +433,6 @@ $color-primary: var(--qt-primary);
 $color-primary-light: var(--qt-primary-light);
 $color-bg-base: #f0f2f5;
 $color-border-base: #e9e9e9;
-$border-color-divider: #e8e8e8;
 
 $text-color-main: #333333;
 $text-color-title: #000000;
@@ -516,17 +477,6 @@ $font-family-special: PangMenZhengDao, sans-serif;
   box-shadow: none;
 }
 
-.main-white-card {
-  padding: var(--qt-space-5);
-  overflow-x: hidden;
-  background-color: $color-white;
-  border-radius: var(--qt-radius-small);
-
-  &.architecture-card {
-    padding: 0;
-  }
-}
-
 .page-header {
   display: flex;
   align-items: flex-end;
@@ -560,53 +510,20 @@ $font-family-special: PangMenZhengDao, sans-serif;
     @include ds-font-style(14px, $text-color-secondary, 400, 1.5);
     @include ds-text-ellipsis;
   }
-
-  .collapse-btn {
-    margin-left: auto;
-
-    &:hover,
-    &:active {
-      .collapse-icon img {
-        filter: brightness(0) invert(1) !important;
-      }
-    }
-
-    .collapse-icon {
-      margin-right: var(--qt-space-1);
-      transition: transform var(--qt-motion-duration);
-
-      &.is-collapsed {
-        transform: rotate(180deg);
-      }
-
-      img {
-        width: 14px;
-        height: 14px;
-        filter: none;
-        transition: filter var(--qt-motion-duration);
-      }
-    }
-  }
-}
-
-.architecture-divider {
-  width: auto;
-  height: 1px;
-  margin: 0 var(--qt-space-5);
-  background-color: $border-color-divider;
 }
 
 .architecture-body {
-  display: flex;
-  justify-content: center;
-  height: 253px;
+  overflow-x: auto;
+  background-color: #edf3ff;
+  border-radius: var(--qt-radius-small);
+  scrollbar-width: thin;
 
   .architecture-img {
+    display: block;
     box-sizing: border-box;
-    max-width: 100%;
-    width: auto;
-    height: 253px;
-    padding: 15px;
+    width: 100%;
+    min-width: 1120px;
+    height: auto;
     object-fit: contain;
   }
 }
@@ -796,22 +713,10 @@ $font-family-special: PangMenZhengDao, sans-serif;
     .h2-titles {
       margin-right: 0;
     }
-
-    .collapse-btn {
-      margin-left: 0;
-      margin-top: var(--qt-space-2);
-    }
   }
 
   .layer-grid {
     grid-template-columns: 1fr;
-  }
-
-  .architecture-body {
-    height: auto;
-    .architecture-img {
-      height: auto;
-    }
   }
 }
 </style>

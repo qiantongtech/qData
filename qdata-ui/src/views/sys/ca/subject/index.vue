@@ -24,94 +24,99 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <div class="pagecont-top" v-show="showSearch">
-      <el-form class="btn-style" :model="queryParams" ref="queryForm" :inline="true">
-        <el-form-item :label="td('sys.subject.subjectName')" prop="name" :label-position="labelPosition">
-          <el-input
-            v-model="queryParams.name"
-            :placeholder="td('sys.subject.subjectNamePlaceholder')"
-            class="el-form-input-width"
-            clearable
-            @keyup.enter.native="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item>
-              <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-                <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-              </el-button>
-              <el-button @click="resetQuery" @mousedown="e => e.preventDefault()">
-                <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-              </el-button>
-        </el-form-item>
-      </el-form>
-    </div>
-    <div  class="pagecont-bottom">
-
-      <div class="justify-between mb15">
-      <el-row :gutter="10" class="btn-style">
-        <el-col :span="1.5">
-          <el-button
-            type="primary"
-            plain
-            icon="plus"
-            @click="handleAdd"
-            v-hasPermi="['ca:subject:add']"
-          >{{ td('common.button.add') }}</el-button>
-        </el-col>
-      </el-row>
-      <right-toolbar :showSearch.sync="showSearch" @queryTable="getList"></right-toolbar>
-      </div>
-
-      <el-table stripe height="60vh" v-loading="loading" :data="subjectList" @selection-change="handleSelectionChange">
-        <el-table-column label="ID" align="center" prop="id" />
-        <el-table-column :label="td('sys.subject.subjectName')" align="center" prop="name" :show-overflow-tooltip="true" />
-        <el-table-column :label="td('sys.subject.commonName')" align="center" prop="cn" :show-overflow-tooltip="true" />
-        <el-table-column :label="td('sys.subject.dept')" align="center" prop="ou" />
-        <el-table-column :label="td('sys.subject.orgName')" align="center" prop="o" />
-        <el-table-column :label="td('sys.subject.cityName')" align="center" prop="l" />
-        <el-table-column :label="td('sys.subject.provinceName')" align="center" prop="st" />
-        <el-table-column :label="td('sys.subject.country')" align="center" prop="c" />
-  <!--      <el-table-column :label="td('common.texts.remark')" align="center" prop="remark" />-->
-        <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width"  fixed="right" width="240">
-          <template #default="scope">
-            <el-button
-                link
-                type="primary"
-                icon="download"
-                @click="downloadFiles(scope.row)"
-                v-hasPermi="['ca:subject:remove']"
-            >{{ td('common.button.download') }}</el-button>
-  <!--          <el-button-->
-  <!--            size="mini"-->
-  <!--            type="text"-->
-  <!--            icon="el-icon-edit"-->
-  <!--            @click="handleUpdate(scope.row)"-->
-  <!--            v-hasPermi="['ca:subject:edit']"-->
-  <!--          >{{ td('common.button.update') }}</el-button>-->
-            <el-button
-                link
-                type="primary"
-                style="color: red"
-                icon="Delete"
-                @click="handleDelete(scope.row)"
-                v-hasPermi="['ca:subject:remove']"
-            >{{ td('common.button.delete') }}</el-button>
+    <qt-wrap
+      :columns="tableColumns"
+      :table-ref="listTableRef"
+      v-model:show-search="showSearch"
+      :config="{ actions: { table: { columns: false } } }"
+    >
+      <template #search>
+        <qt-search-bar
+          :params="queryParams"
+          ref="queryForm"
+          :config="{ form: { class: 'btn-style' } }"
+          @query="handleQuery"
+          @reset="resetQuery"
+        >
+          <template #fields>
+            <el-form-item :label="td('sys.subject.subjectName')" prop="name" :label-position="labelPosition">
+              <el-input
+                v-model="queryParams.name"
+                :placeholder="td('sys.subject.subjectNamePlaceholder')"
+                class="el-form-input-width"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
           </template>
-        </el-table-column>
-      </el-table>
-
-      <pagination
-        v-show="total>0"
+        </qt-search-bar>
+      </template>
+      <template #actions-data>
+        <el-button
+          type="primary"
+          plain
+          icon="plus"
+          @click="handleAdd"
+          v-hasPermi="['ca:subject:add']"
+        >{{ td('common.button.add') }}</el-button>
+      </template>
+      <qt-table
+        :columns="tableColumns"
+        ref="listTableRef"
+        stripe
+        height="60vh"
+        :data="subjectList"
+        @selection-change="handleSelectionChange"
+        :refresh="getList"
+        :loading="loading"
+        v-model:page="queryParams.pageNum"
+        v-model:limit="queryParams.pageSize"
         :total="total"
-        :page.sync="queryParams.pageNum"
-        :limit.sync="queryParams.pageSize"
         @pagination="getList"
-      />
-    </div>
+      >
+        <template #actions="scope">
+                  <el-button
+                    link
+                    type="primary"
+                    icon="download"
+                    @click="downloadFiles(scope.row)"
+                    v-hasPermi="['ca:subject:remove']"
+                  >{{ td('common.button.download') }}</el-button>
+        <!--          <el-button-->
+        <!--            size="mini"-->
+        <!--            type="text"-->
+        <!--            icon="el-icon-edit"-->
+        <!--            @click="handleUpdate(scope.row)"-->
+        <!--            v-hasPermi="['ca:subject:edit']"-->
+        <!--          >{{ td('common.button.update') }}</el-button>-->
+                  <el-button
+                    link
+                    type="primary"
+                    style="color: red"
+                    icon="Delete"
+                    @click="handleDelete(scope.row)"
+                    v-hasPermi="['ca:subject:remove']"
+                  >{{ td('common.button.delete') }}</el-button>
+                </template>
+      </qt-table>
+    </qt-wrap>
 
     <!-- Add or modify the subject management dialogue -->
-    <el-dialog :title="title" v-model="open" width="800px" :append-to="$refs['app-container']"   draggable destroy-on-close>
-      <el-form ref="form" :model="form" :rules="rules" label-width="80px" :label-position="labelPosition">
+    <el-dialog
+      :title="title"
+      v-model="open"
+      width="800px"
+      :append-to="$refs['app-container']"
+      draggable
+      destroy-on-close
+    >
+      <el-form
+        ref="form"
+        :model="form"
+        :rules="rules"
+        label-width="80px"
+        :label-position="labelPosition"
+      >
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('sys.subject.subjectName')" prop="name">
@@ -163,6 +168,7 @@
 <script>
 import { listSubject, getSubject, delSubject, addSubject, updateSubject } from "@/api/system/ca/subject.js";
 import useDefaultLang from "@/composables/useDefaultLang";
+
 import JSZip from 'jszip';
 import {red} from "chalk";
 
@@ -379,4 +385,65 @@ export default {
     }
   }
 };
+</script>
+
+<script setup>
+import { ref } from "vue";
+
+const listTableRef = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableColumns = computed(() => reactive([
+  {
+    label: "ID",
+    align: "center",
+    prop: "id",
+  },
+  {
+    label: unref(td)('sys.subject.subjectName'),
+    align: "center",
+    prop: "name",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.subject.commonName'),
+    align: "center",
+    prop: "cn",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.subject.dept'),
+    align: "center",
+    prop: "ou",
+  },
+  {
+    label: unref(td)('sys.subject.orgName'),
+    align: "center",
+    prop: "o",
+  },
+  {
+    label: unref(td)('sys.subject.cityName'),
+    align: "center",
+    prop: "l",
+  },
+  {
+    label: unref(td)('sys.subject.provinceName'),
+    align: "center",
+    prop: "st",
+  },
+  {
+    label: unref(td)('sys.subject.country'),
+    align: "center",
+    prop: "c",
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 </script>

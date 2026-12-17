@@ -23,46 +23,77 @@
 -->
 
 <template>
-  <div class="app-container stagingIndex">
+  <div class="app-container staging-index">
 
     <!-- Important reminder for presentation environment -->
-    <GuideTip tip-id="index" />
+    <qt-guide-tip tip-id="index" />
 
     <el-row :gutter="15">
-      <el-col :xs="24" :sm="24" :md="18" :lg="18" class="home-gutter">
-        <div class="userInfo module-1">
+      <el-col
+        :xs="24"
+        :sm="24"
+        :md="18"
+        :lg="18"
+        class="home-gutter"
+      >
+        <div class="user-info module-1">
           <div class="info-main">
             <img :src="userStore.avatar" alt="" class="avatar" />
             <div class="info-con">
               <div class="info-con-name">{{ greeting }}，{{ nickName }} ，{{ message }}</div>
               <div class="info-con-desc">
-                <span style="color: var(--el-color-primary)">{{ td('sys.dashboard.admin') }}</span>
+                <span style="color: var(--qt-primary)">{{ td('sys.dashboard.admin') }}</span>
                 <el-divider direction="vertical" />
                 {{ xljtcont }}
               </div>
             </div>
             <div class="info-btns">
               <!-- <a href="/user/profile" class=""> -->
-              <el-button type="primary" class="info-btn-dft" plain size="large" @click="goprofile"
-                style="background: #135afb; color: #fff; font-size: 14px">
+              <el-button
+                type="primary"
+                plain
+                size="large"
+                @click="goprofile"
+                class="info-btn-dft"
+                style="background: #135afb; color: var(--qt-text-inverse); font-size: var(--qt-font-size-base)"
+              >
                 {{ td('sys.dashboard.personalCenter') }}
               </el-button>
-              <el-button auto-insert-space @click="logout" type="primary" class="info-btn-dft info-btn-dfts" plain
-                size="large" style="color: #135afb">
+              <el-button
+                auto-insert-space
+                type="primary"
+                plain
+                size="large"
+                @click="logout"
+                class="info-btn-dft info-btn-dfts"
+                style="color: #135afb"
+              >
                 {{ td('sys.dashboard.logout') }}
               </el-button>
             </div>
           </div>
         </div>
       </el-col>
-      <el-col :xs="24" :sm="24" :md="6" :lg="6" class="home-gutter">
+      <el-col
+        :xs="24"
+        :sm="24"
+        :md="6"
+        :lg="6"
+        class="home-gutter"
+      >
         <div class="module-2">
 <!--          <iframe width="100%" scrolling="no" height="150" frameborder="0" allowtransparency="true"-->
 <!--            src="https://i.tianqi.com?c=code&id=21&icon=1&site=12"></iframe>-->
-          <Weather />
+          <qt-weather />
         </div>
       </el-col>
-      <el-col :xs="24" :sm="24" :md="18" :lg="18" class="home-gutter">
+      <el-col
+        :xs="24"
+        :sm="24"
+        :md="18"
+        :lg="18"
+        class="home-gutter"
+      >
         <!-- Module 3 -->
         <div class="module-3">
           <div class="module-item" v-for="(item, index) in module1" :key="index">
@@ -85,7 +116,12 @@
           </div>
         </div>
         <el-row :gutter="16">
-          <el-col :xs="24" :sm="24" :md="12" :lg="12">
+          <el-col
+            :xs="24"
+            :sm="24"
+            :md="12"
+            :lg="12"
+          >
             <div class="module-9 border-item">
               <div class="border-item-head">
                 <span class="head-title">{{ td('sys.dashboard.apiCallTrend') }}</span>
@@ -96,7 +132,12 @@
               </div>
             </div>
           </el-col>
-          <el-col :xs="24" :sm="24" :md="12" :lg="12">
+          <el-col
+            :xs="24"
+            :sm="24"
+            :md="12"
+            :lg="12"
+          >
             <div class="module-8 border-item">
               <div class="border-item-head">
                 <span class="head-title">{{ td('sys.dashboard.governanceDataTrend') }}</span>
@@ -109,7 +150,13 @@
           </el-col>
         </el-row>
       </el-col>
-      <el-col :xs="24" :sm="24" :md="6" :lg="6" class="home-gutter">
+      <el-col
+        :xs="24"
+        :sm="24"
+        :md="6"
+        :lg="6"
+        class="home-gutter"
+      >
         <div class="border-item module-6 home-gutter">
           <div class="border-item-head">
             <span class="head-title">{{ td('sys.dashboard.newsNotice') }}</span>
@@ -117,8 +164,13 @@
             </el-link>
           </div>
           <div class="border-item-body">
-            <div class="module-item" v-for="(item, index) in module6" :key="index" @click="goxinwen(item)">
-              <dict-tag :options="sys_notice_type" :value="item.noticeType" />
+            <div
+              v-for="(item, index) in module6"
+              :key="index"
+              @click="goxinwen(item)"
+              class="module-item"
+            >
+              <qt-dict-tag :options="sys_notice_type" :value="item.noticeType" />
               <div class="value" :title="item.noticeTitle">
                 {{ item.noticeTitle }}
               </div>
@@ -133,27 +185,35 @@
             <div class="border-item">
               <div class="border-item-head">
                 <span class="head-title">{{ td('sys.dashboard.quickEntry') }}</span>
-                <router-link to="/"> </router-link>
               </div>
               <div class="border-item-body" style="padding: 0; display: flex;">
                 <div class="all-entrance">
-                  <div class="entrance-item" v-for="item in entranceList" :key="item.path"
-                    @click="routeTo(item.path, item.query)">
+                  <router-link
+                    class="entrance-item"
+                    v-for="item in entranceList"
+                    :key="item.path"
+                    :to="{ path: item.path, query: item.query }"
+                  >
                     <div class="image">
                       <div class="icon-background" :class="item.color">
-                        <svg-icon v-if="item.svgIcon" :icon-class="item.svgIcon" class="shortcut-svg" aria-hidden="true" />
+                        <qt-svg-icon v-if="item.svgIcon" :icon-class="item.svgIcon" class="shortcut-svg" aria-hidden="true" />
                         <img v-else :src="item.icon" class="module-item-t-r" alt="" />
                       </div>
                     </div>
                     <div class="name">{{ item.name }}</div>
-                  </div>
+                  </router-link>
                 </div>
               </div>
             </div>
           </div>
         </div>
       </el-col>
-      <el-col :xs="24" :sm="24" :md="24" :lg="24">
+      <el-col
+        :xs="24"
+        :sm="24"
+        :md="24"
+        :lg="24"
+      >
         <div class="module-10 border-item">
           <div class="border-item-head">
             <span class="head-title">{{ td('sys.dashboard.monitorStatus') }}</span>
@@ -229,9 +289,9 @@
         <el-button @click="toPolicy">{{ td('common.button.commercialAuthorization') }}</el-button>
         <el-button
           type="primary"
-          class="license-aware-btn"
           :disabled="licenseCountdown > 0"
           @click="handleLicenseClose"
+          class="license-aware-btn"
         >
           {{ licenseCountdown > 0 ? `${td('common.button.aware')} (${licenseCountdown}s)` : td('common.button.aware') }}
         </el-button>
@@ -243,14 +303,16 @@
 <script setup name="Index">
 import useUserStore from "@/store/system/user";
 import usePermissionStore from "@/store/system/permission";
-import { checkPermi } from "@/utils/permission";
+import { getNormalPath } from "@/utils/anivia.js";
 import { listNotice } from "@/api/system/system/notice.js";
 import useAppStore from "@/store/system/app";
+
 import * as echarts from "echarts";
+
 import { timeAgo } from "@/utils/time";
 import { loginOut } from "@/api/system/sso-auth.js";
 import useDefaultLang from "@/composables/useDefaultLang";
-import Weather from '@/components/Weather/index.vue';
+import QtWeather from '@/components/QtWeather/index.vue';
 
 import { useTimeGreeting } from '@/composables/useTimeGreeting'
 const { greeting, message } = useTimeGreeting()
@@ -268,7 +330,6 @@ watch(locale, () => {
   initModule8();
 });
 
-// eslint-disable-next-line no-unused-vars
 import {
   onBeforeUnmount,
   onMounted,
@@ -276,6 +337,7 @@ import {
   watch,
   getCurrentInstance,
 } from "vue";
+
 import {
   Folder,
   Files,
@@ -288,32 +350,9 @@ import {
 
 let { proxy } = getCurrentInstance();
 const { sys_notice_type } = proxy.useDict("sys_notice_type");
-import { useRouter } from "vue-router";
-
-const router = useRouter();
-async function routeTo(link, query = {}) {
-  if (link && link.indexOf("http") !== -1) {
-    window.location.href = link;
-    return;
-  }
-
-  if (link) {
-    if (link === router.currentRoute.value.path) {
-      window.location.reload();
-    } else {
-      try {
-        await router.push({ path: link, query });
-        // Refresh after successful jump
-        window.location.reload();
-      } catch (err) {
-        console.error("Route navigation failed:", err);
-      }
-    }
-  }
-}
 
 const getAssetsFile = (url) => {
-  return new URL(`../../assets/images/system/index/${url}`, import.meta.url)
+  return new URL(`../../assets/modules/sys/${url}`, import.meta.url)
     .href;
 };
 
@@ -381,23 +420,23 @@ const prevSlide = () => {
 const statusList = [
   {
     name: td('sys.dashboard.database'),
-    icon: getAssetsFile("icon-db.svg"),
+    icon: getAssetsFile("icons/index/icon-db.svg"),
     normal: 0,
     error: 0,
     highlight: true,
   },
-  { name: td('sys.dashboard.batchCollection'), icon: getAssetsFile("icon-batch.svg"), normal: 2, error: 8 },
-  { name: td('sys.dashboard.taskOrchestration'), icon: getAssetsFile("icon-task.svg"), normal: 0, error: 0 },
+  { name: td('sys.dashboard.batchCollection'), icon: getAssetsFile("icons/index/icon-batch.svg"), normal: 2, error: 8 },
+  { name: td('sys.dashboard.taskOrchestration'), icon: getAssetsFile("icons/index/icon-task.svg"), normal: 0, error: 0 },
   {
     name: td('sys.dashboard.realtimeCollection'),
-    icon: getAssetsFile("icon-realtime.svg"),
+    icon: getAssetsFile("icons/index/icon-realtime.svg"),
     normal: 1,
     error: 0,
   },
-  { name: td('sys.dashboard.apiTestSuite'), icon: getAssetsFile("icon-api-one.svg"), normal: 4, error: 0 },
+  { name: td('sys.dashboard.apiTestSuite'), icon: getAssetsFile("icons/index/icon-api-one.svg"), normal: 4, error: 0 },
   {
     name: td('sys.dashboard.dataDevelopment'),
-    icon: getAssetsFile("icon-dev.svg"),
+    icon: getAssetsFile("icons/index/icon-dev.svg"),
     normal: 0,
     error: 0,
     highlight: true,
@@ -427,79 +466,91 @@ const module1 = ref([
     value: 126,
     up: true,
     speed: 12,
-    img: getAssetsFile("img-one.png"),
+    img: getAssetsFile("images/index/img-one.png"),
   },
   {
     name: td('sys.dashboard.dataDevTask'),
     value: 72,
     up: true,
     speed: 2,
-    img: getAssetsFile("img-two.png"),
+    img: getAssetsFile("images/index/img-two.png"),
   },
   {
     name: td('sys.dashboard.dataJobTask'),
     value: 164,
     up: true,
     speed: 9,
-    img: getAssetsFile("img-three.png"),
+    img: getAssetsFile("images/index/img-three.png"),
   },
   {
     name: td('sys.dashboard.dataAsset'),
     value: 76,
     up: true,
     speed: 10,
-    img: getAssetsFile("img-four.png"),
+    img: getAssetsFile("images/index/img-four.png"),
   },
   {
     name: td('sys.dashboard.apiService'),
     value: 18,
     up: false,
     speed: 10,
-    img: getAssetsFile("img-five.png"),
+    img: getAssetsFile("images/index/img-five.png"),
   },
 ]);
 const permissionStore = usePermissionStore();
+
+function hasVisibleMenu(menus, targetPath, parentPath = "") {
+  return menus.some((menu) => {
+    if (menu.hidden) return false;
+
+    const path = getNormalPath(menu.path.startsWith("/") ? menu.path : `${parentPath}/${menu.path}`);
+    if (menu.children?.length) return hasVisibleMenu(menu.children, targetPath, path);
+    return path === targetPath;
+  });
+}
+
 const entranceList = computed(() => [
   {
     name: td('sys.dashboard.dataConnection'),
-    path: "/da/datasource",
+    path: "/att/dataSource",
     query: { type: "0" },
-    perm: ["da:dataSource:list"],
     color: "color-primary",
-    icon: getAssetsFile("img-connect.png"),
-  },
-  {
-    name: td('sys.dashboard.assetMap'),
-    path: "/da/asset",
-    query: {},
-    perm: ["da:asset:list"],
-    color: "color-pale-blue",
-    icon: getAssetsFile("img-map.png"),
+    icon: getAssetsFile("images/index/img-connect.png"),
   },
   {
     name: td('sys.dashboard.dataIntegration'),
-    path: "/dpp/task/integratioTask",
-    query: {},
-    TYPE: 1,
-    perm: ["dpp:integratioTask:list"],
+    path: "/dpp/integratioTask/offlineIntegration",
     color: "color-orange",
-    icon: getAssetsFile("img-integration.png"),
+    icon: getAssetsFile("images/index/img-integration.png"),
   },
   {
     name: td('sys.dashboard.dataDevelopment'),
-    path: "/dpp/task/developTask",
-    query: {},
-    TYPE: 3,
-    perm: ["dpp:developTask:list"],
-    icon: getAssetsFile("img-develop.png"),
+    path: "/dpp/developTask/batch",
+    icon: getAssetsFile("images/index/img-develop.png"),
+  },
+  {
+    name: td('sys.dashboard.dataQuality'),
+    path: "/dg/quality/qualityTask",
+    color: "color-orange",
+    svgIcon: "sjzl",
+  },
+  {
+    name: td('sys.dashboard.jobManagement'),
+    path: "/dpp/Job",
+    color: "color-pale-blue",
+    svgIcon: "zygl",
   },
   {
     name: td('sys.dashboard.apiManagement'),
     path: "/ds/api",
-    query: {},
-    perm: ["ds:api:list"],
     color: "color-pale-blue",
-    icon: getAssetsFile("img-api.png"),
+    icon: getAssetsFile("images/index/img-api.png"),
+  },
+  {
+    name: td('sys.dashboard.assetMart'),
+    path: "/da/assetMart",
+    color: "color-orange",
+    svgIcon: "qdata-sjjs",
   },
   {
     name: td("router.dynamic.ai"),
@@ -507,27 +558,19 @@ const entranceList = computed(() => [
     color: "color-primary",
     svgIcon: "icon-smart-data-query",
   },
-].filter((item) => {
-  if (item.perm) return checkPermi(item.perm);
-  return permissionStore.topbarRouters.some((menu) => {
-    if (menu.hidden) return false;
-    if (menu.path === item.path) return true;
-    const child = menu.path === "/" ? menu.children?.[0] : undefined;
-    return child?.hidden !== true && (child?.path === item.path || child?.path === item.path.slice(1));
-  });
-}));
+].filter((item) => hasVisibleMenu(permissionStore.topbarRouters, item.path)));
 
 //News jump
 function goxinwen(row) {
   if (row == "list") {
     proxy.$router.push("/sys/notice");
   } else {
-    proxy.$router.push({ path: "/sys/system/notice/detail", query: { id: row.noticeId } });
+    proxy.$router.push({ name: "noticeDetail", query: { id: row.noticeId } });
   }
 }
 
 function goprofile() {
-  proxy.$router.push("/user/profile"); // internal page path
+  proxy.$router.push({ name: "Profile" });
 }
 //Get Chicken Soup for the Soul content
 const xljtcont = ref("");
@@ -1083,18 +1126,18 @@ onMounted(() => {
   position: relative;
 
   .monitor-status {
-    padding: 20px;
+    padding: var(--qt-space-5);
 
     .status-row {
-      margin-bottom: -20px; // Offset the effect of the last line of gutter
+      margin-bottom: calc(0px - var(--qt-space-5)); // Offset the effect of the last line of gutter
 
       .el-col {
-        margin-bottom: 20px;
+        margin-bottom: var(--qt-space-5);
       }
     }
 
     .status-card {
-      border-radius: 2px;
+      border-radius: var(--qt-radius-small);
       min-height: 50px;
       display: flex;
       flex-direction: column;
@@ -1103,12 +1146,12 @@ onMounted(() => {
         display: flex;
         align-items: center;
         height: 100%;
-        gap: 16px;
+        gap: var(--qt-space-4);
 
         @media (max-width: 768px) {
           flex-direction: column;
           align-items: stretch;
-          gap: 12px;
+          gap: var(--qt-space-3);
         }
       }
 
@@ -1125,7 +1168,7 @@ onMounted(() => {
         @media (max-width: 768px) {
           flex: none;
           width: 100%;
-          padding: 16px 0;
+          padding: var(--qt-space-4) 0;
           min-height: 40px;
         }
 
@@ -1136,7 +1179,7 @@ onMounted(() => {
 
         .name {
           font-size: 13px;
-          font-weight: bold;
+          font-weight: var(--qt-font-weight-bold);
           color: #303133;
           text-align: center;
         }
@@ -1145,7 +1188,7 @@ onMounted(() => {
       .divider {
         width: 1px;
         background-color: #8fc7ff;
-        margin: 0 20px;
+        margin: 0 var(--qt-space-5);
         align-self: stretch;
 
         @media (max-width: 768px) {
@@ -1159,14 +1202,14 @@ onMounted(() => {
         flex: 1;
         display: flex;
         flex-direction: column;
-        gap: 20px;
+        gap: var(--qt-space-5);
 
         @media (max-width: 768px) {
           flex: none;
           width: 100%;
           flex-direction: row;
           justify-content: space-around;
-          gap: 12px;
+          gap: var(--qt-space-3);
         }
 
         .status-line {
@@ -1177,10 +1220,10 @@ onMounted(() => {
             width: 40px;
             height: 18px;
             font-size: 12px;
-            font-weight: bold;
+            font-weight: var(--qt-font-weight-bold);
             line-height: 18px;
             text-align: center;
-            color: #fff;
+            color: var(--qt-text-inverse);
             margin-right: 6px;
 
             &.normal {
@@ -1194,7 +1237,7 @@ onMounted(() => {
 
           .label {
             font-size: 13px;
-            font-weight: bold;
+            font-weight: var(--qt-font-weight-bold);
             color: #5a5e66;
             text-align: center;
           }
@@ -1210,11 +1253,11 @@ onMounted(() => {
       display: block;
     }
 
-    .toAll {
+    .to-all {
       font-family: PingFangSC-Regular;
-      font-size: 14px;
+      font-size: var(--qt-font-size-base);
       color: #262626;
-      font-weight: 400;
+      font-weight: var(--qt-font-weight-regular);
 
       &:hover {
         color: #0f62ff;
@@ -1222,18 +1265,18 @@ onMounted(() => {
     }
 
     .all-entrance {
-        width: 100%;
+      width: 100%;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       .entrance-item {
-        padding: 10px;
+        padding: 10px 3px;
         text-align: center;
 
         .name {
           margin-top: 5px;
           font-family: PingFangSC, PingFang SC;
-          font-weight: 400;
-          font-size: 14px;
+          font-weight: var(--qt-font-weight-regular);
+          font-size: var(--qt-font-size-base);
           color: rgba(0, 0, 0, 0.85);
           font-style: normal;
           line-height: 16px;
@@ -1258,15 +1301,15 @@ onMounted(() => {
             justify-content: center;
             align-items: center;
             font-size: 24px;
-            color: #fff;
+            color: var(--qt-text-inverse);
             line-height: 40px;
           }
 
           .shortcut-svg.svg-icon {
             width: 24px;
             height: 24px;
-            margin: 8px;
-            color: #fff;
+            margin: var(--qt-space-2);
+            color: var(--qt-text-inverse);
           }
 
           // Background color: main color
@@ -1308,12 +1351,12 @@ onMounted(() => {
   position: absolute;
   /* top: 20px; */
   right: 20px;
-  background-color: #ffffff;
+  background-color: var(--qt-surface-background);
   /* color: white; */
   /* font-size: 18px; */
   /* font-weight: bold; */
   /* padding: 30px 30px; */
-  border-radius: 2px;
+  border-radius: var(--qt-radius-small);
   text-align: center;
   /* cursor: pointer; */
   /* box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); */
@@ -1329,15 +1372,15 @@ onMounted(() => {
   transform: scale(1);
 }
 
-.stagingIndex {
+.staging-index {
   min-width: 1290px;
   max-width: 100%;
   // width: 100%;
   height: 100%;
   // padding: 24px;
-  background: #f0f2f5;
+  background: var(--qt-page-background);
 
-  ::v-deep .el-carousel {
+  :deep(.el-carousel) {
     height: 100%;
 
     .el-carousel__container {
@@ -1354,7 +1397,7 @@ onMounted(() => {
   }
 
   :deep(.el-dialog__body) {
-    padding: 20px !important;
+    padding: var(--qt-space-5) !important;
   }
 }
 
@@ -1369,13 +1412,13 @@ onMounted(() => {
   height: 254px !important;
 
   .monitor-status {
-    padding: 10px 20px;
+    padding: 10px var(--qt-space-5);
   }
 
   .title {
     border-left: 3px solid #409eff;
-    padding-left: 8px;
-    margin-bottom: 12px;
+    padding-left: var(--qt-space-2);
+    margin-bottom: var(--qt-space-3);
     color: #409eff;
     font-weight: 600;
     font-size: 16px;
@@ -1385,8 +1428,8 @@ onMounted(() => {
     display: flex;
     // flex-wrap: wrap;
     flex-wrap: nowrap;
-    gap: 16px;
-    padding: 16px;
+    gap: var(--qt-space-4);
+    padding: var(--qt-space-4);
   }
 
   .card {
@@ -1395,10 +1438,10 @@ onMounted(() => {
     max-width: calc(25% - 13px);
     height: 170px;
     box-sizing: border-box;
-    background: #fff;
-    border-radius: 2px;
+    background: var(--qt-surface-background);
+    border-radius: var(--qt-radius-small);
     border: 1px solid rgba(0, 0, 0, 0.06);
-    padding: 16px;
+    padding: var(--qt-space-4);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -1409,8 +1452,8 @@ onMounted(() => {
       align-items: center;
       justify-content: center;
       background: rgba(29, 96, 251, 0.04);
-      border-radius: 2px;
-      padding: 4px 8px;
+      border-radius: var(--qt-radius-small);
+      padding: var(--qt-space-1) var(--qt-space-2);
       gap: 10px;
       width: 100%;
       height: 40px;
@@ -1424,12 +1467,12 @@ onMounted(() => {
       }
 
       .title-text {
-        font-size: 14px;
+        font-size: var(--qt-font-size-base);
         font-weight: 600;
         white-space: nowrap;
         font-family: REEJI-HongGuangGB, REEJI-HongGuangGB;
-        font-weight: bold;
-        color: #2666fb;
+        font-weight: var(--qt-font-weight-bold);
+        color: var(--qt-primary);
       }
     }
 
@@ -1448,12 +1491,12 @@ onMounted(() => {
         display: flex;
         flex-direction: column;
         align-items: center;
-        border-radius: 2px;
-        background: #fff;
+        border-radius: var(--qt-radius-small);
+        background: var(--qt-surface-background);
 
         .num {
           font-size: 20px;
-          font-weight: 500;
+          font-weight: var(--qt-font-weight-medium);
           margin-bottom: 5px;
           line-height: 1;
           font-family: YouSheBiaoTiHei;
@@ -1463,8 +1506,8 @@ onMounted(() => {
 
         .label {
           font-family: PingFangSC, PingFang SC;
-          font-weight: 500;
-          font-size: 14px;
+          font-weight: var(--qt-font-weight-medium);
+          font-size: var(--qt-font-size-base);
           width: 28px;
           color: rgba(0, 0, 0, 0.45);
         }
@@ -1496,58 +1539,58 @@ onMounted(() => {
   width: 100%;
   height: 60px;
   font-size: 22px;
-  border-radius: 2px;
+  border-radius: var(--qt-radius-small);
 }
 
 .home-gutter {
   margin-bottom: 15px;
 }
 
-.userInfo {
+.user-info {
   height: 150px;
   padding: 35px 60px 0 32px;
-  border-radius: 2px;
+  border-radius: var(--qt-radius-small);
   justify-content: space-between;
   align-items: center;
-  background: url(@/assets/images/common/bg-content.png) no-repeat center;
+  background: url(@/assets/common/images/bg-content.png) no-repeat center;
   background-size: 100% 100%;
   //   box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.2);
 }
 
-.userInfo .menu {
-  margin-bottom: 16px;
+.user-info .menu {
+  margin-bottom: var(--qt-space-4);
 }
 
-.userInfo .menu .el-breadcrumb__inner.is-link {
+.user-info .menu .el-breadcrumb__inner.is-link {
   font-family: PingFang SC;
-  font-size: 14px;
+  font-size: var(--qt-font-size-base);
   color: #888888;
   line-height: 22px;
-  font-weight: 400;
+  font-weight: var(--qt-font-weight-regular);
 }
 
-.userInfo .menu .el-breadcrumb__inner {
+.user-info .menu .el-breadcrumb__inner {
   font-family: PingFang SC;
-  font-size: 14px;
+  font-size: var(--qt-font-size-base);
   color: rgba(0, 0, 0, 0.65);
   text-align: left;
   line-height: 22px;
-  font-weight: 400;
+  font-weight: var(--qt-font-weight-regular);
 }
 
-.userInfo .menu .el-breadcrumb__separator {
-  font-size: 14px;
+.user-info .menu .el-breadcrumb__separator {
+  font-size: var(--qt-font-size-base);
   color: #888888;
 }
 
-.userInfo .info-main {
+.user-info .info-main {
   min-width: 100%;
   display: flex;
   position: relative;
   flex-shrink: 0;
 }
 
-.userInfo .info-main .avatar {
+.user-info .info-main .avatar {
   width: 72px;
   height: 72px;
   margin-right: 24px;
@@ -1558,14 +1601,14 @@ onMounted(() => {
   // box-shadow: 0 0 4px rgba(0, 0, 0, 0.1); /* Optional, add some shadow to enhance the layering */
 }
 
-.userInfo .info-main .info-con {
+.user-info .info-main .info-con {
   height: 72px;
   display: flex;
   flex-direction: column;
   justify-content: space-around;
 }
 
-.userInfo .info-main .info-con .info-con-name {
+.user-info .info-main .info-con .info-con-name {
   font-family: PingFang SC;
   font-size: 20px;
   color: rgba(0, 0, 0, 0.85);
@@ -1573,39 +1616,39 @@ onMounted(() => {
   font-weight: 600;
 }
 
-.userInfo .info-main .info-con .info-con-desc {
+.user-info .info-main .info-con .info-con-desc {
   font-family: PingFang SC;
-  font-size: 14px;
+  font-size: var(--qt-font-size-base);
   color: #888888;
   line-height: 22px;
-  font-weight: 400;
+  font-weight: var(--qt-font-weight-regular);
 }
 
-.userInfo .info-main .info-btns {
+.user-info .info-main .info-btns {
   position: absolute;
   top: 18px;
   right: 0;
   font-family: PingFang SC;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--qt-font-size-base);
+  font-weight: var(--qt-font-weight-medium);
 }
 
-.userInfo .info-main .info-btns .info-btn {
+.user-info .info-main .info-btns .info-btn {
   width: 100px;
   height: 40px;
-  border-radius: 4px !important;
+  border-radius: var(--qt-radius-medium) !important;
   border: none !important;
 }
 
-.userInfo .info-main .info-btns .info-btn-dft {
+.user-info .info-main .info-btns .info-btn-dft {
   font-family: PingFangSC, PingFang SC !important;
-  font-weight: 500 !important;
+  font-weight: var(--qt-font-weight-medium) !important;
   height: 40px;
-  border-radius: 2px !important;
-  margin-left: 20px;
+  border-radius: var(--qt-radius-small) !important;
+  margin-left: var(--qt-space-5);
 }
 
-.userInfo .info-main .info-btns .info-btn-dfts {
+.user-info .info-main .info-btns .info-btn-dfts {
 
   &:hover,
   &:focus,
@@ -1620,7 +1663,7 @@ onMounted(() => {
 .module-2 {
   height: 150px;
   // background-color: #fff;
-  border-radius: 2px;
+  border-radius: var(--qt-radius-small);
   text-align: center;
   //   box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.2);
 
@@ -1646,9 +1689,9 @@ onMounted(() => {
   // min-width: 185px;
   flex: 1;
   height: 100%;
-  border-radius: 2px;
+  border-radius: var(--qt-radius-small);
   padding: 22px 24px;
-  background: #fff;
+  background: var(--qt-surface-background);
   margin-right: 15px;
   //   box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.2);
 }
@@ -1667,10 +1710,10 @@ onMounted(() => {
 
 .module-3 .module-item .module-item-t .module-item-t-l {
   font-family: PingFang SC;
-  font-size: 14px;
+  font-size: var(--qt-font-size-base);
   color: #888888;
   line-height: 22px;
-  font-weight: 400;
+  font-weight: var(--qt-font-weight-regular);
 }
 
 .module-3 .module-item .module-item-t .module-item-t-l .name {
@@ -1679,8 +1722,8 @@ onMounted(() => {
   text-overflow: ellipsis;
   overflow: hidden;
   font-family: PingFangSC, PingFang SC;
-  font-weight: 400;
-  font-size: 14px;
+  font-weight: var(--qt-font-weight-regular);
+  font-size: var(--qt-font-size-base);
   color: rgba(0, 0, 0, 0.45);
   line-height: 22px;
   text-align: left;
@@ -1704,24 +1747,24 @@ onMounted(() => {
 .module-3 .module-item .module-item-border {
   height: 1px;
   background: #e2e2e2;
-  margin: 20px 0 14px;
+  margin: var(--qt-space-5) 0 14px;
 }
 
 .module-3 .module-item .module-item-data {
   display: flex;
   align-items: center;
   color: rgba(0, 0, 0, 0.65);
-  font-size: 14px;
+  font-size: var(--qt-font-size-base);
 
   .data-label {
     font-family: PingFangSC, PingFang SC;
-    font-weight: 400;
+    font-weight: var(--qt-font-weight-regular);
     color: rgba(0, 0, 0, 0.65);
   }
 }
 
 .module-3 .module-item .module-item-data .data-up {
-  font-size: 14px;
+  font-size: var(--qt-font-size-base);
   margin-left: 8;
   margin-right: 4;
   // color: #000;
@@ -1742,7 +1785,7 @@ onMounted(() => {
 
 .module-3 .module-item .module-item-data .data-down {
   color: rgba(0, 0, 0, 0.85);
-  font-size: 14px;
+  font-size: var(--qt-font-size-base);
   margin-left: 8;
   margin-right: 10;
   position: relative;
@@ -1760,7 +1803,7 @@ onMounted(() => {
 }
 
 .module-3 .module-item .module-item-data .data-equal {
-  font-size: 14px;
+  font-size: var(--qt-font-size-base);
   margin: 0 10px;
   color: #000;
   position: relative;
@@ -1769,13 +1812,13 @@ onMounted(() => {
 .border-item {
   width: 100%;
   height: 100%;
-  background: #fff;
-  border-radius: 2px;
+  background: var(--qt-surface-background);
+  border-radius: var(--qt-radius-small);
 }
 
 .border-item .border-item-head {
   height: 50px;
-  padding: 0 20px;
+  padding: 0 var(--qt-space-5);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1784,23 +1827,23 @@ onMounted(() => {
   :deep(.el-link__inner) {
     color: rgba(0, 0, 0, 0.85) !important;
     font-family: PingFangSC, PingFang SC;
-    font-weight: 400;
-    font-size: 14px;
+    font-weight: var(--qt-font-weight-regular);
+    font-size: var(--qt-font-size-base);
   }
 }
 
 .border-item .border-item-head .head-title {
   font-size: 16px;
-  color: var(--el-color-primary);
+  color: var(--qt-primary);
   display: flex;
   align-items: center;
   font-family: PingFangSC, PingFang SC;
-  font-weight: 500;
+  font-weight: var(--qt-font-weight-medium);
 }
 
 .border-item .border-item-head .head-title-seach {
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--qt-font-size-base);
   color: #0f62ff;
   line-height: 0px;
   font-style: normal;
@@ -1811,8 +1854,8 @@ onMounted(() => {
   content: "";
   width: 3px;
   height: 20px;
-  border-radius: 2px 2px 2px 2px;
-  background: var(--el-color-primary);
+  border-radius: var(--qt-radius-small) var(--qt-radius-small) var(--qt-radius-small) var(--qt-radius-small);
+  background: var(--qt-primary);
   margin-right: 10px;
 }
 
@@ -1828,11 +1871,11 @@ onMounted(() => {
 .border-item .border-item-body .border-item-order {
   display: flex;
   justify-content: space-between;
-  padding: 12px 20px 0 20px;
-  font-size: 14px;
+  padding: var(--qt-space-3) var(--qt-space-5) 0 var(--qt-space-5);
+  font-size: var(--qt-font-size-base);
   color: rgba(0, 0, 0, 0.65);
   line-height: 22px;
-  font-weight: 400;
+  font-weight: var(--qt-font-weight-regular);
 }
 
 .border-item .border-item-body .border-item-order .name-span {
@@ -1844,15 +1887,15 @@ onMounted(() => {
 }
 
 .border-item .border-item-body .border-item-order .name-span:hover {
-  color: #2666fb;
+  color: var(--qt-primary);
 }
 
 .border-item .border-item-body .border-item-order .time-span {
-  margin-left: 20px;
+  margin-left: var(--qt-space-5);
   width: 60px;
   min-width: 60px;
   height: 22px;
-  font-size: 14px;
+  font-size: var(--qt-font-size-base);
   color: #888888;
   line-height: 22px;
 }
@@ -1861,12 +1904,12 @@ onMounted(() => {
   width: 50px;
   height: 22px;
   background: rgba(255, 0, 25, 0.06);
-  border-radius: 2px;
+  border-radius: var(--qt-radius-small);
   color: #ff0019;
 }
 
 .border-item .border-item-body .border-item-order .hui-span {
-  background: #f0f2f5 !important;
+  background: var(--qt-page-background) !important;
   color: rgba(0, 0, 0, 0.65) !important;
 }
 
@@ -1878,13 +1921,13 @@ onMounted(() => {
   .border-item-body {
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 12px 0px;
+    padding: var(--qt-space-3) 0px;
   }
 
   .module-item {
     display: flex;
     align-items: center;
-    padding: 6px 20px;
+    padding: 6px var(--qt-space-5);
     cursor: pointer;
   }
 
@@ -1895,20 +1938,20 @@ onMounted(() => {
 
   .value {
     margin: 0 0 0 10px;
-    font-size: 14px;
+    font-size: var(--qt-font-size-base);
     white-space: nowrap;
     text-overflow: ellipsis;
     overflow: hidden;
     flex: 1;
-    font-size: 14px;
+    font-size: var(--qt-font-size-base);
     color: rgba(0, 0, 0, 0.85);
-    font-weight: 400;
+    font-weight: var(--qt-font-weight-regular);
   }
 
   .time {
     width: 66px;
     text-align: right;
-    font-size: 14px;
+    font-size: var(--qt-font-size-base);
     color: rgba(0, 0, 0, 0.45);
     white-space: nowrap;
   }
@@ -1924,17 +1967,17 @@ onMounted(() => {
     .carouselcont {
       height: 100%;
       width: calc(100% - 84px);
-      margin-left: 8px;
-      margin-right: 8px;
+      margin-left: var(--qt-space-2);
+      margin-right: var(--qt-space-2);
     }
 
     .qhbut {
       width: 21px;
       height: 21px;
-      background: var(--el-color-primary);
+      background: var(--qt-primary);
       border-radius: 50%;
       border: 0px;
-      color: #ffffff;
+      color: var(--qt-text-inverse);
       text-align: center;
     }
   }
@@ -1948,7 +1991,7 @@ onMounted(() => {
     // justify-content: center;
   }
 
-  // ::v-deep {
+  // :deep() {
   //     // .el-carousel__arrow {
   //     //     width: 21px;
   //     //     height: 21px;
@@ -1964,15 +2007,14 @@ onMounted(() => {
 
 .module-9 {
 
-  // ::v-deep .el-table {
+  // :deep(.el-table) {
   //     thead .el-table__cell.is-leaf {
   //         background-color: #fff !important;
   //     }
   // }
-  ::v-deep {
 
     // List header
-    .el-table thead {
+    :deep(.el-table thead) {
       height: 53px;
 
       .el-table__cell.is-leaf {
@@ -1980,7 +2022,7 @@ onMounted(() => {
         // border-radius: 4px 4px 0px 0px;
       }
     }
-  }
+
 }
 
 .module-9 {
@@ -1989,16 +2031,16 @@ onMounted(() => {
   // }
 
   .table-column-code {
-    font-size: 14px;
+    font-size: var(--qt-font-size-base);
     color: #135afb;
   }
 }
 
 .license-content {
-  padding: 8px 24px 0;
+  padding: var(--qt-space-2) 24px 0;
   color: rgba(0, 0, 0, 0.82);
   font-family: PingFang SC, Microsoft YaHei, Helvetica Neue, Arial, sans-serif;
-  font-size: 14px;
+  font-size: var(--qt-font-size-base);
   line-height: 1.8;
 
   .license-paragraph,
@@ -2014,7 +2056,7 @@ onMounted(() => {
   }
 
   .license-paragraph:first-child {
-    margin-bottom: 20px;
+    margin-bottom: var(--qt-space-5);
     color: rgba(0, 0, 0, 0.9);
     font-size: 16px;
     font-weight: 600;
@@ -2022,14 +2064,14 @@ onMounted(() => {
   }
 
   .license-term {
-    padding: 18px 18px 17px 16px;
-    background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+    padding: 18px 18px 17px var(--qt-space-4);
+    background: linear-gradient(180deg, var(--qt-surface-background) 0%, #fbfdff 100%);
     border: 1px solid #d8e0ed;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
   }
 
   .license-term + .license-term {
-    margin-top: 8px;
+    margin-top: var(--qt-space-2);
   }
 
   .license-term-title {
@@ -2048,7 +2090,7 @@ onMounted(() => {
     margin-top: 2px;
     border-radius: 50%;
     background: #1767ff;
-    color: #ffffff;
+    color: var(--qt-text-inverse);
     font-size: 12px;
     font-weight: 600;
     line-height: 20px;
@@ -2067,8 +2109,8 @@ onMounted(() => {
 
   .license-notice {
     position: relative;
-    margin-top: 8px;
-    padding: 12px 16px 12px 44px;
+    margin-top: var(--qt-space-2);
+    padding: var(--qt-space-3) var(--qt-space-4) var(--qt-space-3) 44px;
     color: rgba(0, 0, 0, 0.78);
     background: #fbfdff;
     border: 1px solid #cddcff;
@@ -2104,7 +2146,7 @@ onMounted(() => {
   }
 
   .license-footer-text:last-child {
-    margin-bottom: 12px;
+    margin-bottom: var(--qt-space-3);
   }
 }
 
@@ -2112,15 +2154,16 @@ onMounted(() => {
   min-width: 120px;
 }
 </style>
+
 <style lang="scss" scoped>
 @media screen and (max-width: 1280px) {}
 
 @media screen and (max-width: 992px) {
-  .stagingIndex {
+  .staging-index {
     min-width: 100%;
-    padding: 12px;
+    padding: var(--qt-space-3);
 
-    .userInfo {
+    .user-info {
       height: 100px;
       padding: 15px 15px;
 
@@ -2130,12 +2173,12 @@ onMounted(() => {
         .avatar {
           width: 48px;
           height: 48px;
-          margin-right: 12px;
+          margin-right: var(--qt-space-3);
         }
 
         .info-con {
           .info-con-name {
-            font-size: 14px;
+            font-size: var(--qt-font-size-base);
             line-height: 20px;
           }
 
@@ -2171,7 +2214,7 @@ onMounted(() => {
 
     .cards {
       flex-wrap: wrap !important;
-      gap: 12px;
+      gap: var(--qt-space-3);
     }
 
     .card {
@@ -2181,11 +2224,11 @@ onMounted(() => {
 }
 
 @media screen and (max-width: 768px) {
-  .stagingIndex {
+  .staging-index {
     min-width: 100%;
-    padding: 12px;
+    padding: var(--qt-space-3);
 
-    .userInfo {
+    .user-info {
       height: 100px;
       padding: 15px 15px;
 
@@ -2195,12 +2238,12 @@ onMounted(() => {
         .avatar {
           width: 48px;
           height: 48px;
-          margin-right: 12px;
+          margin-right: var(--qt-space-3);
         }
 
         .info-con {
           .info-con-name {
-            font-size: 14px;
+            font-size: var(--qt-font-size-base);
             line-height: 20px;
           }
 
@@ -2242,11 +2285,11 @@ onMounted(() => {
 }
 
 @media screen and (max-width: 576px) {
-  .stagingIndex {
+  .staging-index {
     min-width: 100%;
-    padding: 12px;
+    padding: var(--qt-space-3);
 
-    .userInfo {
+    .user-info {
       height: 100px;
       padding: 15px 15px;
 
@@ -2256,12 +2299,12 @@ onMounted(() => {
         .avatar {
           width: 48px;
           height: 48px;
-          margin-right: 12px;
+          margin-right: var(--qt-space-3);
         }
 
         .info-con {
           .info-con-name {
-            font-size: 14px;
+            font-size: var(--qt-font-size-base);
             line-height: 20px;
           }
 
@@ -2298,7 +2341,7 @@ onMounted(() => {
     .cards {
       flex-direction: column; // Change to one column
       flex-wrap: wrap !important;
-      gap: 12px;
+      gap: var(--qt-space-3);
     }
 
     .card {
@@ -2312,7 +2355,7 @@ onMounted(() => {
 
       .stat-box {
         width: 100%;
-        padding: 12px;
+        padding: var(--qt-space-3);
       }
     }
   }

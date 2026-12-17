@@ -24,160 +24,161 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <div class="pagecont-top" v-show="showSearch">
-      <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true">
-        <el-form-item :label="td('sys.tool.genIndex.tableName')" prop="tableName">
-          <el-input
-            v-model="queryParams.tableName"
-            :placeholder="td('sys.tool.genIndex.tableNamePlaceholder')"
-            clearable
-            class="el-form-input-width"
-            @keyup.enter="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item :label="td('sys.tool.genIndex.tableDesc')" prop="tableComment">
-          <el-input
-            v-model="queryParams.tableComment"
-            :placeholder="td('sys.tool.genIndex.tableDescPlaceholder')"
-            clearable
-            class="el-form-input-width"
-            @keyup.enter="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item :label="td('common.texts.createdTime')">
-          <el-date-picker
-            class="el-form-input-width"
-            v-model="dateRange"
-            value-format="YYYY-MM-DD"
-            type="daterange"
-            range-separator="-"
-            :start-placeholder="td('common.form.startDatePlaceholder')"
-            :end-placeholder="td('common.form.endDatePlaceholder')"
-          ></el-date-picker>
-        </el-form-item>
-        <el-form-item>
-              <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-                <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-              </el-button>
-              <el-button @click="resetQuery" @mousedown="e => e.preventDefault()">
-                <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-              </el-button>
-        </el-form-item>
-      </el-form>
-    </div>
-    <div  class="pagecont-bottom">
-
-      <div class="justify-between mb15">
-      <el-row :gutter="10" class="btn-style">
-        <el-col :span="1.5">
-          <el-button
-            type="primary"
-            plain
-            icon="Download"
-            :disabled="multiple"
-            @click="handleGenTable"
-            v-hasPermi="['tool:gen:code']"
-          >{{ td('sys.tool.genIndex.generate') }}</el-button>
-        </el-col>
-        <el-col :span="1.5">
-          <el-button
-            type="primary"
-            plain
-            icon="Plus"
-            @click="openCreateTable"
-            v-hasRole="['admin']"
-          >{{ td('sys.tool.genIndex.create') }}</el-button>
-        </el-col>
-        <el-col :span="1.5">
-          <el-button
-            type="info"
-            plain
-            icon="Upload"
-            @click="openImportTable"
-            v-hasPermi="['tool:gen:import']"
-          >{{ td('common.button.import') }}</el-button>
-        </el-col>
-        <el-col :span="1.5">
-          <el-button
-            type="primary"
-            plain
-            icon="Edit"
-            :disabled="single"
-            @click="handleEditTable"
-            v-hasPermi="['tool:gen:edit']"
-          >{{ td('common.button.update') }}</el-button>
-        </el-col>
-        <el-col :span="1.5">
-          <el-button
-            type="danger"
-            plain
-            icon="Delete"
-            :disabled="multiple"
-            @click="handleDelete"
-            v-hasPermi="['tool:gen:remove']"
-          >{{ td('common.button.delete') }}</el-button>
-        </el-col>
-      </el-row>
-      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
-      </div>
-
-      <el-table stripe height="60vh" v-loading="loading" :data="tableList" @selection-change="handleSelectionChange">
-      <el-table-column type="selection" align="center" width="55"></el-table-column>
-      <el-table-column :label="td('sys.tool.genIndex.index')" type="index" width="80" align="center">
-        <template #default="scope">
-          <span>{{(queryParams.pageNum - 1) * queryParams.pageSize + scope.$index + 1}}</span>
-        </template>
-      </el-table-column>
-      <el-table-column
-        :label="td('sys.tool.genIndex.tableName')"
-        align="center"
-        prop="tableName"
-        :show-overflow-tooltip="true"
-      />
-      <el-table-column
-        :label="td('sys.tool.genIndex.tableDesc')"
-        align="center"
-        prop="tableComment"
-        :show-overflow-tooltip="true"
-      />
-      <el-table-column
-        :label="td('sys.tool.genIndex.entity')"
-        align="center"
-        prop="className"
-        :show-overflow-tooltip="true"
-      />
-      <el-table-column :label="td('common.texts.createdTime')" align="center" prop="createTime" width="160" />
-      <el-table-column :label="td('common.texts.updatedTime')" align="center" prop="updateTime" width="160" />
-      <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width"  fixed="right" width="240">
-        <template #default="scope">
-          <el-tooltip :content="td('sys.tool.genIndex.preview')" placement="top">
-            <el-button link type="primary" icon="View" @click="handlePreview(scope.row)" v-hasPermi="['tool:gen:preview']"></el-button>
-          </el-tooltip>
-          <el-tooltip :content="td('sys.tool.genIndex.edit')" placement="top">
-            <el-button link type="primary" icon="Edit" @click="handleEditTable(scope.row)" v-hasPermi="['tool:gen:edit']"></el-button>
-          </el-tooltip>
-          <el-tooltip :content="td('common.button.delete')" placement="top">
-            <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['tool:gen:remove']"></el-button>
-          </el-tooltip>
-<!--          <el-tooltip content="Sync" placement="top">-->
-<!--            <el-button link type="primary" icon="Refresh" @click="handleSynchDb(scope.row)" v-hasPermi="['tool:gen:edit']"></el-button>-->
-<!--          </el-tooltip>-->
-            <el-tooltip :content="td('sys.tool.genIndex.genCode')" placement="top">
-              <el-button link type="primary" icon="Download" @click="handleGenTable(scope.row)" v-hasPermi="['tool:gen:code']"></el-button>
-            </el-tooltip>
+    <qt-wrap
+      :columns="tableColumns"
+      :table-ref="listTableRef"
+      v-model:show-search="showSearch"
+      :config="{ actions: { table: { columns: false } } }"
+    >
+      <template #search>
+        <qt-search-bar
+          :params="queryParams"
+          ref="queryRef"
+          :config="{ form: { class: 'btn-style' } }"
+          @query="handleQuery"
+          @reset="resetQuery"
+        >
+          <template #fields>
+            <el-form-item :label="td('sys.tool.genIndex.tableName')" prop="tableName">
+              <el-input
+                v-model="queryParams.tableName"
+                :placeholder="td('sys.tool.genIndex.tableNamePlaceholder')"
+                clearable
+                class="el-form-input-width"
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('sys.tool.genIndex.tableDesc')" prop="tableComment">
+              <el-input
+                v-model="queryParams.tableComment"
+                :placeholder="td('sys.tool.genIndex.tableDescPlaceholder')"
+                clearable
+                class="el-form-input-width"
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('common.texts.createdTime')">
+              <el-date-picker
+                class="el-form-input-width"
+                v-model="dateRange"
+                value-format="YYYY-MM-DD"
+                type="daterange"
+                range-separator="-"
+                :start-placeholder="td('common.form.startDatePlaceholder')"
+                :end-placeholder="td('common.form.endDatePlaceholder')"
+              ></el-date-picker>
+            </el-form-item>
           </template>
-        </el-table-column>
-      </el-table>
-      <pagination
-        v-show="total>0"
-        :total="total"
+        </qt-search-bar>
+      </template>
+      <template #actions-data>
+        <el-button
+          type="primary"
+          plain
+          icon="Download"
+          :disabled="multiple"
+          @click="handleGenTable"
+          v-hasPermi="['tool:gen:code']"
+        >{{ td('sys.tool.genIndex.generate') }}</el-button>
+        <el-button
+          type="primary"
+          plain
+          icon="Plus"
+          @click="openCreateTable"
+          v-hasRole="['admin']"
+        >{{ td('sys.tool.genIndex.create') }}</el-button>
+        <el-button
+          type="info"
+          plain
+          icon="Upload"
+          @click="openImportTable"
+          v-hasPermi="['tool:gen:import']"
+        >{{ td('common.button.import') }}</el-button>
+        <el-button
+          type="primary"
+          plain
+          icon="Edit"
+          :disabled="single"
+          @click="handleEditTable"
+          v-hasPermi="['tool:gen:edit']"
+        >{{ td('common.button.update') }}</el-button>
+        <el-button
+          type="danger"
+          plain
+          icon="Delete"
+          :disabled="multiple"
+          @click="handleDelete"
+          v-hasPermi="['tool:gen:remove']"
+        >{{ td('common.button.delete') }}</el-button>
+      </template>
+      <qt-table
+        :columns="tableColumns"
+        ref="listTableRef"
+        stripe
+        height="60vh"
+        :data="tableList"
+        @selection-change="handleSelectionChange"
+        :refresh="getList"
+        :loading="loading"
         v-model:page="queryParams.pageNum"
         v-model:limit="queryParams.pageSize"
+        :total="total"
         @pagination="getList"
-      />
-    </div>
+      >
+        <template #column8="scope">
+                  <el-tooltip :content="td('sys.tool.genIndex.preview')" placement="top">
+                    <el-button
+                      link
+                      type="primary"
+                      icon="View"
+                      @click="handlePreview(scope.row)"
+                      v-hasPermi="['tool:gen:preview']"
+                    ></el-button>
+                  </el-tooltip>
+                  <el-tooltip :content="td('sys.tool.genIndex.edit')" placement="top">
+                    <el-button
+                      link
+                      type="primary"
+                      icon="Edit"
+                      @click="handleEditTable(scope.row)"
+                      v-hasPermi="['tool:gen:edit']"
+                    ></el-button>
+                  </el-tooltip>
+                  <el-tooltip :content="td('common.button.delete')" placement="top">
+                    <el-button
+                      link
+                      type="danger"
+                      icon="Delete"
+                      @click="handleDelete(scope.row)"
+                      v-hasPermi="['tool:gen:remove']"
+                    ></el-button>
+                  </el-tooltip>
+        <!--          <el-tooltip content="Sync" placement="top">-->
+        <!--            <el-button link type="primary" icon="Refresh" @click="handleSynchDb(scope.row)" v-hasPermi="['tool:gen:edit']"></el-button>-->
+        <!--          </el-tooltip>-->
+                    <el-tooltip :content="td('sys.tool.genIndex.genCode')" placement="top">
+                      <el-button
+                        link
+                        type="primary"
+                        icon="Download"
+                        @click="handleGenTable(scope.row)"
+                        v-hasPermi="['tool:gen:code']"
+                      ></el-button>
+                    </el-tooltip>
+                  </template>
+      </qt-table>
+    </qt-wrap>
     <!-- Preview interface -->
-    <el-dialog :title="preview.title" v-model="preview.open" width="80%" top="5vh" :append-to="$refs['app-container']" class="scrollbar" draggable destroy-on-close>
+    <el-dialog
+      :title="preview.title"
+      v-model="preview.open"
+      width="80%"
+      top="5vh"
+      :append-to="$refs['app-container']"
+      class="scrollbar"
+      draggable
+      destroy-on-close
+    >
       <el-tabs v-model="preview.activeName">
         <el-tab-pane
           v-for="(value, key) in preview.data"
@@ -191,7 +192,13 @@
               </div>
           </div> -->
           <div class="precont">
-            <el-link :underline="false" icon="DocumentCopy" v-copyText="value" v-copyText:callback="copyTextSuccess" style="float:right">&nbsp;{{ td('common.button.copy') }}</el-link>
+            <el-link
+              :underline="false"
+              icon="DocumentCopy"
+              v-copyText="value"
+              v-copyText:callback="copyTextSuccess"
+              style="float:right"
+            >&nbsp;{{ td('common.button.copy') }}</el-link>
             <pre >{{ value }}</pre>
           </div>
         </el-tab-pane>
@@ -208,6 +215,8 @@ import router from "@/router/index.js";
 import importTable from "./importTable.vue";
 import createTable from "./createTable.vue";
 import useDefaultLang from "@/composables/useDefaultLang";
+
+const listTableRef = ref(null);
 
 const { td } = useDefaultLang();
 const route = useRoute();
@@ -336,7 +345,11 @@ function handleSelectionChange(selection) {
 /** Modify button actions */
 function handleEditTable(row) {
   const tableId = row.tableId || ids.value[0];
-  router.push({ path: "/tool/gen-edit/index/" + tableId, query: { pageNum: queryParams.value.pageNum } });
+  router.push({
+    name: "GenEdit",
+    params: { tableId },
+    query: { pageNum: queryParams.value.pageNum },
+  });
 }
 
 /** Delete button action */
@@ -351,7 +364,67 @@ function handleDelete(row) {
 }
 
 getList();
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableColumns = computed(() => reactive([
+  {
+    type: "selection",
+    align: "center",
+    width: 55,
+    minWidth: 55,
+  },
+  {
+    label: unref(td)('sys.tool.genIndex.index'),
+    type: "index",
+    width: 80,
+    align: "center",
+    index: (index) => ((unref(queryParams).pageNum - 1) * unref(queryParams).pageSize + index + 1),
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('sys.tool.genIndex.tableName'),
+    align: "center",
+    prop: "tableName",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.tool.genIndex.tableDesc'),
+    align: "center",
+    prop: "tableComment",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.tool.genIndex.entity'),
+    align: "center",
+    prop: "className",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 160,
+    minWidth: 160,
+  },
+  {
+    label: unref(td)('common.texts.updatedTime'),
+    align: "center",
+    prop: "updateTime",
+    width: 160,
+    minWidth: 160,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "column8",
+    minWidth: 240,
+  }
+]));
 </script>
+
 <style scoped>
 .precont{
   padding: 0px 15px;

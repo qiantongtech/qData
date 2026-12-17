@@ -126,9 +126,9 @@
         count(1)
         FROM
         DP_DATA_ELEM_ASSET_REL
-        WHERE DEL_FLAG=0 AND ID IN
+        WHERE DEL_FLAG=0 AND DATA_ELEM_ID IN
         <foreach collection="idList" item="id" open="(" separator="," close=")">
-            id
+            #{id}
         </foreach>)
         +
         (SELECT
@@ -137,7 +137,7 @@
         DP_MODEL_COLUMN
         WHERE DEL_FLAG=0 AND DATA_ELEM_ID IN
         <foreach collection="idList" item="id" open="(" separator="," close=")">
-            id
+            #{id}
         </foreach>)
     </select>
 

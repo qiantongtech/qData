@@ -109,6 +109,7 @@ for %%D in (
     "qdata-service-quality\job-log"
     "qdata-service-ai\logs"
     "dolphinscheduler\logs"
+    "seatunnel\logs"
     "neo4j\data"
     "neo4j\logs"
     "hadoop\data"

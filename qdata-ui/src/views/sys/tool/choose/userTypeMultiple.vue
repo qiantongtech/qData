@@ -24,207 +24,165 @@
 
 <template>
   <el-dialog
-      :title="td('sys.tool.chooseUser.title')"
-      v-model="visible"
-      width="1200px"
-      :append-to="$refs['app-container']"
-      draggable
-      destroy-on-close
-      @close="cancel"
+    :title="td('sys.tool.chooseUser.title')"
+    v-model="visible"
+    width="1200px"
+    :append-to="$refs['app-container']"
+    draggable
+    destroy-on-close
+    @close="cancel"
   >
-    <el-form
-        class="btn-style"
-        :model="queryParams"
-        ref="queryRef"
-        :inline="true"
-        v-show="showSearch"
-
-     :label-position="labelPosition">
-      <el-form-item label="ID" prop="id" :label-position="labelPosition">
-        <el-input
-            style="width:240px"
-            v-model="queryParams.id"
-            :placeholder="td('sys.tool.chooseUser.idPlaceholder')"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item :label="td('sys.tool.chooseUser.typeName')" prop="name" :label-position="labelPosition">
-        <el-input
-            style="width:240px"
-            v-model="queryParams.name"
-            :placeholder="td('sys.tool.chooseUser.typeNamePlaceholder')"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item :label="td('sys.tool.chooseUser.isActive')" prop="validFlag" :label-position="labelPosition">
-        <el-input
-            style="width:240px"
-            v-model="queryParams.validFlag"
-            :placeholder="td('sys.tool.chooseUser.isActivePlaceholder')"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item :label="td('sys.tool.chooseUser.deleteFlag')" prop="delFlag" :label-position="labelPosition">
-        <el-input
-            style="width:240px"
-            v-model="queryParams.delFlag"
-            :placeholder="td('sys.tool.chooseUser.deleteFlagPlaceholder')"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item :label="td('common.texts.createdBy')" prop="createBy" :label-position="labelPosition">
-        <el-input
-            style="width:240px"
-            v-model="queryParams.createBy"
-            :placeholder="td('sys.tool.chooseUser.createByPlaceholder')"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item :label="td('sys.tool.chooseUser.createById')" prop="creatorId" :label-position="labelPosition">
-        <el-input
-            style="width:240px"
-            v-model="queryParams.creatorId"
-            :placeholder="td('sys.tool.chooseUser.createByIdPlaceholder')"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item :label="td('common.texts.createdTime')" style="width: 308px" :label-position="labelPosition">
-        <el-date-picker
-            style="width:240px"
-            v-model="daterangeCreateTime"
-            value-format="YYYY-MM-DD"
-            type="daterange"
-            range-separator="-"
-            :start-placeholder="td('common.form.startDatePlaceholder')"
-            :end-placeholder="td('common.form.endDatePlaceholder')"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item :label="td('common.texts.updatedBy')" prop="updateBy" :label-position="labelPosition">
-        <el-input
-            style="width:240px"
-            v-model="queryParams.updateBy"
-            :placeholder="td('sys.tool.chooseUser.updateByPlaceholder')"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item :label="td('sys.tool.chooseUser.updateById')" prop="updaterId" :label-position="labelPosition">
-        <el-input
-            style="width:240px"
-            v-model="queryParams.updaterId"
-            :placeholder="td('sys.tool.chooseUser.updateByIdPlaceholder')"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item :label="td('common.texts.updatedTime')" style="width: 308px" :label-position="labelPosition">
-        <el-date-picker
-            style="width:240px"
-            v-model="daterangeUpdateTime"
-            value-format="YYYY-MM-DD"
-            type="daterange"
-            range-separator="-"
-            :start-placeholder="td('common.form.startDatePlaceholder')"
-            :end-placeholder="td('common.form.endDatePlaceholder')"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item :label-position="labelPosition">
-        <el-button
-            plain
-            type="primary"
-            @click="handleQuery"
-            @mousedown="(e) => e.preventDefault()"
+    <qt-wrap
+      :columns="tableColumns"
+      :table-ref="multipletableRef"
+      v-model:show-search="showSearch"
+      :config="{ fullContent: false, search: true, actions: { table: { columns: false } } }"
+    >
+      <template #search>
+        <qt-search-bar
+          :params="queryParams"
+          v-show="showSearch"
+          ref="queryRef"
+          :config="{ form: { labelPosition: labelPosition, class: 'btn-style' } }"
         >
-          <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-        </el-button>
-        <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
-          <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-        </el-button>
-      </el-form-item>
-    </el-form>
-
-    <el-table
+          <template #fields>
+            <el-form-item label="ID" prop="id" :label-position="labelPosition">
+              <el-input
+                style="width:240px"
+                v-model="queryParams.id"
+                :placeholder="td('sys.tool.chooseUser.idPlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('sys.tool.chooseUser.typeName')" prop="name" :label-position="labelPosition">
+              <el-input
+                style="width:240px"
+                v-model="queryParams.name"
+                :placeholder="td('sys.tool.chooseUser.typeNamePlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('sys.tool.chooseUser.isActive')" prop="validFlag" :label-position="labelPosition">
+              <el-input
+                style="width:240px"
+                v-model="queryParams.validFlag"
+                :placeholder="td('sys.tool.chooseUser.isActivePlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('sys.tool.chooseUser.deleteFlag')" prop="delFlag" :label-position="labelPosition">
+              <el-input
+                style="width:240px"
+                v-model="queryParams.delFlag"
+                :placeholder="td('sys.tool.chooseUser.deleteFlagPlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('common.texts.createdBy')" prop="createBy" :label-position="labelPosition">
+              <el-input
+                style="width:240px"
+                v-model="queryParams.createBy"
+                :placeholder="td('sys.tool.chooseUser.createByPlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('sys.tool.chooseUser.createById')" prop="creatorId" :label-position="labelPosition">
+              <el-input
+                style="width:240px"
+                v-model="queryParams.creatorId"
+                :placeholder="td('sys.tool.chooseUser.createByIdPlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('common.texts.createdTime')" style="width: 308px" :label-position="labelPosition">
+              <el-date-picker
+                style="width:240px"
+                v-model="daterangeCreateTime"
+                value-format="YYYY-MM-DD"
+                type="daterange"
+                range-separator="-"
+                :start-placeholder="td('common.form.startDatePlaceholder')"
+                :end-placeholder="td('common.form.endDatePlaceholder')"
+              ></el-date-picker>
+            </el-form-item>
+            <el-form-item :label="td('common.texts.updatedBy')" prop="updateBy" :label-position="labelPosition">
+              <el-input
+                style="width:240px"
+                v-model="queryParams.updateBy"
+                :placeholder="td('sys.tool.chooseUser.updateByPlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('sys.tool.chooseUser.updateById')" prop="updaterId" :label-position="labelPosition">
+              <el-input
+                style="width:240px"
+                v-model="queryParams.updaterId"
+                :placeholder="td('sys.tool.chooseUser.updateByIdPlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('common.texts.updatedTime')" style="width: 308px" :label-position="labelPosition">
+              <el-date-picker
+                style="width:240px"
+                v-model="daterangeUpdateTime"
+                value-format="YYYY-MM-DD"
+                type="daterange"
+                range-separator="-"
+                :start-placeholder="td('common.form.startDatePlaceholder')"
+                :end-placeholder="td('common.form.endDatePlaceholder')"
+              ></el-date-picker>
+            </el-form-item>
+          </template>
+          <template #actions>
+            <el-form-item :label-position="labelPosition">
+              <el-button
+                plain
+                type="primary"
+                @click="handleQuery"
+                @mousedown="(e) => e.preventDefault()"
+              >
+                <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
+              </el-button>
+              <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
+                <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
+              </el-button>
+            </el-form-item>
+          </template>
+        </qt-search-bar>
+      </template>
+      <qt-table
+        :columns="tableColumns"
         ref="multipletableRef"
         stripe
         height="300px"
-        v-loading="loading"
+        :loading="loading"
         :data="dataList"
         reserve-selection
         row-key="id"
         @selection-change="handleSelectionChange"
         @row-click="handleRowClick"
-    >
-      <el-table-column type="selection" width="55" align="center" />
-      <el-table-column label="ID" align="center" prop="id" />
-      <el-table-column :label="td('sys.tool.chooseUser.typeName')" align="center" prop="name">
-        <template #default="scope">
-          {{ scope.row.name || '-' }}
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('sys.tool.chooseUser.isActive')" align="center" prop="validFlag">
-        <template #default="scope">
-          {{ scope.row.validFlag || '-' }}
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('sys.tool.chooseUser.deleteFlag')" align="center" prop="delFlag">
-        <template #default="scope">
-          {{ scope.row.delFlag || '-' }}
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('common.texts.createdBy')" align="center" prop="createBy">
-        <template #default="scope">
-          {{ scope.row.createBy || '-' }}
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('sys.tool.chooseUser.createById')" align="center" prop="creatorId">
-        <template #default="scope">
-          {{ scope.row.creatorId || '-' }}
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('common.texts.createdTime')" align="center" prop="createTime" width="180">
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.createTime, '{y}-{m}-{d}') }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('common.texts.updatedBy')" align="center" prop="updateBy">
-        <template #default="scope">
-          {{ scope.row.updateBy || '-' }}
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('sys.tool.chooseUser.updateById')" align="center" prop="updaterId">
-        <template #default="scope">
-          {{ scope.row.updaterId || '-' }}
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('common.texts.updatedTime')" align="center" prop="updateTime" width="180">
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.updateTime, '{y}-{m}-{d}') }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('common.texts.remark')" align="center" prop="remark">
-        <template #default="scope">
-          {{ scope.row.remark || '-' }}
-        </template>
-      </el-table-column>
-    </el-table>
-
-    <pagination
-        v-show="total > 0"
-        :total="total"
+        :refresh="getList"
         v-model:page="queryParams.pageNum"
         v-model:limit="queryParams.pageSize"
+        :total="total"
         @pagination="getList"
-    />
+      >
+
+      </qt-table>
+    </qt-wrap>
+
     <template #footer>
       <div class="dialog-footer">
-        <el-button size="mini" @click="cancel">{{ td('common.button.cancel') }}</el-button>
-        <el-button type="primary" size="mini" @click="confirm">
+        <el-button size="default" @click="cancel">{{ td('common.button.cancel') }}</el-button>
+        <el-button type="primary" size="default" @click="confirm">
           {{ td('common.button.confirm') }}
         </el-button>
       </div>
@@ -234,7 +192,9 @@
 
 <script setup name="UserTypeMultiple">
 import { listUserType } from "@/api/example/user/userType";
+
 import { ref } from "vue"
+
 import useDefaultLang from "@/composables/useDefaultLang";
 const { td } = useDefaultLang();
 const daterangeCreateTime = ref([]);
@@ -337,7 +297,7 @@ function handleRowClick(row) {
   }
 
   // Synchronously update the selected status of the table
-  multipletableRef.value.toggleRowSelection(row, index === -1);
+  multipletableRef.value.elTableRef.toggleRowSelection(row, index === -1);
 }
 
 /**
@@ -351,7 +311,7 @@ function setSelectionRow(rows, ignoreSelectable) {
     rows.forEach((row) => {
       let data = dataList.value.filter((item) => item.id == row.id);
       if (data.length > 0) {
-        multipletableRef.value.toggleRowSelection(data[0], undefined, ignoreSelectable);
+        multipletableRef.value.elTableRef.toggleRowSelection(data[0], undefined, ignoreSelectable);
       }
     });
   }
@@ -367,7 +327,8 @@ function rest(){
  * Open selection box
  * @param {Array} val array of selected objects
  */
-function open(val) {
+function open(initialVal) {
+  let val = initialVal;
   if (!Array.isArray(val)) {
     val = [val];  // Convert non-iterable values to array
   }
@@ -431,4 +392,88 @@ function resetQuery() {
 }
 
 defineExpose({ open });
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
+
+const tableColumns = computed(() => reactive([
+  {
+    type: "selection",
+    width: 55,
+    align: "center",
+    minWidth: 55,
+  },
+  {
+    label: "ID",
+    align: "center",
+    prop: "id",
+  },
+  {
+    label: unref(td)('sys.tool.chooseUser.typeName'),
+    align: "center",
+    prop: "name",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('sys.tool.chooseUser.isActive'),
+    align: "center",
+    prop: "validFlag",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('sys.tool.chooseUser.deleteFlag'),
+    align: "center",
+    prop: "delFlag",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.createdBy'),
+    align: "center",
+    prop: "createBy",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('sys.tool.chooseUser.createById'),
+    align: "center",
+    prop: "creatorId",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 180,
+    date: "{y}-{m}-{d}",
+    minWidth: 180,
+  },
+  {
+    label: unref(td)('common.texts.updatedBy'),
+    align: "center",
+    prop: "updateBy",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('sys.tool.chooseUser.updateById'),
+    align: "center",
+    prop: "updaterId",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.updatedTime'),
+    align: "center",
+    prop: "updateTime",
+    width: 180,
+    date: "{y}-{m}-{d}",
+    minWidth: 180,
+  },
+  {
+    label: unref(td)('common.texts.remark'),
+    align: "center",
+    prop: "remark",
+    formatter: formatTableCell,
+  }
+]));
 </script>

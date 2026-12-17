@@ -24,6 +24,7 @@
 
 package tech.qiantong.qdata.module.da.controller.admin.asset;
 
+import tech.qiantong.qdata.common.exception.ServiceException;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.json.JSONObject;
 import com.alibaba.fastjson2.JSONArray;
@@ -92,7 +93,11 @@ public class DaAssetController extends BaseController {
     @Operation(summary = "查询数据资产列表")
     @PreAuthorize("@ss.hasPermi('da:asset:list')")
     @GetMapping("/list")
-    public CommonResult<PageResult<DaAssetRespVO>> list(DaAssetPageReqVO daAsset) {
+    public CommonResult<PageResult<DaAssetRespVO>> list(DaAssetPageReqVO daAsset,
+            @RequestParam(name = "assetMap", defaultValue = "false") boolean assetMap) {
+        if (assetMap) {
+            daAsset.setType("1");
+        }
         PageResult<DaAssetDO> page = daAssetService.getDaAssetPage(daAsset, "1");
         PageResult<DaAssetRespVO> result = BeanUtils.toBean(page, DaAssetRespVO.class);
         if (result.getRows().size() > 0) {
@@ -313,7 +318,12 @@ public class DaAssetController extends BaseController {
     @PreAuthorize("@ss.hasPermi('da:asset:add')") // Can also configure da:asset:batchAdd separately
     @Log(title = "log.op.title.da.asset", businessType = BusinessType.INSERT)
     @PostMapping("/batch")
-    public CommonResult<List<Long>> batchAdd(@Valid @RequestBody List<DaAssetSaveReqVO> daAssetList) {
+    public CommonResult<List<Long>> batchAdd(@Valid @RequestBody List<DaAssetSaveReqVO> daAssetList,
+            @RequestParam(name = "assetMap", defaultValue = "false") boolean assetMap) {
+        if (assetMap && daAssetList.stream().anyMatch(asset -> asset == null || !"1".equals(asset.getType())
+                || "1".equals(asset.getCreateType()))) {
+            throw new ServiceException("资产地图只能注册数据库表元数据");
+        }
         Long userId = getUserId();
         String nickName = getNickName();
         Date now = DateUtil.date();

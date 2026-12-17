@@ -27,7 +27,7 @@
     v-model="visibleDialog"
     :draggable="true"
     class="medium-dialog"
-    :title="currentNode?.data?.name"
+    :title="form.taskParams.typeName"
     showCancelButton
     :show-close="false"
     destroy-on-close
@@ -40,39 +40,32 @@
       @submit.prevent
       v-loading="loading"
       :disabled="info"
-     :label-position="labelPosition">
+    >
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item
-            :label="td('dpp.integration.nodeName', 'Node Name')"
+            label="节点名称"
             prop="name"
             :rules="[
-              {
-                required: true,
-                message: td(
-                  'dpp.integration.nodeNameRequired',
-                  'Please enter node name'
-                ),
-                trigger: 'change',
-              },
+              { required: true, message: '请输入节点名称', trigger: 'change' },
+              { pattern: /^(?!\s+$)/, message: '节点名称不能为空格', trigger: 'change' }
             ]"
-           :label-position="labelPosition">
+          >
             <el-input
+              v-if="!info"
               v-model="form.name"
-              :placeholder="
-                td('dpp.integration.nodeNamePlaceholder', 'Please enter node name')
-              "
+              placeholder="请输入节点名称"
+              maxlength="50个字符"
             />
+            <div v-else class="form-readonly">{{ form.name }}</div>
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item
-            :label="td('dpp.integration.type', 'Type')"
-            prop="typeName"
-           :label-position="labelPosition">
+          <el-form-item label="类型" prop="typeName">
             <el-select
+              v-if="!info"
               v-model="form.taskParams.typeName"
-              :placeholder="td('dpp.integration.typePlaceholder', 'Please enter type')"
+              placeholder="请输入类型"
               filterable
               disabled
             >
@@ -83,40 +76,40 @@
                 :value="dict.value"
               ></el-option>
             </el-select>
+            <div v-else class="form-readonly">
+              {{ form.taskParams.typeName }}
+            </div>
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item
-            :label="td('common.texts.description')"
-            prop="description"
-           :label-position="labelPosition">
+          <el-form-item label="描述" prop="description">
             <el-input
+              v-if="!info"
               v-model="form.description"
               type="textarea"
-              :placeholder="td('common.form.descriptionPlaceholder')"
+              maxlength="256个字符"
+              show-word-limit
+              placeholder="请输入描述"
             />
+            <div v-else class="form-readonly textarea">
+              {{ form.description || "-" }}
+            </div>
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item
-            :label="td('dpp.integration.uploadAttachment', 'Upload Attachment')"
+            label="上传附件"
             prop="taskParams.file"
             :rules="[
-              {
-                required: true,
-                message: td(
-                  'dpp.integration.uploadAttachmentRequired',
-                  'Please upload attachment'
-                ),
-                trigger: 'change',
-              },
+              { required: true, message: '请上传附件', trigger: 'change' },
             ]"
-           :label-position="labelPosition">
+          >
             <FileUploadbtn
+              v-if="!info"
               :limit="1"
               v-model="form.taskParams.file"
               :dragFlag="false"
@@ -125,26 +118,33 @@
               @handleRemove="handleRemove"
               :showDelete="!info"
             />
+            <div v-else class="form-readonly">
+              {{ form.taskParams.file ? "已上传" : "-" }}
+            </div>
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-button
-            type="primary"
-            plain
-            @click="parseExcel"
-            style="margin-left: 60px"
-            :disabled="isButtonDisabled"
-          >
-            {{ td("dpp.integration.parseCsv", "Parse CSV") }}
-          </el-button>
+            <el-tooltip
+                effect="light"
+                placement="right-start"
+                content="自动解析上传的CSV文件，识别其字段、类型、分隔符等信息，并生成“属性字段”列表。<br/>解析完成后，可在下方查看字段映射<br/>支持手动修改字段类型、日期格式等<br/>默认分隔符为逗号 ,，若需其他分隔符（如分号 ;），请提前确认文件格式"
+                raw-content
+            >
+                <el-button
+                    v-if="!info"
+                    type="primary"
+                    plain
+                    @click="parseExcel"
+                    style="margin-left: 60px"
+                    :disabled="isButtonDisabled"
+                >
+                    解析csv
+                </el-button>
+          </el-tooltip>
         </el-col>
       </el-row>
 
-      <el-divider content-position="center">
-        <span class="blue-text">{{
-          td("dpp.integration.attributeFields", "Attribute Fields")
-        }}</span>
-      </el-divider>
+      <div class="h2-title mb15">属性字段</div>
       <!-- <div class="justify-between mb15">
         <el-row :gutter="15" class="btn-style">
           <el-col :span="1.5">
@@ -154,29 +154,33 @@
               @click="parseExcel"
               v-hasPermi="['dpp:etl:etltask:add']"
             >
-              <i class="iconfont-mini icon-xincheng mr5"></i> Parse Excel
+              <i class="iconfont-mini icon-xinzeng mr5"></i> 解析Excel
             </el-button>
           </el-col>
         </el-row>
       </div> -->
+      <div class="justify-between mb15" v-if="!info">
+        <el-row :gutter="15" class="btn-style">
+          <el-col :span="1.5">
+            <el-button type="primary" plain @click="openAdd()">
+              <i class="iconfont-mini icon-xinzeng mr5"></i>新增
+            </el-button>
+          </el-col>
+        </el-row>
+      </div>
       <el-table
         stripe
         height="310px"
         v-loading="loadingList"
         :data="ColumnByAssettab"
       >
-        <el-table-column
-          :label="td('common.display.index', 'Index')"
-          type="index"
-          width="80"
-          align="left"
-        >
+        <el-table-column label="序号" type="index" width="80" align="left">
           <template #default="scope">
             <span>{{ scope.$index + 1 }}</span>
           </template>
         </el-table-column>
         <el-table-column
-          :label="td('dpp.integration.fieldName', 'Field Name')"
+          label="字段名称"
           align="left"
           prop="columnName"
           :show-overflow-tooltip="{ effect: 'light' }"
@@ -185,26 +189,19 @@
             {{ scope.row.columnName || "-" }}
           </template>
         </el-table-column>
-        <el-table-column
-          :label="td('dpp.integration.fieldType', 'Field Type')"
-          align="left"
-          prop="columnType"
-        >
+        <el-table-column label="字段类型" align="left" prop="columnType">
           <template #default="scope">
             {{ scope.row.columnType || "-" }}
           </template>
         </el-table-column>
-        <el-table-column
-          :label="td('dpp.integration.dateFormat', 'Date Format')"
-          align="left"
-          prop="format"
-        >
+        <el-table-column label="日期格式" align="left" prop="format">
           <template #default="scope">
             {{ scope.row.format || "-" }}
           </template>
         </el-table-column>
         <el-table-column
-          :label="td('common.texts.operation')"
+          v-if="!info"
+          label="操作"
           align="center"
           class-name="small-padding fixed-width"
           fixed="right"
@@ -216,53 +213,52 @@
               type="primary"
               icon="Edit"
               @click="openDialog(scope.row)"
-              >{{ td("common.button.update") }}</el-button
+              >修改</el-button
             >
           </template>
         </el-table-column>
+        <template #empty>
+          <div class="emptyBg">
+            <img src="@/assets/common/images/empty-state/empty-nodata.png" alt="" />
+            <p>暂无记录</p>
+          </div>
+        </template>
       </el-table>
     </el-form>
     <template #footer>
       <div style="text-align: right">
-        <el-button @click="closeDialog">{{
-          td("common.button.close")
-        }}</el-button>
-        <el-button type="primary" @click="saveData" v-if="!info">{{
-          td("common.button.save")
-        }}</el-button>
+        <el-button @click="closeDialog">关闭</el-button>
+        <el-button type="primary" @click="saveData" v-if="!info" :loading="loading"
+          >保存</el-button
+        >
       </div>
     </template>
   </el-dialog>
   <excelUploadDialog
     :visible="open"
-    :title="td('dpp.integration.attributeFieldEdit', 'Attribute Field Edit')"
+    title="属性字段编辑"
     @update:visible="open = $event"
     @confirm="handletaskConfig"
     :data="row"
   />
 </template>
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang";
 import { getToken } from "@/utils/auth.js";
-import { typeList } from "@/utils/graph.js";
 import {
   getNodeUniqueKey,
-  getExcelColumn,
   getCsvColumn,
 } from "@/api/dpp/task/index.js";
 import excelUploadDialog from "../excelUpload.vue";
-import FileUploadbtn from "@/components/FileUploadbtn/index1.vue";
+import FileUploadbtn from "@/components/QtFileUploadButton/index.vue";
 const { proxy } = getCurrentInstance();
 import useUserStore from "@/store/system/user.js";
-
-const { td } = useDefaultLang();
+import {verifyEtlComponent} from "../../../../../../api/dpp/componentVerify/componentVerify.js";
 const userStore = useUserStore();
 const props = defineProps({
   visible: { type: Boolean, default: true },
-  title: { type: String, default: "" },
+  title: { type: String, default: "表单标题" },
   currentNode: { type: Object, default: () => ({}) },
   info: { type: Boolean, default: false },
-  taskType: { type: String, default: "" },
 });
 const emit = defineEmits(["update", "confirm"]);
 const visibleDialog = computed({
@@ -273,60 +269,62 @@ const visibleDialog = computed({
     emit("update", newValue);
   },
 });
+
+// 完全复刻样例三个核心标记变量
+const parsedFileId = ref("");
+const isFileParsed = ref(false);
+const isInitializing = ref(false);
+
 // variable definition
 let loading = ref(false);
 let loadingList = ref(false);
 let TablesByDataSource = ref([]);
 let ColumnByAssettab = ref();
-const uploadFileUrl = ref(import.meta.env.VITE_APP_BASE_API + "/upload"); // Upload file server address
-/*** User import parameters */
+const uploadFileUrl = ref(import.meta.env.VITE_APP_BASE_API + "/upload");
 const upload = reactive({
-  // Whether to disable uploading
   isUploading: false,
-  // Set upload request headers
   headers: { Authorization: "Bearer " + getToken() },
 });
-// Modify
 const open = ref(false);
 let row = ref({});
 const openDialog = (obj) => {
   row.value = obj;
   open.value = true;
 };
+const openAdd = () => {
+  const nextId = ColumnByAssettab.value?.length || 0;
+  row.value = { id: nextId, columnName: "", columnType: "string", format: "" };
+  open.value = true;
+};
 const handletaskConfig = (form) => {
-  // Find the corresponding id and update the corresponding item in ColumnByAssettab
-  ColumnByAssettab.value = ColumnByAssettab.value.map((column) => {
-    if (column.id == form.id) {
-      // Update item matching id
-      return { ...column, ...form }; // Or do other merging methods as needed
-    }
-    return column; // For unmatched items, leave unchanged
-  });
+  const idx = (ColumnByAssettab.value || []).findIndex(
+      (column) => column.id == form.id
+  );
+  if (idx >= 0) {
+    ColumnByAssettab.value[idx] = { ...ColumnByAssettab.value[idx], ...form };
+  } else {
+    ColumnByAssettab.value = [...(ColumnByAssettab.value || []), { ...form }];
+  }
 };
 
 let dpModelRefs = ref();
 let form = ref({});
-const tableFields = ref([]); // Source form
-// Computed property: determine whether the button is disabled
+const tableFields = ref([]);
 const isButtonDisabled = computed(() => {
   return !form.value.taskParams.file;
 });
-// Get column data
-const parseExcel = async (id) => {
+
+// 解析CSV
+const parseExcel = async () => {
   if (!form.value.taskParams.file) {
-    ElMessage.warning(
-      td("dpp.integration.csvParseFailedAddAttachment")
-    );
+    ElMessage.warning("解析失败，请添加附件");
     return;
   }
-
-  loading.value = true; // Assuming 'loading' is a global loading state variable
+  loading.value = true;
   try {
     let res = await getCsvColumn({
       file: form.value.taskParams.file,
-      taskType: props.taskType,
     });
-
     if (res?.data?.csvFile) {
       form.value.taskParams.csvFile = res.data.csvFile;
       ColumnByAssettab.value = res.data.columnList.map((item, index) => ({
@@ -334,125 +332,154 @@ const parseExcel = async (id) => {
         columnName: item,
         columnType: "string",
       }));
-      ElMessage.success(
-        td("dpp.integration.csvParseSuccess")
-      );
+      // 解析成功，记录当前文件标识，标记已解析
+      parsedFileId.value = form.value.taskParams.file;
+      isFileParsed.value = true;
+      ElMessage.success("CSV 解析成功，请确认属性字段类型！");
     } else {
-      ElMessage.warning(
-        td("dpp.integration.csvParseFailedNoData")
-      );
+      ElMessage.warning("CSV 解析失败，未获取到有效数据！");
     }
   } catch (error) {
-    ElMessage.warning(
-      td("dpp.integration.csvParseError")
-    );
+    ElMessage.warning("解析文件时发生错误，请检查后重试");
     console.error(error);
   } finally {
-    loading.value = false; // Ensure loading is turned off regardless of success or failure
+    loading.value = false;
   }
 };
 
+// 重置弹窗全部数据+解析标记
 const off = () => {
   proxy.resetForm("dpModelRefs");
-  // Clear table field data
   ColumnByAssettab.value = [];
   TablesByDataSource.value = [];
   tableFields.value = [];
+  parsedFileId.value = "";
+  isFileParsed.value = false;
 };
 // save data
 const saveData = async () => {
+  // 进入直接开启loading转圈
+  loading.value = true;
   try {
-    // Asynchronous validation form
     const valid = await dpModelRefs.value.validate();
     if (!valid) return;
-    if (
-      form.value?.taskParams.type == "1" &&
-      (!ColumnByAssettab.value || ColumnByAssettab.value.length == 0)
-    ) {
-      return proxy.$message.warning(
-        td("dpp.integration.validateFailedSelectFields")
-      );
+
+    // 核心校验：有文件但未解析/文件和解析记录不匹配则拦截
+    const currentUploadFile = form.value?.taskParams?.file;
+    if (currentUploadFile && (!isFileParsed.value || parsedFileId.value !== currentUploadFile)) {
+      return proxy.$message.warning("文件已变更，请重新解析并确认属性字段。");
     }
-    // If there is no code, call the interface to get the unique code
+
+    if (
+        form.value?.taskParams.type == "1" &&
+        (!ColumnByAssettab.value || ColumnByAssettab.value.length == 0)
+    ) {
+      return proxy.$message.warning("解析失败，请选择属性字段");
+    }
+    // 组件校验
+    const verifyPassed = await verifyEtlComponent(form.value);
+    if (!verifyPassed) return;
     if (!form.value.code) {
       loading.value = true;
       const response = await getNodeUniqueKey({
-        projectCode: userStore.projectCode || "133545087166112",
+        projectCode: userStore.projectCode,
         projectId: userStore.projectId,
       });
-      loading.value = false; // end loading state
-      form.value.code = response.data; // Set unique code
+      loading.value = false;
+      form.value.code = response.data;
     }
     const taskParams = form.value?.taskParams;
-    taskParams.tableFields = ColumnByAssettab.value;
+    taskParams.tableFields = ColumnByAssettab.value.map((item) => ({
+      ...item,
+      code: form.value.code,
+    }));
     taskParams.columnsList = ColumnByAssettab.value.map(
-      ({ columnName, columnType }) => ({
-        colName: columnName,
-        dataType: columnType,
-      })
+        ({ columnName, columnType }) => ({
+          colName: columnName,
+          dataType: columnType,
+        })
     );
-    taskParams.columns = taskParams.tableFields.map((item) => {
-      return {
-        index: item.id,
-        columnName: item.columnName,
-        type: item.columnType,
-        format: item.format,
-      };
-    });
+    taskParams.columns = taskParams.tableFields.map((item) => ({
+      index: item.id,
+      columnName: item.columnName,
+      type: item.columnType,
+      format: item.format,
+    }));
     emit("confirm", form.value);
   } catch (error) {
-    console.error("Failed to save data:", error);
-    loading.value = false; // Make sure the loading state is also ended when an error occurs
+    console.error("保存数据失败:", error);
+    loading.value = false;
+  } finally {
+    loading.value = false;
   }
 };
+
 const closeDialog = () => {
   off();
-  // Close dialog
   emit("update", false);
 };
 
-// Listen for property changes
 function deepCopy(data) {
   if (data === undefined || data === null) {
-    return {}; // Or return a default value
+    return {};
   }
   try {
     return JSON.parse(JSON.stringify(data));
   } catch (e) {
-    return {}; // Or return a default value
+    return {};
   }
 }
-// Listen for property changes
+
+// 弹窗打开初始化，复刻样例watchEffect逻辑
 watchEffect(() => {
   if (props.visible) {
-    // data source
-    form.value = deepCopy(props.currentNode.data);
-    ColumnByAssettab.value = props.currentNode?.data.taskParams.tableFields;
+    isInitializing.value = true;
+    const currentData = deepCopy(props.currentNode.data);
+    const tableData = props.currentNode?.data.taskParams.tableFields;
+    const fileVal = currentData?.taskParams?.file || "";
+    form.value = currentData;
+    ColumnByAssettab.value = tableData;
+
+    // 编辑回显时判断是否存在有效解析结果
+    const hasParseResult = !!currentData?.taskParams?.csvFile && Array.isArray(tableData) && tableData.length > 0;
+    parsedFileId.value = hasParseResult ? fileVal : "";
+    isFileParsed.value = !!fileVal && hasParseResult;
+
+    nextTick(() => {
+      isInitializing.value = false;
+    });
   } else {
     off();
   }
 });
+
+// 监听文件字段变化，复刻样例watch，无uploadSuccess也能捕获文件更换
+watch(
+    () => form.value?.taskParams?.file,
+    (newFile, oldFile) => {
+      if (isInitializing.value || newFile === oldFile) return;
+      if (newFile !== parsedFileId.value) {
+        isFileParsed.value = false;
+        parsedFileId.value = "";
+        ColumnByAssettab.value = [];
+      }
+    }
+);
+
 // Verify file type before uploading
 function handleBeforeUpload(file) {
-  // Proof file type
   let fileType = ["csv"];
   const fileName = file.name.split(".");
   const fileExt = fileName[fileName.length - 1];
   const isTypeOk = fileType.indexOf(fileExt) >= 0;
   if (!isTypeOk) {
-    proxy.$modal.msgWarning(
-      td(
-        "dpp.integration.fileFormatIncorrect",
-        "File format incorrect, please upload CSV file!"
-      )
-    );
+    proxy.$modal.msgWarning(`文件格式不正确, 请上传csv格式文件!`);
     return false;
   }
-  // Check file size
-  const maxSize = 50; // Maximum file size in MB
+  const maxSize = 50;
   const fileSize = file.size / 1024 / 1024;
   if (fileSize > maxSize) {
-    proxy.$modal.msgWarning(td('dpp.integration.fileSizeExceeded', '', { maxSize }));
+    proxy.$modal.msgWarning(`大小超出限制，文件大小不能超过 ${maxSize}MB!`);
     return false;
   }
   return true;
@@ -462,11 +489,13 @@ function handleBeforeUpload(file) {
 function handleRemove() {
   ColumnByAssettab.value = [];
   form.value.taskParams.file = undefined;
+  parsedFileId.value = "";
+  isFileParsed.value = false;
 }
 </script>
 <style scoped lang="less">
 .blue-text {
-  color: #2666fb;
+  color: var(--qt-primary);
 }
 
 .upload-file {

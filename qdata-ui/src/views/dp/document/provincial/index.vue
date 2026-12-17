@@ -25,7 +25,7 @@
 <template>
   <div class="app-container" ref="app-container">
     <el-container style="90%">
-      <DeptTree
+      <qt-tree
         :deptOptions="deptOptions"
         :leftWidth="leftWidth"
         :placeholder="td('dp.document.selectStandardCategory')"
@@ -33,279 +33,145 @@
       />
 
       <el-main>
-        <div class="pagecont-top" v-show="showSearch">
-          <el-form
-            class="btn-style"
-            :model="queryParams"
-            ref="queryRef"
-            :inline="true"
-            v-show="showSearch"
-            @submit.prevent
-          >
-            <el-form-item :label="td('dp.document.standardCode')" prop="code">
-              <el-input
-                class="el-form-input-width"
-                v-model="queryParams.code"
-                :placeholder="td('dp.document.standardCodePlaceholder')"
-                clearable
-                @keyup.enter="handleQuery"
-              />
-            </el-form-item>
-            <el-form-item :label="td('dp.document.standardName')" prop="name">
-              <el-input
-                class="el-form-input-width"
-                v-model="queryParams.name"
-                :placeholder="td('dp.document.standardNamePlaceholder')"
-                clearable
-                @keyup.enter="handleQuery"
-              />
-            </el-form-item>
-            <el-form-item :label="td('dp.document.standardStatus')" prop="status">
-              <el-select
-                class="el-form-input-width"
-                v-model="queryParams.status"
-                :placeholder="td('dp.document.standardStatusPlaceholder')"
-              >
-                <el-option
-                  v-for="dict in dp_document_status"
-                  :key="dict.value"
-                  :label="dict.label"
-                  :value="dict.value"
-                ></el-option>
-              </el-select>
-            </el-form-item>
-            <el-form-item>
-              <el-button
-                plain
-                type="primary"
-                @click="handleQuery"
-                @mousedown="(e) => e.preventDefault()"
-              >
-                <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('dp.common.query') }}
-              </el-button>
-              <el-button
-                @click="resetQuery"
-                @mousedown="(e) => e.preventDefault()"
-              >
-                <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('dp.common.reset') }}
-              </el-button>
-            </el-form-item>
-          </el-form>
-        </div>
-        <div class="pagecont-bottom">
-          <div class="justify-between mb15">
-            <el-row :gutter="15" class="btn-style">
-              <el-col :span="1.5">
-                <el-button
-                  type="primary"
-                  plain
-                  @click="handleAdd"
-                  @mousedown="(e) => e.preventDefault()"
-                >
-                  <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('dp.common.add') }}
-                </el-button>
-              </el-col>
-            </el-row>
-            <div class="justify-end top-right-btn">
-              <right-toolbar
-                v-model:showSearch="showSearch"
-                @queryTable="getList"
-                :columns="columns"
-              ></right-toolbar>
-            </div>
-          </div>
-          <el-table
+        <qt-wrap
+          :table-ref="listTableRef"
+          :columns="columns"
+          v-model:show-search="showSearch"
+        >
+          <template #search>
+            <qt-search-bar
+              :params="queryParams"
+              ref="queryRef"
+              :config="{ form: { class: 'btn-style' } }"
+              @query="handleQuery"
+              @reset="resetQuery"
+            >
+              <template #fields>
+                <el-form-item :label="td('dp.document.standardCode')" prop="code">
+                  <el-input
+                    class="el-form-input-width"
+                    v-model="queryParams.code"
+                    :placeholder="td('dp.document.standardCodePlaceholder')"
+                    clearable
+                    @keyup.enter="handleQuery"
+                  />
+                </el-form-item>
+                <el-form-item :label="td('dp.document.standardName')" prop="name">
+                  <el-input
+                    class="el-form-input-width"
+                    v-model="queryParams.name"
+                    :placeholder="td('dp.document.standardNamePlaceholder')"
+                    clearable
+                    @keyup.enter="handleQuery"
+                  />
+                </el-form-item>
+                <el-form-item :label="td('dp.document.standardStatus')" prop="status">
+                  <el-select
+                    class="el-form-input-width"
+                    v-model="queryParams.status"
+                    :placeholder="td('dp.document.standardStatusPlaceholder')"
+                  >
+                    <el-option
+                      v-for="dict in dp_document_status"
+                      :key="dict.value"
+                      :label="dict.label"
+                      :value="dict.value"
+                    ></el-option>
+                  </el-select>
+                </el-form-item>
+              </template>
+            </qt-search-bar>
+          </template>
+          <template #actions-data>
+            <el-button
+              type="primary"
+              plain
+              @click="handleAdd"
+              @mousedown="(e) => e.preventDefault()"
+            >
+              <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('dp.common.add') }}
+            </el-button>
+          </template>
+          <qt-table
+            :columns="columns"
+            ref="listTableRef"
             stripe
-            v-loading="loading"
             :data="dpDataElemList"
             @selection-change="handleSelectionChange"
             :default-sort="defaultSort"
             @sort-change="handleSortChange"
+            :refresh="getList"
+            :loading="loading"
+            v-model:page="queryParams.pageNum"
+            v-model:limit="queryParams.pageSize"
+            :total="total"
+            @pagination="getList"
           >
-            <el-table-column
-              v-if="getColumnVisibility(0)"
-              :label="td('common.texts.number')"
-              align="left"
-              prop="id"
-              width="60"
-              sortable
-            />
-            <el-table-column
-              v-if="getColumnVisibility(1)"
-              :label="td('dp.document.standardCode')"
-              :show-overflow-tooltip="{ effect: 'light' }"
-              align="left"
-              prop="code"
-              width="120"
-            >
-              <template #default="scope">
-                {{ scope.row.code || "-" }}
-              </template>
-            </el-table-column>
-            <el-table-column
-              v-if="getColumnVisibility(2)"
-              :label="td('dp.document.standardName')"
-              :show-overflow-tooltip="{ effect: 'light' }"
-              align="left"
-              prop="name"
-              width="240"
-            >
-              <template #default="scope">
-                {{ scope.row.name || "-" }}
-              </template>
-            </el-table-column>
+            <template #name="{ row }">
+              <el-link
+                type="primary"
+                :underline="false"
+                @click="handleDetail(row)"
+              >{{ row.name || "-" }}</el-link>
+            </template>
+            <template #actions="scope">
+              <el-button
+                link
+                type="primary"
+                icon="view"
+                @click="handleDetail(scope.row)"
+              >{{ td('dp.common.details') }}
+              </el-button>
+              <el-button
+                link
+                type="primary"
+                icon="Edit"
+                @click="handleUpdate(scope.row)"
+              >{{ td('dp.common.edit') }}
+              </el-button>
+              <el-popover placement="bottom" :width="150" trigger="click">
+                <template #reference>
+                  <el-button link type="primary" icon="ArrowDown">{{ td('dp.document.more') }}</el-button>
+                </template>
+                <div style="width: 100px" class="butgdlist">
+                  <el-button
+                    link
+                    style="padding-left: 14px"
+                    type="primary"
+                    icon="View"
+                    @click="handleFilePreview(scope.row.fileUrl)"
+                    :disabled="!scope.row.fileUrl"
+                  >{{ td('dp.document.previewBtn') }}</el-button>
+                  <el-button
+                    link
+                    type="primary"
+                    icon="Download"
+                    :disabled="!scope.row.fileUrl"
+                    @click="handleDownload(scope.row)"
+                  >{{ td('dp.document.downloadBtn') }}</el-button>
 
-            <el-table-column
-              v-if="getColumnVisibility(7)"
-              width="240"
-              :label="td('common.texts.description')"
-              align="left"
-              prop="description"
-              :show-overflow-tooltip="{ effect: 'light' }"
-            >
-              <template #default="scope">
-                {{ scope.row.description || "-" }}
-              </template>
-            </el-table-column>
-            <el-table-column
-              v-if="getColumnVisibility(4)"
-              :label="td('dp.document.standardCategory')"
-              :show-overflow-tooltip="{ effect: 'light' }"
-              align="left"
-              prop="catCode"
-              width="160"
-            >
-              <template #default="scope">
-                {{ scope.row.catName || "-" }}
-              </template>
-            </el-table-column>
-            <el-table-column
-              v-if="getColumnVisibility(10)"
-              :label="td('common.texts.createdBy')"
-              :show-overflow-tooltip="{ effect: 'light' }"
-              align="left"
-              prop="createBy"
-              width="100"
-            >
-              <template #default="scope">
-                {{ scope.row.createBy || "-" }}
-              </template>
-            </el-table-column>
-            <!--  sortable="custom" column-key="create_time" :sort-orders="['descending', 'ascending']" -->
-            <el-table-column
-              v-if="getColumnVisibility(11)"
-              :label="td('common.texts.createdTime')"
-              align="left"
-              prop="createTime"
-              width="150"
-              sortable
-            >
-              <template #default="scope">
-                <span>{{
-                  parseTime(scope.row.createTime, "{y}-{m}-{d} {h}:{i}") || "-"
-                }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column
-              v-if="getColumnVisibility(3)"
-              :label="td('dp.document.standardStatus')"
-              align="left"
-              prop="status"
-              width="120"
-            >
-              <template #default="scope">
-                <dict-tag
-                  :options="dp_document_status"
-                  :value="scope.row.status"
-                />
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="td('common.texts.remark')"
-              align="left"
-              prop="remark"
-              :show-overflow-tooltip="{ effect: 'light' }"
-              v-if="getColumnVisibility(15)"
-            >
-              <template #default="scope">
-                {{ scope.row.remark || "-" }}
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="td('common.texts.operation')"
-              align="center"
-              class-name="small-padding fixed-width"
-              fixed="right"
-              width="200"
-            >
-              <template #default="scope">
-                <el-button
-                  link
-                  type="primary"
-                  icon="Edit"
-                  @click="handleUpdate(scope.row)"
-                  >{{ td('dp.common.edit') }}
-                </el-button>
-                <el-button
-                  link
-                  type="primary"
-                  icon="view"
-                  @click="handleDetail(scope.row)"
-                  >{{ td('dp.common.details') }}
-                </el-button>
-                <el-popover placement="bottom" :width="150" trigger="click">
-                  <template #reference>
-                    <el-button link type="primary" icon="ArrowDown"
-                      >{{ td('dp.document.more') }}</el-button
-                    >
-                  </template>
-                  <div style="width: 100px" class="butgdlist">
-                    <el-button
-                      link
-                      style="padding-left: 14px"
-                      type="primary"
-                      icon="View"
-                      @click="handleFilePreview(scope.row.fileUrl)"
-                      :disabled="!scope.row.fileUrl"
-                      >{{ td('dp.document.previewBtn') }}</el-button
-                    >
-                    <el-button
-                      link
-                      type="primary"
-                      icon="Download"
-                      :disabled="!scope.row.fileUrl"
-                      @click="handleDownload(scope.row)"
-                      >{{ td('dp.document.downloadBtn') }}</el-button
-                    >
-
-                    <el-button
-                      link
-                      type="danger"
-                      icon="Delete"
-                      @click="handleDelete(scope.row)"
-                      >{{ td('dp.common.delete') }}
-                    </el-button>
-                  </div>
-                </el-popover>
-              </template>
-            </el-table-column>
-
+                  <el-button
+                    link
+                    type="danger"
+                    icon="Delete"
+                    @click="handleDelete(scope.row)"
+                  >{{ td('dp.common.delete') }}
+                  </el-button>
+                </div>
+              </el-popover>
+            </template>
             <template #empty>
-              <div class="emptyBg">
-                <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
+              <div class="empty-bg">
+                <span class="empty-bg-image" aria-hidden="true"></span>
                 <p>{{td('common.noData')}}</p>
               </div>
             </template>
-          </el-table>
 
-          <pagination
-            v-show="total > 0"
-            :total="total"
-            v-model:page="queryParams.pageNum"
-            v-model:limit="queryParams.pageSize"
-            @pagination="getList"
-          />
-        </div>
+            <template #dictStatus="{ row }">
+              <qt-dict-tag :options="dp_document_status" :value="row.status" />
+            </template>
+          </qt-table>
+        </qt-wrap>
       </el-main>
     </el-container>
     <!-- Standard pop-up window -->
@@ -314,7 +180,7 @@
 </template>
 
 <script setup name="Provincial">
-import DeptTree from "@/components/DeptTree";
+import QtTree from "@/components/QtTree";
 import {
   listDpDocument,
   getDpDocument,
@@ -328,6 +194,8 @@ import { deptUserTree } from "@/api/system/system/user.js";
 import handleFilePreview from "@/utils/filePreview.js";
 import { getToken } from "@/utils/auth.js";
 import useDefaultLang from "@/composables/useDefaultLang";
+
+const listTableRef = ref(null);
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
@@ -345,17 +213,95 @@ const dpDataElemList = ref([]);
 const dpDataElemRuleRelList = ref([]);
 
 // Show hidden information
-const columns = ref([
-  { key: 0, label: td('common.texts.number'), visible: true },
-  { key: 1, label: td('dp.document.standardCode'), visible: true },
-  { key: 2, label: td('dp.document.standardName'), visible: true },
-  { key: 7, label: td('common.texts.description'), visible: true },
-  { key: 3, label: td('dp.document.standardCategory'), visible: true },
-  { key: 10, label: td('common.texts.createdBy'), visible: true },
-  { key: 11, label: td('common.texts.createdTime'), visible: true },
-  { key: 3, label: td('dp.document.standardStatusColumn'), visible: true },
-  { key: 15, label: td('common.texts.remark'), visible: true },
-]);
+const columns = computed(() => reactive([
+  {
+    label: unref(td)('common.texts.number'),
+    align: "left",
+    prop: "id",
+    width: 60,
+    sortable: true,
+    minWidth: 60,
+  },
+  {
+    label: unref(td)('dp.document.standardName'),
+    showOverflowTooltip: { effect: 'light' },
+    align: "left",
+    prop: "name",
+    slot: "name",
+    width: 240,
+    formatter: formatTableCell,
+    minWidth: 240,
+  },
+  {
+    label: unref(td)('dp.document.standardCode'),
+    showOverflowTooltip: { effect: 'light' },
+    align: "left",
+    prop: "code",
+    width: 120,
+    formatter: formatTableCell,
+    minWidth: 120,
+  },
+  {
+    width: 240,
+    label: unref(td)('common.texts.description'),
+    align: "left",
+    prop: "description",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+    minWidth: 240,
+  },
+  {
+    label: unref(td)('dp.document.standardCategory'),
+    showOverflowTooltip: { effect: 'light' },
+    align: "left",
+    prop: "catName",
+    width: 160,
+    formatter: formatTableCell,
+    minWidth: 160,
+  },
+  {
+    label: unref(td)('common.texts.createdBy'),
+    showOverflowTooltip: { effect: 'light' },
+    align: "left",
+    prop: "createBy",
+    width: 100,
+    formatter: formatTableCell,
+    minWidth: 100,
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "left",
+    prop: "createTime",
+    width: 150,
+    sortable: true,
+    date: "{y}-{m}-{d} {h}:{i}",
+    minWidth: 150,
+  },
+  {
+    label: unref(td)('dp.document.standardStatus'),
+    align: "left",
+    columnKey: "status",
+    width: 120,
+    slot: "dictStatus",
+    minWidth: 120,
+  },
+  {
+    label: unref(td)('common.texts.remark'),
+    align: "left",
+    prop: "remark",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 200,
+    slot: "actions",
+    minWidth: 200,
+  }
+]));
 
 const handleDownload = (row) => {
   const baseUrl = import.meta.env.VITE_APP_BASE_API;
@@ -367,14 +313,6 @@ const handleDownload = (row) => {
   a.click();
   document.body.removeChild(a);
 };
-const getColumnVisibility = (key) => {
-  const column = columns.value.find((col) => col.key === key);
-  // If the corresponding column configuration is not found, it will be displayed by default.
-  if (!column) return true;
-  // If the corresponding column configuration is found, the display is controlled based on the visible attribute.
-  return column.visible;
-};
-
 const open = ref(false);
 const loading = ref(true);
 const showSearch = ref(true);
@@ -745,15 +683,21 @@ queryParams.value.orderByColumn = defaultSort.value.prop;
 queryParams.value.isAsc = defaultSort.value.order;
 getDeptTree();
 getList();
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
 </script>
+
 <style scoped lang="scss">
-::v-deep {
-  .selectlist .el-tag.el-tag--info {
+
+  :deep(.selectlist .el-tag.el-tag--info) {
     background: #f3f8ff !important;
     border: 0px solid #6ba7ff !important;
-    color: #2666fb !important;
+    color: var(--qt-primary) !important;
   }
-}
 
 .app-container {
   margin: 13px 15px;
@@ -765,13 +709,13 @@ getList();
 }
 
 //Upload attachment style adjustment
-::v-deep {
+
   // .el-upload-list{
   //    display: flex;
   // }
-  .el-upload-list__item {
+  :deep(.el-upload-list__item) {
     width: 100%;
     height: 25px;
   }
-}
+
 </style>

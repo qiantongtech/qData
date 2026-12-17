@@ -52,4 +52,9 @@ public class AttCatServiceImpl implements IAttCatService {
     public Long getCatIdByTableNameAndCatCode(String tableName, String catCode) {
         return attCatMapper.getCatIdByTableNameAndCatCode(tableName, catCode);
     }
+
+    @Override
+    public String getCatNameByTableNameAndCatCode(String tableName, String catCode) {
+        return attCatMapper.getCatNameByTableNameAndCatCode(tableName, catCode);
+    }
 }

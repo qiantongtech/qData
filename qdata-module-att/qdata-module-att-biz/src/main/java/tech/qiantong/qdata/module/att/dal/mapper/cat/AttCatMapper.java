@@ -39,4 +39,5 @@ import org.springframework.stereotype.Repository;
 public interface AttCatMapper {
 
     Long getCatIdByTableNameAndCatCode(@Param("tableName") String tableName, @Param("catCode") String catCode);
+    String getCatNameByTableNameAndCatCode(@Param("tableName") String tableName, @Param("catCode") String catCode);
 }

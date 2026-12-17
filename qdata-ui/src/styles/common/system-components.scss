@@ -1,0 +1,137 @@
+/*
+ * This file is part of qData.
+ *
+ * Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * Use, reproduction, modification, and distribution of this file are
+ * subject to the terms of the LICENSE file in the project root directory.
+ *
+ * For both commercial and non-commercial use, you must comply with the
+ * requirements in LICENSE to retain the qData logo, copyright notices,
+ * license notices, and attribution information. Any removal, concealment,
+ * obscuring, replacement, or modification of such marks or notices requires
+ * a separate commercial license obtained in advance from
+ * Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * When reproducing, modifying, or distributing this file or derivative
+ * source code, you must retain this file header notice in its entirety.
+ *
+ * This notice is a summary of the license terms. The LICENSE file governs
+ * the specific rights and obligations.
+ *
+ * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+ */
+
+/*
+ * 系统公共组件契约。
+ *
+ * 这里属于系统层，而不是主题包。应用主题在 :root 发布普通 Element Plus 主色阶。
+ * 表格、弹框表面和标签是明确的例外：它们在所有主题下都保持产品原有蓝色。
+ * 不要在这里添加页面或业务选择器；主题包只发布令牌和必要的包级定制样式。
+ */
+body {
+  background-color: var(--qt-page-background);
+  color: var(--qt-text-primary);
+}
+
+/*
+ * 让固定的 Element Plus 主色阶同时应用于 Teleport 传送的组件和应用根节点内的组件。
+ *
+ * !important 标记是有意设置的。applyTheme() 会将当前（可能是紫色）的色阶写入
+ * <html>，这些后代元素必须覆盖继承值，同时不能改变其他 Element Plus 组件使用的
+ * 根节点契约。
+ */
+.el-table,
+.el-dialog,
+.el-message-box,
+.el-drawer,
+.el-tag {
+  --el-color-primary: var(--qt-element-fixed-primary) !important;
+  --el-color-primary-rgb: var(--qt-element-fixed-primary-rgb) !important;
+  --el-color-primary-light-3: var(--qt-element-fixed-primary-light-3) !important;
+  --el-color-primary-light-5: var(--qt-element-fixed-primary-light-5) !important;
+  --el-color-primary-light-7: var(--qt-element-fixed-primary-light-7) !important;
+  --el-color-primary-light-8: var(--qt-element-fixed-primary-light-8) !important;
+  --el-color-primary-light-9: var(--qt-element-fixed-primary-light-9) !important;
+  --el-color-primary-dark-2: var(--qt-element-fixed-primary-dark-2) !important;
+}
+
+.el-table {
+  --el-table-header-bg-color: var(--qt-element-fixed-table-header-background) !important;
+  --el-table-header-text-color: var(--qt-element-fixed-table-header-text) !important;
+  --el-table-row-hover-bg-color: var(--qt-table-row-hover-background) !important;
+  --el-table-current-row-bg-color: var(--qt-table-row-current-background) !important;
+  --el-table-border-color: var(--qt-element-fixed-table-border) !important;
+  --el-table-text-color: var(--qt-element-fixed-table-text) !important;
+  --el-table-bg-color: var(--qt-element-fixed-table-background) !important;
+}
+
+/* Loading 遮罩可能位于固定蓝色的表格或弹层内部，始终使用当前主题色。 */
+.el-loading-mask {
+  --el-color-primary: var(--qt-primary) !important;
+  --el-color-primary-rgb: var(--qt-primary-rgb) !important;
+}
+
+/* 表格、弹框和抽屉表面保持固定蓝色；其中的业务主操作控件仍跟随当前主题。 */
+.el-button--primary,
+.el-table .el-link--primary,
+.el-table .caret-wrapper,
+.el-switch,
+.el-radio,
+.el-radio-button,
+.el-checkbox,
+.el-checkbox-button,
+.el-input,
+.el-select,
+.el-textarea,
+.el-pagination {
+  --el-color-primary: var(--qt-primary) !important;
+  --el-color-primary-rgb: var(--qt-primary-rgb) !important;
+  --el-color-primary-light-3: var(--qt-primary-hover) !important;
+  --el-color-primary-light-5: var(--qt-primary-disabled) !important;
+  --el-color-primary-light-7: var(--qt-primary-light) !important;
+  --el-color-primary-light-8: var(--qt-primary-light) !important;
+  --el-color-primary-light-9: var(--qt-primary-light) !important;
+  --el-button-hover-link-text-color: var(--qt-primary-hover) !important;
+  --el-button-disabled-text-color: var(--qt-text-inverse) !important;
+  --el-color-primary-dark-2: var(--qt-primary-active) !important;
+  --el-switch-on-color: var(--qt-primary) !important;
+  --el-switch-off-color: var(--qt-border-color) !important;
+}
+
+/*
+ * Input 和 Textarea 会直接读取根节点的 --el-disabled-*；Select 的禁用背景在
+ * Element Plus 内部固定读取 --el-fill-color-light，因此在这里显式改用主题禁用背景。
+ */
+.el-select__wrapper.is-disabled {
+  background-color: var(--el-disabled-bg-color) !important;
+}
+
+/* 弹层中的普通按钮保持默认表面，仅交互状态跟随当前主题。 */
+.el-dialog
+  .el-button:not(.el-button--primary):not(.el-button--success):not(.el-button--warning):not(.el-button--danger):not(.el-button--info),
+.el-message-box
+  .el-button:not(.el-button--primary):not(.el-button--success):not(.el-button--warning):not(.el-button--danger):not(.el-button--info),
+.el-drawer
+  .el-button:not(.el-button--primary):not(.el-button--success):not(.el-button--warning):not(.el-button--danger):not(.el-button--info) {
+  --el-button-hover-text-color: var(--qt-primary) !important;
+  --el-button-hover-bg-color: var(--qt-primary-light) !important;
+  --el-button-hover-border-color: var(--qt-primary) !important;
+  --el-button-active-text-color: var(--qt-text-inverse) !important;
+  --el-button-active-bg-color: var(--qt-primary-active) !important;
+  --el-button-active-border-color: var(--qt-primary-active) !important;
+  --el-button-outline-color: var(--qt-primary-light) !important;
+}
+
+.el-dialog,
+.el-message-box,
+.el-drawer {
+  --el-bg-color: var(--qt-element-fixed-dialog-background) !important;
+  --el-bg-color-overlay: var(--qt-element-fixed-dialog-background) !important;
+  --el-border-color: var(--qt-element-fixed-dialog-border) !important;
+}
+
+/* MessageBox 默认宽度改为 440px（Element Plus 默认为 420px，宽度由该变量驱动）。 */
+.el-message-box {
+  --el-messagebox-width: 440px !important;
+}

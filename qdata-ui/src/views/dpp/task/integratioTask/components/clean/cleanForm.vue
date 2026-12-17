@@ -39,29 +39,29 @@
       @submit.prevent
       v-loading="loading"
       :disabled="info"
-     :label-position="labelPosition">
+    >
       <template v-if="!info">
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item
-              :label="td('dpp.cleanRule.nodeName', 'Node Name')"
+              label="节点名称"
               prop="name"
               :rules="[
                 {
                   required: true,
-                  message: td('dpp.cleanRule.inputNodeName', 'Please enter node name'),
+                  message: '请输入节点名称',
                   trigger: 'change',
                 },
               ]"
-             :label-position="labelPosition">
-              <el-input v-model="form.name" :placeholder="td('dpp.cleanRule.inputNodeName', 'Please enter node name')" />
+            >
+               <el-input v-model="form.name" placeholder="请输入节点名称" maxlength="50个字符" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item :label="td('dpp.cleanRule.type', 'Type')" prop="typeName" :label-position="labelPosition">
+            <el-form-item label="类型" prop="typeName">
               <el-select
                 v-model="form.taskParams.typeName"
-                :placeholder="td('dpp.cleanRule.inputType', 'Please enter type')"
+                placeholder="请输入类型"
                 filterable
                 disabled
               >
@@ -77,26 +77,26 @@
         </el-row>
         <el-row :gutter="20">
           <el-col :span="24">
-            <el-form-item :label="td('common.texts.description', 'Description')" prop="description" :label-position="labelPosition">
+            <el-form-item label="描述" prop="description">
               <el-input
                 v-model="form.description"
                 type="textarea"
-                maxlength="500"
+                maxlength="256个字符"
                 show-word-limit
-                :placeholder="td('common.form.descriptionPlaceholder', 'Please enter description')"
+                placeholder="请输入描述"
               />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
           <el-col :span="24">
-            <el-form-item :label="td('dpp.cleanRule.whereCondition', 'Where Condition')" prop="where" :label-position="labelPosition">
+            <el-form-item label="where条件" prop="taskParams.where" :rules="whereRules">
               <el-input
                 v-model="form.taskParams.where"
                 type="textarea"
-                maxlength="500"
+                maxlength="256个字符"
                 show-word-limit
-                :placeholder="td('dpp.cleanRule.inputWhereCondition', 'Please enter where condition')"
+                placeholder="请输入where条件"
               />
             </el-form-item>
           </el-col>
@@ -105,14 +105,14 @@
       <template v-else>
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item :label="td('dpp.cleanRule.nodeName', 'Node Name') + ':'" prop="id" :label-position="labelPosition">
+            <el-form-item label="节点名称:" prop="id">
               <div class="form-readonly">
                 {{ form.name }}
               </div>
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item :label="td('dpp.cleanRule.type', 'Type')" prop="typeName" :label-position="labelPosition">
+            <el-form-item label="类型" prop="typeName">
               <div class="form-readonly">
                 {{ form.taskParams.typeName }}
               </div>
@@ -121,7 +121,7 @@
         </el-row>
         <el-row>
           <el-col :span="24">
-            <el-form-item :label="td('common.texts.description', 'Description')" prop="description" :label-position="labelPosition">
+            <el-form-item label="描述" prop="description">
               <div class="form-readonly textarea">
                 {{ form.description ?? "-" }}
               </div>
@@ -131,7 +131,7 @@
 
         <el-row :gutter="20">
           <el-col :span="24">
-            <el-form-item :label="td('dpp.cleanRule.whereCondition', 'Where Condition')" prop="where" :label-position="labelPosition">
+            <el-form-item label="where条件" prop="where">
               <div class="form-readonly textarea">
                 {{ form.where ?? "-" }}
               </div>
@@ -139,7 +139,7 @@
           </el-col>
         </el-row>
       </template>
-      <div class="h2-title">{{ td('dpp.cleanRule.ruleSetting', 'Rule Setting') }}</div>
+      <div class="h2-title mb15">规则设置</div>
 
       <div class="justify-between mb15" style="margin-top: 10px" v-if="!info">
         <el-row :gutter="15" class="btn-style">
@@ -148,7 +148,7 @@
               type="primary"
               icon="Plus"
               @click="openRuleSelector(undefined)"
-              >{{ td('dpp.cleanRule.addRule', 'Add Rule') }}</el-button
+              >新增规则</el-button
             >
           </el-col>
         </el-row>
@@ -161,13 +161,13 @@
         ref="dragTable"
         row-key="name"
       >
-        <el-table-column :label="td('dpp.cleanRule.index', 'No.')" width="80" align="left">
+        <el-table-column label="序号" width="80" align="left">
           <template #header>
             <div class="justify-center">
-              <span>{{ td('dpp.cleanRule.index', 'No.') }}</span>
+              <span>序号</span>
               <el-tooltip
                 effect="light"
-                :content="td('dpp.cleanRule.cleanRuleOrderTip', 'Clean rules are executed in the order configured below')"
+                content="清洗规则按照下面配置的列表顺序，依次执行"
                 placement="top"
               >
                 <el-icon class="tip-icon">
@@ -189,12 +189,12 @@
               <el-icon>
                 <Operation />
               </el-icon>
-              <span style="margin-left: 4px">{{ $index + 1 }}</span>
+              <span style="margin-left: var(--qt-space-1)">{{ $index + 1 }}</span>
             </div>
           </template>
         </el-table-column>
         <el-table-column
-          :label="td('dpp.cleanRule.cleanName', 'Clean Name')"
+          label="清洗名称"
           align="left"
           prop="name"
           :show-overflow-tooltip="{ effect: 'light' }"
@@ -205,7 +205,7 @@
           </template>
         </el-table-column>
         <el-table-column
-          :label="td('dpp.cleanRule.cleanField', 'Clean Field')"
+          label="清洗字段"
           align="left"
           prop="columns"
           :show-overflow-tooltip="{ effect: 'light' }"
@@ -220,7 +220,7 @@
           </template>
         </el-table-column>
         <el-table-column
-          :label="td('dpp.cleanRule.cleanRule', 'Clean Rule')"
+          label="清洗规则"
           align="left"
           prop="ruleName"
           :show-overflow-tooltip="{ effect: 'light' }"
@@ -231,7 +231,7 @@
           </template>
         </el-table-column>
         <el-table-column
-          :label="td('dpp.cleanRule.ruleDescription', 'Rule Description')"
+          label="规则描述"
           align="left"
           prop="ruleDescription"
           :show-overflow-tooltip="{ effect: 'light' }"
@@ -241,7 +241,7 @@
           </template>
         </el-table-column>
         <el-table-column
-          :label="td('dpp.cleanRule.dimension', 'Dimension')"
+          label="维度"
           align="left"
           prop="parentName"
           :show-overflow-tooltip="{ effect: 'light' }"
@@ -251,13 +251,13 @@
             {{ scope.row.parentName || "-" }}
           </template>
         </el-table-column>
-        <el-table-column :label="td('common.texts.status', 'Status')" align="left" prop="status">
+        <el-table-column label="状态" align="left" prop="status">
           <template #default="scope">
-            {{ scope.row.status == "1" ? td('dpp.cleanRule.online', 'Online') : td('dpp.cleanRule.offline', 'Offline') }}
+            {{ scope.row.status == "1" ? "上线" : "下线" }}
           </template>
         </el-table-column>
         <el-table-column
-          :label="td('common.texts.operation', 'Operation')"
+          label="操作"
           align="center"
           class-name="small-padding fixed-width"
           fixed="right"
@@ -266,41 +266,47 @@
         >
           <template #default="scope">
             <!-- <el-button link type="primary" icon="view"
-              @click="openRuleDialog(scope.row, scope.$index + 1, true)">View</el-button> -->
+              @click="openRuleDialog(scope.row, scope.$index + 1, true)">查看</el-button> -->
             <el-button
               link
               type="primary"
               icon="Edit"
               @click="openRuleDialog(scope.row, scope.$index + 1)"
-              >{{ td('common.button.update', 'Edit') }}</el-button
+              >修改</el-button
             >
             <el-button
               link
               type="danger"
               icon="Delete"
               @click="handleRuleDelete(scope.$index + 1)"
-              >{{ td('common.button.delete', 'Delete') }}</el-button
+              >删除</el-button
             >
           </template>
         </el-table-column>
+        <template #empty>
+          <div class="emptyBg">
+            <img src="@/assets/common/images/empty-state/empty-nodata.png" alt="" />
+            <p>暂无记录</p>
+          </div>
+        </template>
       </el-table>
     </el-form>
     <template #footer>
       <div style="text-align: right">
-        <el-button @click="closeDialog">{{ td('common.button.close', 'Close') }}</el-button>
+        <el-button @click="closeDialog">关闭</el-button>
         <el-button type="primary" @click="saveData" v-if="!info"
-          >{{ td('common.button.save', 'Save') }}</el-button
+          >保存</el-button
         >
         <el-tooltip
-          :content="td('dpp.cleanRule.getCleanRuleTip', 'Clean rules associated with asset data elements will be auto-retrieved')"
+          content="会自动获取资产关联的数据元中的清洗规则"
           placement="top"
           v-if="!info"
         >
           <el-button type="warning" @click="renameRuleToRule">
-            <el-icon style="margin-right: 4px">
+            <el-icon style="margin-right: var(--qt-space-1)">
               <Refresh />
             </el-icon>
-            {{ td('dpp.cleanRule.getCleanRule', 'Get Clean Rules') }}
+            获取清洗规则
           </el-button>
         </el-tooltip>
       </div>
@@ -310,14 +316,13 @@
     ref="ruleSelectorDialog"
     @confirm="RuleSelectorconfirm"
     :inputFields="inputFields"
+    :engine="taskType"
   />
 </template>
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
 import { defineProps, defineEmits, ref, computed, watch } from "vue";
 
 import { getNodeUniqueKey } from "@/api/dpp/task/index.js";
-import { typeList } from "@/utils/graph.js";
 const { proxy } = getCurrentInstance();
 import Sortable from "sortablejs";
 import useUserStore from "@/store/system/user.js";
@@ -325,11 +330,9 @@ import {
   createNodeSelect,
   getParentNode,
   renameRuleToRuleConfig,
-} from "@/views/dpp/utils/opBase.js";
+} from "@/utils/dpp/opBase.js";
 import RuleSelectorDialog from "./rule/ruleBase.vue";
-import { validateWhereCondition } from "../../utils/foolproof.js";
-
-const { td } = useDefaultLang();
+import {verifyEtlComponent} from "../../../../../../api/dpp/componentVerify/componentVerify.js";
 const userStore = useUserStore();
 const {
   att_rule_clean_type,
@@ -342,11 +345,11 @@ const {
 );
 const props = defineProps({
   visible: { type: Boolean, default: true },
-  title: { type: String, default: '' },
+  title: { type: String, default: "表单标题" },
   currentNode: { type: Object, default: () => ({}) },
   info: { type: Boolean, default: false },
   graph: { type: Object, default: () => ({}) },
-  taskType: { type: String, default: '' },
+  taskType: { type: String, default: "SPARK" },
 });
 let dragTable = ref(null);
 let sortableInstance = null;
@@ -356,7 +359,7 @@ function setSort() {
       ".el-table__body-wrapper tbody"
     );
     if (!tbody) {
-      console.warn("tbody not found; drag initialization failed");
+      console.warn("tbody 找不到，拖拽初始化失败");
       return;
     }
 
@@ -371,7 +374,7 @@ function setSort() {
         const movedItem = tableFields.value.splice(evt.oldIndex, 1)[0];
         tableFields.value.splice(evt.newIndex, 0, movedItem);
         console.log(
-          "Order after drag:",
+          "拖拽后顺序:",
           tableFields.value.map((f) => f.name)
         );
       },
@@ -421,7 +424,7 @@ const renameRuleToRule = () => {
     }
   });
 
-  proxy.$message.success(td('dpp.cleanRule.coverAndAdd', 'Overwrite {coverCount}, append {addCount}', { coverCount, addCount }));
+  proxy.$message.success(`覆盖 ${coverCount} 条，追加 ${addCount} 条`);
 };
 
 function RuleSelectorconfirm(obj, mode) {
@@ -437,7 +440,7 @@ function RuleSelectorconfirm(obj, mode) {
   });
 
   if (isDuplicate) {
-    proxy.$message.warning(td('dpp.cleanRule.cleanNameDuplicate', 'Clean name must be unique!'));
+    proxy.$message.warning("清洗名称不能重复！");
     return;
   }
 
@@ -506,15 +509,13 @@ const saveData = async () => {
   try {
     const valid = await dpModelRefs.value.validate();
     if (!valid) return;
-
-    if (!Array.isArray(tableFields.value) || tableFields.value.length === 0) {
-      return proxy.$message.warning('当前转换组件未配置任何清洗规则，请添加规则。');
+    // 校验规则设置不为空
+    if (tableFields.value.length <= 0){
+      return proxy.$message.warning("当前转换组件未配置任何清洗规则，请添加清洗规则后保存。");
     }
-    const whereResult = validateWhereCondition(form.value?.taskParams?.where);
-    if (!whereResult.valid) {
-      return proxy.$message.warning(whereResult.message);
-    }
-
+    // 组件校验
+    const verifyPassed = await verifyEtlComponent(form.value);
+    if (!verifyPassed) return;
     // If there is no code, call the interface to get the unique code
     if (!form.value.code) {
       loading.value = true;
@@ -526,11 +527,11 @@ const saveData = async () => {
       form.value.code = response.data; // Set unique code
     }
     const taskParams = form.value?.taskParams;
-    taskParams.tableFields = deepCopy(tableFields.value);
-    taskParams.outputFields = deepCopy(inputFields.value);
+    taskParams.tableFields = tableFields.value;
+    taskParams.outputFields = inputFields.value;
     emit("confirm", form.value);
   } catch (error) {
-    console.error("Failed to save data:", error);
+    console.error("保存数据失败:", error);
     loading.value = false;
   }
 };
@@ -561,14 +562,45 @@ watchEffect(() => {
   }
   form.value = deepCopy(props.currentNode?.data || {});
   nodeOptions.value = createNodeSelect(props.graph, props.currentNode.id);
-  inputFields.value = deepCopy(props.currentNode?.data?.taskParams?.inputFields || []);
-  tableFields.value = deepCopy(props.currentNode?.data?.taskParams?.tableFields || []);
+  inputFields.value = props.currentNode?.data?.taskParams?.inputFields;
+  tableFields.value = props.currentNode?.data?.taskParams?.tableFields;
   setSort();
 });
+
+// where条件自定义校验
+const validateWhereSql = (rule, value, callback) => {
+  if (!value || value.trim() === "") {
+    // 允许为空，不拦截
+    return callback();
+  }
+  const sqlStr = value.trim().toLowerCase();
+
+  // 1. 禁止分号（多条SQL阻断）
+  if (sqlStr.includes(";")) {
+    return callback(new Error("where条件禁止使用分号，不支持多条SQL语句"));
+  }
+
+  // 2. 禁止DML/DDL关键字（增删改、建表删表、修改结构）
+  const forbidKeywords = [
+    "insert", "update", "delete", "drop", "alter", "truncate",
+    "create", "rename", "grant", "revoke", "merge", "replace"
+  ];
+  const regForbid = new RegExp(`(^|\\W)(${forbidKeywords.join("|")})(\\W|$)`);
+  if (regForbid.test(sqlStr)) {
+    return callback(new Error("where条件仅支持过滤表达式，禁止DDL/DML操作语句"));
+  }
+
+  callback();
+};
+// where表单校验规则
+const whereRules = ref([
+  { validator: validateWhereSql, trigger: ["blur", "change"] }
+]);
 </script>
+
 
 <style scoped lang="less">
 .blue-text {
-  color: #2666fb;
+  color: var(--qt-primary);
 }
 </style>

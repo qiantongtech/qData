@@ -24,982 +24,207 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <GuideTip tip-id="da/daDatasource.list" />
+    <qt-guide-tip tip-id="dpp/dppDatasource.list" />
 
-    <div class="pagecont-top" v-show="showSearch">
-      <el-form
-        class="btn-style"
-        :model="queryParams"
-        ref="queryRef"
-        :inline="true"
+    <qt-wrap :columns="tableStore.columns" :tableRef="tableRef">
+      <template #search>
+        <qt-search-bar
+          v-bind="searchStore"
+          :params="tableStore.params"
+          @query="handleQuery"
+          @reset="resetQuery"
+        />
+      </template>
 
-        v-show="showSearch"
-        @submit.prevent
-      >
-        <el-form-item
-          :label="td('dpp.datasource.datasourceName')"
-          prop="datasourceName"
+      <template #actions-data>
+        <el-button
+          type="primary"
+          plain
+          @click="handleAdd"
+          v-hasPermi="['da:dataSource:add']"
+          @mousedown="(e) => e.preventDefault()"
         >
-          <el-input
-            class="el-form-input-width"
-            v-model="queryParams.datasourceName"
-            :placeholder="td('dpp.datasource.inputDatasourceName')"
-            clearable
-            @keyup.enter="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item
-          :label="td('dpp.datasource.datasourceType')"
-          prop="datasourceType"
-        >
-          <el-select
-            class="el-form-input-width"
-            v-model="queryParams.datasourceType"
-            :placeholder="td('dpp.datasource.selectDatasourceType')"
-            clearable
-          >
-            <el-option
-              v-for="dict in datasource_type"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label-position="labelPosition">
-          <el-button
-            plain
-            type="primary"
-            @click="handleQuery"
-            @mousedown="(e) => e.preventDefault()"
-          >
-            <i class="iconfont-mini icon-a-zu22377 mr5"></i
-            >{{ td("common.button.query") }}
-          </el-button>
-          <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
-            <i class="iconfont-mini icon-a-zu22378 mr5"></i
-            >{{ td("common.button.reset") }}
-          </el-button>
-        </el-form-item>
-      </el-form>
-    </div>
+          <i class="iconfont-mini icon-xinzeng mr5"></i>新增
+        </el-button>
+      </template>
 
-    <div class="pagecont-bottom">
-      <div class="justify-between mb15">
-        <el-row :gutter="15" class="btn-style">
-          <el-col :span="1.5">
-            <el-button
-              type="primary"
-              plain
-              @click="handleAdd"
-              v-hasPermi="['da:dataSource:add']"
-              @mousedown="(e) => e.preventDefault()"
-            >
-              <i class="iconfont-mini icon-xinzeng mr5"></i
-              >{{ td("common.button.add") }}
-            </el-button>
-          </el-col>
-          <!--         <el-col :span="1.5">-->
-          <!--           <el-button type="primary" plain :disabled="single" @click="handleUpdate" v-hasPermi="['da:dataSource:edit']"-->
-          <!--                      @mousedown="(e) => e.preventDefault()">-->
-          <!--             <i class = "iconfont-mini econ-xiugai & #45; copy mr5">/i>-->
-          <!--           </el-button>-->
-          <!--         </el-col>-->
-          <!--         <el-col :span="1.5">-->
-          <!--           <el-button type="danger" plain :disabled="multiple" @click="handleDelete" v-hasPermi="['da:dataSource:remove']"-->
-          <!--                      @mousedown="(e) => e.preventDefault()">-->
-          <!--             <i calass="iconfont-mini icon-shanchu-huise mr5">/i>-->
-          <!--           </el-button>-->
-          <!--         </el-col>-->
-        </el-row>
-        <div class="justify-end top-right-btn">
-          <right-toolbar
-            v-model:showSearch="showSearch"
-            @queryTable="getList"
-            :columns="columns"
-          ></right-toolbar>
-        </div>
-      </div>
-      <el-table
-        stripe
-        v-loading="loading"
-        :data="daDatasourceList"
-        @selection-change="handleSelectionChange"
-        :default-sort="defaultSort"
-        @sort-change="handleSortChange"
-      >
-        <el-table-column
-          v-if="getColumnVisibility(1)"
-          width="80"
-          :label="td('dpp.datasource.number')"
-          align="center"
-          prop="id"
-          :show-overflow-tooltip="{ effect: 'light' }"
-        >
-          <template #default="scope">
-            {{ scope.row.id || "-" }}
-          </template>
-        </el-table-column>
-        <!--       <el-table-column type="selection" width="55" align="center" />-->
-        <el-table-column
-          v-if="getColumnVisibility(2)"
-          width="250"
-          :label="td('dpp.datasource.datasourceName')"
-          align="left"
-          prop="datasourceName"
-          :show-overflow-tooltip="{ effect: 'light' }"
-        >
-          <template #default="scope">
-            {{ scope.row.datasourceName || "-" }}
-          </template>
-        </el-table-column>
-        <el-table-column
-          v-if="getColumnVisibility(3)"
-          :label="td('dpp.datasource.description')"
-          width="240"
-          align="left"
-          prop="description"
-          :show-overflow-tooltip="{ effect: 'light' }"
-        >
-          <template #default="scope">
-            {{ scope.row.description || "-" }}
-          </template>
-        </el-table-column>
-
-        <el-table-column
-          v-if="getColumnVisibility(4)"
-          width="160"
-          :label="td('dpp.datasource.datasourceType')"
-          align="center"
-          prop="datasourceType"
-        >
-          <template #default="scope">
-            <dict-tag
-              :options="datasource_type"
-              :value="scope.row.datasourceType"
-            />
-          </template>
-        </el-table-column>
-        <!-- <el-table-column
-            v-if="getColumnVisibility(2) && type == 1"
-            width="120"
-            :label="td('dpp.datasource.projectNameList')"
+      <qt-table v-bind="tableStore" ref="tableRef">
+        <template #datasourceType="{ row }">
+          <qt-tag-group
+            v-if="row.datasourceType"
+            :items="buildDatasourceTags(row.datasourceType)"
             align="center"
-            prop="projectName"
-        >
-            <template #default="scope">
-                {{ scope.row.projectName || '-' }}
-            </template>
-        </el-table-column> -->
-        <el-table-column
-          v-if="getColumnVisibility(5)"
-          :label="td('dpp.datasource.createBy')"
-          width="120"
-          align="center"
-          prop="createBy"
-          :show-overflow-tooltip="{ effect: 'light' }"
-        >
-          <template #default="scope">
-            {{ scope.row.createBy || "-" }}
-          </template>
-        </el-table-column>
-        <el-table-column
-          v-if="getColumnVisibility(6)"
-          :label="td('dpp.datasource.createTime')"
-          align="center"
-          prop="createTime"
-          width="160"
-          sortable="custom"
-          :sort-orders="['descending', 'ascending']"
-        >
-          <template #default="scope">
-            <span>{{
-              parseTime(scope.row.createTime, "{y}-{m}-{d} {h}:{i}")
-            }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column
-          v-if="getColumnVisibility(7)"
-          :label="td('dpp.datasource.status')"
-          align="center"
-          prop="validFlag"
-          width="100"
-        >
-          <template #default="scope">
-            <!--              <dict-tag :options="sys_valid" :value="scope.row.validFlag"/>-->
-
-            <el-switch
-              v-model="scope.row.validFlag"
-              active-color="#13ce66"
-              inactive-color="#ff4949"
-              :loading="statusLoadingMap[scope.row.id] === true"
-              @change="handleStatusChange(scope.row)"
-            >
-            </el-switch>
-          </template>
-        </el-table-column>
-        <el-table-column
-          v-if="getColumnVisibility(8)"
-          :label="td('dpp.datasource.remark')"
-          align="left"
-          prop="remark"
-          :show-overflow-tooltip="{ effect: 'light' }"
-        >
-          <template #default="scope">
-            {{ scope.row.remark || "-" }}
-          </template>
-        </el-table-column>
-        <el-table-column
-          v-if="getColumnVisibility(9)"
-          :label="td('dpp.datasource.operation')"
-          align="center"
-          class-name="small-padding fixed-width"
-          fixed="right"
-          width="280"
-        >
-          <template #default="scope">
-            <el-button
-              link
-              type="primary"
-              icon="Connection"
-              :loading="testConnectionLoadingMap[scope.row.id] === true"
-              @click="handleTestConnection(scope.row)"
-              v-hasPermi="['da:dataSource:edit']"
-              >{{ td("dpp.datasource.testConnection") }}
-            </el-button>
-
-            <el-button
-              link
-              type="primary"
-              icon="view"
-              @click="handleDetail(scope.row)"
-              v-hasPermi="['da:dataSource:edit']"
-              >{{ td("common.button.details") }}
-            </el-button>
-            <el-popover placement="bottom" :width="100" trigger="click">
-              <template #reference>
-                <el-button
-                  link
-                  type="primary"
-                  :disabled="scope.row.isAdminAddTo == false"
-                  icon="ArrowDown"
-                >
-                  <el-tooltip
-                    class="box-item"
-                    effect="dark"
-                    :content="td('dpp.datasource.noPermission')"
-                    placement="top"
-                    :disabled="scope.row.isAdminAddTo != false"
-                  >
-                    {{ td("dpp.datasource.more") }}
-                  </el-tooltip>
-                </el-button>
-              </template>
-              <div class="butgdlist">
-                <el-button
-                  link
-                  type="primary"
-                  icon="Edit"
-                  @click="handleUpdate(scope.row)"
-                  v-hasPermi="['da:dataSource:edit']"
-                  >{{ td("common.button.update") }}
-                </el-button>
-                <el-button
-                  link
-                  type="danger"
-                  icon="Delete"
-                  @click="handleDelete(scope.row)"
-                  v-hasPermi="['da:dataSource:remove']"
-                  >{{ td("common.button.delete") }}
-                </el-button>
-              </div>
-            </el-popover>
-            <!--           <el-button link type="primary" icon="view" @click="routeTo('/da/datasource/daDatasourceDetail',scope.row)"-->
-            <!--                      v-hasPermi=['da:dataSource:edit']-->
-          </template>
-        </el-table-column>
-
-        <template #empty>
-          <div class="emptyBg">
-            <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
-            <p>{{ td("common.noData") }}</p>
-          </div>
+          />
         </template>
-      </el-table>
+        <template #validFlag="{ row }">
+          <el-switch
+            v-model="row.validFlag"
+            active-color="#13ce66"
+            inactive-color="#ff4949"
+            @change="handleStatusChange(row)"
+            :loading="statusLoading[row.id]"
+          />
+        </template>
+        <template #action="{ row }">
+          <el-button
+            link
+            type="primary"
+            icon="Connection"
+            :loading="testConnectionLoading[row.id]"
+            @click="handleTestConnection(row)"
+            v-hasPermi="['da:dataSource:edit']"
+            >测试连接</el-button
+          >
+          <el-button
+            link
+            type="primary"
+            icon="view"
+            @click="handleDetail(row)"
+            v-hasPermi="['da:dataSource:edit']"
+            >详情</el-button
+          >
+          <el-popover placement="bottom" :width="100" trigger="click">
+            <template #reference>
+              <el-button link type="primary" icon="ArrowDown"> 更多 </el-button>
+            </template>
+            <div class="butgdlist">
+              <el-button
+                link
+                type="primary"
+                icon="Edit"
+                @click="handleUpdate(row)"
+                v-hasPermi="['da:dataSource:edit']"
+                >修改连接</el-button
+              >
+              <el-button
+                link
+                type="danger"
+                icon="Delete"
+                @click="handleDelete(row)"
+                v-hasPermi="['da:dataSource:remove']"
+                >删除连接</el-button
+              >
+            </div>
+          </el-popover>
+        </template>
+      </qt-table>
+    </qt-wrap>
 
-      <pagination
-        v-show="total > 0"
-        :total="total"
-        v-model:page="queryParams.pageNum"
-        v-model:limit="queryParams.pageSize"
-        @pagination="getList"
-      />
-    </div>
-
-    <!-- Add or modify the data source dialogue -->
+    <!-- 新增或修改数据连接对话框 -->
     <el-dialog
       :title="title"
       v-model="open"
-      width="1000px"
+      width="1200px"
       :append-to="$refs['app-container']"
       draggable
+      class="datasource-wizard-dialog"
     >
-      <template #header="{ close, titleId, titleClass }">
+      <template #header="{ titleId, titleClass }">
         <span role="heading" aria-level="2" class="el-dialog__title">
           {{ title }}
         </span>
       </template>
-      <el-form
-        ref="daDatasourceRef"
-        :model="form"
-        :rules="rules"
-        label-width="110px"
-        @submit.prevent
-        :disabled="title == td('dpp.datasource.datasourceDetail')"
-       :label-position="labelPosition">
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item
-              :label="td('dpp.datasource.datasourceName')"
-              prop="datasourceName"
-             :label-position="labelPosition">
-              <el-input
-                v-model="form.datasourceName"
-                :placeholder="td('dpp.datasource.inputDatasourceName')"
-              />
-            </el-form-item>
-          </el-col>
 
-          <el-col :span="12">
-            <el-form-item
-              :label="td('dpp.datasource.datasourceType')"
-              prop="datasourceType"
-             :label-position="labelPosition">
-              <el-select
-                v-model="form.datasourceType"
-                :placeholder="td('dpp.datasource.selectDatasourceType')"
-                @change="handleDatasourceChange"
-                :disabled="form.id"
-              >
-                <el-option
-                  v-for="dict in datasource_type"
-                  :key="dict.value"
-                  :label="dict.label"
-                  :value="dict.value"
-                ></el-option>
-              </el-select>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20" v-if="form.datasourceType !== 'OSS-ALIYUN'">
-          <el-col :span="12">
-            <el-form-item :label="td('dpp.datasource.ip')" prop="ip" :label-position="labelPosition">
-              <el-input
-                v-model="form.ip"
-                :placeholder="td('dpp.datasource.inputIp')"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="td('dpp.datasource.port')" prop="port" :label-position="labelPosition">
-              <el-input
-                v-model="form.port"
-                :placeholder="td('dpp.datasource.inputPort')"
-                @input="form.port = $event.replace(/\D/g, '')"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row
-          :gutter="20"
-          v-if="
-            form.datasourceType !== 'Kafka' &&
-            form.datasourceType !== 'HDFS' &&
-            form.datasourceType !== 'OSS-ALIYUN'
-          "
-        >
-          <el-col :span="12">
-            <el-form-item
-              :label="td('dpp.datasource.username')"
-              prop="username"
-             :label-position="labelPosition">
-              <el-input
-                v-model="form.username"
-                :placeholder="td('dpp.datasource.inputUsername')"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-              :label="td('dpp.datasource.password')"
-              prop="password"
-             :label-position="labelPosition">
-              <el-input
-                type="password"
-                v-model="form.password"
-                :placeholder="td('dpp.datasource.inputPassword')"
-                v-if="title === td('dpp.datasource.addDatasource')"
-              />
-              <el-input
-                type="password"
-                v-model="form.password"
-                :placeholder="td('dpp.datasource.inputPassword')"
-                v-if="title !== td('dpp.datasource.addDatasource')"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
+      <qt-steps
+        :steps="stepsList"
+        :active-step="currentStep"
+        :is-dialog="true"
+        @change="handleStepChange"
+      />
 
-        <template v-if="form.datasourceType === 'OSS-ALIYUN'">
-          <el-row :gutter="20">
-            <el-col :span="12">
-              <el-form-item :label="td('dpp.datasource.keyId')" prop="keyId" :label-position="labelPosition">
-                <el-input
-                  v-model="form.keyId"
-                  :placeholder="td('dpp.datasource.inputKeyId')"
-                />
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item
-                :label="td('dpp.datasource.keySecret')"
-                prop="keySecret"
-               :label-position="labelPosition">
-                <el-input
-                  v-model="form.keySecret"
-                  :placeholder="td('dpp.datasource.inputKeySecret')"
-                  v-if="title === td('dpp.datasource.addDatasource')"
-                />
-                <el-input
-                  type="password"
-                  v-model="form.keySecret"
-                  :placeholder="td('dpp.datasource.inputKeySecret')"
-                  v-if="title !== td('dpp.datasource.addDatasource')"
-                />
-              </el-form-item>
-            </el-col>
-          </el-row>
-          <el-row :gutter="20">
-            <el-col :span="12">
-              <el-form-item :label="td('dpp.datasource.bucket')" prop="bucket" :label-position="labelPosition">
-                <el-input
-                  v-model="form.bucket"
-                  :placeholder="td('dpp.datasource.inputBucket')"
-                />
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item
-                :label="td('dpp.datasource.endpoint')"
-                prop="endpoint"
-               :label-position="labelPosition">
-                <el-input
-                  v-model="form.endpoint"
-                  :placeholder="td('dpp.datasource.inputEndpoint')"
-                />
-              </el-form-item>
-            </el-col>
-          </el-row>
-          <el-row :gutter="20">
-            <el-col :span="24">
-              <el-form-item :label="td('dpp.datasource.domain')" prop="domain" :label-position="labelPosition">
-                <el-input
-                  v-model="form.domain"
-                  :placeholder="td('dpp.datasource.inputDomain')"
-                />
-              </el-form-item>
-            </el-col>
-          </el-row>
-        </template>
-        <el-row
-          :gutter="20"
-          v-if="
-            form.datasourceType !== 'Kafka' &&
-            form.datasourceType !== 'HDFS' &&
-            form.datasourceType !== 'FTP' &&
-            form.datasourceType !== 'OSS-ALIYUN'
-          "
-        >
-          <el-col :span="12" v-if="form.datasourceType !== null">
-            <el-form-item :label="td('dpp.datasource.dbname')" prop="dbname" :label-position="labelPosition">
-              <el-input
-                v-model="form.dbname"
-                :placeholder="td('dpp.datasource.inputDbname')"
-                :disabled="form.id"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col
-            :span="12"
-            v-if="
-              form.datasourceType !== null &&
-              (form.datasourceType == 'Oracle' ||
-                form.datasourceType == 'Oracle11' ||
-                form.datasourceType == 'Kingbase8' ||
-                form.datasourceType == 'SQL_Server' ||
-                form.datasourceType == 'SQL_Server2008' ||
-                form.datasourceType == 'PostgreSQL')
-            "
-          >
-            <el-form-item :label="td('dpp.datasource.sid')" prop="sid" :label-position="labelPosition">
-              <el-input
-                v-model="form.sid"
-                :placeholder="td('dpp.datasource.inputSid')"
-                :disabled="form.id"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
+      <!-- 新增模式：第一步：选择数据连接类型 -->
+      <div v-show="currentStep === 0 && isAddMode">
+        <DatasourceTypeSelector v-model="form.datasourceType" />
+      </div>
 
-        <el-row
-          :gutter="20"
-          v-if="
-            form.datasourceType !== null &&
-            (form.datasourceType === 'Kafka' || form.datasourceType === 'HDFS')
-          "
-        >
-          <el-col :span="24">
-            <el-form-item :label="td('dpp.datasource.config')" prop="config" :label-position="labelPosition">
-              <el-input
-                type="textarea"
-                :autosize="{ minRows: 2, maxRows: 4 }"
-                v-model="form.config"
-                :placeholder="
-                  form.datasourceType === 'Kafka'
-                    ? td('dpp.datasource.kafkaConfigExample')
-                    : td('dpp.datasource.hdfsConfigExample')
-                "
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="24">
-            <el-form-item
-              :label="td('dpp.datasource.description')"
-              prop="description"
-             :label-position="labelPosition">
-              <el-input
-                type="textarea"
-                :min-height="192"
-                v-model="form.description"
-                :placeholder="td('dpp.datasource.inputDescription')"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20" v-if="type == 0">
-          <el-col :span="24">
-            <el-form-item
-              :label="td('dpp.datasource.projectNameList')"
-              prop="projectNameList"
-             :label-position="labelPosition">
-              <el-input
-                style="width: 83.5%"
-                v-model="form.projectNameList"
-                :placeholder="td('dpp.datasource.selectProject')"
-                disabled
-              >
-              </el-input>
-              <el-button
-                style="margin-left: 11px"
-                type="primary"
-                @click="getListProject"
-                >{{ td("dpp.datasource.selectProject") }}</el-button
-              >
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="td('dpp.datasource.status')" prop="validFlag" :label-position="labelPosition">
-              <el-radio-group v-model="form.validFlag">
-                <el-radio
-                  v-for="dict in sys_disable"
-                  :key="dict.value"
-                  :label="dict.value === '1'"
-                >
-                  {{ dict.label }}
-                </el-radio>
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="24">
-            <el-form-item :label="td('dpp.datasource.remark')" :label-position="labelPosition">
-              <el-input
-                type="textarea"
-                v-model="form.remark"
-                :placeholder="td('common.form.remarkPlaceholder')"
-                :min-height="192"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button size="mini" @click="cancel">{{
-            td("common.button.close")
-          }}</el-button>
-          <el-button
-            type="primary"
-            size="mini"
-            :loading="btnLoading"
-            @click="submitForm"
-            >{{ td("common.button.confirm") }}</el-button
-          >
-        </div>
-      </template>
-    </el-dialog>
+      <!-- 新增模式：第二步 / 修改模式：第一步：填写或修改连接信息 -->
+      <DatasourceForm
+        v-if="
+          (isAddMode && currentStep === 1) || (!isAddMode && currentStep === 0)
+        "
+        ref="datasourceFormRef"
+        v-model="form"
+        :datasource-type="form.datasourceType"
+        :mode="isAddMode ? 'add' : 'edit'"
+        :show-datasource-type="true"
+        :dict-options="{ sys_disable: toValue(dicts.sys_disable) }"
+        @field-change="handleFieldChange"
+      />
 
-    <!-- Details -->
-    <el-dialog
-      :title="title"
-      v-model="openDetail"
-      width="1000px"
-      :append-to="$refs['app-container']"
-      draggable
-    >
-      <template #header="{ close, titleId, titleClass }">
-        <span role="heading" aria-level="2" class="el-dialog__title">
-          {{ title }}
-        </span>
-      </template>
-      <el-form
-        ref="daDatasourceRef"
-        :model="form"
-        :rules="rules"
-        label-width="110px"
-       :label-position="labelPosition">
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="td('dpp.datasource.datasourceName')" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ form.datasourceName || "-" }}
-              </div>
-            </el-form-item>
-          </el-col>
-
-          <el-col :span="12">
-            <el-form-item :label="td('dpp.datasource.datasourceType')" :label-position="labelPosition">
-              <div>
-                <dict-tag
-                  :options="datasource_type"
-                  :value="form.datasourceType"
-                />
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20" v-if="form.datasourceType !== 'OSS-ALIYUN'">
-          <el-col :span="12">
-            <el-form-item :label="td('dpp.datasource.ip')" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ form.ip || "-" }}
-              </div>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="td('dpp.datasource.port')" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ form.port || "-" }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row
-          :gutter="20"
-          v-if="
-            form.datasourceType !== 'Kafka' &&
-            form.datasourceType !== 'HDFS' &&
-            form.datasourceType !== 'OSS-ALIYUN'
-          "
-        >
-          <el-col :span="12">
-            <el-form-item :label="td('dpp.datasource.username')" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ form.username || "-" }}
-              </div>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="td('dpp.datasource.password')" :label-position="labelPosition">
-              <div class="form-readonly">***********</div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-
-        <template v-if="form.datasourceType === 'OSS-ALIYUN'">
-          <el-row :gutter="20">
-            <el-col :span="12">
-              <el-form-item :label="td('dpp.datasource.keyId')" :label-position="labelPosition">
-                <div class="form-readonly">
-                  {{ form.keyId || "-" }}
-                </div>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item :label="td('dpp.datasource.keySecret')" :label-position="labelPosition">
-                <div class="form-readonly">
-                  {{ form.keySecret || "-" }}
-                </div>
-              </el-form-item>
-            </el-col>
-          </el-row>
-          <el-row :gutter="20">
-            <el-col :span="12">
-              <el-form-item :label="td('dpp.datasource.bucket')" :label-position="labelPosition">
-                <div class="form-readonly">
-                  {{ form.bucket || "-" }}
-                </div>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item :label="td('dpp.datasource.endpoint')" :label-position="labelPosition">
-                <div class="form-readonly">
-                  {{ form.endpoint || "-" }}
-                </div>
-              </el-form-item>
-            </el-col>
-          </el-row>
-          <el-row :gutter="20">
-            <el-col :span="24">
-              <el-form-item :label="td('dpp.datasource.domain')" :label-position="labelPosition">
-                <div class="form-readonly">
-                  {{ form.domain || "-" }}
-                </div>
-              </el-form-item>
-            </el-col>
-          </el-row>
-        </template>
-        <el-row
-          :gutter="20"
-          v-if="
-            form.datasourceType !== 'Kafka' &&
-            form.datasourceType !== 'HDFS' &&
-            form.datasourceType !== 'FTP' &&
-            form.datasourceType !== 'OSS-ALIYUN'
-          "
-        >
-          <el-col :span="12" v-if="form.datasourceType !== null">
-            <el-form-item :label="td('dpp.datasource.dbname')" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ form.dbname || "-" }}
-              </div>
-            </el-form-item>
-          </el-col>
-          <el-col
-            :span="12"
-            v-if="
-              form.datasourceType !== null &&
-              (form.datasourceType == 'Oracle' ||
-                form.datasourceType == 'Oracle11' ||
-                form.datasourceType == 'Kingbase8' ||
-                form.datasourceType == 'SQL_Server' ||
-                form.datasourceType == 'SQL_Server2008' ||
-                form.datasourceType == 'PostgreSQL')
-            "
-          >
-            <el-form-item :label="td('dpp.datasource.sid')" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ form.sid || "-" }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-
-        <el-row
-          :gutter="20"
-          v-if="
-            form.datasourceType !== null &&
-            (form.datasourceType === 'Kafka' || form.datasourceType === 'HDFS')
-          "
-        >
-          <el-col :span="24">
-            <el-form-item :label="td('dpp.datasource.config')" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ form.config || "-" }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="24">
-            <el-form-item :label="td('dpp.datasource.description')" :label-position="labelPosition">
-              <div class="form-readonly textarea">
-                {{ form.description || "-" }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20" v-if="type == 0">
-          <el-col :span="24">
-            <el-form-item :label="td('dpp.datasource.projectNameList')" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ form.projectNameListStr || "-" }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="td('dpp.datasource.status')" :label-position="labelPosition">
-              <dict-tag
-                :options="sys_disable"
-                :value="form.validFlag ? '1' : '0'"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="24">
-            <el-form-item :label="td('dpp.datasource.remark')" :label-position="labelPosition">
-              <div class="form-readonly textarea">
-                {{ form.remark || "-" }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button size="mini" @click="cancel">{{
-            td("common.button.close")
-          }}</el-button>
-        </div>
-      </template>
-    </el-dialog>
-    <el-dialog
-      :title="td('dpp.datasource.projectSelect')"
-      v-model="openProject"
-      width="1000px"
-      draggable
-    >
-      <template>
-        <span role="heading" aria-level="2" class="el-dialog__title">
-          {{ td("dpp.datasource.projectSelect") }}
-        </span>
-      </template>
-      <!--User Data-->
-      <el-form
-        class="btn-style"
-        :model="queryParamsProject"
-        ref="queryRef"
-        :inline="true"
-
-       :label-position="labelPosition">
-        <el-form-item :label="td('dpp.datasource.projectName')" prop="name" :label-position="labelPosition">
-          <el-input
-            class="el-form-input-width"
-            v-model="queryParamsProject.name"
-            :placeholder="td('dpp.datasource.inputProjectName')"
-            clearable
-            @keyup.enter="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item :label="td('dpp.datasource.manager')" prop="managerId" :label-position="labelPosition">
-          <el-select
-            v-model="queryParamsProject.managerId"
-            class="el-form-input-width"
-            filterable
-            :placeholder="td('dpp.datasource.selectManager')"
-          >
-            <el-option
-              v-for="item in projectOptions"
-              :key="item.userId"
-              :label="item.nickName"
-              :value="item.userId"
-            >
-            </el-option>
-          </el-select>
-        </el-form-item>
-        <el-form-item>
-          <el-button
-            plain
-            type="primary"
-            @click="handleQueryProject"
-            @mousedown="(e) => e.preventDefault()"
-          >
-            <i class="iconfont-mini icon-a-zu22377 mr5"></i
-            >{{ td("common.button.query") }}
-          </el-button>
-          <el-button
-            @click="resetQueryProject"
-            @mousedown="(e) => e.preventDefault()"
-          >
-            <i class="iconfont-mini icon-a-zu22378 mr5"></i
-            >{{ td("common.button.reset") }}
-          </el-button>
-        </el-form-item>
-      </el-form>
-      <el-table
-        ref="projectTableRef"
-        stripe
-        v-loading="loadingProject"
-        :data="projectList"
-        @selection-change="handleSelectionChangeProject"
-      >
-        <el-table-column
-          type="selection"
-          width="55"
-          :selectable="selectable"
-          align="center"
+      <!-- 新增模式：第三步 / 修改模式：第二步：测试连接并保存 -->
+      <div v-show="confirmStepVisible" class="step-three-content">
+        <DatasourceConfirmStep
+          ref="confirmStepRef"
+          :form="form"
+          @loading-change="(val) => (testLoading = val)"
+          @diagnosis-change="onDiagnosisChange"
         />
-        <el-table-column
-          :label="td('dpp.datasource.number')"
-          prop="id"
-          width="80"
-        >
-          <template #default="scope">
-            {{ scope.row.id || "-" }}
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="td('dpp.datasource.projectName')"
-          align="center"
-          prop="name"
-        >
-          <template #default="scope">
-            {{ scope.row.name || "-" }}
-          </template>
-        </el-table-column>
+      </div>
 
-        <el-table-column
-          :label="td('dpp.datasource.manager')"
-          align="center"
-          prop="managerId"
-        >
-          <template #default="scope">
-            {{ scope.row.nickName || "-" }}
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="td('dpp.datasource.managerPhone')"
-          align="center"
-          prop="managerPhone"
-        >
-          <template #default="scope">
-            {{ scope.row.managerPhone || "-" }}
-          </template>
-        </el-table-column>
-      </el-table>
-      <pagination
-        v-show="totalProject > 0"
-        :total="totalProject"
-        v-model:page="queryParamsProject.pageNum"
-        v-model:limit="queryParamsProject.pageSize"
-        @pagination="getListProject"
+      <template #footer>
+        <div class="dialog-footer">
+          <!-- 新增模式第一步：选择数据连接类型 -->
+          <div v-if="isAddMode && currentStep === 0" class="footer-right">
+            <el-button @click="cancel">取消</el-button>
+            <el-button type="primary" @click="handleNextStep">下一步</el-button>
+          </div>
+
+          <!-- 新增模式第二步 / 修改模式第一步：填写或修改连接信息 -->
+          <div
+            v-if="
+              (isAddMode && currentStep === 1) ||
+              (!isAddMode && currentStep === 0)
+            "
+            class="footer-right"
+          >
+            <el-button @click="handlePrevStep">上一步</el-button>
+            <el-button @click="cancel">取消</el-button>
+            <el-button type="primary" @click="handleNextStep">下一步</el-button>
+          </div>
+
+          <!-- 新增模式第三步 / 修改模式第二步：测试连接并保存 -->
+          <div v-if="confirmStepVisible" class="footer-right">
+            <el-button @click="handlePrevStep">返回修改</el-button>
+            <el-button
+              type="primary"
+              :loading="testLoading"
+              @click="submitForm(true)"
+            >
+              测试连接
+            </el-button>
+            <el-button type="primary" :loading="btnLoading" @click="submitForm">
+              保存
+            </el-button>
+          </div>
+        </div>
+      </template>
+    </el-dialog>
+
+    <!-- 列表测试连接结果弹窗 -->
+    <el-dialog
+      title="测试连接结果"
+      v-model="openTestResultDialog"
+      width="1200px"
+      class="datasource-wizard-dialog"
+      :append-to="$refs['app-container']"
+    >
+      <DatasourceConfirmStep
+        ref="listConfirmStepRef"
+        :form="listTestForm"
+        @loading-change="(val) => (listTestLoading = val)"
       />
       <template #footer>
         <div class="dialog-footer">
-          <el-button size="mini" @click="openProject = false">{{
-            td("common.button.cancel")
-          }}</el-button>
-          <el-button type="primary" size="mini" @click="submitFormProject">{{
-            td("common.button.confirm")
-          }}</el-button>
+          <div class="footer-right">
+            <el-button plain @click="closeTestResultDialog">关闭</el-button>
+            <el-button
+              type="primary"
+              :loading="listTestLoading"
+              @click="retryListTestConnection"
+            >
+              测试连接
+            </el-button>
+          </div>
         </div>
       </template>
     </el-dialog>
@@ -1007,442 +232,266 @@
 </template>
 
 <script setup name="DppDataSource">
-import { ref, computed, watch, onActivated, onBeforeUnmount } from "vue";
-import { onBeforeRouteLeave } from "vue-router";
+import {
+  reactive,
+  ref,
+  getCurrentInstance,
+  toValue,
+  computed,
+  watch,
+  nextTick,
+} from "vue";
 import { ElMessageBox } from "element-plus";
 import {
   listDaDatasource,
   getDaDatasource,
-  clientsTest,
-  delDaDatasource,
   removeDppOrDa,
   addDaDatasource,
-  testDatasourceConnection,
-  updateDaDatasource,
   listDaDatasourceByProjectCode,
+  updateDaDatasource,
   editDatasourceStatus,
-  noDppAdd,
 } from "@/api/da/dataSource/dataSource";
 import { encrypt, isDecrypted } from "@/utils/aesEncrypt";
-import { deptUserTree } from "@/api/system/system/user.js";
-import { getToken } from "@/utils/auth.js";
 import useUserStore from "@/store/system/user";
-import { config } from "ace-builds";
-import useDefaultLang from "@/composables/useDefaultLang";
+import {
+  getDatasourceActive,
+  getDatasourceTypes,
+} from "@/components/QtDatasource/utils";
+import DatasourceConfirmStep from "@/views/da/datasource/DatasourceConfirmStep.vue";
+import DatasourceTypeSelector from "@/views/da/datasource/DatasourceTypeSelector.vue";
+import DatasourceForm from "@/views/da/datasource/DatasourceForm.vue";
+import { useRoute } from "vue-router";
 
-const userStore = useUserStore();
-const { td } = useDefaultLang();
+const DatasourceFlag = "datasource";
+
+const stepsListAdd = [
+  { title: "选择数据连接类型" },
+  { title: "填写连接信息" },
+  { title: "测试连接并保存" },
+];
+
+const stepsListEdit = [{ title: "修改连接信息" }, { title: "测试连接并保存" }];
+
+const currentStep = ref(0);
+const isAddMode = computed(() => title.value === "新增数据连接");
+const confirmStepVisible = computed(
+  () =>
+    (isAddMode.value && currentStep.value === 2) ||
+    (!isAddMode.value && currentStep.value === 1)
+);
+const stepsList = computed(() =>
+  isAddMode.value ? stepsListAdd : stepsListEdit
+);
+
 const { proxy } = getCurrentInstance();
-const { datasource_type, sys_disable } = proxy.useDict(
-  "datasource_type",
-  "sys_disable"
-);
-const daDatasourceList = ref([]);
 
-// Column hidden status
-const columnVisible = ref({
-  1: true,
-  2: true,
-  3: true,
-  4: true,
-  5: true,
-  6: true,
-  7: true,
-  8: true,
-  9: true,
-});
-
-// Column Configuration (use ref to ensure that RightToolbar changes last)
-const columns = ref([
-  {
-    key: 1,
-    label: td("dpp.datasource.number"),
-    visible: columnVisible.value[1],
-  },
-  {
-    key: 2,
-    label: td("dpp.datasource.datasourceName"),
-    visible: columnVisible.value[2],
-  },
-  {
-    key: 3,
-    label: td("dpp.datasource.description"),
-    visible: columnVisible.value[3],
-  },
-  {
-    key: 4,
-    label: td("dpp.datasource.datasourceType"),
-    visible: columnVisible.value[4],
-  },
-  {
-    key: 5,
-    label: td("dpp.datasource.createBy"),
-    visible: columnVisible.value[5],
-  },
-  {
-    key: 6,
-    label: td("dpp.datasource.createTime"),
-    visible: columnVisible.value[6],
-  },
-  {
-    key: 7,
-    label: td("dpp.datasource.status"),
-    visible: columnVisible.value[7],
-  },
-  {
-    key: 8,
-    label: td("dpp.datasource.remark"),
-    visible: columnVisible.value[8],
-  },
-  {
-    key: 9,
-    label: td("dpp.datasource.operation"),
-    visible: columnVisible.value[9],
-  },
-]);
-
-// Listen to RightToolbar changes to columns, sync to columnVisible
-watch(
-  columns,
-  (newColumns) => {
-    newColumns.forEach((col) => {
-      if (columnVisible.value[col.key] !== undefined) {
-        columnVisible.value[col.key] = col.visible;
-      }
-    });
-  },
-  { deep: true }
-);
-
-const getColumnVisibility = (key) => {
-  return columnVisible.value[key] !== undefined
-    ? columnVisible.value[key]
-    : true;
-};
+const dicts = proxy.useDict("sys_disable");
+const userStore = useUserStore();
+const route = useRoute();
+const type = route.query.type || null;
 
 const open = ref(false);
-const openProject = ref(false);
-const openDetail = ref(false);
-const loading = ref(true);
-const showSearch = ref(true);
-const ids = ref([]);
-const single = ref(true);
-const multiple = ref(true);
-const total = ref(0);
+const openTestResultDialog = ref(false);
 const title = ref("");
-const defaultSort = ref({ prop: "createTime", order: "desc" });
-const router = useRouter();
-const projectOptions = ref([]);
-const projectList = ref([]);
-const totalProject = ref(0);
-const projectTableRef = ref(null);
-const loadingProject = ref(false);
-const projectIdAndCodeList = ref([]);
-const route = useRoute();
-let type = route.query.type || null;
-let isDatasourcePageActive = true;
+const btnLoading = ref(false);
+const testLoading = ref(false);
+const listTestLoading = ref(false);
+const testConnectionLoading = ref({});
+const statusLoading = reactive({});
+// 保存 DatasourceConfirmStep 组件传出的诊断结果
+const currentDiagnosis = ref(null);
+const listTestForm = reactive({
+  id: null,
+  datasourceName: null,
+  datasourceType: null,
+  ip: null,
+  port: null,
+  username: null,
+});
+const datasourceFormRef = ref(null);
+// DatasourceConfirmStep 组件引用
+const confirmStepRef = ref(null);
+const listConfirmStepRef = ref(null);
 
-onActivated(() => {
-  isDatasourcePageActive = true;
+const form = ref({
+  projectNameListStr: "-",
+  projectNameList: [],
+  projectIdList: [],
+  projectList: [],
 });
 
-onBeforeRouteLeave(() => {
-  isDatasourcePageActive = false;
-});
-
-onBeforeUnmount(() => {
-  isDatasourcePageActive = false;
-});
-
-/*** User Import Parameters */
-const upload = reactive({
-  // Whether to show the eject layer (user import)
-  open: false,
-  // Popup Layer Title (User Import)
-  title: "",
-  // Disable Upload
-  isUploading: false,
-  // Update existing user data
-  updateSupport: 0,
-  // Set the head of the request for upload
-  headers: { Authorization: "Bearer " + getToken() },
-  // Uploading Address
-  url: import.meta.env.VITE_APP_BASE_API + "/da/daDatasource/importData",
-});
-
-const data = reactive({
-  form: {
-    projectNameListStr: "-",
-    projectNameList: [],
-    projectIdList: [],
-    projectList: [],
+// QtTable 逻辑
+const tableRef = ref(null);
+const tableStore = reactive({
+  config: {
+    sort: true,
+    table: {
+      stripe: true,
+      rowKey: "id",
+      defaultSort: { prop: "create_time", order: "descending" },
+    },
   },
-  queryParamsProject: {
-    pageNum: 1,
-    pageSize: 10,
-    name: null,
-    managerId: null,
-    datasourceId: null,
-  },
-  queryParams: {
-    pageNum: 1,
-    pageSize: 10,
+  columns: [
+    { label: "编号", prop: "id", width: 60, sortable: true },
+    {
+      label: "数据连接名称",
+      prop: "datasourceName",
+      align: "left",
+      width: 240,
+      showOverflowTooltip: { effect: "light" },
+    },
+    {
+      label: "描述",
+      prop: "description",
+      align: "left",
+      width: 240,
+      showOverflowTooltip: { effect: "light" },
+    },
+    {
+      label: "数据连接类型",
+      prop: "datasourceType",
+      slot: "datasourceType",
+      width: 150,
+    },
+    {
+      label: "状态",
+      prop: "validFlag",
+      slot: "validFlag",
+    },
+    {
+      label: "创建人",
+      prop: "createBy",
+      showOverflowTooltip: { effect: "light" },
+    },
+    {
+      label: "创建时间",
+      prop: "createTime",
+      sortable: true,
+      sortableKey: "create_time",
+      date: true,
+      width: 160,
+    },
+    {
+      label: "操作",
+      width: 200,
+      fixed: "right",
+      slot: "action",
+    },
+  ],
+  func: getListWrapper,
+  params: {
     datasourceName: null,
     datasourceType: null,
-    datasourceConfig: null,
     ip: null,
-    port: null,
-    listCount: null,
-    syncCount: null,
-    dataSize: null,
-    description: null,
-    createTime: null,
-  },
-  rules: {
-    datasourceName: [
-      {
-        required: true,
-        message: td("dpp.datasource.datasourceNameRequired"),
-        trigger: "blur",
-      },
-    ],
-    datasourceType: [
-      {
-        required: true,
-        message: td("dpp.datasource.datasourceTypeRequired"),
-        trigger: "change",
-      },
-    ],
-    datasourceConfig: [
-      {
-        required: true,
-        message: td("dpp.datasource.datasourceConfigRequired"),
-        trigger: "blur",
-      },
-    ],
-    ip: [
-      {
-        required: true,
-        message: td("dpp.datasource.ipRequired"),
-        trigger: "blur",
-      },
-      {
-        pattern: /^(?:((25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(25[0-5]|2[0-4]\d|[01]?\d\d?)|(?![\d.]+$)(?=.{1,253}$)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*)$/,
-        message: td('da.datasource.ipOrHostnameInvalid'),
-        trigger: "blur",
-      },
-    ],
-    port: [
-      {
-        required: true,
-        message: td("dpp.datasource.portRequired"),
-        trigger: "blur",
-      },
-      {
-        pattern: /^\d{1,9}$/,
-        message: td("dpp.datasource.portPattern"),
-        trigger: "blur",
-      },
-    ],
-    username: [
-      {
-        required: true,
-        message: td("dpp.datasource.usernameRequired"),
-        trigger: "blur",
-      },
-    ],
-    password: [
-      {
-        required: true,
-        message: td("dpp.datasource.passwordRequired"),
-        trigger: "blur",
-      },
-    ],
-    keyId: [
-      {
-        required: true,
-        message: td("dpp.datasource.keyIdRequired"),
-        trigger: "blur",
-      },
-    ],
-    keySecret: [
-      {
-        required: true,
-        message: td("dpp.datasource.keySecretRequired"),
-        trigger: "blur",
-      },
-    ],
-    bucket: [
-      {
-        required: true,
-        message: td("dpp.datasource.bucketRequired"),
-        trigger: "blur",
-      },
-    ],
-    endpoint: [
-      {
-        required: true,
-        message: td("dpp.datasource.endpointRequired"),
-        trigger: "blur",
-      },
-    ],
-    dbname: [
-      {
-        required: true,
-        message: td("dpp.datasource.dbnameRequired"),
-        trigger: "blur",
-      },
-    ],
-    sid: [
-      {
-        required: true,
-        message: td("dpp.datasource.sidRequired"),
-        trigger: "blur",
-      },
-    ],
-    description: [
-      {
-        required: true,
-        message: td("dpp.datasource.descriptionRequired"),
-        trigger: "blur",
-      },
-    ],
-    config: [
-      {
-        trigger: "blur",
-        validator: (rule, value, callback) => {
-          if (value === null || value === undefined || value === "") {
-            callback();
-            return;
-          }
-          var flag = false;
-          if (typeof value === "string") {
-            try {
-              const obj = JSON.parse(value);
-              if (typeof obj === "object" && obj) {
-                flag = true;
-              }
-            } catch (e) {}
-          }
-          if (flag) {
-            callback();
-          } else {
-            callback(td("dpp.datasource.jsonFormatError"));
-          }
-        },
-      },
-    ],
   },
 });
 
-const { queryParams, form, rules, queryParamsProject } = toRefs(data);
-const selectable = (row) => !row.dppAssigned;
-// Listen id changes
+const searchStore = reactive({
+  items: [
+    {
+      label: "数据连接名称",
+      prop: "datasourceName",
+      align: "left",
+      component: {
+        is: "input",
+      },
+    },
+    {
+      label: "数据连接类型",
+      prop: "datasourceType",
+      type: "select",
+      component: { is: "select", options: getDatasourceTypes(DatasourceFlag) },
+    },
+    {
+      label: "IP",
+      prop: "ip",
+      component: {
+        is: "input",
+      },
+    },
+  ],
+});
+
+function buildDatasourceTags(datasourceType) {
+  return [
+    {
+      datasourceType,
+      label: getDatasourceActive(datasourceType)?.label || datasourceType,
+    },
+  ];
+}
+
+function getListWrapper(params) {
+  if (type == 1) {
+    params.projectId = userStore.projectId;
+    params.projectCode = userStore.projectCode;
+    return listDaDatasourceByProjectCode(params);
+  }
+  return listDaDatasource(params);
+}
+
+function handleQuery() {
+  tableRef.value && tableRef.value.getList();
+}
+
+function resetQuery() {
+  handleQuery();
+}
+
+// 监听项目切换，刷新列表
 watch(
   () => userStore.projectCode,
-  (newCode) => {
-    getList();
+  () => {
+    handleQuery();
   },
-  { immediate: true } // `immediate` for true means that when the page is loaded, watch
+  { immediate: true }
 );
 
-function getProjectOptions() {
-  deptUserTree().then((response) => {
-    projectOptions.value = response.data;
-  });
+// 处理字段变化
+function handleFieldChange({ field, value }) {
+  // 处理特殊字段变化，例如 Kerberos 或 SSL 开关
+  if (field.prop === "useKerberos") {
+    handleKerberosChange(value);
+  } else if (field.prop === "useSSL") {
+    handleSSLChange();
+  }
 }
 
-//Data Connection Type Change Event
+// 数据连接类型 change 事件
 function handleDatasourceChange(type) {
-  if (type == "Hive") {
-    rules.value.password[0].required = false;
+  form.value.useSSL = 0;
+  form.value.sslConfig = {};
+  form.value.useKerberos = 0;
+  form.value.kerberosConfig = {};
+  if (type == "ClickHouse" && !form.value.protocol) {
+    form.value.protocol = "HTTP";
   }
-  if (type != "Hive") {
-    rules.value.password[0].required = true;
+  if (isOceanBaseDatasource(type)) {
+    form.value.port = form.value.port || "2881";
   }
 }
 
-function getListProject() {
-  openProject.value = true;
-  loadingProject.value = true;
-  noDppAdd(queryParamsProject.value).then((response) => {
-    projectList.value = response.data.rows;
-    totalProject.value = response.data.total;
-    loadingProject.value = false;
-
-    // Set the selected item before the table is loaded
-    nextTick(() => {
-      projectList.value.forEach((project) => {
-        form.value.projectList.forEach((item) => {
-          if (item.projectId === project.id) {
-            proxy.$refs.projectTableRef.toggleRowSelection(project, true);
-          }
-        });
-      });
-    });
-  });
-}
-
-function handleSelectionChangeProject(selection) {
-  projectIdAndCodeList.value = [];
-  for (let i = 0; i < selection.length; i++) {
-    const element = selection[i];
-    let project = {
-      projectId: element.id,
-      projectCode: element.code,
-    };
-    projectIdAndCodeList.value.push(project);
-  }
-
-  form.value.projectNameList = selection.map((item) => item.name);
-}
-
-function submitFormProject() {
-  openProject.value = false;
-  form.value.projectList = projectIdAndCodeList.value;
-}
-
-function handleQueryProject() {
-  queryParamsProject.value.pageNum = 1;
-  getListProject();
-}
-
-function resetQueryProject() {
-  queryParamsProject.value.pageNum = 1;
-  queryParamsProject.value.pageSize = 10;
-  queryParamsProject.value.name = null;
-  queryParamsProject.value.managerId = null;
-  getListProject();
-}
-
-/** Query list of data sources */
-function getList() {
-  loading.value = true;
-  if (type == 1) {
-    queryParams.value.projectId = userStore.projectId;
-    queryParams.value.projectCode = userStore.projectCode;
-    listDaDatasourceByProjectCode(queryParams.value).then((response) => {
-      daDatasourceList.value = response.data.rows;
-      total.value = response.data.total;
-      loading.value = false;
-    });
+function handleKerberosChange(val) {
+  if (val === 0) {
+    form.value.kerberosConfig = {};
   } else {
-    listDaDatasource(queryParams.value).then((response) => {
-      daDatasourceList.value = response.data.rows;
-      total.value = response.data.total;
-      loading.value = false;
-    });
+    form.value.username = "";
+    form.value.password = "";
+    form.value.kerberosConfig = {};
   }
 }
 
-// Cancel button
+function handleSSLChange() {
+  form.value.sslConfig = {};
+}
+
+// 取消按钮
 function cancel() {
   open.value = false;
-  openDetail.value = false;
   reset();
 }
 
-// Form Reset
+// 表单重置
 function reset() {
   form.value = {
     id: null,
@@ -1459,7 +508,6 @@ function reset() {
     dataSize: null,
     description: null,
     validFlag: false,
-    skipConnectionValidation: false,
     createBy: null,
     creatorId: null,
     createTime: null,
@@ -1467,39 +515,19 @@ function reset() {
     updaterId: null,
     updateTime: null,
     remark: null,
+    allowOperate: 0,
+    useSSL: 0,
+    sslConfig: {},
+    useKerberos: 0,
+    kerberosConfig: {},
   };
-  proxy.resetForm("daDatasourceRef");
+  currentDiagnosis.value = null;
 }
 
-/** Search button operation */
-function handleQuery() {
-  queryParams.value.pageNum = 1;
-  getList();
-}
-
-/** Reset button operations */
-function resetQuery() {
-  proxy.resetForm("queryRef");
-  handleQuery();
-}
-
-// Multiple box selected data
-function handleSelectionChange(selection) {
-  ids.value = selection.map((item) => item.id);
-  single.value = selection.length != 1;
-  multiple.value = !selection.length;
-}
-
-/** Sort Trigger Event */
-function handleSortChange(column, prop, order) {
-  queryParams.value.orderByColumn = column.prop;
-  queryParams.value.isAsc = column.order;
-  getList();
-}
-
-/** Add button operation */
+/** 新增按钮操作 */
 function handleAdd() {
   reset();
+  currentStep.value = 0;
   if (type == 1) {
     form.value.isDaOrDpp = true;
     form.value.projectList = [
@@ -1514,346 +542,657 @@ function handleAdd() {
     form.value.projectList = [];
   }
   open.value = true;
-  title.value = td("dpp.datasource.addDatasource");
+  title.value = "新增数据连接";
 }
 
-/** Modify button operation */
+function handleNextStep() {
+  return new Promise((resolve) => {
+    // 第一步（新增模式）：选择数据连接类型
+    if (isAddMode.value && currentStep.value === 0) {
+      if (!form.value.datasourceType) {
+        proxy.$modal.msgWarning("请选择数据连接类型");
+        resolve(false);
+        return;
+      }
+      handleDatasourceChange(form.value.datasourceType);
+      currentStep.value++;
+      // 进入第二步前，让表单组件同步数据
+      nextTick(() => {
+        if (datasourceFormRef.value) {
+          datasourceFormRef.value.syncFromProps();
+        }
+        resolve(true);
+      });
+      return;
+    }
+
+    // 第二步（新增模式）或第一步（修改模式）：需要验证表单
+    if (
+      (isAddMode.value && currentStep.value === 1) ||
+      (!isAddMode.value && currentStep.value === 0)
+    ) {
+      if (!datasourceFormRef.value) {
+        currentStep.value++;
+        nextTick(() => {
+          confirmStepRef.value?.diagnose({ connection: buildTestData() });
+          resolve(true);
+        });
+        return;
+      }
+      datasourceFormRef.value
+        .validate()
+        .then((valid) => {
+          if (!valid) {
+            proxy.$modal.msgWarning("请填写完整的表单信息");
+            resolve(false);
+            return;
+          }
+          // 验证通过后，同步表单数据到父组件
+          datasourceFormRef.value.syncToParent();
+          currentStep.value++;
+          // 进入确认步骤后调用 DatasourceConfirmStep 的 diagnose 方法
+          nextTick(() => {
+            confirmStepRef.value?.diagnose({ connection: buildTestData() });
+            resolve(true);
+          });
+        })
+        .catch(() => {
+          proxy.$modal.msgWarning("请填写完整的表单信息");
+          resolve(false);
+        });
+      return;
+    }
+
+    resolve(false);
+  });
+}
+
+function handlePrevStep() {
+  return new Promise((resolve) => {
+    if (currentStep.value <= 0) {
+      resolve(false);
+      return;
+    }
+    // 新增模式从第二步回到第一步时，保留已填写的基础字段
+    if (isAddMode.value && currentStep.value === 1) {
+      if (datasourceFormRef.value) {
+        datasourceFormRef.value.syncToParent();
+      }
+      const keepFields = {
+        datasourceName: form.value.datasourceName,
+        datasourceType: form.value.datasourceType,
+        projectList: form.value.projectList,
+        projectNameList: form.value.projectNameList,
+        projectIdList: form.value.projectIdList,
+        isDaOrDpp: form.value.isDaOrDpp,
+      };
+      reset();
+      Object.assign(form.value, keepFields);
+    }
+    currentStep.value--;
+    resolve(true);
+  });
+}
+
+async function handleStepChange(targetIndex) {
+  if (targetIndex === currentStep.value) return;
+
+  if (targetIndex > currentStep.value) {
+    // 向后点击步骤时，逐步校验前进
+    while (currentStep.value < targetIndex) {
+      const success = await handleNextStep();
+      if (!success) break;
+    }
+  } else {
+    // 向前点击步骤时，逐步回退
+    while (currentStep.value > targetIndex) {
+      const success = await handlePrevStep();
+      if (!success) break;
+    }
+  }
+}
+
+// 接收 DatasourceConfirmStep 传出的诊断结果
+function onDiagnosisChange(result) {
+  currentDiagnosis.value = result;
+}
+
+function isOdpsDatasource(type) {
+  return String(type || "").toUpperCase() === "ODPS";
+}
+
+function isOceanBaseDatasource(type) {
+  const datasourceType = String(type || "").toUpperCase();
+  return (
+    datasourceType === "OCEANBASE" || datasourceType === "OCEANBASE_ORACLE"
+  );
+}
+
+function buildOdpsDatasourceConfig(source) {
+  const projectName =
+    source.projectName || source.project_name || source.dbname || "";
+  const endpoint = source.endpoint || source.endPoint || source.end_point || "";
+  const accessId =
+    source.accessId ||
+    source.access_id ||
+    source.accessKeyId ||
+    source.username ||
+    "";
+  const accessKey =
+    source.accessKey ||
+    source.access_key ||
+    source.accessKeySecret ||
+    source.password ||
+    "";
+  return JSON.stringify({
+    projectName,
+    project_name: projectName,
+    dbname: projectName,
+    username: accessId,
+    password: accessKey,
+    endpoint,
+    endPoint: endpoint,
+    end_point: endpoint,
+    accessId,
+    access_id: accessId,
+    accessKey,
+    access_key: accessKey,
+    allowOperate: source.allowOperate,
+  });
+}
+
+// 构建测试连接数据
+function buildTestData() {
+  const testForm = { ...form.value };
+
+  if (isOdpsDatasource(testForm.datasourceType)) {
+    testForm.username = testForm.accessId;
+    testForm.password = testForm.accessKey;
+    testForm.datasourceConfig = buildOdpsDatasourceConfig(testForm);
+    return testForm;
+  }
+
+  // 处理密码加密逻辑
+  if (testForm.id != null) {
+    // 修改时检查密码是否需要重新加密
+    if (old_password !== testForm.password || !isDecrypted(testForm.password)) {
+      testForm.password = encrypt(testForm.password);
+    }
+  } else {
+    // 新增时直接加密密码
+    testForm.password = encrypt(testForm.password);
+  }
+
+  // 构造 datasourceConfig
+  let configObj = {};
+  const c = testForm.config;
+  if (typeof c === "string" && c.trim() !== "") {
+    try {
+      configObj = JSON.parse(c) || {};
+    } catch (e) {
+      configObj = {};
+    }
+  } else if (typeof c === "object" && c) {
+    configObj = c;
+  }
+  if (testForm.datasourceType === "ClickHouse") {
+    configObj.protocol = (testForm.protocol || "HTTP").toUpperCase();
+  }
+  const saveConfigTest = JSON.stringify(configObj);
+
+  testForm.datasourceConfig = JSON.stringify({
+    username: testForm.username,
+    password: testForm.password,
+    dbname: testForm.dbname,
+    sid: testForm.sid,
+    keyId: testForm.keyId,
+    keySecret: testForm.keySecret,
+    feHttpPort: testForm.feHttpPort,
+    bucket: testForm.bucket,
+    endpoint: testForm.endpoint,
+    domain: testForm.domain,
+    config: saveConfigTest,
+    allowOperate: testForm.allowOperate,
+    useSSL: testForm.useSSL,
+    sslConfig: testForm.useSSL === 1 ? testForm.sslConfig : {},
+    useKerberos: testForm.useKerberos,
+    kerberosConfig: testForm.useKerberos === 1 ? testForm.kerberosConfig : {},
+  });
+
+  delete testForm.sslConfig;
+  delete testForm.useSSL;
+  delete testForm.kerberosConfig;
+  delete testForm.useKerberos;
+
+  return testForm;
+}
+
 let old_password;
 
-function handleUpdate(row, type) {
+/** 修改按钮操作 */
+function handleUpdate(row) {
   reset();
-  const _id = row.id || ids.value;
-  loading.value = true;
-  getDaDatasource(_id)
-    .then((response) => {
-      form.value = response.data;
-      form.value.projectIdList = form.value.projectList.map(
-        (item) => item.projectId
-      );
-      form.value.projectNameList = form.value.projectList.map(
-        (item) => item.projectName
-      );
-
-      // Disassembly
-      if (form.value.datasourceConfig) {
-        const config = JSON.parse(form.value.datasourceConfig);
-        form.value.username = config.username;
-        form.value.password = config.password;
-        form.value.dbname = config.dbname;
-        form.value.sid = config.sid;
-        if (config.keyId) form.value.keyId = config.keyId;
-        if (config.keySecret) form.value.keySecret = config.keySecret;
-        if (config.bucket) form.value.bucket = config.bucket;
-        if (config.endpoint) form.value.endpoint = config.endpoint;
-        if (config.domain) form.value.domain = config.domain;
-        if (config.config) form.value.config = config.config;
-      }
-      form.value.projectListOld = form.value.projectIdList;
-      queryParamsProject.value.datasourceId = form.value.id;
-      open.value = true;
-      if (type == 3) {
-        title.value = td("dpp.datasource.datasourceDetail");
-      } else {
-        old_password = form.value.password;
-        title.value = td("dpp.datasource.editDatasource");
-      }
-    })
-    .finally(() => {
-      loading.value = false; // No matter how successful, it's over.
-    });
-}
-
-/** Details button operation */
-function handleDetail(row) {
-  reset();
-  const _id = row.id || ids.value;
-  getDaDatasource(_id).then((response) => {
+  getDaDatasource(row.id).then((response) => {
     form.value = response.data;
-    form.value.projectNameListStr = form.value.projectList
-      .map((item) => item.projectName)
-      .join(", ");
+    form.value.projectIdList = form.value.projectList.map(
+      (item) => item.projectId
+    );
+    form.value.projectNameList = form.value.projectList.map(
+      (item) => item.projectName
+    );
+
+    // 拆解 datasourceConfig
     if (form.value.datasourceConfig) {
       const config = JSON.parse(form.value.datasourceConfig);
+
       form.value.username = config.username;
       form.value.password = config.password;
-      form.value.dbname = config.dbname;
+      form.value.catalogName = config.catalogName;
+      form.value.dbname =
+        config.dbname || config.projectName || config.project_name;
+      form.value.accessId =
+        config.accessId ||
+        config.access_id ||
+        config.accessKeyId ||
+        config.username ||
+        form.value.username;
+      form.value.accessKey =
+        config.accessKey ||
+        config.access_key ||
+        config.accessKeySecret ||
+        config.password ||
+        form.value.password;
       form.value.sid = config.sid;
-      if (config.keyId) {
-        form.value.keyId = config.keyId;
+      if (config.feHttpPort) form.value.feHttpPort = config.feHttpPort;
+      if (config.keyId) form.value.keyId = config.keyId;
+      if (config.keySecret) form.value.keySecret = config.keySecret;
+      if (config.bucket) form.value.bucket = config.bucket;
+      if (config.endpoint) form.value.endpoint = config.endpoint;
+      if (config.domain) form.value.domain = config.domain;
+      if (config.config) {
+        form.value.config = config.config;
+        if (typeof config.config === "string") {
+          try {
+            const inner = JSON.parse(config.config);
+            if (inner && inner.protocol) {
+              form.value.protocol = inner.protocol;
+            }
+          } catch (e) {}
+        } else if (typeof config.config === "object" && config.config) {
+          if (config.config.protocol) {
+            form.value.protocol = config.config.protocol;
+          }
+        }
       }
-      if (config.keySecret) {
-        form.value.keySecret = config.keySecret;
-      }
-      if (config.bucket) {
-        form.value.bucket = config.bucket;
-      }
-      if (config.endpoint) {
-        form.value.endpoint = config.endpoint;
-      }
-      if (config.domain) {
-        form.value.domain = config.domain;
+      form.value.allowOperate =
+        config.allowOperate !== undefined ? config.allowOperate : 0;
+
+      // 从 datasourceConfig 中读取 useKerberos 和 kerberosConfig
+      form.value.useKerberos =
+        config.useKerberos !== undefined ? config.useKerberos : 0;
+      form.value.kerberosConfig = config.kerberosConfig || {};
+
+      // 从 datasourceConfig 中读取 useSSL 和 sslConfig
+      form.value.useSSL = config.useSSL !== undefined ? config.useSSL : 0;
+      if (typeof config.sslConfig === "string") {
+        try {
+          form.value.sslConfig = JSON.parse(config.sslConfig);
+        } catch (e) {
+          form.value.sslConfig = {};
+        }
+      } else {
+        form.value.sslConfig = config.sslConfig || {};
       }
     }
-    openDetail.value = true;
-    title.value = td("dpp.datasource.datasourceDetail");
+
+    form.value.projectListOld = form.value.projectIdList;
+    old_password = form.value.password;
+    open.value = true;
+    title.value = "修改数据连接";
+    currentStep.value = 0;
+    // 编辑模式下，表单组件同步数据
+    nextTick(() => {
+      if (datasourceFormRef.value) {
+        datasourceFormRef.value.syncFromProps();
+      }
+    });
   });
 }
 
-/** Details button operation */
+/** 详情按钮操作 */
+function handleDetail(row) {
+  proxy.$router.push({
+    path: "/dpp/dataSource/detail",
+    query: { id: row.id },
+  });
+}
+
+/** 测试连接操作 */
 function handleTestConnection(row) {
-  reset();
-  const _id = row.id || ids.value;
-  testConnectionLoadingMap.value[_id] = true;
-  clientsTest(_id, { hideErrorMessage: true })
-    .then((response) => {
-      console.log(response);
-      proxy.$modal.msgSuccess(response.msg);
+  if (testConnectionLoading.value[row.id]) return;
+  testConnectionLoading.value[row.id] = true;
+  // 先获取数据连接详情，用于弹窗展示概览信息
+  getDaDatasource(row.id)
+    .then((detailResp) => {
+      const detailData = detailResp.data;
+      listTestForm.id = detailData.id;
+      listTestForm.datasourceName = detailData.datasourceName;
+      listTestForm.datasourceType = detailData.datasourceType;
+      listTestForm.ip = detailData.ip;
+      listTestForm.port = detailData.port;
+
+      // 拆解 datasourceConfig，提取用户名用于展示
+      if (detailData.datasourceConfig) {
+        try {
+          const config = JSON.parse(detailData.datasourceConfig);
+          listTestForm.username =
+            config.username ||
+            config.accessId ||
+            config.access_id ||
+            config.accessKeyId ||
+            detailData.username;
+        } catch (e) {
+          console.error("解析 datasourceConfig 失败", e);
+        }
+      }
+
+      // 执行实际测试连接（仅传 ID，让后端使用已保存的配置进行测试）
+      runListTestConnection(row.id);
     })
     .catch(() => {
-      proxy.$modal.msgWarning(
-        td('da.datasource.connectionTestFailed', '数据连接测试失败，请检查连接信息')
-      );
-    })
-    .finally(() => {
-      testConnectionLoadingMap.value[_id] = false;
+      testConnectionLoading.value[row.id] = false;
     });
 }
-const btnLoading = ref(false);
-const testConnectionLoadingMap = ref({});
-const statusLoadingMap = ref({});
-/** Submit button */
-function submitForm() {
-  proxy.$refs["daDatasourceRef"].validate((valid) => {
-    if (valid) {
-      btnLoading.value = true;
-      if (form.value.id != null) {
-        if (
-          old_password !== form.value.password ||
-          !isDecrypted(form.value.password)
-        ) {
-          form.value.password = encrypt(form.value.password);
-        }
-        form.value.datasourceConfig = JSON.stringify({
-          username: form.value.username,
-          password: form.value.password,
-          dbname: form.value.dbname,
-          sid: form.value.sid,
-          keyId: form.value.keyId,
-          keySecret: form.value.keySecret,
-          bucket: form.value.bucket,
-          endpoint: form.value.endpoint,
-          domain: form.value.domain,
-          config: form.value.config,
-        });
 
-        let projectListOld = [];
-        form.value.projectListOld.forEach((item) => {
-          if (!form.value.projectList.includes(item)) {
-            projectListOld.push(item);
-          }
-        });
-        form.value.projectListOld = projectListOld;
-        updateDaDatasource(form.value)
-          .then((response) => {
-            proxy.$modal.msgSuccess(td("dpp.datasource.editSuccess"));
-            open.value = false;
-            getList();
-          })
-          .finally(() => {
-            btnLoading.value = false;
-          });
-      } else {
-        form.value.datasourceConfig = JSON.stringify({
-          username: form.value.username,
-          password: encrypt(form.value.password),
-          dbname: form.value.dbname,
-          sid: form.value.sid,
-          keyId: form.value.keyId,
-          keySecret: form.value.keySecret,
-          bucket: form.value.bucket,
-          endpoint: form.value.endpoint,
-          domain: form.value.domain,
-        });
-        testDatasourceConnection(form.value)
-          .then((response) => response.data === true)
-          .catch(() => false)
-          .then((isConnected) => {
-            if (isConnected) {
-              form.value.skipConnectionValidation = false;
-              return true;
-            }
-            return proxy.$modal
-              .confirm(
-                td(
-                  "dpp.datasource.connectionValidationFailedConfirm",
-                  "数据源校验未通过，确认继续新增吗？若点击确认，该数据源启用状态将自动置为禁用"
-                )
-              )
-              .then(() => {
-                form.value.skipConnectionValidation = true;
-                form.value.validFlag = false;
-              });
-          })
-          .then(() => addDaDatasource(form.value))
-          .then((response) => {
-            proxy.$modal.msgSuccess(td("dpp.datasource.addSuccess"));
-            open.value = false;
-            getList();
-          })
-          .finally(() => {
-            btnLoading.value = false;
-          });
-      }
-    }
+function runListTestConnection(id) {
+  // 先打开对话框，确保子组件已挂载
+  openTestResultDialog.value = true;
+  // 对话框打开后，调用 DatasourceConfirmStep 的 diagnose 方法
+  nextTick(() => {
+    listConfirmStepRef.value?.diagnose({ datasourceId: id }).finally(() => {
+      testConnectionLoading.value[id] = false;
+    });
   });
 }
 
-/** Remove button operation */
-function handleDelete(row) {
-  const _ids = row.id || ids.value;
-  proxy.$modal
-    .confirm(td("dpp.datasource.confirmDelete", { ids: _ids }))
-    .then(function () {
-      return removeDppOrDa(_ids, type);
+function closeTestResultDialog() {
+  openTestResultDialog.value = false;
+}
+
+function retryListTestConnection() {
+  if (!listTestForm.id) return;
+  nextTick(() => {
+    listConfirmStepRef.value?.diagnose({ datasourceId: listTestForm.id });
+  });
+}
+
+/** 提交按钮 */
+function submitForm(isTestConnection) {
+  // 测试连接：先验证表单
+  if (isTestConnection === true) {
+    if (!datasourceFormRef.value) {
+      nextTick(() => {
+        confirmStepRef.value?.diagnose({ connection: buildTestData() });
+      });
+      return;
+    }
+    datasourceFormRef.value
+      .validate()
+      .then((valid) => {
+        if (!valid) {
+          proxy.$modal.msgWarning("请填写完整的表单信息");
+          return;
+        }
+        datasourceFormRef.value.syncToParent();
+        nextTick(() => {
+          confirmStepRef.value?.diagnose({ connection: buildTestData() });
+        });
+      })
+      .catch(() => {
+        proxy.$modal.msgWarning("请填写完整的表单信息");
+      });
+    return;
+  }
+
+  // 保存：先验证表单
+  if (!datasourceFormRef.value) {
+    doSubmit();
+    return;
+  }
+  datasourceFormRef.value
+    .validate()
+    .then((valid) => {
+      if (!valid) {
+        proxy.$modal.msgWarning("请填写完整的表单信息");
+        return;
+      }
+      datasourceFormRef.value.syncToParent();
+      doSubmit();
     })
+    .catch(() => {
+      proxy.$modal.msgWarning("请填写完整的表单信息");
+    });
+}
+
+function doSubmit() {
+  btnLoading.value = true;
+  const submitData = { ...form.value };
+
+  const handleSavePromise = (promise, data, isUpdate) => {
+    promise
+      .then(() => {
+        proxy.$modal.msgSuccess(isUpdate ? "修改成功" : "新增成功");
+        open.value = false;
+        handleQuery();
+        btnLoading.value = false;
+      })
+      .catch((err) => {
+        if (err.code == 10001 && data.validFlag === true) {
+          ElMessageBox.confirm(
+            "连接测试未通过，暂无法启用。请检查连接配置后重试；如继续保存，连接状态将自动调整为“禁用”。",
+            "提示",
+            {
+              confirmButtonText: "保存",
+              cancelButtonText: "取消",
+              type: "warning",
+            }
+          )
+            .then(() => {
+              data.validFlag = false;
+              const api = isUpdate ? updateDaDatasource : addDaDatasource;
+              handleSavePromise(api(data), data, isUpdate);
+            })
+            .catch(() => {
+              btnLoading.value = false;
+            });
+        } else {
+          btnLoading.value = false;
+        }
+      });
+  };
+
+  const buildConfigJson = (source) => {
+    let obj = {};
+    const c = source.config;
+    if (typeof c === "string" && c.trim() !== "") {
+      try {
+        obj = JSON.parse(c) || {};
+      } catch (e) {
+        obj = {};
+      }
+    } else if (typeof c === "object" && c) {
+      obj = c;
+    }
+    if (source.datasourceType === "ClickHouse") {
+      obj.protocol = (source.protocol || "HTTP").toUpperCase();
+    }
+    return JSON.stringify(obj);
+  };
+
+  const finishConfig = (source) => {
+    source.datasourceConfig = JSON.stringify({
+      username: source.username,
+      password: source.password,
+      catalogName: source.catalogName,
+      dbname: source.dbname,
+      sid: source.sid,
+      keyId: source.keyId,
+      keySecret: source.keySecret,
+      feHttpPort: source.feHttpPort,
+      bucket: source.bucket,
+      endpoint: source.endpoint,
+      domain: source.domain,
+      config: buildConfigJson(source),
+      allowOperate: source.allowOperate,
+      useSSL: source.useSSL,
+      sslConfig: source.useSSL === 1 ? source.sslConfig : {},
+      useKerberos: source.useKerberos,
+      kerberosConfig: source.useKerberos === 1 ? source.kerberosConfig : {},
+    });
+
+    // 删除外层冗余字段，避免重复传递
+    delete source.sslConfig;
+    delete source.useSSL;
+    delete source.kerberosConfig;
+    delete source.useKerberos;
+  };
+
+  const proceedSubmit = () => {
+    if (submitData.id != null) {
+      if (isOdpsDatasource(submitData.datasourceType)) {
+        submitData.username = submitData.accessId;
+        submitData.password = submitData.accessKey;
+        submitData.datasourceConfig = buildOdpsDatasourceConfig(submitData);
+        submitData.projectListOld = (submitData.projectListOld || []).filter(
+          (item) => !(submitData.projectList || []).includes(item)
+        );
+        handleSavePromise(updateDaDatasource(submitData), submitData, true);
+        return;
+      }
+
+      if (
+        old_password !== submitData.password ||
+        !isDecrypted(submitData.password)
+      ) {
+        submitData.password = encrypt(submitData.password);
+      }
+      finishConfig(submitData);
+      submitData.projectListOld = (submitData.projectListOld || []).filter(
+        (item) => !(submitData.projectList || []).includes(item)
+      );
+      handleSavePromise(updateDaDatasource(submitData), submitData, true);
+      return;
+    }
+
+    if (isOdpsDatasource(submitData.datasourceType)) {
+      submitData.username = submitData.accessId;
+      submitData.password = submitData.accessKey;
+      submitData.datasourceConfig = buildOdpsDatasourceConfig(submitData);
+      handleSavePromise(addDaDatasource(submitData), submitData, false);
+      return;
+    }
+
+    submitData.password = encrypt(submitData.password);
+    finishConfig(submitData);
+    handleSavePromise(addDaDatasource(submitData), submitData, false);
+  };
+
+  const hasError =
+    currentDiagnosis.value &&
+    (currentDiagnosis.value.overallStatus === "FAIL" ||
+      currentDiagnosis.value.errorCount > 0);
+
+  // 预期状态：新建默认为启用，编辑则保持原有状态
+  const intendToEnable = submitData.id == null ? true : submitData.validFlag;
+
+  if (hasError && intendToEnable) {
+    ElMessageBox.confirm(
+      "连接测试未通过，暂无法启用。请检查连接配置后重试；如继续保存，连接状态将自动调整为“禁用”。",
+      "提示",
+      {
+        confirmButtonText: "保存",
+        cancelButtonText: "取消",
+        type: "warning",
+      }
+    )
+      .then(() => {
+        submitData.validFlag = false;
+        proceedSubmit();
+      })
+      .catch(() => {
+        btnLoading.value = false;
+      });
+    return;
+  }
+
+  submitData.validFlag = intendToEnable;
+  proceedSubmit();
+}
+
+/** 删除按钮操作 */
+function handleDelete(row) {
+  proxy.$modal
+    .confirm('是否确认删除数据连接编号为"' + row.id + '"的数据项？')
+    .then(() => removeDppOrDa(row.id, type))
     .then(() => {
-      getList();
-      proxy.$modal.msgSuccess(td("dpp.datasource.deleteSuccess"));
+      handleQuery();
+      proxy.$modal.msgSuccess("删除成功");
     })
     .catch(() => {});
 }
 
-/** Export button operation */
-function handleExport() {
-  proxy.download(
-    "da/daDatasource/export",
-    {
-      ...queryParams.value,
-    },
-    `daDatasource_${new Date().getTime()}.xlsx`
-  );
-}
-
-/** - - - Import-related operations - - - - **/
-/** Import button operation */
-function handleImport() {
-  upload.title = td("dpp.datasource.datasourceImport");
-  upload.open = true;
-}
-
-/** Download Template Operation */
-function importTemplate() {
-  proxy.download(
-    "system/user/importTemplate",
-    {},
-    `daDatasource_template_${new Date().getTime()}.xlsx`
-  );
-}
-
-/** Submit Upload File */
-function submitFileForm() {
-  proxy.$refs["uploadRef"].submit();
-}
-
-/**Uploading and processing files */
-const handleFileUploadProgress = (event, file, fileList) => {
-  upload.isUploading = true;
-};
-
-/** File upload successfully processed */
-const handleFileSuccess = (response, file, fileList) => {
-  upload.open = false;
-  upload.isUploading = false;
-  proxy.$refs["uploadRef"].handleRemove(file);
-  proxy.$alert(
-    "<div style='overflow: auto;overflow-x: hidden;max-height: 70vh;padding: 10px 20px 0;'>" +
-      response.msg +
-      "</div>",
-    td("dpp.datasource.importResult"),
-    { dangerouslyUseHTMLString: true }
-  );
-  getList();
-};
-
-/** ---------------------------------**/
-
-function routeTo(link, row) {
-  if (link !== "" && link.indexOf("http") !== -1) {
-    window.location.href = link;
-    return;
-  }
-  if (link !== "") {
-    if (link === router.currentRoute.value.path) {
-      window.location.reload();
-    } else {
-      router.push({
-        path: link,
-        query: {
-          id: row.id,
-        },
-      });
-    }
-  }
-}
-
-/** Change Enabled Value */
+/** 改变启用状态值 */
 function handleStatusChange(row) {
-  const isEnabling = row.validFlag === true;
-  const text =
-    isEnabling
-        ? td("common.texts.enable")
-        : td("common.texts.disable");
-  const status = isEnabling ? 1 : 0;
+  const text = row.validFlag === true ? "启用" : "禁用";
+  const status = row.validFlag === true ? 1 : 0;
+  // 先临时记录，弹窗取消时还原
+  const tempVal = row.validFlag;
   proxy.$modal
-      .confirm(
-          td("da.datasource.confirmStatusChange", '', {
-            text,
-            name: row.datasourceName,
-          })
-      )
-    .then(function () {
-      statusLoadingMap.value[row.id] = true;
-      return editDatasourceStatus(row.id, status, {
-        hideErrorMessage: isEnabling,
-      })
+    .confirm("确认要" + text + ' "' + row.datasourceName + '" 数据连接吗？')
+    .then(() => {
+      statusLoading[row.id] = true;
+      editDatasourceStatus(row.id, status)
         .then(() => {
-          if (isDatasourcePageActive) {
-            proxy.$modal.msgSuccess(td("da.datasource.statusSuccess", '', { text: text }));
-          }
+          proxy.$modal.msgSuccess(text + "成功");
         })
         .catch((error) => {
-          if (!isEnabling) {
-            return Promise.reject(error);
-          }
-          if (!isDatasourcePageActive) {
-            return Promise.reject(error);
-          }
-          return ElMessageBox.alert(
-            "数据连接启动失败,请查看数据库连接信息",
-            "数据连接",
-            {
+          // 接口失败/取消弹窗，恢复开关
+          row.validFlag = tempVal;
+          if (error.code === 10001) {
+            ElMessageBox.alert(error.msg, "提示", {
+              cancelButtonText: "取消",
               type: "warning",
-              confirmButtonText: td("common.button.confirm"),
-              closeOnClickModal: false,
-              closeOnPressEscape: false,
-              showClose: false,
-            }
-          ).then(() => Promise.reject(error));
+            }).finally(() => {
+              row.validFlag = tempVal;
+              statusLoading[row.id] = false;
+              handleQuery();
+            });
+          } else {
+            ElMessageBox.alert(error.msg, "提示", {
+              confirmButtonText: "确定",
+              type: "warning",
+            });
+          }
+        })
+        .finally(() => {
+          statusLoading[row.id] = false;
+          handleQuery();
         });
     })
-    .catch(function () {
+    .catch(() => {
       row.validFlag = !row.validFlag;
-    })
-    .finally(function () {
-      statusLoadingMap.value[row.id] = false;
-      if (isDatasourcePageActive) {
-        getList();
-      }
     });
 }
-
-queryParams.value.orderByColumn = defaultSort.value.prop;
-queryParams.value.isAsc = defaultSort.value.order;
-getList();
-getProjectOptions();
 </script>
+
+<style lang="scss" scoped>
+.datasource-wizard-dialog {
+  :deep(.el-dialog__body) {
+    padding-top: 0;
+  }
+}
+
+.butgdlist .el-button {
+  margin-left: 0;
+}
+</style>

@@ -24,29 +24,54 @@
 
 package tech.qiantong.qdata.module.dm.dal.mapper.dm;
 
-import tech.qiantong.qdata.module.dm.dal.dataobject.dm.DmDataLayerDO;
-import java.util.Arrays;
-import com.github.yulichang.base.MPJBaseMapper;
 import tech.qiantong.qdata.common.core.page.PageResult;
-import java.util.HashSet;
-import java.util.Set;
 import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataLayerPageReqVO;
+import tech.qiantong.qdata.module.dm.dal.dataobject.dm.DmDataLayerDO;
 import tech.qiantong.qdata.mybatis.core.mapper.BaseMapperX;
 import tech.qiantong.qdata.mybatis.core.query.LambdaQueryWrapperX;
+import tech.qiantong.qdata.mybatis.core.query.MPJLambdaWrapperX;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
- * Data Warehouse Layer Mapper Interface
+ * 数仓分层管理Mapper接口
  *
  * @author FXB
  * @date 2026-03-24
  */
 public interface DmDataLayerMapper extends BaseMapperX<DmDataLayerDO> {
 
+    default DmDataLayerDO selectDetailById(Long id) {
+        MPJLambdaWrapperX<DmDataLayerDO> wrapper = new MPJLambdaWrapperX<>();
+        wrapper.selectAll(DmDataLayerDO.class)
+                .select("u.NICK_NAME AS ownerUserName", "u.PHONENUMBER AS ownerPhone")
+                .select("cu.PHONENUMBER AS createPhone")
+                .leftJoin("SYSTEM_USER u ON t.OWNER_USER_ID = u.USER_ID AND u.DEL_FLAG = '0'")
+                .leftJoin("SYSTEM_USER cu ON t.CREATOR_ID = cu.USER_ID AND cu.DEL_FLAG = '0'")
+                .eq(DmDataLayerDO::getId, id);
+        return selectJoinOne(DmDataLayerDO.class, wrapper);
+    }
+
+    default List<DmDataLayerDO> selectTreeLayers(String category) {
+        MPJLambdaWrapperX<DmDataLayerDO> wrapper = new MPJLambdaWrapperX<>();
+        wrapper.selectAll(DmDataLayerDO.class)
+                .select("u.NICK_NAME AS ownerUserName", "u.PHONENUMBER AS ownerPhone")
+                .select("(SELECT COUNT(1) FROM DM_MODEL m "
+                        + "WHERE m.TABLE_TYPE = t.ENG_NAME AND m.DEL_FLAG = '0') AS modelCount")
+                .leftJoin("SYSTEM_USER u ON t.OWNER_USER_ID = u.USER_ID AND u.DEL_FLAG = '0'")
+                .eq(DmDataLayerDO::getCategory, category)
+                .orderByAsc(DmDataLayerDO::getId);
+        return selectJoinList(DmDataLayerDO.class, wrapper);
+    }
+
     default PageResult<DmDataLayerDO> selectPage(DmDataLayerPageReqVO reqVO) {
-        // Define sortable fields (prevent SQL injection, must match database column names)
+        // 定义排序的字段（防止 SQL 注入，与数据库字段名称一致）
         Set<String> allowedColumns = new HashSet<>(Arrays.asList("id", "create_time", "update_time"));
 
-        // Build dynamic query conditions
+        // 构造动态查询条件
         return selectPage(reqVO, new LambdaQueryWrapperX<DmDataLayerDO>()
                 .likeIfPresent(DmDataLayerDO::getName, reqVO.getName())
                 .likeIfPresent(DmDataLayerDO::getEngName, reqVO.getEngName())
@@ -54,9 +79,9 @@ public interface DmDataLayerMapper extends BaseMapperX<DmDataLayerDO> {
                 .eqIfPresent(DmDataLayerDO::getCategory, reqVO.getCategory())
                 .likeIfPresent(DmDataLayerDO::getDescription, reqVO.getDescription())
                 .eqIfPresent(DmDataLayerDO::getCreateTime, reqVO.getCreateTime())
-                // If reqVO.getName() is not empty, add an exact match condition for name (name = '<name>')
+                // 如果 reqVO.getName() 不为空，则添加 name 的精确匹配条件（name = '<name>'）
                 // .likeIfPresent(DmDataLayerDO::getName, reqVO.getName())
-                // Sort by createTime descending
+                // 按照 createTime 字段降序排序
                 .orderBy(reqVO.getOrderByColumn(), reqVO.getIsAsc(), allowedColumns));
     }
 }

@@ -484,6 +484,7 @@ export default {
             no: 'No'
         },
         tableDialogApi: {
+            serialNumber: 'No.',
             paramName: 'Parameter Name',
             description: 'Description',
             dataType: 'Data Type',

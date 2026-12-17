@@ -41,10 +41,9 @@
           link
           type="danger"
           icon="Delete"
-          style="padding-left: 14px"
           @click="handleDelete(row)"
-          >{{ td('common.button.delete') }}</el-button
-        >
+          style="padding-left: 14px"
+        >{{ td('common.button.delete') }}</el-button>
       </template>
     </qt-table>
   </qt-wrap>
@@ -62,7 +61,13 @@
         {{ title }}
       </span>
     </template>
-    <el-form ref="AttTagRef" :model="form" :rules="rules" label-width="80px" :label-position="labelPosition">
+    <el-form
+      ref="AttTagRef"
+      :model="form"
+      :rules="rules"
+      label-width="80px"
+      :label-position="labelPosition"
+    >
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="td('att.common.code')" prop="code" :label-position="labelPosition">
@@ -136,10 +141,13 @@
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button size="mini" @click="cancel">{{ td('common.button.cancel') }}</el-button>
-        <el-button type="primary" size="mini" :loading="submitLoading" @click="submitForm"
-          >{{ td('common.button.confirm') }}</el-button
-        >
+        <el-button size="default" @click="cancel">{{ td('common.button.cancel') }}</el-button>
+        <el-button
+          type="primary"
+          size="default"
+          :loading="submitLoading"
+          @click="submitForm"
+        >{{ td('common.button.confirm') }}</el-button>
       </div>
     </template>
   </el-dialog>
@@ -157,7 +165,12 @@
         {{ title }}
       </span>
     </template>
-    <el-form ref="AttTagRef" :model="form" label-width="80px" :label-position="labelPosition">
+    <el-form
+      ref="AttTagRef"
+      :model="form"
+      label-width="80px"
+      :label-position="labelPosition"
+    >
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="td('att.common.code')" prop="code" :label-position="labelPosition">
@@ -241,7 +254,7 @@
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button size="mini" @click="cancel">{{ td('common.button.close') }}</el-button>
+        <el-button size="default" @click="cancel">{{ td('common.button.close') }}</el-button>
       </div>
     </template>
   </el-dialog>
@@ -256,11 +269,14 @@ import {
   updateAttTag,
 } from "@/api/att/tag/tag.js";
 import { pageListByIds } from "@/api/da/asset/asset.js";
+
 import { defineProps } from "vue";
+
 import { delByTagIdAndAesstId } from "@/api/att/tag/tagAssetRel.js";
 const { proxy } = getCurrentInstance();
 const submitLoading = ref(false);
 import { useRoute } from "vue-router";
+
 import useDefaultLang from "@/composables/useDefaultLang.js";
 
 const { td } = useDefaultLang();
@@ -274,7 +290,7 @@ const AttTagList = ref([]);
 
 const open = ref(false);
 const openDetail = ref(false);
-const ids = ref([]);
+const selectedIds = ref([]);
 const single = ref(true);
 const multiple = ref(true);
 const title = ref("");
@@ -415,7 +431,7 @@ function resetQuery() {
 
 // Multiple selection box selected data
 function handleSelectionChange(selection) {
-  ids.value = selection.map((item) => item.id);
+  selectedIds.value = selection.map((item) => item.id);
   single.value = selection.length != 1;
   multiple.value = !selection.length;
 }
@@ -437,7 +453,7 @@ function handleAdd() {
 /** Modify button actions */
 function handleUpdate(row) {
   reset();
-  const _id = row.id || ids.value;
+  const _id = row.id || selectedIds.value;
   getAttTag(_id).then((response) => {
     form.value = response.data;
     open.value = true;
@@ -448,7 +464,7 @@ function handleUpdate(row) {
 /** Detail button operation */
 function handleDetail(row) {
   reset();
-  const _id = row.id || ids.value;
+  const _id = row.id || selectedIds.value;
   getAttTag(_id).then((response) => {
     form.value = response.data;
     openDetail.value = true;
@@ -493,7 +509,7 @@ function submitForm() {
 
 /** Delete button action */
 function handleDelete(row) {
-  const _ids = row.id || ids.value;
+  const _ids = row.id || selectedIds.value;
   let map = {
     tagId: props.ids.id,
     assetId: row.id,
@@ -511,12 +527,12 @@ function handleDelete(row) {
 }
 
 function handleDeleteAll() {
-  if (!ids.value.length) return;
+  if (!selectedIds.value.length) return;
   proxy.$modal
     .confirm(td('att.tag.message.batchDeleteConfirm'))
     .then(function () {
       return Promise.all(
-        ids.value.map((id) =>
+        selectedIds.value.map((id) =>
           delByTagIdAndAesstId({ tagId: props.ids.id, assetId: id })
         )
       );

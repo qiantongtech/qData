@@ -23,7 +23,13 @@
 -->
 
 <template>
-    <el-form ref="form1" :model="form1" :rules="rules1" label-width="170px" :label-position="labelPosition">
+    <el-form
+      ref="baseFormRef"
+      :model="form1"
+      :rules="rules1"
+      label-width="170px"
+      :label-position="labelPosition"
+    >
         <!--        <el-row :gutter="20">-->
         <!--            <el-col :span="12">-->
         <!--                <el-form-item label="Directory where the data belongs" prop="typeId" v-if="isChange">-->
@@ -49,14 +55,22 @@
             <el-col :span="12">
                 <el-form-item :label="td('ds.apiEdit.base.apiAddress')" prop="apiUrl">
                     <el-input v-model="form1.apiUrl" :placeholder="td('ds.apiEdit.base.apiAddressPlaceholder')"
-                        @input="handleApiUrlInput" />
+                        @input="handleApiUrlInput"
+                    />
                 </el-form-item>
             </el-col>
             <el-col :span="12">
                 <el-form-item :label="td('ds.apiEdit.base.apiCategory')" prop="catCode">
-                    <el-tree-select filterable v-model="form1.catCode" :data="deptOptions"
-                        :props="{ value: 'code', label: 'name', children: 'children' }" value-key="id"
-                        :placeholder="td('ds.apiEdit.base.apiCategoryPlaceholder')" check-strictly @change="handleCatSelect" />
+                    <el-tree-select
+                      filterable
+                      v-model="form1.catCode"
+                      :data="deptOptions"
+                      :props="{ value: 'code', label: 'name', children: 'children' }"
+                      value-key="id"
+                      :placeholder="td('ds.apiEdit.base.apiCategoryPlaceholder')"
+                      check-strictly
+                      @change="handleCatSelect"
+                    />
                 </el-form-item>
             </el-col>
         </el-row>
@@ -64,16 +78,24 @@
             <el-col :span="12">
                 <el-form-item :label="td('ds.apiEdit.base.requestMethod')" prop="reqMethod">
                     <el-select v-model="form1.reqMethod" :placeholder="td('ds.apiEdit.base.requestMethodPlaceholder')">
-                        <el-option v-for="dict in ds_api_bas_info_api_method_type" :key="dict.value" :label="dict.label"
-                            :value="dict.value" />
+                        <el-option
+                          v-for="dict in ds_api_bas_info_api_method_type"
+                          :key="dict.value"
+                          :label="dict.label"
+                          :value="dict.value"
+                        />
                     </el-select>
                 </el-form-item>
             </el-col>
             <el-col :span="12">
                 <el-form-item :label="td('ds.apiEdit.base.returnFormat')" prop="resDataType">
                     <el-select v-model="form1.resDataType" :placeholder="td('ds.apiEdit.base.returnFormatPlaceholder')">
-                        <el-option v-for="dict in ds_api_bas_info_res_data_type" :key="dict.value" :label="dict.label"
-                            :value="dict.value" />
+                        <el-option
+                          v-for="dict in ds_api_bas_info_res_data_type"
+                          :key="dict.value"
+                          :label="dict.label"
+                          :value="dict.value"
+                        />
                     </el-select>
                 </el-form-item>
             </el-col>
@@ -128,7 +150,7 @@
         </el-row>
 
         <el-row :gutter="20">
-            <el-col :span="24" style="color: #333333;">
+            <el-col :span="24" style="color: var(--qt-text-primary);">
                 <!-- class="input-number" -->
                 <el-form-item v-if="form1.rateLimit.enable === '1'" :label="td('ds.apiEdit.base.rateLimitConfig')">
                     {{td('ds.apiEdit.base.seconds')}}&nbsp;
@@ -171,14 +193,6 @@ const {
 );
 
 const props = defineProps({
-    form1: {
-        type: Object,
-        default: () => {
-            return {
-                status: 1
-            };
-        }
-    },
     rules1: {
         type: Object,
         required: true
@@ -217,9 +231,20 @@ const props = defineProps({
     }
 });
 
+const form1 = defineModel("form1", {
+        type: Object,
+        default: () => {
+            return {
+                status: 1
+            };
+        }
+    });
+
+const baseFormRef = ref(null);
+
 const data = reactive({
     // Define a data to store the value in props
-    localForm: { ...props.form1 }, // Used to manage form data
+    localForm: { ...form1.value }, // Used to manage form data
     typeName: props.typeNames, // Used to store directory names
     defaultProps: {
         children: 'children',
@@ -236,13 +261,13 @@ const data = reactive({
 const { localForm, typeName, defaultProps, cacheOptions, deptOptions } = toRefs(data);
 
 watch(
-    () => props.form1,
+    () => form1.value,
     (newValue, oldValue) => {
         // When form1 in props changes, update localForm
         localForm.value = { ...newValue };
     }
 );
-props.form1.status = props.form1.status || '0';
+form1.value.status = form1.value.status || '0';
 
 function getApiCatList() {
     listAttApiCat().then((response) => {
@@ -269,9 +294,10 @@ function normalizeOptions(node) {
     };
 }
 function validateFormBase(formName, callback) {
-    proxy.$refs[formName].validate((valid) => {
+    const formRef = formName === "form1" ? baseFormRef.value : proxy.$refs[formName];
+    formRef.validate((valid) => {
         if (valid) {
-            callback(props.form1);
+            callback(form1.value);
         } else {
             return false;
         }
@@ -288,9 +314,9 @@ const handleApiUrlInput = (value) => {
 
     if (value) {
         // Only letters, numbers, underscores, dashes, and slashes are retained
-        const filteredValue = value.replace(/[^\w\-\/]/g, '');
+        const filteredValue = value.replace(/[^\w\-/]/g, '');
         // Update form values directly
-        props.form1.apiUrl = filteredValue;
+        form1.value.apiUrl = filteredValue;
     }
 };
 
@@ -315,8 +341,8 @@ const handleCatSelect = (value) => {
 
     if (selectedCat) {
         // Set both catCode and catId
-        props.form1.catCode = selectedCat.code;
-        props.form1.catId = selectedCat.id;
+        form1.value.catCode = selectedCat.code;
+        form1.value.catId = selectedCat.id;
     }
 };
 </script>

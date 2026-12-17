@@ -24,10 +24,10 @@
 
 package tech.qiantong.qdata.module.dm.api.dm.dto;
 
-import lombok.*;
+import lombok.Data;
 
 /**
- * Data Warehouse Layer Specification DTO - DM_DATA_LAYER_SPECIFICATION
+ * 数仓分层-规范管理 DTO 对象 DM_DATA_LAYER_SPECIFICATION
  *
  * @author FXB
  * @date 2026-03-24
@@ -40,28 +40,28 @@ public class DmDataLayerSpecificationRespDTO {
     /** ID */
     private Long id;
 
-    /** Data Warehouse Layer ID */
+    /** 数仓分层ID */
     private Long dataLayerId;
 
-    /** Table Prefix */
+    /** 表前缀 */
     private String prefixName;
 
-    /** Business English Abbreviation */
+    /** 业务大类英文缩写 */
     private String businessEngName;
 
-    /** Owner User ID */
+    /** 负责人ID */
     private Long ownerUserId;
 
-    /** Status */
+    /** 状态 */
     private String status;
 
-    /** Description */
+    /** 描述 */
     private String description;
 
-    /** Valid Flag */
+    /** 是否有效 */
     private Boolean validFlag;
 
-    /** Delete Flag */
+    /** 删除标志 */
     private Boolean delFlag;
 
 

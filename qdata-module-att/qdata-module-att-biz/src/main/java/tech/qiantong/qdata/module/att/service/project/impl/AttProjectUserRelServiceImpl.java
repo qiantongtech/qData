@@ -24,6 +24,7 @@
 
 package tech.qiantong.qdata.module.att.service.project.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
@@ -186,6 +187,23 @@ public class AttProjectUserRelServiceImpl extends ServiceImpl<AttProjectUserRelM
                 .filter(rel -> adminRoleIds.contains(rel.getRoleId()))
                 .map(SysUserRole::getUserId)
                 .collect(Collectors.toSet());
+    }
+
+    @Override
+    public boolean willRemoveAllMembers(Collection<Long> idList) {
+        if (CollUtil.isEmpty(idList)) {
+            throw new ServiceException("请选择要移除的成员");
+        }
+        List<AttProjectUserRelDO> selected = attProjectUserRelMapper.selectBatchIds(idList);
+        if (CollUtil.isEmpty(selected)) {
+            throw new ServiceException("成员记录已变更，请刷新后重试");
+        }
+        Long projectId = selected.get(0).getProjectId();
+        if (projectId == null || selected.stream().anyMatch(rel -> !projectId.equals(rel.getProjectId()))) {
+            throw new ServiceException("请仅选择同一项目的成员");
+        }
+        return attProjectUserRelMapper.selectCount(new QueryWrapper<AttProjectUserRelDO>()
+                .eq("project_id", projectId).notIn("id", idList)) == 0;
     }
 
     @Override

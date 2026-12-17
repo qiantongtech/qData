@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="16px" height="16px" viewBox="0 0 16 16" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>浏览量备份 2</title>
+    <defs>
+        <path d="M0,0 L1825,0 L1825,1359 L0,1359 L0,0 Z" id="path-1"></path>
+    </defs>
+    <g id="后台管理系统" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="数据资产切图、" transform="translate(-708, -412)" xlink:href="#path-1" fill="#FFFFFF">
+            <g id="浏览量备份-2" transform="translate(708, 412)">
+                <rect id="矩形" fill-rule="nonzero" opacity="0" x="0" y="0" width="16" height="16"></rect>
+                <path d="M8,6.5 C8.82842712,6.5 9.5,7.17157288 9.5,8 C9.5,8.82842712 8.82842712,9.5 8,9.5 C7.17157288,9.5 6.5,8.82842712 6.5,8 C6.5,7.17157288 7.17157288,6.5 8,6.5 M8,5.5 C6.61928813,5.5 5.5,6.61928813 5.5,8 C5.5,9.38071187 6.61928813,10.5 8,10.5 C9.38071187,10.5 10.5,9.38071187 10.5,8 C10.5,6.61928813 9.38071187,5.5 8,5.5 L8,5.5 Z" id="形状" fill-rule="nonzero"></path>
+                <path d="M8,4.67 C10.9475,4.67 12.5,6.45 13.73,8 C12.5,9.5525 10.9475,11.33 8,11.33 C5.0525,11.33 3.5,9.5525 2.27,8 C3.5,6.4475 5.0525,4.67 8,4.67 M8,3.67 C4.135,3.67 2.305,6.3525 1,8 C2.305,9.6475 4.135,12.33 8,12.33 C11.865,12.33 13.695,9.6475 15,8 C13.695,6.3525 11.865,3.67 8,3.67 Z" id="形状" fill-rule="nonzero"></path>
+            </g>
+        </g>
+    </g>
+</svg>

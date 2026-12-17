@@ -24,10 +24,13 @@
 
 package tech.qiantong.qdata.module.dm.api.dm.dto;
 
-import lombok.*;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import lombok.Data;
 
 /**
- * Theme Domain DTO - DM_THEME_DOMAIN
+ * 主题域管理 DTO 对象 DM_THEME_DOMAIN
  *
  * @author FXB
  * @date 2026-03-24
@@ -37,35 +40,62 @@ public class DmThemeDomainRespDTO {
 
     private static final long serialVersionUID = 1L;
 
-    /** ID */
+    /**
+     * ID
+     */
+    @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** Layer Code */
+    /**
+     * 主题域业务编码
+     */
     private String code;
 
-    /** Name */
+    /** 系统维护的层级路径编码 */
+    private String levelCode;
+
+    /** 所属数据板块 ID */
+    private Long dataSectionId;
+
+    /** 负责人联系方式 */
+    private String ownerUserContactNumber;
+
+    /** 数据板块名称 */
+    @TableField(exist = false)
+    private String dataSectionName;
+
+    /**
+     * 名称
+     */
     private String name;
 
-    /** English Abbreviation */
+    /**
+     * 英文缩写
+     */
     private String engName;
 
-    /** Parent ID */
+    /**
+     * 关联上级ID
+     */
     private Long parentId;
 
-    /** Owner User ID */
+    /**
+     * 负责人ID
+     */
     private Long ownerUserId;
 
-    /** Data Warehouse Layer ID */
+    /**
+     * 数仓分层ID
+     */
     private Long dataLayerId;
 
-    /** Description */
+    /**
+     * 描述
+     */
     private String description;
 
-    /** Valid Flag */
+    /**
+     * 是否有效
+     */
     private Boolean validFlag;
-
-    /** Delete Flag */
-    private Boolean delFlag;
-
-
 }

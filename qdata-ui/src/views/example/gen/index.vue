@@ -24,178 +24,153 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <div class="pagecont-top" v-show="showSearch">
-      <el-form
-        class="btn-style"
-        :model="queryParams"
-        ref="queryRef"
-        :inline="true"
-
-      >
-        <el-form-item label="ID" prop="id">
-          <el-input
-            class="el-form-input-width"
-            v-model="queryParams.id"
-            placeholder="请输入ID"
-            clearable
-            @keyup.enter="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item label="部门名称" prop="name" :label-position="labelPosition">
-          <el-input
-            class="el-form-input-width"
-            v-model="queryParams.name"
-            placeholder="请输入部门名称"
-            clearable
-            @keyup.enter="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item label="负责人" prop="leader" :label-position="labelPosition">
-          <el-input
-            class="el-form-input-width"
-            v-model="queryParams.leader"
-            placeholder="请输入负责人"
-            clearable
-            @keyup.enter="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item label="联系电话" prop="phone" :label-position="labelPosition">
-          <el-input
-            class="el-form-input-width"
-            v-model="queryParams.phone"
-            placeholder="请输入联系电话"
-            clearable
-            @keyup.enter="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item label="邮箱" prop="email" :label-position="labelPosition">
-          <el-input
-            class="el-form-input-width"
-            v-model="queryParams.email"
-            placeholder="请输入邮箱"
-            clearable
-            @keyup.enter="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item label="部门状态" prop="status" :label-position="labelPosition">
-          <el-select
-            v-model="queryParams.status"
-            placeholder="请选择部门状态"
-            clearable
-            class="el-form-input-width"
-          >
-            <el-option
-              v-for="dict in sys_notice_status"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
-          <el-button
-            plain
-            type="primary"
-            @click="handleQuery"
-            @mousedown="(e) => e.preventDefault()"
-          >
-            <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ t('common.button.query') }}
-          </el-button>
-          <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
-            <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ t('common.button.reset') }}
-          </el-button>
-        </el-form-item>
-      </el-form>
-    </div>
-    <div class="pagecont-bottom">
-      <div class="justify-between mb15">
-        <el-row :gutter="10" class="btn-style">
-          <el-col :span="1.5">
-            <el-button
-              type="primary"
-              plain
-              icon="Plus"
-              @click="handleAdd"
-              v-hasPermi="['gen:dept:add']"
-              >{{ t('common.button.add') }}</el-button
-            >
-          </el-col>
-          <el-col :span="1.5">
-            <el-button type="info" plain icon="Sort" @click="toggleExpandAll"
-              >{{ t('common.button.un_fold') }}</el-button
-            >
-          </el-col>
-        </el-row>
-        <right-toolbar
-          v-model:showSearch="showSearch"
-          @queryTable="getList"
-        ></right-toolbar>
-      </div>
-
-      <el-table
+    <qt-wrap
+      :columns="tableColumns"
+      :table-ref="sharedTableRef1"
+      v-model:show-search="showSearch"
+      :config="{ actions: { table: { columns: false } } }"
+    >
+      <template #search>
+        <qt-search-bar
+          :params="queryParams"
+          ref="queryRef"
+          :config="{ form: { class: 'btn-style' } }"
+        >
+          <template #fields>
+            <el-form-item label="ID" prop="id">
+              <el-input
+                class="el-form-input-width"
+                v-model="queryParams.id"
+                placeholder="请输入ID"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item label="部门名称" prop="name" :label-position="labelPosition">
+              <el-input
+                class="el-form-input-width"
+                v-model="queryParams.name"
+                placeholder="请输入部门名称"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item label="负责人" prop="leader" :label-position="labelPosition">
+              <el-input
+                class="el-form-input-width"
+                v-model="queryParams.leader"
+                placeholder="请输入负责人"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item label="联系电话" prop="phone" :label-position="labelPosition">
+              <el-input
+                class="el-form-input-width"
+                v-model="queryParams.phone"
+                placeholder="请输入联系电话"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item label="邮箱" prop="email" :label-position="labelPosition">
+              <el-input
+                class="el-form-input-width"
+                v-model="queryParams.email"
+                placeholder="请输入邮箱"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item label="部门状态" prop="status" :label-position="labelPosition">
+              <el-select
+                v-model="queryParams.status"
+                placeholder="请选择部门状态"
+                clearable
+                class="el-form-input-width"
+              >
+                <el-option
+                  v-for="dict in sys_notice_status"
+                  :key="dict.value"
+                  :label="dict.label"
+                  :value="dict.value"
+                />
+              </el-select>
+            </el-form-item>
+          </template>
+          <template #actions>
+            <el-form-item>
+              <el-button
+                plain
+                type="primary"
+                @click="handleQuery"
+                @mousedown="(e) => e.preventDefault()"
+              >
+                <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ t('common.button.query') }}
+              </el-button>
+              <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
+                <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ t('common.button.reset') }}
+              </el-button>
+            </el-form-item>
+          </template>
+        </qt-search-bar>
+      </template>
+      <template #actions-data>
+        <el-button
+          type="primary"
+          plain
+          icon="Plus"
+          @click="handleAdd"
+          v-hasPermi="['gen:dept:add']"
+        >{{ t('common.button.add') }}</el-button>
+        <el-button
+          type="info"
+          plain
+          icon="Sort"
+          @click="toggleExpandAll"
+        >{{ t('common.button.un_fold') }}</el-button>
+      </template>
+      <qt-table
+        :columns="tableColumns"
+        ref="sharedTableRef1"
         height="60vh"
         v-if="refreshTable"
-        v-loading="loading"
+        :loading="loading"
         :data="deptList"
         row-key="id"
         :default-expand-all="isExpandAll"
         :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
+        :refresh="getList"
       >
-        <el-table-column label="部门名称" prop="name" />
-        <el-table-column label="负责人" align="center" prop="leader">
-          <template #default="scope">
-            {{ scope.row.leader || "-" }}
-          </template>
-        </el-table-column>
-        <el-table-column label="联系电话" align="center" prop="phone">
-          <template #default="scope">
-            {{ scope.row.phone || "-" }}
-          </template>
-        </el-table-column>
-        <el-table-column label="邮箱" align="center" prop="email">
-          <template #default="scope">
-            {{ scope.row.email || "-" }}
-          </template>
-        </el-table-column>
-        <el-table-column label="部门状态" align="center" prop="status">
-          <template #default="scope">
-            <dict-tag :options="sys_notice_status" :value="scope.row.status" />
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="t('common.texts.operation')"
-          align="center"
-          class-name="small-padding fixed-width"
-        >
-          <template #default="scope">
-            <el-button
-              link
-              type="primary"
-              icon="Edit"
-              @click="handleUpdate(scope.row)"
-              v-hasPermi="['gen:dept:edit']"
-              >{{ t('common.button.update') }}</el-button
-            >
-            <el-button
-              link
-              type="primary"
-              icon="Plus"
-              @click="handleAdd(scope.row)"
-              v-hasPermi="['gen:dept:add']"
-              >{{ t('common.button.add') }}</el-button
-            >
-            <el-button
-              link
-              type="danger"
-              icon="Delete"
-              @click="handleDelete(scope.row)"
-              v-hasPermi="['gen:dept:remove']"
-              >{{ t('common.button.delete') }}</el-button
-            >
-          </template>
-        </el-table-column>
-      </el-table>
-    </div>
+        <template #actions="scope">
+          <el-button
+            link
+            type="primary"
+            icon="Edit"
+            @click="handleUpdate(scope.row)"
+            v-hasPermi="['gen:dept:edit']"
+          >{{ t('common.button.update') }}</el-button>
+          <el-button
+            link
+            type="primary"
+            icon="Plus"
+            @click="handleAdd(scope.row)"
+            v-hasPermi="['gen:dept:add']"
+          >{{ t('common.button.add') }}</el-button>
+          <el-button
+            link
+            type="danger"
+            icon="Delete"
+            @click="handleDelete(scope.row)"
+            v-hasPermi="['gen:dept:remove']"
+          >{{ t('common.button.delete') }}</el-button>
+        </template>
+
+        <template #dictStatus="{ row }">
+          <qt-dict-tag :options="sys_notice_status" :value="row.status" />
+        </template>
+      </qt-table>
+    </qt-wrap>
 
     <!-- Add or modify the sample department dialog box -->
     <el-dialog
@@ -206,7 +181,13 @@
       draggable
       destroy-on-close
     >
-      <el-form ref="deptRef" :model="form" :rules="rules" label-width="80px" :label-position="labelPosition">
+      <el-form
+        ref="deptRef"
+        :model="form"
+        :rules="rules"
+        label-width="80px"
+        :label-position="labelPosition"
+      >
         <el-row :gutter="20">
           <el-col :span="24">
             <el-form-item label="父部门id" prop="parentId" :label-position="labelPosition">
@@ -252,9 +233,8 @@
                 <el-radio
                   v-for="dict in sys_notice_status"
                   :key="dict.value"
-                  :label="parseInt(dict.value)"
-                  >{{ dict.label }}</el-radio
-                >
+                  :value="parseInt(dict.value)"
+                >{{ dict.label }}</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
@@ -293,6 +273,7 @@
 
 <script setup name="Dept">
 import { useI18n } from 'vue-i18n'
+
 import {
   listDept,
   getDept,
@@ -349,11 +330,11 @@ const { queryParams, form, rules } = toRefs(data);
 function getList() {
   loading.value = true;
   queryParams.value.params = {};
-  if (null != daterangeCreateTime && "" != daterangeCreateTime) {
+  if (daterangeCreateTime.value?.length === 2) {
     queryParams.value.params["beginCreateTime"] = daterangeCreateTime.value[0];
     queryParams.value.params["endCreateTime"] = daterangeCreateTime.value[1];
   }
-  if (null != daterangeUpdateTime && "" != daterangeUpdateTime) {
+  if (daterangeUpdateTime.value?.length === 2) {
     queryParams.value.params["beginUpdateTime"] = daterangeUpdateTime.value[0];
     queryParams.value.params["endUpdateTime"] = daterangeUpdateTime.value[1];
   }
@@ -523,4 +504,50 @@ function handleDelete(row) {
 }
 
 getList();
+
+// Table instances and pagination state for the shared list components.
+const sharedTableRef1 = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
+
+const tableColumns = computed(() => reactive([
+  {
+    label: "部门名称",
+    prop: "name",
+  },
+  {
+    label: "负责人",
+    align: "center",
+    prop: "leader",
+    formatter: formatTableCell,
+  },
+  {
+    label: "联系电话",
+    align: "center",
+    prop: "phone",
+    formatter: formatTableCell,
+  },
+  {
+    label: "邮箱",
+    align: "center",
+    prop: "email",
+    formatter: formatTableCell,
+  },
+  {
+    label: "部门状态",
+    align: "center",
+    columnKey: "status",
+    slot: "dictStatus",
+  },
+  {
+    label: unref(t)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    slot: "actions",
+  }
+]));
 </script>

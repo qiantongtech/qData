@@ -119,6 +119,27 @@ public class DaAssetRespVO implements Serializable {
     @Schema(description = "元数据表id")
     private Long tableId;
 
+    @Schema(description = "数据板块")
+    private Long dataSectionId;
+
+    @Schema(description = "数据时效")
+    private String dataTimeliness;
+
+    @Schema(description = "来源系统")
+    private Long sourceSystemId;
+
+    @Schema(description = "业务实体")
+    private Long entityId;
+
+    @Schema(description = "数据板块名称")
+    private String dataSectionName;
+
+    @Schema(description = "数据板块图标")
+    private String dataSectionIcon;
+
+    @Schema(description = "统计粒度实体 ID（以逗号分隔）")
+    private String statisticsGranularity;
+
     @TableField(exist = false)
     private List<DaAssetThemeRelRespVO> daAssetThemeRelList;
 

@@ -32,66 +32,58 @@
     destroy-on-close
     width="1200px"
   >
-    <div class="hint-div"  >
-      <div style="display: flex; align-items: center">
-        <el-icon color="#2A7BFD" size="16px">
-          <InfoFilled />
-        </el-icon>
+    <QtGuideTipPanel type="primary">
+      <template #title-append>
         <span v-if="activeTab === 'all'">
-          {{ td("dpp.integratioTask.instanceSummaryPrefix", "当前共有") }}
-          {{ td("dpp.integratioTask.running", "运行中") }}
-          <span
-            class="count-number running"
-            @click="openLatestRunningTaskLog"
-            >{{ runningCount }}</span>
-          {{ td("dpp.integratioTask.summarySeparator", "个，") }}
-          {{ td("dpp.integratioTask.success", "成功") }}
-          <span class="count-number success">{{ successCount }}</span>
-          {{ td("dpp.integratioTask.summarySeparator", "个，") }}
-          {{ td("dpp.integratioTask.failed", "失败") }}
-          <span class="count-number failed">{{ failedCount }}</span>
-          {{ td("dpp.integratioTask.instanceCountUnit", "个实例") }}
+          当前共有 运行中
+          <span class="clickable" @click="openLatestRunningTaskLog">{{
+            runningCount
+          }}</span>
+          个， 成功
+          <span class="success">{{ successCount }}</span> 个， 失败
+          <span class="failed">{{ failedCount }}</span> 个实例
         </span>
         <span v-else-if="activeTab === 'running'">
-          {{ td("dpp.integratioTask.instanceSummaryPrefix", "当前共有") }}
-          <span
-            class="count-number running"
-            @click="openLatestRunningTaskLog"
-            >{{ totalCount }}</span>
-          {{ td("dpp.integratioTask.runningInstanceSuffix", "个实例运行中") }}
+          当前共有
+          <span class="clickable" @click="openLatestRunningTaskLog">{{
+            totalCount
+          }}</span>
+          个实例运行中
         </span>
         <span v-else-if="activeTab === 'success'">
-          {{ td("dpp.integratioTask.instanceSummaryPrefix", "当前共有") }}
-          <span class="count-number success">{{ totalCount }}</span>
-          {{ td("dpp.integratioTask.successInstanceSuffix", "个实例成功") }}
+          当前共有
+          <span class="success">{{ totalCount }}</span>
+          个实例成功
         </span>
         <span v-else-if="activeTab === 'failed'">
-          {{ td("dpp.integratioTask.instanceSummaryPrefix", "当前共有") }}
-          <span class="count-number failed">{{ totalCount }}</span>
-          {{ td("dpp.integratioTask.failedInstanceSuffix", "个实例失败") }}
+          当前共有
+          <span class="failed">{{ totalCount }}</span>
+          个实例失败
         </span>
-      </div>
-      <div class="refresh-info">
-        <span class="refresh-time">{{ td("dpp.integratioTask.lastRefreshTime", "最后刷新时间") }}：{{ lastRefreshTime }}</span>
-        <el-button
-          :icon="Refresh"
-          link
-          type="primary"
-          :loading="isLoading"
-          @click="handleRefresh"
-        ></el-button>
-      </div>
-    </div>
+      </template>
+      <template #append>
+        <div class="refresh-info">
+          <span class="refresh-time">最后刷新时间：{{ lastRefreshTime }}</span>
+          <el-button
+            :icon="Refresh"
+            link
+            type="primary"
+            :loading="isLoading"
+            @click="handleRefresh"
+          ></el-button>
+        </div>
+      </template>
+    </QtGuideTipPanel>
     <div class="tabs-header">
       <el-tabs
         v-model="activeTab"
         @tab-change="handleTabChange"
         class="instance-tabs"
       >
-        <el-tab-pane :label="td('dpp.integratioTask.all', '全部')" name="all" />
-        <el-tab-pane :label="td('dpp.integratioTask.running', '运行中')" name="running" />
-        <el-tab-pane :label="td('dpp.integratioTask.success', '成功')" name="success" />
-        <el-tab-pane :label="td('dpp.integratioTask.failed', '失败')" name="failed" />
+        <el-tab-pane label="全部" name="all" />
+        <el-tab-pane label="运行中" name="running" />
+        <el-tab-pane label="成功" name="success" />
+        <el-tab-pane label="失败" name="failed" />
       </el-tabs>
     </div>
     <qt-table v-bind="tableStore" ref="tableRef">
@@ -99,7 +91,7 @@
         {{ scope.row.name || "-" }}
       </template>
       <template #commandType="scope">
-        <dict-tag
+        <qt-dict-tag
           :options="dpp_etl_task_instance_command_type"
           :value="scope.row.commandType.trim()"
         />
@@ -131,10 +123,9 @@
           icon="View"
           @click="logDetailCatList(row)"
           >{{
-            (row.status || "").trim() === "1"
-              ? td("dpp.integratioTask.realTimeLog", "实时日志")
-              : td("dpp.integratioTask.viewLog", "查看日志")
-          }}</el-button>
+            String(row.status ?? "").trim() === "1" ? "实时日志" : "查看日志"
+          }}</el-button
+        >
         <el-button
           link
           type="warning"
@@ -142,13 +133,46 @@
           icon="Download"
           @mousedown="(e) => e.preventDefault()"
         >
-          {{ td("dpp.integratioTask.downloadLog", "下载日志") }}
+          下载日志
         </el-button>
+        <el-popover
+          v-if="taskType === 5"
+          v-model:visible="row.actionsVisible"
+          placement="bottom"
+          :width="150"
+          trigger="click"
+          popper-class="table-action-popover"
+        >
+          <template #reference>
+            <el-button link type="primary" icon="ArrowDown">更多</el-button>
+          </template>
+          <div class="butgdlist task-action-list">
+            <el-button
+              v-hasPermi="['dpp:allDbSyncInstance:query']"
+              class="btn-icon-offset" link type="primary" icon="View"
+              @click="handleSyncAction(row, 'detail')"
+            >详情</el-button>
+            <el-button link type="primary" icon="DataLine" @click="handleSyncAction(row, 'metrics')">
+              运行指标
+            </el-button>
+            <el-button v-if="syncRunStatus(row) === 'starting'" link type="primary" loading disabled>
+              启动中…
+            </el-button>
+            <el-button
+              v-for="key in syncActions(row)" :key="key"
+              link :type="runActions[key].type" :icon="runActions[key].icon"
+              :disabled="key === 'resume' && row.savedPoint === false"
+              @click="handleSyncAction(row, key)"
+            >
+              {{ runActions[key].label }}
+            </el-button>
+          </div>
+        </el-popover>
       </template>
     </qt-table>
     <template #footer>
       <div class="dialog-footer-right">
-        <el-button @click="visibleDialog = false">{{ td("dpp.integratioTask.close", "关闭") }}</el-button>
+        <el-button @click="visibleDialog = false">关闭</el-button>
       </div>
     </template>
   </el-dialog>
@@ -184,20 +208,35 @@ import {
   listDppEtlTaskInstance,
   getEtlTaskInstanceStatistics,
 } from "@/api/dpp/instance/job";
+import { useRouter } from "vue-router";
+import { ElMessageBox } from "element-plus";
+import { canStartSyncInstance, syncRunStatus } from "@/utils/dpp/model.js";
+import { CONFIRM_TEXT } from "@/utils/dpp/instance/model.js";
+import {
+  stopSynchronizeInstance, pauseSynchronizeInstance,
+  resumeSynchronizeInstance, forceStopSynchronizeInstance,
+} from "@/api/dpp/instance/synchronize.js";
 import TaskLogDialog from "./taskLog.vue";
-import { InfoFilled, Refresh } from "@element-plus/icons-vue";
+import {
+  getRunTaskInstance,
+  getLogByTaskInstanceId,
+  startDppEtlTask,
+} from "@/api/dpp/task/index.js";
+import request from "@/utils/request";
+import { Refresh } from "@element-plus/icons-vue";
 import { parseTime } from "@/utils/anivia";
-import StatusTag from "@/views/dpp/components/logs/StatusTag.vue";
-import useDefaultLang from "@/composables/useDefaultLang";
+import StatusTag from "@/views/dpp/components/logs/statusTag.vue";
 
+const router = useRouter();
 const { proxy } = getCurrentInstance();
-const { td } = useDefaultLang();
-const { dpp_etl_task_instance_command_type } = proxy.useDict(
+const { dpp_etl_node_instance } = proxy.useDict("dpp_etl_node_instance");
+const { dpp_etl_node_type, dpp_etl_task_instance_command_type } = proxy.useDict(
+  "dpp_etl_node_type",
   "dpp_etl_task_instance_command_type"
 );
 const props = defineProps({
   visible: { type: Boolean, default: true },
-  title: { type: String, default: "" },
+  title: { type: String, default: "表单标题" },
   taskType: { type: Number, default: 1 },
   data: { type: Object, default: () => ({}) },
 });
@@ -236,63 +275,57 @@ async function fetchStatistics() {
   }
 }
 
-const instanceColumns = computed(() => [
-  { label: td("dpp.integratioTask.number", "编号"), prop: "id", width: 150, sortable: true },
-  {
-    label: td("dpp.integratioTask.taskName", "任务名称"),
-    prop: "name",
-    align: "left",
-    width: 240,
-    showOverflowTooltip: { effect: "light" },
-  },
-  {
-    label: td("dpp.integratioTask.executionType", "执行类型"),
-    prop: "commandType",
-    width: 100,
-    slot: "commandType",
-  },
-  {
-    label: td("dpp.integratioTask.executeStatus", "执行状态"),
-    prop: "status",
-    width: 100,
-    slot: "status",
-  },
-  {
-    label: td("dpp.integratioTask.currentNode", "当前节点"),
-    prop: "currentNode",
-    width: 180,
-    showOverflowTooltip: { effect: "light" },
-  },
-  {
-    label: td("dpp.integratioTask.startTime", "开始时间"),
-    prop: "startTime",
-    width: 160,
-    sortable: true,
-    date: true,
-    showOverflowTooltip: { effect: "light" },
-  },
-  {
-    label: td("dpp.integratioTask.runDuration", "运行时长"),
-    prop: "duration",
-    width: 100,
-  },
-  {
-    label: td("dpp.integratioTask.operation", "操作"),
-    width: 200,
-    fixed: "right",
-    slot: "handle",
-  },
-]);
-
 const tableStore = reactive({
   config: {
     table: {
       stripe: true,
       rowKey: "id",
-      height: "580px",
+      height: "525px",
     },
   },
-  columns: instanceColumns,
+  columns: [
+    { label: "编号", prop: "id", width: 150, sortable: true },
+    {
+      label: "任务名称",
+      prop: "name",
+      align: "left",
+      width: 200,
+      showOverflowTooltip: { effect: "light" },
+    },
+    {
+      label: "执行类型",
+      prop: "commandType",
+      width: 100,
+      slot: "commandType",
+    },
+    { label: "执行状态", prop: "status", width: 100, slot: "status" },
+    {
+      label: "当前节点",
+      prop: "currentNode",
+      width: 100,
+      showOverflowTooltip: { effect: "light" },
+    },
+    {
+      label: "开始时间",
+      prop: "startTime",
+      width: 160,
+      sortable: true,
+      date: true,
+      showOverflowTooltip: { effect: "light" },
+    },
+    {
+      label: "运行时长",
+      prop: "duration",
+      width: 100,
+    },
+    {
+      label: "操作",
+      width: props.taskType === 5 ? 240 : 200,
+      className: props.taskType === 5 ? "sync-instance-actions" : undefined,
+      fixed: "right",
+      slot: "handle",
+    },
+  ],
   func: async (params) => {
     const queryParams = { ...params };
     if (!queryParams.taskId) {
@@ -317,6 +350,56 @@ const tableStore = reactive({
     status: undefined,
   },
 });
+
+const runActions = {
+  retry: { label: "重新执行", type: "primary", icon: "VideoPlay", run: (row) => startDppEtlTask(row.taskId) },
+  stop: { label: "终止运行", type: "danger", icon: "CircleClose", run: stopSynchronizeInstance },
+  pause: { label: "暂停任务", type: "warning", icon: "VideoPause", run: pauseSynchronizeInstance },
+  resume: { label: "恢复任务", type: "success", icon: "RefreshRight", run: resumeSynchronizeInstance },
+  forceStop: { label: "终止运行", type: "danger", icon: "CircleClose", run: forceStopSynchronizeInstance },
+};
+
+function processTypeOf(row) {
+  return String(row.processType ?? props.data.processType ?? "2");
+}
+
+function syncActions(row) {
+  if (!row.id) return [];
+  const realtime = processTypeOf(row) === "1";
+  const status = syncRunStatus(row);
+  if (status === "running") return realtime ? ["pause", "forceStop"] : ["stop"];
+  if (realtime && status === "pause") return ["resume", "forceStop"];
+  if (row.taskId && canStartSyncInstance(row) && !(realtime && status === "stopped")) return ["retry"];
+  return [];
+}
+
+async function handleSyncAction(row, key) {
+  row.actionsVisible = false;
+  if (key === "detail") {
+    const failure = await router.push({
+      path: "/dpp/instance/synchronize/detail",
+      query: { id: row.id, index: row.id, processType: processTypeOf(row) },
+    });
+    if (!failure) visibleDialog.value = false;
+    return;
+  }
+  if (key === "metrics") {
+    emit("metrics", row);
+    return;
+  }
+  const confirm = CONFIRM_TEXT[key];
+  const accepted = await ElMessageBox.confirm(confirm.ask(row), confirm.title, {
+    confirmButtonText: confirm.confirmText, cancelButtonText: "取消", type: "warning",
+  }).then(() => true, () => false);
+  if (!accepted || !syncActions(row).includes(key) || (key === "resume" && row.savedPoint === false)) return;
+  const res = await runActions[key].run({ id: row.id, taskId: row.taskId });
+  if (Number(res?.code) === 200) {
+    proxy.$modal.msgSuccess("操作成功");
+    handleRefresh();
+  } else {
+    proxy.$modal.msgWarning(res?.msg || "操作失败，请联系管理员");
+  }
+}
 
 /** 导出按钮操作 */
 async function handleExport(row) {
@@ -353,15 +436,11 @@ async function openLatestRunningTaskLog() {
     ) {
       logDetailCatList(response.data.rows[0]);
     } else {
-      proxy.$modal.msgWarning(
-        td("dpp.integratioTask.noRunningInstance", "没有找到运行中的任务实例。")
-      );
+      proxy.$modal.msgWarning("没有找到运行中的任务实例。");
     }
   } catch (error) {
     console.error("获取最新运行中任务失败:", error);
-    proxy.$modal.msgError(
-      td("dpp.integratioTask.fetchLatestRunningFailed", "获取最新运行中任务失败。")
-    );
+    proxy.$modal.msgError("获取最新运行中任务失败。");
   }
 }
 
@@ -382,7 +461,7 @@ function handleTabChange(tabName) {
   tableRef.value?.getList();
 }
 
-const emit = defineEmits(["update:visible", "confirm"]);
+const emit = defineEmits(["update:visible", "confirm", "metrics"]);
 
 watch(
   () => props.visible,
@@ -416,38 +495,32 @@ const visibleDialog = computed({
 </script>
 
 <style lang="scss" scoped>
-.hint-div {
-  margin: 0;
-  width: 100%;
+:deep(td.sync-instance-actions > .cell) {
   display: flex;
-  justify-content: space-between;
-}
+  align-items: center;
+  justify-content: center;
+  gap: var(--qt-space-2);
+  white-space: nowrap;
 
-.tabs-header {
+  > .el-button + .el-button {
+    margin-left: 0;
+  }
 }
 
 .refresh-info {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 14px;
-  color: #606266;
-}
-
-.count-number {
-  font-weight: bold;
-}
-
-.running {
-  color: var(--el-color-primary);
+  font-size: var(--qt-font-size-base);
+  color: var(--qt-text-regular);
 }
 
 .success {
-  color: var(--el-color-success);
+  color: var(--qt-status-success);
 }
 
 .failed {
-  color: var(--el-color-danger);
+  color: var(--qt-status-danger);
 }
 .dialog-footer-right {
   text-align: right;

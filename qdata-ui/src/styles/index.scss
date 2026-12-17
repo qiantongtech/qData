@@ -1,0 +1,371 @@
+/*
+ * This file is part of qData.
+ *
+ * Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * Use, reproduction, modification, and distribution of this file are
+ * subject to the terms of the LICENSE file in the project root directory.
+ *
+ * For both commercial and non-commercial use, you must comply with the
+ * requirements in LICENSE to retain the qData logo, copyright notices,
+ * license notices, and attribution information. Any removal, concealment,
+ * obscuring, replacement, or modification of such marks or notices requires
+ * a separate commercial license obtained in advance from
+ * Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * When reproducing, modifying, or distributing this file or derivative
+ * source code, you must retain this file header notice in its entirety.
+ *
+ * This notice is a summary of the license terms. The LICENSE file governs
+ * the specific rights and obligations.
+ *
+ * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+ */
+
+@import '@/styles/variables.scss';
+@import '@/styles/mixin.scss';
+@import '@/styles/transition.scss';
+@import '@/styles/common/element-ui.scss';
+@import '@/styles/common/sidebar.scss';
+@import '@/styles/common/btn.scss';
+@import '@/styles/qdata.scss';
+@import '@/styles/common/table-style-optimized.scss';
+@import '@/styles/common/list-layout.scss';
+@import '@/styles/common/system-components.scss';
+@import '@/styles/common/table-picker.scss';
+// @import '../../rp/style/index.scss';
+
+@font-face {
+  font-family: PingFang SC;
+  src: url(@/assets/common/fonts/PingFangSCRegular.ttf) format("truetype");
+}
+
+@font-face {
+  font-family: Sharp;
+  src: url(@/assets/common/fonts/Sharp.ttf) format("truetype");
+}
+
+@font-face {
+  font-family: HYk2gj;
+  src: url(@/assets/common/fonts/HYk2gj.ttf) format("truetype");
+}
+
+@font-face {
+  font-family: PangMenZhengDao;
+  src: url(@/assets/common/fonts/PangMenZhengDao.ttf) format("truetype");
+}
+
+.ellipsis {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@for $i from 1 through 20 {
+  .ellipsis-#{$i} {
+    // Under vue, single-line and multi-line display of ellipses need to be processed separately.
+    @if $i == "1" {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    } @else {
+      display: -webkit-box !important;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      word-break: break-all;
+      -webkit-line-clamp: $i;
+      -webkit-box-orient: vertical !important;
+    }
+  }
+}
+
+body {
+  height: 100%;
+  margin: 0;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-family: var(--qt-font-family);
+}
+
+label {
+  font-weight: var(--qt-font-weight-bold);
+}
+
+html {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+#app {
+  height: 100%;
+}
+
+*,
+*:before,
+*:after {
+  box-sizing: inherit;
+}
+
+.no-padding {
+  padding: 0px !important;
+}
+
+.padding-content {
+  padding: var(--qt-space-1) 0;
+}
+
+a:focus,
+a:active {
+  outline: none;
+}
+
+a,
+a:focus,
+a:hover {
+  cursor: pointer;
+  color: inherit;
+  text-decoration: none;
+}
+
+div:focus {
+  outline: none;
+}
+
+.fr {
+  float: right;
+}
+
+.fl {
+  float: left;
+}
+
+.pr-5 {
+  padding-right: 5px;
+}
+
+.pl-5 {
+  padding-left: 5px;
+}
+
+.block {
+  display: block;
+}
+
+.pointer {
+  cursor: pointer;
+}
+
+.inline-block {
+  display: block;
+}
+
+.clearfix {
+  &:after {
+    visibility: hidden;
+    display: block;
+    font-size: 0;
+    content: " ";
+    clear: both;
+    height: 0;
+  }
+}
+
+// aside {
+//   background: #eef1f6;
+//   padding: 8px 24px;
+//   margin-bottom: 20px;
+//   border-radius: 2px;
+//   display: block;
+//   line-height: 32px;
+//   font-size: 16px;
+//   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+//   color: #2c3e50;
+//   -webkit-font-smoothing: antialiased;
+//   -moz-osx-font-smoothing: grayscale;
+
+//   a {
+//     color: #337ab7;
+//     cursor: pointer;
+
+//     &:hover {
+//       color: rgb(32, 160, 255);
+//     }
+//   }
+// }
+
+//main-container global style
+// .app-container {
+//   // padding: 15px;
+//   margin: 15px;
+//   padding: 0px;
+//   // background-color: #FFFFFF;
+//   background-color: #f0f2f5;
+//   // min-height: 86vh;
+//   min-height: calc(87vh - 7px);
+// }
+
+.components-container {
+  margin: 30px 50px;
+  position: relative;
+}
+
+.pagination-container {
+  margin-top: var(--qt-space-5);
+}
+
+.text-center {
+  text-align: center
+}
+
+.sub-navbar {
+  height: 50px;
+  line-height: 50px;
+  position: relative;
+  width: 100%;
+  text-align: right;
+  padding-right: var(--qt-space-5);
+  transition: 600ms ease position;
+  background: linear-gradient(90deg, rgba(32, 182, 249, 1) 0%, rgba(32, 182, 249, 1) 0%, rgba(33, 120, 241, 1) 100%, rgba(33, 120, 241, 1) 100%);
+
+  .subtitle {
+    font-size: 20px;
+    color: var(--qt-text-inverse);
+  }
+
+  &.draft {
+    background: #d0d0d0;
+  }
+
+  &.deleted {
+    background: #d0d0d0;
+  }
+}
+
+.link-type,
+.link-type:focus {
+  color: #337ab7;
+  cursor: pointer;
+
+  &:hover {
+    color: rgb(32, 160, 255);
+  }
+}
+
+.filter-container {
+  padding-bottom: 10px;
+
+  .filter-item {
+    display: inline-block;
+    vertical-align: middle;
+    margin-bottom: 10px;
+  }
+}
+
+.inlineBlock {
+  display: block;
+}
+
+/* 状态操作按钮: 与状态标签共用同一套语义色, 避免 Element Plus 默认色与标签色不一致 */
+.el-button.is-link.el-button--success {
+  --el-button-text-color: var(--qt-status-success);
+  --el-button-hover-link-text-color: var(--qt-status-success);
+}
+
+.el-button.is-link.el-button--warning {
+  --el-button-text-color: var(--qt-status-warning);
+  --el-button-hover-link-text-color: var(--qt-status-warning);
+}
+
+.el-button.is-link.el-button--danger {
+  --el-button-text-color: var(--qt-status-danger);
+  --el-button-hover-link-text-color: var(--qt-status-danger);
+}
+
+.el-button.is-link.el-button--info {
+  --el-button-text-color: var(--qt-status-info);
+  --el-button-hover-link-text-color: var(--qt-status-info);
+}
+
+/* 覆盖 ElMessageBox 确认按钮的默认焦点样式，去除黑框 */
+.el-message-box__btns .el-button:focus,
+.el-message-box__btns .el-button:focus-visible,
+.el-message-box__btns .el-button--primary:focus,
+.el-message-box__btns .el-button--primary:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* ElMessageBox 全局样式: 多行文案时图标顶对齐与第一行垂直居中, 文案支持 \n 换行 */
+.el-message-box .el-message-box__container {
+  align-items: flex-start;
+}
+
+/* 图标高度与首行行高(24px)一致, 顶对齐后即与第一行垂直居中 */
+.el-message-box .el-message-box__status {
+  height: 24px;
+  line-height: 24px;
+}
+
+/* 让文案中的 \n 生效: 问句单独一行并与说明段落空一行, 其余内容仍按宽度自然换行 */
+.el-message-box .el-message-box__message p {
+  white-space: pre-line;
+}
+
+/* 仅弹窗和下拉框等悬浮组件的滚动条样式 */
+.el-overlay,
+.el-dialog,
+.el-drawer,
+.el-message-box,
+.el-popover,
+.el-select-dropdown,
+.el-dropdown-menu,
+.el-picker-panel,
+.el-cascader__dropdown,
+.el-autocomplete-suggestion {
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-track-piece {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 78px;
+  }
+}
+
+/* 覆盖弹窗内 Element Plus 组件的滚动条样式 */
+.el-overlay .el-scrollbar__bar.is-vertical,
+.el-dialog .el-scrollbar__bar.is-vertical,
+.el-drawer .el-scrollbar__bar.is-vertical,
+.el-message-box .el-scrollbar__bar.is-vertical,
+.el-select-dropdown .el-scrollbar__bar.is-vertical,
+.el-picker-panel .el-scrollbar__bar.is-vertical,
+.el-cascader__dropdown .el-scrollbar__bar.is-vertical {
+  width: 4px !important;
+}
+
+.el-overlay .el-scrollbar__bar.is-horizontal,
+.el-dialog .el-scrollbar__bar.is-horizontal,
+.el-drawer .el-scrollbar__bar.is-horizontal,
+.el-message-box .el-scrollbar__bar.is-horizontal,
+.el-select-dropdown .el-scrollbar__bar.is-horizontal,
+.el-picker-panel .el-scrollbar__bar.is-horizontal,
+.el-cascader__dropdown .el-scrollbar__bar.is-horizontal {
+  height: 4px !important;
+}
+
+.el-overlay .el-scrollbar__thumb,
+.el-dialog .el-scrollbar__thumb,
+.el-drawer .el-scrollbar__thumb,
+.el-message-box .el-scrollbar__thumb,
+.el-select-dropdown .el-scrollbar__thumb,
+.el-picker-panel .el-scrollbar__thumb,
+.el-cascader__dropdown .el-scrollbar__thumb {
+  background: rgba(0, 0, 0, 0.1) !important;
+  border-radius: 78px !important;
+}

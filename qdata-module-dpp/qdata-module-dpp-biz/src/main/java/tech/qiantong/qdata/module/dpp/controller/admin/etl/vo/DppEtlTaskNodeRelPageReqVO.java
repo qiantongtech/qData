@@ -40,13 +40,13 @@ import tech.qiantong.qdata.common.core.page.PageParam;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Schema(description = "Data Integration Task Node Relation Page Request VO")
+@Schema(description = "数据集成任务节点关系 Request VO")
 @Data
 public class DppEtlTaskNodeRelPageReqVO extends PageParam {
 
     private static final long serialVersionUID = 1L;
-    @Schema(description = "ID", example = "")
-    private Long id;
+        @Schema(description = "ID", example = "")
+        private Long id;
     @Schema(description = "项目id", example = "")
     private Long projectId;
 

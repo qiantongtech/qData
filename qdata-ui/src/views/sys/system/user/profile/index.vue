@@ -27,7 +27,7 @@
       <el-row :gutter="15">
          <el-col :span="6" :xs="24">
             <el-card class="box-card">
-               <template v-slot:header>
+               <template #header>
                   <div class="head-container">
                      <span class="head-title"></span>
                      <span>{{ td('sys.system.profile.personalInfo') }}</span>
@@ -76,7 +76,7 @@
          </el-col>
          <el-col :span="18" :xs="24">
             <el-card>
-               <template v-slot:header>
+               <template #header>
                   <div class="head-container">
                      <span class="head-title"></span>
                      <span>{{ td('sys.system.profile.basicInfo') }}</span>
@@ -84,7 +84,7 @@
                </template>
                <el-tabs v-model="activeTab">
                   <el-tab-pane :label="td('sys.system.profile.basicInfo')" name="userinfo">
-                     <userInfo :user="state.user" />
+                     <userInfo v-model:user="state.user" />
                   </el-tab-pane>
                   <el-tab-pane :label="td('sys.system.profile.changePassword')" name="resetPwd">
                      <resetPwd />
@@ -122,6 +122,7 @@ function getUser() {
 
 getUser();
 </script>
+
 <style scoped lang="scss">
 .label-text {
    color: #888888;
@@ -129,30 +130,28 @@ getUser();
    right: 10px;
 }
 
-:deep {
-   .el-tabs__item.is-active {
-      color: var(--el-color-primary);
+   :deep(.el-tabs__item.is-active) {
+      color: var(--qt-primary);
    }
 
-   .el-tabs__item:hover {
+   :deep(.el-tabs__item:hover) {
       background-color: transparent !important;
       /* Remove background color changes */
-      color: var(--el-color-primary);
+      color: var(--qt-primary);
       /* Font color remains unchanged */
    }
 
-   .el-tabs__active-bar {
-      background-color: var(--el-color-primary);
+   :deep(.el-tabs__active-bar) {
+      background-color: var(--qt-primary);
    }
 
-   .el-card {
+   :deep(.el-card) {
      height: 100%;
-     border-radius: 2px !important;
+     border-radius: var(--qt-radius-small) !important;
       .el-card__header {
          padding: 14px !important;
       }
    }
-}
 
 .box-card {
    min-width: 260px;
@@ -173,10 +172,10 @@ getUser();
 .head-title {
    display: inline-block;
    content: "";
-   width: 6px;
-   height: 16px;
-   border-radius: 2px;
-   background: var(--el-color-primary);
+   width: var(--qt-title-marker-width);
+   height: var(--qt-title-marker-height);
+   border-radius: var(--qt-radius-small);
+   background: var(--qt-primary);
    margin-right: 10px;
 }
 </style>

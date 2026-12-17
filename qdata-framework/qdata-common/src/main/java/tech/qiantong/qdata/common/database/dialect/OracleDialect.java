@@ -21,11 +21,10 @@
  *
  * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
  */
-
 package tech.qiantong.qdata.common.database.dialect;
 
 
-import com.alibaba.fastjson2.JSONObject;
+import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.jdbc.core.RowMapper;
 import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
@@ -33,20 +32,21 @@ import tech.qiantong.qdata.common.database.constants.DbType;
 import tech.qiantong.qdata.common.database.core.DbColumn;
 import tech.qiantong.qdata.common.database.core.DbName;
 import tech.qiantong.qdata.common.database.core.DbTable;
+import tech.qiantong.qdata.common.database.core.FileInfo;
 import tech.qiantong.qdata.common.database.exception.DataQueryException;
-import tech.qiantong.qdata.common.database.utils.DatabaseUtil;
-import tech.qiantong.qdata.common.utils.MessageUtils;
+import tech.qiantong.qdata.common.database.utils.*;
 
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
 /**
- * Oracle Oracle11g and below database dialect
+ * Oracle Oracle11g及以下数据库方言
  *
  * @author QianTongDC
  * @date 2022-11-14
@@ -65,6 +65,169 @@ public class OracleDialect extends AbstractDbDialect {
         return quoteHyphenatedNamespace(name, "\"", "\"");
     }
 
+
+    @Override
+    public String getPrimaryKeys(DbQueryProperty property) {
+        // 通过所属用户和约束名关联主键列，避免跨模式的同名约束混入。
+        return "SELECT k.TABLE_NAME AS TABLENAME, k.COLUMN_NAME AS COLNAME " +
+                "FROM ALL_CONSTRAINTS c JOIN ALL_CONS_COLUMNS k " +
+                "ON k.OWNER = c.OWNER AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME " +
+                "AND k.TABLE_NAME = c.TABLE_NAME " +
+                "WHERE c.CONSTRAINT_TYPE = 'P' " +
+                "AND c.OWNER = COALESCE(:dbName, :sid, :username) " +
+                "AND k.TABLE_NAME IN (:tableNames) ORDER BY k.TABLE_NAME, k.POSITION";
+    }
+
+    /**
+     * 返回当前数据库使用的 JDBC 驱动类名。
+     */
+    @Override
+    public String getDriver() {
+        return "oracle.jdbc.OracleDriver";
+    }
+
+    @Override
+    protected String fromStandardDefaultFunction(String defaultValue) {
+        if ("CURRENT_TIME".equalsIgnoreCase(defaultValue)) {
+            return "CURRENT_TIMESTAMP";
+        }
+        return defaultValue;
+    }
+
+    @Override
+    public String formatDateTimeLiteral(String value) {
+        // Oracle 受 NLS_DATE_FORMAT 会话参数影响，使用 TO_DATE 显式指定格式，避免隐式解析歧义
+        return "TO_DATE('" + value + "', 'YYYY-MM-DD HH24:MI:SS')";
+    }
+
+    protected static void appendDefaultClause(StringBuilder sql, String dataType, String defaultValue) {
+        if (StringUtils.isBlank(defaultValue)) {
+            return;
+        }
+        sql.append(" DEFAULT ").append(defaultExpression(dataType, defaultValue));
+    }
+
+    protected static String defaultExpression(String dataType, String defaultValue) {
+        String def = normalizeDefaultValue(defaultValue);
+        if (StringUtils.isBlank(def)
+                || isQuotedDefault(def)
+                || isNumericDefault(def)
+                || isKeywordOrFunctionDefault(def)) {
+            return def;
+        }
+        if (isStringOrTemporalType(dataType)) {
+            return "'" + DatabaseUtil.escapeSingleQuotes(def) + "'";
+        }
+        return def;
+    }
+
+    private static String normalizeDefaultValue(String defaultValue) {
+        String def = defaultValue == null ? "" : defaultValue.trim();
+        while (def.length() >= 2 && def.startsWith("(") && def.endsWith(")")) {
+            def = def.substring(1, def.length() - 1).trim();
+        }
+        return def;
+    }
+
+    private static boolean isQuotedDefault(String defaultValue) {
+        return defaultValue.length() >= 2 && defaultValue.startsWith("'") && defaultValue.endsWith("'");
+    }
+
+    private static boolean isNumericDefault(String defaultValue) {
+        return defaultValue.matches("^-?\\d+(\\.\\d+)?$");
+    }
+
+    private static boolean isKeywordOrFunctionDefault(String defaultValue) {
+        String def = defaultValue.trim().toUpperCase(Locale.ROOT);
+        return "CURRENT_TIMESTAMP".equals(def)
+                || "CURRENT_DATE".equals(def)
+                || "CURRENT_TIME".equals(def)
+                || "SYSDATE".equals(def)
+                || "SYSTIMESTAMP".equals(def)
+                || "SYS_GUID".equals(def)
+                || "NULL".equals(def)
+                || "TRUE".equals(def)
+                || "FALSE".equals(def)
+                || (def.endsWith(")") && def.contains("("));
+    }
+
+    private static boolean isStringOrTemporalType(String dataType) {
+        String type = dataType == null ? "" : dataType.trim().toUpperCase(Locale.ROOT);
+        return type.contains("CHAR")
+                || type.contains("TEXT")
+                || type.contains("CLOB")
+                || type.contains("STRING")
+                || type.contains("DATE")
+                || type.contains("TIME");
+    }
+
+    @Override
+    public DbColumn toStandardColumn(DbColumn column) {
+        String dataType = column == null ? null : column.getDataType();
+        // 只去除参数，保留 TIMESTAMP、INTERVAL 后的限定词；Oracle12c 复用此映射。
+        String type = normalizeTypeName(dataType == null ? null : dataType.replaceAll("\\([^)]*\\)", ""));
+        if (type.startsWith("INTERVAL ")) {
+            type = "INTERVAL";
+        }
+        switch (type) {
+            case "CHAR":
+            case "NCHAR":
+            case "CHARACTER":
+            case "NATIONAL CHAR":
+            case "NATIONAL CHARACTER":
+                return toStandardColumn(column, "CHAR");
+            case "VARCHAR":
+            case "VARCHAR2":
+            case "NVARCHAR2":
+            case "CHAR VARYING":
+            case "CHARACTER VARYING":
+            case "NCHAR VARYING":
+            case "NATIONAL CHAR VARYING":
+            case "NATIONAL CHARACTER VARYING":
+            case "ROWID":
+            case "UROWID":
+                return toStandardColumn(column, "VARCHAR2");
+            case "CLOB":
+            case "NCLOB":
+            case "LONG":
+            case "XMLTYPE":
+            case "SYS.XMLTYPE":
+            case "JSON":
+                return toStandardColumn(column, "TEXT");
+            case "NUMBER":
+            case "DEC":
+            case "DECIMAL":
+            case "NUMERIC":
+            case "INTEGER":
+            case "INT":
+            case "SMALLINT":
+                return toStandardColumn(column, "NUMBER");
+            case "FLOAT":
+            case "BINARY_FLOAT":
+            case "REAL":
+                return toStandardColumn(column, "FLOAT");
+            case "BINARY_DOUBLE":
+            case "DOUBLE":
+            case "DOUBLE PRECISION":
+                return toStandardColumn(column, "DOUBLE");
+            case "DATE":
+                return toStandardColumn(column, "DATETIME");
+            case "TIMESTAMP":
+            case "TIMESTAMP WITH TIME ZONE":
+            case "TIMESTAMP WITH LOCAL TIME ZONE":
+                return toStandardColumn(column, "DATETIME");
+            case "RAW":
+            case "LONG RAW":
+            case "BLOB":
+            case "BFILE":
+                return toStandardColumn(column, "BLOB");
+            case "INTERVAL":
+                // 逻辑模型没有独立的间隔类型，使用字符串承接其单位和数值。
+                return toStandardColumn(column, "VARCHAR2");
+            default:
+                return super.toStandardColumn(column);
+        }
+    }
 
     @Override
     public String columns(String dbName, String tableName) {
@@ -144,27 +307,60 @@ public class OracleDialect extends AbstractDbDialect {
 
     @Override
     public String generateCheckTableExistsSQL(DbQueryProperty dbQueryProperty, String tableName) {
-        return "SELECT COUNT(*) FROM all_tables WHERE owner = '" + dbQueryProperty.getDbName() + "' AND table_name = '" + tableName.toUpperCase() + "'";
+        return buildOracleCheckTableExistsSQL(dbQueryProperty, tableName);
+    }
+
+    protected static String buildOracleCheckTableExistsSQL(DbQueryProperty dbQueryProperty, String tableName) {
+        String owner = StringUtils.firstNonBlank(dbQueryProperty.getDbName(), dbQueryProperty.getSid(), dbQueryProperty.getUsername());
+        String normalizedTableName = normalizeOracleIdentifier(tableName);
+        String escapedTableName = DatabaseUtil.escapeSingleQuotes(normalizedTableName);
+        String escapedUpperTableName = DatabaseUtil.escapeSingleQuotes(normalizedTableName.toUpperCase(Locale.ROOT));
+        if (StringUtils.isBlank(owner)) {
+            return "SELECT COUNT(*) FROM user_tables WHERE table_name IN ('" + escapedTableName + "','" + escapedUpperTableName + "')";
+        }
+        String escapedOwner = DatabaseUtil.escapeSingleQuotes(owner);
+        String escapedUpperOwner = DatabaseUtil.escapeSingleQuotes(owner.toUpperCase(Locale.ROOT));
+        return "SELECT COUNT(*) FROM all_tables WHERE owner IN ('" + escapedOwner + "','" + escapedUpperOwner
+                + "') AND table_name IN ('" + escapedTableName + "','" + escapedUpperTableName + "')";
+    }
+
+    protected String formatOracleNamespace(String name, boolean quote) {
+        String normalized = normalizeOracleIdentifier(name);
+        if (normalized.indexOf('-') >= 0) {
+            return quoteNamespace(normalized);
+        }
+        String upperCase = normalized.toUpperCase(Locale.ROOT);
+        return quote ? quoteIdentifier(upperCase) : upperCase;
+    }
+
+    private static String normalizeOracleIdentifier(String identifier) {
+        if (identifier == null) {
+            return "";
+        }
+        String value = identifier.trim();
+        int dotIndex = value.lastIndexOf('.');
+        if (dotIndex > -1) {
+            value = value.substring(dotIndex + 1).trim();
+        }
+        if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")) {
+            value = value.substring(1, value.length() - 1);
+        }
+        return value;
     }
 
     @Override
     public String buildTableNameByDbType(DbQueryProperty dbQueryProperty, String tableName) {
         if (StringUtils.isNotEmpty(dbQueryProperty.getDbName())) {
-            return quoteNamespace(dbQueryProperty.getDbName()) + "." + tableName;
+            return formatOracleNamespace(dbQueryProperty.getDbName(), false)
+                    + "." + normalizeOracleIdentifier(tableName).toUpperCase(Locale.ROOT);
         }
 
-        return tableName;
+        return normalizeOracleIdentifier(tableName).toUpperCase(Locale.ROOT);
     }
 
     @Override
     public List<String> someInternalSqlGenerator(DbQueryProperty dbQueryProperty, String tableName, String tableComment, List<DbColumn> dbColumnList) {
-        String dbName = dbQueryProperty.getDbName();
-
-        if (StringUtils.isNotEmpty(dbName)) {
-            tableName = quoteNamespace(dbName) + "." + tableName;
-        }
-
-        List<String> sqlList = generateOracleCreateSql(tableName, tableComment, dbColumnList);
+        List<String> sqlList = generateOracleCreateSql(getTableName(dbQueryProperty, tableName), tableComment, dbColumnList);
 
         return sqlList;
     }
@@ -181,10 +377,10 @@ public class OracleDialect extends AbstractDbDialect {
             String columnType = column.getDataType();
             String colName = column.getColName();
 
-            sql.append("  ").append(this.escapeReservedKeyword(colName)).append(" ");
+            sql.append("  ").append(this.quoteIdentifier(colName)).append(" ");
 
             String columnTypeResolved = "";
-            // Mapping the data types supported by Doris
+            // 映射 Doris 支持的数据类型
             switch (columnType.toUpperCase()) {
                 case "VARCHAR2":
                 case "NVARCHAR2":
@@ -211,13 +407,13 @@ public class OracleDialect extends AbstractDbDialect {
                     columnTypeResolved = "STRING";
                     break;
                 case "NUMBER":
-                    //NUMBER(no parameters) → DOUBLE
+                    //NUMBER(无参数) → DOUBLE
                     if (StringUtils.isBlank(column.getDataLength()) && StringUtils.isBlank(column.getDataPrecision())) {
                         sql.append("DOUBLE");
                         columnTypeResolved = "DOUBLE";
                         break;
                     }
-                    //Determine whether there are decimal places
+                    //判断是否存在小数位
                     if (StringUtils.isBlank(column.getDataScale())) {
                         Integer dataLength = Integer.parseInt(column.getDataLength());
                         if (dataLength < 3) {
@@ -259,7 +455,7 @@ public class OracleDialect extends AbstractDbDialect {
                     columnTypeResolved = "DATETIME";
                     break;
                 default:
-                    sql.append("VARCHAR(255)"); // fallback processing
+                    sql.append("VARCHAR(255)"); // fallback 处理
                     columnTypeResolved = "VARCHAR";
                     break;
             }
@@ -271,7 +467,7 @@ public class OracleDialect extends AbstractDbDialect {
             String defaultClause = buildDorisDefaultClause(columnTypeResolved, column.getDataDefault());
             sql.append(defaultClause);
 
-            // Comment
+            // 注释
             if (StringUtils.isNotEmpty(column.getColComment())) {
                 sql.append(" COMMENT '").append(DatabaseUtil.escapeSingleQuotes(column.getColComment())).append("'");
             }
@@ -283,11 +479,11 @@ public class OracleDialect extends AbstractDbDialect {
             sql.append(",\n");
         }
 
-        // Remove the last comma
+        // 去掉最后一个逗号
         sql.setLength(sql.length() - 2);
         sql.append("\n)");
 
-        // Doris must specify the KEY type
+        // Doris 必须指定 KEY 类型
         if (!primaryKeys.isEmpty()) {
             sql.append("\nUNIQUE KEY (");
             for (String pk : primaryKeys) {
@@ -296,33 +492,33 @@ public class OracleDialect extends AbstractDbDialect {
             sql.setLength(sql.length() - 2);
             sql.append(")");
         } else {
-            // If there is no primary key, use the first column as DUPLICATE KEY
+            // 无主键则用第一列作 DUPLICATE KEY
             sql.append("\nDUPLICATE KEY (`").append(dbColumnList.get(0).getColName()).append("`)");
         }
 
-        //Determine whether to add a partition
+        //判断是否添加分区
         if (StringUtils.isNotBlank(partitionRule)) {
             sql.append("\n").append(partitionRule);
         }
 
-        // Bucketing strategy (required)
+        // 分桶策略（必需）
         if (StringUtils.isBlank(bucketRule)) {
             sql.append("\nDISTRIBUTED BY HASH(`").append(dbColumnList.get(0).getColName()).append("`) BUCKETS AUTO");
         } else {
             sql.append("\n").append(bucketRule);
         }
 
-        // Table properties (including table comments)
+        // 表属性（含表注释）
         sql.append("\nPROPERTIES (\n");
         sql.append("  \"replication_num\" = \"" + replica + "\"");
         sql.append("\n)");
         sqlList.add(sql.toString());
-        //Table annotation
+        //表注释
         sqlList.add("ALTER TABLE " + tableName + " MODIFY COMMENT '" + tableComment + "'");
         return sqlList;
     }
 
-    // Define a set containing common DORIS reserved keywords (all converted to uppercase for easier comparison)
+    // 定义一个包含常见DORIS保留关键字的集合（全部转换为大写便于比较）
     private static final String[] DORIS_RESERVED_WORDS = {
             "ACCESSIBLE", "ADD", "ALL", "ALTER", "ANALYZE", "AND", "AS", "ASC", "ASENSITIVE",
             "BEFORE", "BETWEEN", "BIGINT", "BINARY", "BLOB", "BOTH", "BY", "CALL", "CASCADE",
@@ -351,11 +547,11 @@ public class OracleDialect extends AbstractDbDialect {
     };
 
     /**
-     * Construct a legal DEFAULT clause for Doris (only legal literals are allowed to prevent table creation failure)
+     * 构造 Doris 合法的 DEFAULT 子句（仅允许合法字面量，防止建表失败）
      *
-     * @param dataType field type, such as VARCHAR, INT, DECIMAL(10,2), etc.
-     * @param defaultValue default value, such as 'abc', 0, 1.23, etc.
-     * @return If legal, return the DEFAULT xxx clause, otherwise return an empty string
+     * @param dataType     字段类型，如 VARCHAR、INT、DECIMAL(10,2) 等
+     * @param defaultValue 默认值，如 'abc'、0、1.23 等
+     * @return 若合法则返回 DEFAULT xxx 子句，否则返回空字符串
      */
     public static String buildDorisDefaultClause(String dataType, String defaultValue) {
         if (StringUtils.isBlank(defaultValue) || StringUtils.isBlank(dataType)) {
@@ -368,7 +564,7 @@ public class OracleDialect extends AbstractDbDialect {
         boolean isNumeric = def.matches("^-?\\d+(\\.\\d+)?$");
         boolean isQuoted = def.matches("^'.*'$");
 
-        // Default values cannot be added to numeric types other than the following
+        // 非下面的数值类型无法添加默认值
         if (type.matches(".*(TINYINT|SMALLINT|INT|BIGINT|LARGEINT|FLOAT|DOUBLE|DECIMAL|FLOAT|CHAR|VARCHAR|DATE|DATETIME|BOOLEAN).*")) {
             if (!isQuoted && isNumeric) {
                 return " DEFAULT '" + def + "'";
@@ -376,7 +572,7 @@ public class OracleDialect extends AbstractDbDialect {
                 return " DEFAULT " + def;
             }
         }
-        return ""; // Other illegal situations are filtered out
+        return ""; // 其他不合法情况过滤掉
     }
 
     public static String escapeReservedKeyword(String colName) {
@@ -394,20 +590,20 @@ public class OracleDialect extends AbstractDbDialect {
     public static String generateColumnSQLDORIS(String columnType, String columnLength, String columnScale, int maxLength, int maxScale) {
         StringBuilder sql = new StringBuilder(columnType);
 
-        // Handle length only if it is a type that requires length and number of decimal places
+        // 仅当是需要长度和小数位数的类型时，才处理长度
         if (columnType.equalsIgnoreCase("DECIMAL") || columnType.equalsIgnoreCase("FLOAT")) {
             if (StringUtils.isNotEmpty(columnLength)) {
                 int length = Integer.parseInt(columnLength);
-                // Limit the length to no more than the maximum length
+                // 限制长度不超过最大长度
                 if (length > maxLength) {
                     length = maxLength;
                 }
                 sql.append("(").append(length);
 
-                // If the column type is DECIMAL and the number of decimal places is provided, append the decimal places
+                // 如果列类型是 DECIMAL 并且提供了小数位数，则附加小数位
                 if (columnType.equalsIgnoreCase("DECIMAL") && StringUtils.isNotEmpty(columnScale)) {
                     int scale = Integer.parseInt(columnScale);
-                    // Limit the number of decimal places to the maximum
+                    // 限制小数位数不超过最大值
                     if (scale > maxScale) {
                         scale = maxScale;
                     }
@@ -434,38 +630,32 @@ public class OracleDialect extends AbstractDbDialect {
         createSql.append("CREATE TABLE ").append(tableName).append(" (");
         List<String> pkList = new ArrayList<>();
         for (DbColumn col : columns) {
-            createSql.append("\n  ").append(col.getColName()).append(" ");
+            createSql.append("\n  ").append(quoteIdentifier(col.getColName())).append(" ");
             createSql.append(mapOracleColumnType(col));
 
+            if (tech.qiantong.qdata.common.utils.StringUtils.hasText(col.getDataDefault())) {
+                appendDefaultClause(createSql, col.getDataType(), col.getDataDefault());
+            }
             if (!col.getNullable()) {
                 String columnType = col.getDataType();
                 if (isStringTypeSwitchNullableFlag(columnType)) {
                     createSql.append(" NOT NULL");
                 }
             }
-            if (tech.qiantong.qdata.common.utils.StringUtils.hasText(col.getDataDefault())) {
-                createSql.append(" DEFAULT ").append(col.getDataDefault());
-//                String columnType = col.getDataType();
-//                if (isStringTypeSwitchDEFAULT(columnType)) {
-//                    createSql.append(" DEFAULT '").append(DatabaseUtil.escapeSingleQuotes(col.getDataDefault())).append("'");
-//                } else {
-//                    createSql.append(" DEFAULT ").append(col.getDataDefault());
-//                }
-            }
             if (col.getColKey()) {
                 pkList.add(col.getColName());
             }
             createSql.append(",");
         }
-        // Remove commas
+        // 去逗号
         if (createSql.lastIndexOf(",") == createSql.length() - 1) {
             createSql.deleteCharAt(createSql.length() - 1);
         }
-        // Primary key
+        // 主键
         if (!pkList.isEmpty()) {
             createSql.append(",\n  PRIMARY KEY(");
             for (String pk : pkList) {
-                createSql.append(pk).append(",");
+                createSql.append(quoteIdentifier(pk)).append(",");
             }
             createSql.deleteCharAt(createSql.length() - 1);
             createSql.append(")");
@@ -473,15 +663,15 @@ public class OracleDialect extends AbstractDbDialect {
         createSql.append("\n)");
         sqlList.add(createSql.toString());
 
-        // Table annotation
+        // 表注释
         if (tech.qiantong.qdata.common.utils.StringUtils.hasText(tableComment)) {
             String tableCmt = "COMMENT ON TABLE " + tableName + " IS '" + DatabaseUtil.escapeSingleQuotes(tableComment) + "'";
             sqlList.add(tableCmt);
         }
-        // Field annotation
+        // 字段注释
         for (DbColumn col : columns) {
             if (tech.qiantong.qdata.common.utils.StringUtils.hasText(col.getColComment())) {
-                String colCmt = "COMMENT ON COLUMN " + tableName + "." + col.getColName()
+                String colCmt = "COMMENT ON COLUMN " + tableName + "." + quoteIdentifier(col.getColName())
                         + " IS '" + DatabaseUtil.escapeSingleQuotes(col.getColComment()) + "'";
                 sqlList.add(colCmt);
             }
@@ -517,19 +707,20 @@ public class OracleDialect extends AbstractDbDialect {
     }
 
     private static String mapOracleColumnType(DbColumn col) {
-        // Similar to Oracle
-        String type = col.getDataType();
+        String type = normalizeOracleTypeName(col.getDataType());
         Long length = DatabaseUtil.getStringToLong(col.getDataLength());
         Long scale = DatabaseUtil.getStringToLong(col.getDataScale());
 
         switch (type) {
-            case "varchar":
-            case "varchar2":
             case "VARCHAR":
             case "VARCHAR2":
                 return "VARCHAR2(" + (length != null ? length : 255) + ")";
             case "CHAR":
                 return "CHAR(" + (length != null ? length : 1) + ")";
+            case "TINYINT":
+                return "NUMBER(3)";
+            case "SMALLINT":
+                return "NUMBER(5)";
             case "INT":
             case "INTEGER":
                 String resultINT = generateColumnDefinitionOracle(
@@ -547,11 +738,18 @@ public class OracleDialect extends AbstractDbDialect {
                         , scale
                 );
                 return new StringBuilder("NUMBER").append(resultBIGINT).toString();
+            case "NUMBER":
             case "DECIMAL":
+            case "NUMERIC":
                 return "NUMBER(" + (length != null ? length : 10) + "," + (scale != null ? scale : 0) + ")";
+            case "FLOAT":
+                return "BINARY_FLOAT";
+            case "DOUBLE":
+                return "BINARY_DOUBLE";
             case "DATE":
                 return "DATE";
             case "DATETIME":
+            case "TIMESTAMP":
                 return "TIMESTAMP";
             case "TEXT":
             case "CLOB":
@@ -561,35 +759,45 @@ public class OracleDialect extends AbstractDbDialect {
         }
     }
 
+    private static String normalizeOracleTypeName(String dataType) {
+        if (dataType == null) {
+            return "";
+        }
+        String type = dataType.trim();
+        int argumentIndex = type.indexOf('(');
+        if (argumentIndex > -1) {
+            type = type.substring(0, argumentIndex);
+        }
+        return type.trim().replaceAll("\\s+", " ").toUpperCase(Locale.ROOT);
+    }
+
     /**
-     * Generate SQL string for concatenation based on column length and scale
+     * 根据列的长度和小数位数生成用于拼接的 SQL 字符串
      *
-     * @param columnLength column length (string representation)
-     * @param maxLength The maximum value of the length limit (e.g. 38)
-     * @param includeScale Whether to splice decimal places
-     * @param columnScale The number of decimal places in the column (string representation, may be empty)
-     * @return generated SQL string for concatenation
+     * @param columnLength 列的长度（字符串表示）
+     * @param maxLength    长度限制的最大值（例如 38）
+     * @param includeScale 是否拼接小数位数
+     * @param columnScale  列的小数位数（字符串表示，可能为空）
+     * @return 生成的用于拼接的 SQL 字符串
      */
     public static String generateColumnDefinitionOracle(Long columnLength, long maxLength, boolean includeScale, Long columnScale) {
         StringBuilder sql = new StringBuilder("");
 
         if (columnLength == null) {
-            throw new UnsupportedOperationException(MessageUtils.messageWithFallback(
-                    "sys.error.database.numeric.length.missing",
-                    "Invalid attribute type format: numeric type length is missing"));
+            throw new UnsupportedOperationException("属性类型：格式错误，数字类型长度未填充");
         }
 
-        // If columnLength is empty, maxLength is used as the default value
+        // 如果 columnLength 为空，则使用 maxLength 作为默认值
         long length = columnLength;
 
         if (length > maxLength) {
             length = maxLength;
         }
 
-        // Splicing length
+        // 拼接长度
         sql.append("(").append(length);
 
-        // Determine whether the number of decimal places needs to be spliced based on includeScale and columnScale
+        // 根据 includeScale 和 columnScale 判断是否需要拼接小数位数
         if (includeScale && columnScale != 0) {
             sql.append(", ").append(columnScale);
         }
@@ -610,24 +818,101 @@ public class OracleDialect extends AbstractDbDialect {
         }
     }
 
+
     @Override
     public String tables(DbQueryProperty dbQueryProperty) {
-        if (StringUtils.isNotBlank(dbQueryProperty.getDbName())) {
-            return "SELECT DISTINCT t.TABLE_NAME AS TABLENAME,c.COMMENTS AS TABLECOMMENT FROM ALL_TAB_COMMENTS c JOIN ALL_TABLES t ON c.TABLE_NAME = t.TABLE_NAME WHERE t.OWNER = '" + dbQueryProperty.getDbName() + "' AND c.OWNER = '" + dbQueryProperty.getDbName() + "'";
-        } else {
-            return "select tables.table_name AS TABLENAME, comments.comments AS TABLECOMMENT from sys.user_tables tables " +
-                    "LEFT JOIN sys.user_tab_comments comments ON tables.table_name = comments.table_name ";
+        return tables(dbQueryProperty, false, false);
+    }
+
+    @Override
+    public String tables(DbQueryProperty dbQueryProperty, boolean includeView) {
+        return tables(dbQueryProperty, includeView, false);
+    }
+
+    @Override
+    public String tables(DbQueryProperty dbQueryProperty, boolean includeView, boolean includeColumnCount) {
+        // 关闭统计时不访问字段目录，保持原表列表查询的开销。
+        String ownerTableColumnCountSql = includeColumnCount
+                ? ", (SELECT COUNT(*) FROM ALL_TAB_COLUMNS cols WHERE cols.OWNER = t.OWNER AND cols.TABLE_NAME " +
+                        "= t.TABLE_NAME) AS COLUMNCOUNT"
+                : "";
+        String currentTableColumnCountSql = includeColumnCount
+                ? ", (SELECT COUNT(*) FROM USER_TAB_COLUMNS cols WHERE cols.TABLE_NAME = tables.table_name) AS " +
+                        "COLUMNCOUNT"
+                : "";
+        String userTableColumnCountSql = includeColumnCount
+                ? ", (SELECT COUNT(*) FROM USER_TAB_COLUMNS cols WHERE cols.TABLE_NAME = t.TABLE_NAME) AS " +
+                        "COLUMNCOUNT"
+                : "";
+        String userViewColumnCountSql = includeColumnCount
+                ? ", (SELECT COUNT(*) FROM USER_TAB_COLUMNS cols WHERE cols.TABLE_NAME = v.VIEW_NAME) AS " +
+                        "COLUMNCOUNT"
+                : "";
+        String ownerViewColumnCountSql = includeColumnCount
+                ? ", (SELECT COUNT(*) FROM ALL_TAB_COLUMNS cols WHERE cols.OWNER = v.OWNER AND cols.TABLE_NAME " +
+                        "= v.VIEW_NAME) AS COLUMNCOUNT"
+                : "";
+        if (!includeView) {
+            if (StringUtils.isNotBlank(dbQueryProperty.getDbName())) {
+                String owner = DatabaseUtil.escapeSingleQuotes(dbQueryProperty.getDbName());
+                return "SELECT DISTINCT t.TABLE_NAME AS TABLENAME,c.COMMENTS AS TABLECOMMENT" +
+                        ownerTableColumnCountSql +
+                        " FROM ALL_TAB_COMMENTS c JOIN ALL_TABLES t ON c.TABLE_NAME = t.TABLE_NAME WHERE t.OWNER = '" +
+                        owner +
+                        "' AND c.OWNER = '" +
+                        owner +
+                        "'";
+            } else {
+                return "select tables.table_name AS TABLENAME, comments.comments AS TABLECOMMENT" +
+                        currentTableColumnCountSql +
+                        " from sys.user_tables tables LEFT JOIN sys.user_tab_comments comments ON tables.table_name = " +
+                        "comments.table_name ";
+            }
         }
+
+        if (StringUtils.isBlank(dbQueryProperty.getDbName())) {
+            return "SELECT t.TABLE_NAME AS TABLENAME, c.COMMENTS AS TABLECOMMENT" +
+                    userTableColumnCountSql +
+                    ", 'TABLE' AS TABLETYPE FROM USER_TABLES t LEFT JOIN USER_TAB_COMMENTS c ON c.TABLE_NAME = " +
+                    "t.TABLE_NAME " +
+                    "UNION ALL SELECT v.VIEW_NAME AS TABLENAME, c.COMMENTS AS TABLECOMMENT" +
+                    userViewColumnCountSql +
+                    ", 'VIEW' AS TABLETYPE FROM USER_VIEWS v LEFT JOIN USER_TAB_COMMENTS c ON c.TABLE_NAME = " +
+                    "v.VIEW_NAME ORDER " +
+                    "BY TABLENAME";
+        }
+        String owner = DatabaseUtil.escapeSingleQuotes(dbQueryProperty.getDbName());
+        return "SELECT t.TABLE_NAME AS TABLENAME, c.COMMENTS AS TABLECOMMENT" +
+                ownerTableColumnCountSql +
+                ", 'TABLE' AS TABLETYPE FROM ALL_TABLES t LEFT JOIN ALL_TAB_COMMENTS c ON c.OWNER = t.OWNER " +
+                "AND " +
+                "c.TABLE_NAME = t.TABLE_NAME WHERE t.OWNER = '" +
+                owner +
+                "' UNION ALL SELECT v.VIEW_NAME AS TABLENAME, c.COMMENTS AS TABLECOMMENT" +
+                ownerViewColumnCountSql +
+                ", 'VIEW' AS TABLETYPE FROM ALL_VIEWS v LEFT JOIN ALL_TAB_COMMENTS c ON c.OWNER = v.OWNER AND " +
+                "c.TABLE_NAME " +
+                "= v.VIEW_NAME WHERE v.OWNER = '" +
+                owner +
+                "' ORDER BY TABLENAME";
+    }
+
+    @Override
+    public String table(DbQueryProperty dbQueryProperty, String tableName) {
+        return "SELECT DISTINCT t.TABLE_NAME AS TABLENAME,c.COMMENTS AS TABLECOMMENT FROM ALL_TAB_COMMENTS c JOIN ALL_TABLES t ON c.TABLE_NAME = t.TABLE_NAME " +
+                "WHERE t.OWNER = '" + dbQueryProperty.getDbName() + "'" +
+                " AND c.OWNER = '" + dbQueryProperty.getDbName() + "'" +
+                " AND t.TABLE_NAME = '" + tableName + "'";
     }
 
     @Override
     public String buildQuerySqlFields(List<DbColumn> columns, String tableName, DbQueryProperty dbQueryProperty) {
-        // If no fields are passed in, * will be used by default to query all fields.
+        // 如果没有传入字段，则默认使用 * 查询所有字段
         if (columns == null || columns.isEmpty()) {
             return "SELECT * FROM " + tableName;
         }
 
-        // Get all field names based on the passed in DbColumn list, separated by commas
+        // 根据传入的 DbColumn 列表获取所有字段名，并用逗号分隔
         String fields = columns.stream()
                 .map(DbColumn::getColName)
                 .collect(Collectors.joining(", "));
@@ -640,7 +925,9 @@ public class OracleDialect extends AbstractDbDialect {
     public String buildPaginationSql(String originalSql, long offset, long count) {
         StringBuilder sqlBuilder = new StringBuilder();
         sqlBuilder.append("SELECT * FROM ( SELECT TMP.*, ROWNUM ROW_ID FROM ( ");
-        sqlBuilder.append(originalSql).append(" ) TMP WHERE ROWNUM <=").append((offset >= 1) ? (offset + count) : count);
+        sqlBuilder.append(originalSql)
+                .append(" ) TMP WHERE ROWNUM <=")
+                .append((offset >= 1) ? (offset + count) : count);
         sqlBuilder.append(") WHERE ROW_ID > ").append(offset);
         return sqlBuilder.toString();
     }
@@ -667,19 +954,27 @@ public class OracleDialect extends AbstractDbDialect {
     @Override
     public String getDbName(DbName dbName) {
         int level = dbName == null ? 1 : dbName.getLevel() + 1;
-        // Only one level is used: database
+        // 只有一个层级：数据库（库）
         if (level == 1) {
+            // 保持兼容 11g，使用内置账户名单及版本化组件账户规则，不依赖 12c 字段。
             return "SELECT USERNAME AS DBNAME,1 AS TOTALLEVELS \n" +
                     "FROM ALL_USERS\n" +
                     "WHERE USERNAME NOT IN (\n" +
                     "  'SYS','SYSTEM','OUTLN','MDSYS','XDB','WMSYS','CTXSYS','DBSNMP',\n" +
                     "  'APPQOSSYS','OLAPSYS','OWBSYS','ORDSYS','ORDDATA','ORDPLUGINS',\n" +
                     "  'SI_INFORMTN_SCHEMA','ORACLE_OCM','SYSMAN','MDDATA','ANONYMOUS',\n" +
-                    "  'XS$NULL','DIP','MGMT_VIEW','APEX_PUBLIC_USER'\n" +
+                    "  'XS$NULL','DIP','MGMT_VIEW','APEX_PUBLIC_USER',\n" +
+                    "  'AUDSYS','GSMADMIN_INTERNAL','GSMCATUSER','GSMUSER','SYSBACKUP',\n" +
+                    "  'SYSDG','SYSKM','SYSRAC','GGSYS','DBSFWUSER','REMOTE_SCHEDULER_AGENT',\n" +
+                    "  'OJVMSYS','DVSYS','DVF','LBACSYS','FLOWS_FILES','APEX_REST_PUBLIC_USER',\n" +
+                    "  'ORDS_METADATA','ORDS_PUBLIC_USER','OWBSYS_AUDIT','SPATIAL_CSW_ADMIN_USR',\n" +
+                    "  'SPATIAL_WFS_ADMIN_USR'\n" +
                     ")\n" +
+                    "AND NOT REGEXP_LIKE(USERNAME, '^APEX_[0-9]+$')\n" +
+                    "AND NOT REGEXP_LIKE(USERNAME, '^FLOWS_[0-9]+$')\n" +
                     "ORDER BY DBNAME";
         }
-        // No second layer
+        // 没有第二层
         throw new UnsupportedOperationException("Oracle11g only has one level");
     }
 
@@ -709,7 +1004,7 @@ public class OracleDialect extends AbstractDbDialect {
             entity.setDataScale(rs.getString("DATASCALE"));
             entity.setColKey("1".equals(rs.getString("COLKEY")));
             entity.setNullable("Y".equals(rs.getString("NULLABLE")));
-            //long type, processed separately
+            //long类型，单独处理
             //entity.setDataDefault(rs.getString("DATADEFAULT"));
             entity.setColPosition(rs.getInt("COLPOSITION"));
             entity.setColComment(rs.getString("COLCOMMENT"));
@@ -723,91 +1018,20 @@ public class OracleDialect extends AbstractDbDialect {
             DbTable entity = new DbTable();
             entity.setTableName(rs.getString("TABLENAME"));
             entity.setTableComment(rs.getString("TABLECOMMENT"));
+            // 未开启统计时结果集没有该列；SQL NULL 不能映射成零。
+            if (DatabaseUtil.hasColumn(rs, "COLUMNCOUNT")) {
+                int columnCount = rs.getInt("COLUMNCOUNT");
+                entity.setColumnCount(rs.wasNull() ? null : columnCount);
+            }
             return entity;
         };
-    }
-
-    @Override
-    public String getFlinkCDCSQL(DbQueryProperty property, String flinkTableName, String tableName, String tableFieldName) {
-        String sql = "CREATE TABLE ${flinkTableName} (${tableFieldName}) " +
-                "WITH ( 'connector' = 'oracle-cdc'," +
-                " 'hostname' = '${host}' ," +
-                "'port' = '${port}' ," +
-                "'username' = '${username}' ," +
-                "'password' = '${password}'," +
-                "'database-name' = '${sid}' ," +
-                "'schema-name' = '${dbName}' ," +
-                "'table-name' = '${tableName}' ," +
-                "'scan.startup.mode' = 'initial' ," +
-                "'scan.incremental.snapshot.enabled' = 'true'," +
-                "'debezium.database.connection.adapter'='logminer'," +
-                "'debezium.log.mining.strategy'='online_catalog'," +
-                "'debezium.log.mining.continuous.mine'='true')";
-        sql = StringUtils
-                .replace(sql, "${flinkTableName}", flinkTableName)
-                .replace("${tableName}", tableName)
-                .replace("${host}", property.getHost())
-                .replace("${tableFieldName}", tableFieldName)
-                .replace("${port}", String.valueOf(property.getPort()))
-                .replace("${dbName}", property.getDbName())
-                .replace("${sid}", property.getSid().toUpperCase(Locale.ROOT))
-                .replace("${username}", property.getUsername())
-                .replace("${password}", property.getPassword());
-        return sql;
-    }
-
-    @Override
-    public String getFlinkSQL(DbQueryProperty property, String flinkTableName, String tableName, String tableFieldName) {
-        String sql = "CREATE TABLE ${flinkTableName} (${tableFieldName}) " +
-                "WITH ( 'connector' = 'jdbc'," +
-                "'url' = 'jdbc:oracle:thin:@${host}:${port}:${sid}'," +
-                "'table-name' = '${dbName}.${tableName}'," +
-                "'username' = '${username}'," +
-                "'password' = '${password}')";
-
-        sql = StringUtils
-                .replace(sql, "${flinkTableName}", flinkTableName)
-                .replace("${tableName}", tableName)
-                .replace("${host}", property.getHost())
-                .replace("${tableFieldName}", tableFieldName)
-                .replace("${port}", String.valueOf(property.getPort()))
-                .replace("${dbName}", property.getDbName())
-                .replace("${sid}", property.getSid())
-                .replace("${username}", property.getUsername())
-                .replace("${password}", property.getPassword());
-        return sql;
-    }
-
-    @Override
-    public String getFlinkSinkSQL(DbQueryProperty property, JSONObject config, String flinkTableName, String tableName, String tableFieldName) {
-        String sql = "CREATE TABLE ${flinkTableName} (${tableFieldName}) " +
-                "WITH ( 'connector' = 'jdbc'," +
-                "'url' = 'jdbc:oracle:thin:@${host}:${port}:${sid}'," +
-                "'table-name' = '${dbName}.${tableName}'," +
-                "'username' = '${username}'," +
-                "'password' = '${password}'," +
-                "'sink.buffer-flush.max-rows' = '${batchSize}'," +
-                "'sink.buffer-flush.interval' = '1s'" +
-                ")";
-
-        sql = StringUtils
-                .replace(sql, "${flinkTableName}", flinkTableName)
-                .replace("${tableName}", tableName)
-                .replace("${host}", property.getHost())
-                .replace("${tableFieldName}", tableFieldName)
-                .replace("${port}", String.valueOf(property.getPort()))
-                .replace("${dbName}", property.getDbName())
-                .replace("${username}", property.getUsername())
-                .replace("${password}", property.getPassword())
-                .replace("${batchSize}", String.valueOf(config.getIntValue("batchSize", 100)));
-        return sql;
     }
 
     @Override
     public String trainToJdbcUrl(DbQueryProperty property) {
         String url = DbType.getDbType(property.getDbType()).getUrl();
         if (org.springframework.util.StringUtils.isEmpty(url)) {
-            throw new DataQueryException("db.error.invalid.dbtype", "Invalid database type");
+            throw new DataQueryException("无效数据库类型!");
         }
         url = url.replace("${host}", property.getHost());
         url = url.replace("${port}", String.valueOf(property.getPort()));
@@ -825,34 +1049,45 @@ public class OracleDialect extends AbstractDbDialect {
     @Override
     public String dropColumn(DbQueryProperty dbQueryProperty, String tableName, String colName) {
         String fullTableName = getTableName(dbQueryProperty, tableName);
-        return "ALTER TABLE " + fullTableName + " DROP COLUMN " + colName;
+        return "ALTER TABLE " + fullTableName + " DROP COLUMN " + quoteIdentifier(colName);
     }
 
     @Override
     public List<String> modifyColumn(DbQueryProperty dbQueryProperty, String tableName, DbColumn column) {
+        return modifyColumn(dbQueryProperty, tableName, column, null);
+    }
+
+    /**
+     * 修改 Oracle 字段。仅在源、目标字段的可空性不一致时修改 NULL/NOT NULL，
+     * 避免对已经是 NOT NULL 的字段重复设置并触发 ORA-01442。
+     */
+    public List<String> modifyColumn(DbQueryProperty dbQueryProperty, String tableName,
+                                     DbColumn column, DbColumn targetColumn) {
         List<String> sqlList = new ArrayList<>();
         String fullTableName = getTableName(dbQueryProperty, tableName);
 
         StringBuilder sql = new StringBuilder();
         sql.append("ALTER TABLE ").append(fullTableName).append(" MODIFY ");
-        sql.append(column.getColName()).append(" ");
+        sql.append(quoteIdentifier(column.getColName())).append(" ");
         sql.append(mapOracleColumnType(column));
 
-        if (!column.getNullable()) {
-            String columnType = column.getDataType();
-            if (isStringTypeSwitchNullableFlag(columnType)) {
-                sql.append(" NOT NULL");
-            }
+        if (tech.qiantong.qdata.common.utils.StringUtils.hasText(column.getDataDefault())) {
+            appendDefaultClause(sql, column.getDataType(), column.getDataDefault());
         }
 
-        if (tech.qiantong.qdata.common.utils.StringUtils.hasText(column.getDataDefault())) {
-            sql.append(" DEFAULT ").append(column.getDataDefault());
+        if (targetColumn != null
+                && !java.util.Objects.equals(column.getNullable(), targetColumn.getNullable())) {
+            if (Boolean.FALSE.equals(column.getNullable())) {
+                sql.append(" NOT NULL");
+            } else if (Boolean.TRUE.equals(column.getNullable())) {
+                sql.append(" NULL");
+            }
         }
 
         sqlList.add(sql.toString());
 
         if (tech.qiantong.qdata.common.utils.StringUtils.hasText(column.getColComment())) {
-            sqlList.add("COMMENT ON COLUMN " + fullTableName + "." + column.getColName()
+            sqlList.add("COMMENT ON COLUMN " + fullTableName + "." + quoteIdentifier(column.getColName())
                     + " IS '" + DatabaseUtil.escapeSingleQuotes(column.getColComment()) + "'");
         }
 
@@ -866,8 +1101,12 @@ public class OracleDialect extends AbstractDbDialect {
 
         StringBuilder sql = new StringBuilder();
         sql.append("ALTER TABLE ").append(fullTableName).append(" ADD ");
-        sql.append(column.getColName()).append(" ");
+        sql.append(quoteIdentifier(column.getColName())).append(" ");
         sql.append(mapOracleColumnType(column));
+
+        if (tech.qiantong.qdata.common.utils.StringUtils.hasText(column.getDataDefault())) {
+            appendDefaultClause(sql, column.getDataType(), column.getDataDefault());
+        }
 
         if (!column.getNullable()) {
             String columnType = column.getDataType();
@@ -876,14 +1115,10 @@ public class OracleDialect extends AbstractDbDialect {
             }
         }
 
-        if (tech.qiantong.qdata.common.utils.StringUtils.hasText(column.getDataDefault())) {
-            sql.append(" DEFAULT ").append(column.getDataDefault());
-        }
-
         sqlList.add(sql.toString());
 
         if (tech.qiantong.qdata.common.utils.StringUtils.hasText(column.getColComment())) {
-            sqlList.add("COMMENT ON COLUMN " + fullTableName + "." + column.getColName()
+            sqlList.add("COMMENT ON COLUMN " + fullTableName + "." + quoteIdentifier(column.getColName())
                     + " IS '" + DatabaseUtil.escapeSingleQuotes(column.getColComment()) + "'");
         }
 
@@ -895,31 +1130,31 @@ public class OracleDialect extends AbstractDbDialect {
         List<String> sqlList = new ArrayList<>();
         String fullTableName = getTableName(dbQueryProperty, tableName);
 
-        // First delete the existing primary key constraint
+        // 首先删除现有的主键约束
         sqlList.add("ALTER TABLE " + fullTableName + " DROP PRIMARY KEY CASCADE");
 
-        // If a new primary key field list is provided, add a new primary key constraint
+        // 如果提供了新的主键字段列表，则添加新的主键约束
         if (colKeyDbColumnList != null && !colKeyDbColumnList.isEmpty()) {
             StringBuilder addSql = new StringBuilder();
             addSql.append("ALTER TABLE ").append(fullTableName).append(" ADD CONSTRAINT ");
 
-            // Generate constraint name: table name_primary key field combination
+            // 生成约束名：表名_主键字段组合
             StringBuilder constraintName = new StringBuilder();
             constraintName.append(tableName.toUpperCase());
             for (DbColumn col : colKeyDbColumnList) {
                 constraintName.append("_").append(col.getColName().toUpperCase());
             }
-            // Dameng constraint name length is limited to 128 characters
+            // 达梦约束名长度限制为128个字符
             String finalConstraintName = constraintName.length() > 128 ?
                     constraintName.substring(0, 128) : constraintName.toString();
 
-            addSql.append(finalConstraintName);
+            addSql.append(quoteIdentifier(finalConstraintName));
             addSql.append(" PRIMARY KEY (");
             for (int i = 0; i < colKeyDbColumnList.size(); i++) {
                 if (i > 0) {
                     addSql.append(", ");
                 }
-                addSql.append(colKeyDbColumnList.get(i).getColName());
+                addSql.append(quoteIdentifier(colKeyDbColumnList.get(i).getColName()));
             }
             addSql.append(")");
             sqlList.add(addSql.toString());
@@ -940,8 +1175,9 @@ public class OracleDialect extends AbstractDbDialect {
     @Override
     public String getTableName(DbQueryProperty property, String tableName) {
         if (!org.springframework.util.StringUtils.isEmpty(property.getDbName())) {
-            return "\"" + property.getDbName() + "\".\"" + tableName + "\"";
+            return formatOracleNamespace(property.getDbName(), true)
+                    + "." + quoteIdentifier(normalizeOracleIdentifier(tableName).toUpperCase(Locale.ROOT));
         }
-        return tableName;
+        return quoteIdentifier(normalizeOracleIdentifier(tableName).toUpperCase(Locale.ROOT));
     }
 }

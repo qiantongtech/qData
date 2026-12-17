@@ -27,7 +27,7 @@
     class="app-container"
     ref="app-container"
     v-loading="loadingInstance"
-    style="background-color: #f0f2f5"
+    style="background-color: var(--qt-page-background)"
   >
     <div class="custom-card">
       <div class="steps-inner">
@@ -36,8 +36,8 @@
             v-for="(item, index) in stepsList"
             :key="index"
             :class="{
-              statusEnd: activeReult === index,
-              prevStep: index < activeReult,
+              'status-end': activeReult === index,
+              'prev-step': index < activeReult,
               cur: index > activeReult,
             }"
           >
@@ -67,15 +67,17 @@
       <div class="infotop">
         <div class="main">
           <el-form
+            v-show="activeReult == 0"
             ref="formRef"
             :model="form"
             label-width="170px"
-            v-show="activeReult == 0"
-            style="padding-right: 90px"
             :disabled="route.query.info"
             :label-position="labelPosition"
+            style="padding-right: 90px"
           >
-            <div class="h2-titles">{{ td('da.qualityTask.stepBasicInfo') }}</div>
+            <div class="h2-titles">
+              {{ td("da.qualityTask.stepBasicInfo") }}
+            </div>
             <el-row :gutter="20">
               <el-col :span="11">
                 <el-form-item
@@ -140,7 +142,9 @@
                   <el-select
                     class="el-form-input-width"
                     v-model="form.strategy"
-                    :placeholder="td('da.qualityTask.executionStrategyPlaceholder')"
+                    :placeholder="
+                      td('da.qualityTask.executionStrategyPlaceholder')
+                    "
                     style="width: 100%"
                   >
                     <el-option
@@ -175,7 +179,9 @@
                       children: 'children',
                     }"
                     value-key="ID"
-                    :placeholder="td('da.qualityTask.responsiblePersonPlaceholder')"
+                    :placeholder="
+                      td('da.qualityTask.responsiblePersonPlaceholder')
+                    "
                     check-strictly
                     @change="handleContactChange"
                   />
@@ -196,15 +202,23 @@
                     },
                   ]"
                 >
-                  <el-input v-model="form.cycle" :placeholder="td('da.qualityTask.schedulePeriodPlaceholder')">
+                  <el-input
+                    v-model="form.cycle"
+                    :placeholder="
+                      td('da.qualityTask.schedulePeriodPlaceholder')
+                    "
+                  >
                     <template #append>
                       <el-button
                         type="primary"
                         @click="handleShowCron"
-                        style="background-color: #2666fb; color: #fff"
+                        style="
+                          background-color: var(--qt-primary);
+                          color: var(--qt-text-inverse);
+                        "
                       >
-                        {{ td('da.qualityTask.config') }}
-                        <i class="el-icon-time el-icon--right"></i>
+                        {{ td("da.qualityTask.config") }}
+                        <el-icon class="el-icon--right"><Clock /></el-icon>
                       </el-button>
                     </template>
                   </el-input>
@@ -212,7 +226,10 @@
               </el-col>
               <el-col :span="2"> </el-col>
               <el-col :span="11">
-                <el-form-item :label="td('da.qualityTask.taskStatusLabel')" prop="status">
+                <el-form-item
+                  :label="td('da.qualityTask.taskStatusLabel')"
+                  prop="status"
+                >
                   <el-radio-group
                     v-model="form.status"
                     class="el-form-input-width"
@@ -220,7 +237,7 @@
                     <el-radio
                       v-for="dict in da_discovery_task_status"
                       :key="dict.value"
-                      :label="dict.value"
+                      :value="dict.value"
                     >
                       {{ dict.label }}
                     </el-radio>
@@ -230,11 +247,16 @@
             </el-row>
             <el-row :gutter="20">
               <el-col :span="24">
-                <el-form-item :label="td('da.qualityTask.taskDescription')" prop="description">
+                <el-form-item
+                  :label="td('da.qualityTask.taskDescription')"
+                  prop="description"
+                >
                   <el-input
                     v-model="form.description"
                     type="textarea"
-                    :placeholder="td('da.qualityTask.taskDescriptionPlaceholder')"
+                    :placeholder="
+                      td('da.qualityTask.taskDescriptionPlaceholder')
+                    "
                   />
                 </el-form-item>
               </el-col>
@@ -248,7 +270,7 @@
 
                             </div>
                         </div> -->
-            <div class="h2-titles">{{ td('da.qualityTask.propertyInfo') }}</div>
+            <div class="h2-titles">{{ td("da.qualityTask.propertyInfo") }}</div>
             <el-row :gutter="20">
               <el-col :span="11">
                 <el-form-item
@@ -295,25 +317,35 @@
                 </el-form-item>
               </el-col>
               <el-col :span="11">
-                <el-form-item :label="td('da.qualityTask.retryCount')" prop="retryTimes">
+                <el-form-item
+                  :label="td('da.qualityTask.retryCount')"
+                  prop="retryTimes"
+                >
                   <el-input
                     type="number"
                     v-model="form.retryTimes"
                     :placeholder="td('da.qualityTask.retryCountPlaceholder')"
                   >
-                    <template #append>{{ td('da.qualityTask.retryCountUnit') }}</template>
+                    <template #append>{{
+                      td("da.qualityTask.retryCountUnit")
+                    }}</template>
                   </el-input>
                 </el-form-item>
               </el-col>
               <el-col :span="2"> </el-col>
               <el-col :span="11">
-                <el-form-item :label="td('da.qualityTask.delayTime')" prop="delayTime">
+                <el-form-item
+                  :label="td('da.qualityTask.delayTime')"
+                  prop="delayTime"
+                >
                   <el-input
                     type="number"
                     v-model="form.delayTime"
                     :placeholder="td('da.qualityTask.delayTimePlaceholder')"
                   >
-                    <template #append>{{ td('da.qualityTask.delayTimeUnit') }}</template>
+                    <template #append>{{
+                      td("da.qualityTask.delayTimeUnit")
+                    }}</template>
                   </el-input>
                 </el-form-item>
               </el-col>
@@ -328,53 +360,47 @@
           </el-form>
 
           <div v-loading="loadingList" v-show="activeReult == 1">
-            <div class="h2-titles">{{ td('da.qualityTask.stepTargetInfo') }}</div>
-            <div class="justify-between mb15">
-              <el-row :gutter="15" class="btn-style">
-                <el-col :span="1.5">
-                  <el-button
-                    type="primary"
-                    icon="Plus"
-                    @click="openDialog(undefined)"
-                    v-if="!route.query.info"
-                    >{{ td('common.button.add') }}</el-button
-                  >
-                </el-col>
-              </el-row>
+            <div class="h2-titles">
+              {{ td("da.qualityTask.stepTargetInfo") }}
             </div>
-            <el-table stripe height="500px" :data="dppQualityTaskObjSaveReqVO">
-              <el-table-column :label="td('common.display.index')" type="index" align="center" />
-              <el-table-column
-                :label="td('da.qualityTask.targetName')"
-                align="center"
-                prop="name"
-                :show-overflow-tooltip="{ effect: 'light' }"
+            <qt-wrap
+              :columns="tableColumns"
+              :table-ref="sharedTableRef1"
+              :config="{
+                fullContent: false,
+                actions: { table: { columns: false } },
+              }"
+            >
+              <template #actions-data>
+                <el-button
+                  v-if="!route.query.info"
+                  type="primary"
+                  icon="Plus"
+                  @click="openDialog(undefined)"
+                  >{{ td("common.button.add") }}</el-button
+                >
+              </template>
+              <qt-table
+                :columns="tableColumns"
+                ref="sharedTableRef1"
+                stripe
+                height="500px"
+                :data="dppQualityTaskObjSaveReqVO"
+                :refresh="() => dppQualityTaskObjSaveReqVO"
               >
-                <template #default="scope">
-                  {{ scope.row.name }}
-                </template>
-              </el-table-column>
-              <el-table-column
-                :label="td('da.qualityTask.datasourceName')"
-                align="center"
-                prop="type"
-                :show-overflow-tooltip="{ effect: 'light' }"
-              >
-                <template #default="scope">
-                  <img
-                    :src="getDatasourceIcon(scope.row.datasourceType)"
-                    class="iconimg"
+                <template #type="scope">
+                  <qt-tag-group
+                    v-if="scope.row.datasourceType"
+                    :items="[
+                      {
+                        datasourceType: scope.row.datasourceType,
+                        label: scope.row.datasourceType,
+                      },
+                    ]"
+                    align="center"
                   />
-                  {{ scope.row.datasourceType }}
                 </template>
-              </el-table-column>
-              <el-table-column
-                :label="td('da.qualityTask.schemaName')"
-                align="center"
-                prop="type"
-                :show-overflow-tooltip="{ effect: 'light' }"
-              >
-                <template #default="scope">
+                <template #type2="scope">
                   <template v-if="scope.row.datasourceConfig">
                     <template
                       v-if="JSON.parse(scope.row.datasourceConfig).dbname"
@@ -383,221 +409,155 @@
                     </template>
                   </template>
                 </template>
-              </el-table-column>
-
-              <el-table-column
-                :label="td('da.qualityTask.tableName')"
-                align="center"
-                prop="tableName"
-                :show-overflow-tooltip="{ effect: 'light' }"
-              >
-                <template #default="scope">
-                  {{ scope.row.tableName }}
-                </template>
-              </el-table-column>
-              <el-table-column
-                :label="td('common.texts.operation')"
-                align="center"
-                class-name="small-padding fixed-width"
-                fixed="right"
-                width="200"
-                v-if="!route.query.info"
-              >
-                <template #default="scope">
+                <template #actions="scope">
                   <el-button
                     link
                     type="primary"
                     icon="Edit"
                     @click="openDialog(scope.row, scope.$index + 1)"
-                    >{{ td('common.button.update') }}</el-button
+                    >{{ td("common.button.update") }}</el-button
                   >
                   <el-button
                     link
                     type="danger"
                     icon="Delete"
                     @click="handleDelete(scope.row)"
-                    >{{ td('common.button.delete') }}</el-button
+                    >{{ td("common.button.delete") }}</el-button
                   >
                 </template>
-              </el-table-column>
-            </el-table>
+              </qt-table>
+            </qt-wrap>
           </div>
           <div v-loading="loadingList" v-show="activeReult == 2">
             <div class="clearfix header-text" style="margin-top: 10px">
               <div class="header-left">
                 <div class="blue-bar"></div>
-                {{ td('da.qualityTask.ruleInfo') }}
+                {{ td("da.qualityTask.ruleInfo") }}
               </div>
             </div>
-            <el-form
-              class="btn-style"
-              :model="queryParams"
-              ref="queryRef"
-              :inline="true"
-              @submit.prevent
+            <qt-wrap
+              :columns="tableColumns2"
+              :table-ref="sharedTableRef2"
+              :config="{
+                fullContent: false,
+                search: true,
+                actions: { table: { columns: false } },
+              }"
             >
-              <el-form-item :label="td('da.qualityTask.ruleName')" prop="name">
-                <el-input
-                  class="el-form-input-width"
-                  v-model="queryParams.name"
-                  :placeholder="td('da.qualityTask.ruleNamePlaceholder')"
-                  clearable
-                  @keyup.enter="handleQuery"
-                />
-              </el-form-item>
-              <el-form-item :label="td('da.qualityTask.qualityDimension')" prop="dimensionType">
-                <el-select
-                  v-model="queryParams.dimensionType"
-                  :placeholder="td('da.qualityTask.qualityDimensionPlaceholder')"
-                  style="width: 210px"
+              <template #search>
+                <qt-search-bar
+                  :params="queryParams"
+                  ref="queryRef"
+                  :config="{ form: { class: 'btn-style' } }"
                 >
-                  <el-option
-                    v-for="dict in att_rule_audit_q_dimension"
-                    :key="dict.value"
-                    :label="dict.label"
-                    :value="dict.value"
-                  ></el-option>
-                </el-select>
-              </el-form-item>
-
-              <el-form-item :label="td('common.texts.status')" prop="publishStatus">
-                <el-select
-                  v-model="queryParams.publishStatus"
-                  :placeholder="td('common.form.statusPlaceholder')"
-                  clearable
-                  class="el-form-input-width"
-                >
-                  <el-option :label="td('da.qualityTask.online')" value="online" />
-                  <el-option :label="td('da.qualityTask.offline')" value="offline" />
-                </el-select>
-              </el-form-item>
-              <el-form-item>
-                <el-button
-                  plain
-                  type="primary"
-                  @click="handleQuery"
-                  @mousedown="(e) => e.preventDefault()"
-                >
-                  <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-                </el-button>
-                <el-button
-                  @click="resetQuery"
-                  @mousedown="(e) => e.preventDefault()"
-                >
-                  <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-                </el-button>
-              </el-form-item>
-            </el-form>
-            <div class="justify-between mb15">
-              <el-row :gutter="15" class="btn-style">
-                <el-col :span="1.5">
-                  <el-button
-                    type="primary"
-                    icon="Plus"
-                    @click="openRuleSelector(undefined)"
-                    v-if="!route.query.info"
-                    >{{ td('common.button.add') }}</el-button
-                  >
-                </el-col>
-                <el-col :span="1.5">
-                  <el-tooltip
-                    :content="td('da.qualityTask.ruleTooltip')"
-                    placement="top"
-                  >
-                    <el-button
-                      type="warning"
-                      @click="selectInspectionRule(undefined)"
-                      v-if="!route.query.info"
+                  <template #fields>
+                    <el-form-item
+                      :label="td('da.qualityTask.ruleName')"
+                      prop="name"
                     >
-                      <el-icon style="margin-right: 4px">
-                        <Refresh />
-                      </el-icon>
-                      {{ td('da.qualityTask.getRules') }}
-                    </el-button>
-                  </el-tooltip>
-                </el-col>
-              </el-row>
-            </div>
-            <el-table
-              stripe
-              height="450px"
-              :data="dppQualityTaskEvaluateSaveReqVO"
-            >
-              <el-table-column :label="td('common.display.index')" type="index" align="center" />
-              <el-table-column
-                :label="td('da.qualityTask.evaluationName')"
-                align="center"
-                prop="name"
-                :show-overflow-tooltip="{ effect: 'light' }"
+                      <el-input
+                        class="el-form-input-width"
+                        v-model="queryParams.name"
+                        :placeholder="td('da.qualityTask.ruleNamePlaceholder')"
+                        clearable
+                        @keyup.enter="handleQuery"
+                      />
+                    </el-form-item>
+                    <el-form-item
+                      :label="td('da.qualityTask.qualityDimension')"
+                      prop="dimensionType"
+                    >
+                      <el-select
+                        v-model="queryParams.dimensionType"
+                        :placeholder="
+                          td('da.qualityTask.qualityDimensionPlaceholder')
+                        "
+                        style="width: 210px"
+                      >
+                        <el-option
+                          v-for="dict in att_rule_audit_q_dimension"
+                          :key="dict.value"
+                          :label="dict.label"
+                          :value="dict.value"
+                        ></el-option>
+                      </el-select>
+                    </el-form-item>
+                    <el-form-item
+                      :label="td('common.texts.status')"
+                      prop="publishStatus"
+                    >
+                      <el-select
+                        v-model="queryParams.publishStatus"
+                        :placeholder="td('common.form.statusPlaceholder')"
+                        clearable
+                        class="el-form-input-width"
+                      >
+                        <el-option
+                          :label="td('da.qualityTask.online')"
+                          value="online"
+                        />
+                        <el-option
+                          :label="td('da.qualityTask.offline')"
+                          value="offline"
+                        />
+                      </el-select>
+                    </el-form-item>
+                  </template>
+                  <template #actions>
+                    <el-form-item>
+                      <el-button
+                        plain
+                        type="primary"
+                        @click="handleQuery"
+                        @mousedown="(e) => e.preventDefault()"
+                      >
+                        <i class="iconfont-mini icon-a-zu22377 mr5"></i
+                        >{{ td("common.button.query") }}
+                      </el-button>
+                      <el-button
+                        @click="resetQuery"
+                        @mousedown="(e) => e.preventDefault()"
+                      >
+                        <i class="iconfont-mini icon-a-zu22378 mr5"></i
+                        >{{ td("common.button.reset") }}
+                      </el-button>
+                    </el-form-item>
+                  </template>
+                </qt-search-bar>
+              </template>
+              <template #actions-data>
+                <el-button
+                  v-if="!route.query.info"
+                  type="primary"
+                  icon="Plus"
+                  @click="openRuleSelector(undefined)"
+                  >{{ td("common.button.add") }}</el-button
+                >
+                <el-tooltip
+                  :content="td('da.qualityTask.ruleTooltip')"
+                  placement="top"
+                >
+                  <el-button
+                    type="warning"
+                    @click="selectInspectionRule(undefined)"
+                    v-if="!route.query.info"
+                  >
+                    <el-icon style="margin-right: var(--qt-space-1)">
+                      <Refresh />
+                    </el-icon>
+                    {{ td("da.qualityTask.getRules") }}
+                  </el-button>
+                </el-tooltip>
+              </template>
+              <qt-table
+                :columns="tableColumns2"
+                ref="sharedTableRef2"
+                stripe
+                height="450px"
+                :data="dppQualityTaskEvaluateSaveReqVO"
+                :refresh="() => dppQualityTaskEvaluateSaveReqVO"
               >
-                <template #default="scope">
-                  {{ scope.row.name || "-" }}
-                </template>
-              </el-table-column>
-              <el-table-column
-                :label="td('da.qualityTask.evaluationField')"
-                align="center"
-                prop="evaColumn"
-                :show-overflow-tooltip="{ effect: 'light' }"
-              >
-                <template #default="scope">
-                  {{ scope.row.evaColumn || "-" }}
-                </template>
-              </el-table-column>
-              <el-table-column
-                :label="td('da.qualityTask.inspectionRule')"
-                align="center"
-                prop="ruleName"
-                :show-overflow-tooltip="{ effect: 'light' }"
-              >
-                <template #default="scope">
-                  {{ scope.row.ruleName || "-" }}
-                </template>
-              </el-table-column>
-              <el-table-column
-                :label="td('da.qualityTask.ruleDescription')"
-                align="center"
-                prop="ruleDescription"
-                :show-overflow-tooltip="{ effect: 'light' }"
-              >
-                <template #default="scope">
-                  {{ scope.row.ruleDescription || "-" }}
-                </template>
-              </el-table-column>
-              <el-table-column
-                :label="td('da.qualityTask.qualityDimension')"
-                align="center"
-                prop="dimensionType"
-                width="140"
-                :show-overflow-tooltip="{ effect: 'light' }"
-              >
-                <template #default="scope">
-                  <dict-tag
-                    :options="att_rule_audit_q_dimension"
-                    :value="scope.row.dimensionType"
-                  />
-                </template>
-              </el-table-column>
-
-              <el-table-column
-                :label="td('common.texts.status')"
-                align="center"
-                prop="status"
-                width="100"
-              >
-                <template #default="scope">
-                  {{ scope.row.status == "1" ? td('da.qualityTask.online') : td('da.qualityTask.offline') }}
-                </template>
-              </el-table-column>
-              <el-table-column
-                :label="td('common.texts.operation')"
-                align="center"
-                class-name="small-padding fixed-width"
-                fixed="right"
-                width="200"
-                v-if="!route.query.info"
-              >
-                <template #default="scope">
+                <template #actions="scope">
                   <!--                                    <el-button link type="primary" icon="view"-->
                   <!--                                        @click="openRuleDialog(scope.row, scope.$index + 1, true)">View</el-button>-->
                   <el-button
@@ -605,47 +565,60 @@
                     type="primary"
                     icon="Edit"
                     @click="openRuleDialog(scope.row, scope.$index + 1)"
-                    >{{ td('common.button.update') }}</el-button
+                    >{{ td("common.button.update") }}</el-button
                   >
                   <el-button
                     link
                     type="danger"
                     icon="Delete"
                     @click="handleRuleDelete(scope.$index + 1)"
-                    >{{ td('common.button.delete') }}</el-button
+                    >{{ td("common.button.delete") }}</el-button
                   >
                 </template>
-              </el-table-column>
-            </el-table>
+
+                <template #dictDimensionType="{ row }">
+                  <qt-dict-tag
+                    :options="att_rule_audit_q_dimension"
+                    :value="row.dimensionType"
+                  />
+                </template>
+              </qt-table>
+            </qt-wrap>
           </div>
         </div>
         <div class="button-style">
-          <el-button type="primary" @click="handleSuccess">{{ td('da.qualityTask.backToList') }}</el-button>
-          <el-button v-if="activeReult != 0" @click="handleLastStep"
-            >{{ td('common.button.previousStep') }}</el-button
-          >
+          <el-button type="primary" @click="handleSuccess">{{
+            td("da.qualityTask.backToList")
+          }}</el-button>
+          <el-button v-if="activeReult != 0" @click="handleLastStep">{{
+            td("common.button.previousStep")
+          }}</el-button>
           <el-button
             type="primary"
             v-if="activeReult === 2 && !route.query.info"
             @click="submitForm"
             :loading="loadingOptions.loading"
           >
-            {{ td('da.qualityTask.confirmExit') }}
+            {{ td("da.qualityTask.confirmExit") }}
           </el-button>
-          <el-button v-if="activeReult !== 2" @click="handleNextStep"
-            >{{ td('common.button.nextStep') }}</el-button
-          >
+          <el-button v-if="activeReult !== 2" @click="handleNextStep">{{
+            td("common.button.nextStep")
+          }}</el-button>
         </div>
       </div>
     </div>
-    <el-dialog :title="td('da.qualityTask.cronTitle')" v-model="openCron" destroy-on-close>
-      <crontab
+    <el-dialog
+      :title="td('da.qualityTask.cronTitle')"
+      v-model="openCron"
+      destroy-on-close
+    >
+      <qt-cron-editor
         ref="crontabRef"
         @hide="openCron = false"
         @fill="crontabFill"
         :expression="expression"
       >
-      </crontab>
+      </qt-cron-editor>
     </el-dialog>
     <InspectionTargetDialog
       ref="inspectionTargetDialog"
@@ -660,9 +633,12 @@
 </template>
 
 <script setup name="qualityTask">
-import useDefaultLang from "@/composables/useDefaultLang"
+import useDefaultLang from "@/composables/useDefaultLang";
+
 import { ref, reactive, toRefs, onMounted } from "vue";
+
 import { useRoute, useRouter } from "vue-router";
+
 import InspectionTargetDialog from "../components/inspectionTarget.vue";
 import RuleSelectorDialog from "../components/ruleBase.vue";
 import { deptUserTree } from "@/api/system/system/user.js";
@@ -672,7 +648,7 @@ import {
   updateDppQualityTask,
   getDppQualityTask,
 } from "@/api/da/quality/qualityTask";
-import Crontab from "@/components/Crontab/index.vue";
+import QtCronEditor from "@/components/QtCronEditor/index.vue";
 import { getColumnByAssetId } from "@/api/dpp/task/index.js";
 import { treeData } from "../data.js";
 
@@ -693,41 +669,6 @@ const {
   "dpp_etl_task_execution_type"
 );
 let dppQualityTaskObjSaveReqVO = ref([]);
-// icon
-const getDatasourceIcon = (type) => {
-  switch (type) {
-    case "DM8":
-      return new URL("@/assets/images/common/dpp/ds-dm.png", import.meta.url).href;
-    case "Oracle11":
-      return new URL("@/assets/images/common/dpp/img-oracle-one.png", import.meta.url)
-        .href;
-    case "MySql":
-      return new URL("@/assets/images/common/dpp/ds-mysql.png", import.meta.url)
-        .href;
-    case "Hive":
-      return new URL("@/assets/images/common/dpp/ds-hive.png", import.meta.url)
-        .href;
-    case "Sqlerver":
-      return new URL(
-        "@/assets/images/common/dpp/ds-sqlserver.png",
-        import.meta.url
-      ).href;
-    case "Kafka":
-      return new URL("@/assets/images/common/dpp/ds-kafka.png", import.meta.url)
-        .href;
-    case "HDFS":
-      return new URL("@/assets/images/common/dpp/hdfs.png", import.meta.url)
-        .href;
-    case "SHELL":
-      return new URL("@/assets/images/common/dpp/img-shell-one.png", import.meta.url)
-        .href;
-    case "Kingbase8":
-      return new URL("@/assets/images/common/dpp/ds-kingbase.png", import.meta.url)
-        .href;
-    default:
-      return null;
-  }
-};
 
 let loadingInstance = ref(null); // Global loading instance
 let originList = ref([]);
@@ -826,7 +767,10 @@ async function selectInspectionRule() {
 
           if (addedCount > 0) {
             ElMessage.success(
-              td('da.qualityTask.rulesAdded', { count: addedCount, tableName: item.tableName })
+              td("da.qualityTask.rulesAdded", {
+                count: addedCount,
+                tableName: item.tableName,
+              })
             );
           } else {
             // ElMessage.info(`No new rules added to table ${item.tableName}`);
@@ -873,7 +817,7 @@ function getDeptTree() {
     deptOptions.value = proxy.handleTree(response.data, "id", "parentId");
     deptOptions.value = [
       {
-        name: td('da.qualityTask.catRootName'),
+        name: td("da.qualityTask.catRootName"),
         value: "",
         id: 0,
         children: deptOptions.value,
@@ -909,9 +853,9 @@ const data = reactive({
     publishStatus: "",
   },
   stepsList: [
-    { name: td('da.qualityTask.stepBasicInfo'), id: 0 },
-    { name: td('da.qualityTask.stepTargetInfo'), id: 1 },
-    { name: td('da.qualityTask.stepRuleInfo'), id: 2 },
+    { name: td("da.qualityTask.stepBasicInfo"), id: 0 },
+    { name: td("da.qualityTask.stepTargetInfo"), id: 1 },
+    { name: td("da.qualityTask.stepRuleInfo"), id: 2 },
   ],
   activeReult: 0,
   active: 0,
@@ -923,9 +867,9 @@ const { form, stepsList, activeReult, loadingOptions, queryParams, active } =
 const formRef = ref();
 
 const priorityOptions = ref([
-  { label: td('da.qualityTask.high'), value: "high" },
-  { label: td('da.qualityTask.medium'), value: "medium" },
-  { label: td('da.qualityTask.low'), value: "low" },
+  { label: td("da.qualityTask.high"), value: "high" },
+  { label: td("da.qualityTask.medium"), value: "medium" },
+  { label: td("da.qualityTask.low"), value: "low" },
 ]);
 
 function handleLastStep() {
@@ -942,7 +886,7 @@ function handleDelete(row) {
   if (idxTable !== -1) {
     dppQualityTaskObjSaveReqVO.value.splice(idxTable, 1);
   } else {
-    proxy.$message.warning(td('da.qualityTask.deleteFailed'));
+    proxy.$message.warning(td("da.qualityTask.deleteFailed"));
   }
 }
 function handleRuleDelete(index) {
@@ -955,7 +899,7 @@ async function handleNextStep() {
     await formRef.value?.validate();
   } catch (err) {
     console.warn("Form validation failed:", err);
-    ElMessage.warning(td('da.qualityTask.validationFailed'));
+    ElMessage.warning(td("da.qualityTask.validationFailed"));
     loadingInstance.value = false;
     return;
   }
@@ -974,7 +918,7 @@ function Inspectionconfirm(obj, mode) {
   });
 
   if (isDuplicate) {
-    proxy.$message.warning(td('da.qualityTask.targetNameDuplicate'));
+    proxy.$message.warning(td("da.qualityTask.targetNameDuplicate"));
     return;
   }
 
@@ -1006,7 +950,7 @@ function RuleSelectorconfirm(obj, mode) {
   });
 
   if (isDuplicate) {
-    proxy.$message.warning(td('da.qualityTask.evalNameDuplicate'));
+    proxy.$message.warning(td("da.qualityTask.evalNameDuplicate"));
     return;
   }
 
@@ -1022,7 +966,7 @@ function RuleSelectorconfirm(obj, mode) {
 
 // Page jump
 const handleSuccess = () => {
-  router.push("/da/quality/qualityTask");
+  router.push("/dg/quality/qualityTask");
 };
 async function submitForm() {
   loadingInstance.value = true;
@@ -1030,7 +974,7 @@ async function submitForm() {
     await formRef.value?.validate();
   } catch (err) {
     console.warn("Form validation failed:", err);
-    ElMessage.warning(td('da.qualityTask.validationFailed'));
+    ElMessage.warning(td("da.qualityTask.validationFailed"));
     loadingInstance.value = false;
     return;
   }
@@ -1054,9 +998,10 @@ async function submitForm() {
       proxy.$modal.msgSuccess(res.msg);
       handleSuccess();
     } else {
-      ElMessage.warning(res.msg || td('da.qualityTask.submitFailed'));
+      ElMessage.warning(res.msg || td("da.qualityTask.submitFailed"));
     }
   } catch (err) {
+    // The request layer already reports request failures.
   } finally {
     loadingInstance.value = false;
   }
@@ -1082,10 +1027,10 @@ async function getDppQualityTaskinfo() {
     code(dppQualityTaskObjSaveReqVO);
     Object.assign(form.value, obj);
     const contactId = Number(form.value.contactId);
-    form.value.contactId = contactId > 0 ? contactId : '';
+    form.value.contactId = contactId > 0 ? contactId : "";
   } catch (error) {
     console.error("Failed to fetch quality task:", error);
-    ElMessage.warning(td('da.qualityTask.getTaskFailed'));
+    ElMessage.warning(td("da.qualityTask.getTaskFailed"));
   } finally {
     loadingInstance.value = false;
   }
@@ -1104,33 +1049,164 @@ watch(
 );
 
 getDeptTree();
+
+// Table instances and pagination state for the shared list components.
+const sharedTableRef1 = ref(null);
+const sharedTableRef2 = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
+
+const tableColumns = computed(() =>
+  reactive([
+    {
+      label: unref(td)("common.display.index"),
+      type: "index",
+      align: "center",
+    },
+    {
+      label: unref(td)("da.qualityTask.targetName"),
+      align: "center",
+      prop: "name",
+      showOverflowTooltip: { effect: "light" },
+    },
+    {
+      label: unref(td)("da.qualityTask.datasourceName"),
+      align: "center",
+      showOverflowTooltip: { effect: "light" },
+      columnKey: "type",
+      slot: "type",
+    },
+    {
+      label: unref(td)("da.qualityTask.schemaName"),
+      align: "center",
+      showOverflowTooltip: { effect: "light" },
+      columnKey: "type",
+      slot: "type2",
+    },
+    {
+      label: unref(td)("da.qualityTask.tableName"),
+      align: "center",
+      prop: "tableName",
+      showOverflowTooltip: { effect: "light" },
+    },
+    ...(!unref(route).query.info
+      ? [
+          {
+            label: unref(td)("common.texts.operation"),
+            align: "center",
+            className: "small-padding fixed-width",
+            fixed: "right",
+            width: 200,
+            slot: "actions",
+            minWidth: 200,
+          },
+        ]
+      : []),
+  ])
+);
+
+const tableColumns2 = computed(() =>
+  reactive([
+    {
+      label: unref(td)("common.display.index"),
+      type: "index",
+      align: "center",
+    },
+    {
+      label: unref(td)("da.qualityTask.evaluationName"),
+      align: "center",
+      prop: "name",
+      showOverflowTooltip: { effect: "light" },
+      formatter: formatTableCell,
+    },
+    {
+      label: unref(td)("da.qualityTask.evaluationField"),
+      align: "center",
+      prop: "evaColumn",
+      showOverflowTooltip: { effect: "light" },
+      formatter: formatTableCell,
+    },
+    {
+      label: unref(td)("da.qualityTask.inspectionRule"),
+      align: "center",
+      prop: "ruleName",
+      showOverflowTooltip: { effect: "light" },
+      formatter: formatTableCell,
+    },
+    {
+      label: unref(td)("da.qualityTask.ruleDescription"),
+      align: "center",
+      prop: "ruleDescription",
+      showOverflowTooltip: { effect: "light" },
+      formatter: formatTableCell,
+    },
+    {
+      label: unref(td)("da.qualityTask.qualityDimension"),
+      align: "center",
+      columnKey: "dimensionType",
+      width: 140,
+      showOverflowTooltip: { effect: "light" },
+      slot: "dictDimensionType",
+      minWidth: 140,
+    },
+    {
+      label: unref(td)("common.texts.status"),
+      align: "center",
+      width: 100,
+      columnKey: "status",
+      formatter: (row) =>
+        row.status == "1"
+          ? unref(td)("da.qualityTask.online")
+          : unref(td)("da.qualityTask.offline"),
+      minWidth: 100,
+    },
+    ...(!unref(route).query.info
+      ? [
+          {
+            label: unref(td)("common.texts.operation"),
+            align: "center",
+            className: "small-padding fixed-width",
+            fixed: "right",
+            width: 200,
+            slot: "actions",
+            minWidth: 200,
+          },
+        ]
+      : []),
+  ])
+);
 </script>
+
 <style lang="scss" scoped>
-.el-card ::v-deep .el-card__body {
+.el-card :deep(.el-card__body) {
   overflow-y: auto;
 }
 
 .pagecont-top {
   height: 74vh;
   position: relative;
-  padding-bottom: 20px;
+  padding-bottom: var(--qt-space-5);
 }
 
-.pagecont-top .infotop{
-    position: relative;
-    height: 100%;
-    overflow: auto;
+.pagecont-top .infotop {
+  position: relative;
+  height: 100%;
+  overflow: auto;
 }
 
 .steps-wrap {
   //width: 87.5vw;
   height: 80px;
-  padding: 20px 20px;
+  padding: var(--qt-space-5) var(--qt-space-5);
   step-height: 40px;
   //box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-  border-radius: 4px;
-  border: 0px solid #ebeef5;
-  background-color: #fff;
+  border-radius: var(--qt-radius-medium);
+  border: 0px solid var(--qt-element-fixed-table-border);
+  background-color: var(--qt-surface-background);
   margin: 15px 15px -34px 15px;
 }
 
@@ -1138,17 +1214,17 @@ getDeptTree();
   width: 100%;
   height: 100px;
   padding: 34px 177px 26px 189px;
-  background: #fff;
+  background: var(--qt-surface-background);
   box-sizing: border-box;
   margin-bottom: 15px;
 
   .steps-inner {
     padding: 0 10px;
-    padding-left: 20px;
+    padding-left: var(--qt-space-5);
     display: flex;
     width: auto;
     color: #303133;
-    transition: 0.3s;
+    transition: var(--qt-motion-duration);
     transform: translateZ(0);
 
     &::-webkit-scrollbar {
@@ -1160,7 +1236,7 @@ getDeptTree();
       width: 100%;
       height: 20px;
       padding: 0;
-      margin: 20px auto;
+      margin: var(--qt-space-5) auto;
       cursor: pointer;
       display: flex;
       align-items: flex-end;
@@ -1174,8 +1250,8 @@ getDeptTree();
         justify-content: center;
         background: #d7d8da;
         color: #666;
-        font-weight: 500;
-        transition: background 0.3s;
+        font-weight: var(--qt-font-weight-medium);
+        transition: background var(--qt-motion-duration);
 
         &:first-child {
           z-index: 2;
@@ -1206,7 +1282,7 @@ getDeptTree();
             top: 0;
             width: 20px;
             height: 100%;
-            background: #fff;
+            background: var(--qt-surface-background);
             clip-path: polygon(0 0, 100% 50%, 0 100%);
             z-index: 2;
           }
@@ -1224,28 +1300,32 @@ getDeptTree();
             top: 0;
             width: 20px;
             height: 100%;
-            background: #fff;
+            background: var(--qt-surface-background);
             clip-path: polygon(0 0, 100% 50%, 0 100%);
             z-index: 2;
           }
         }
 
-        &.statusEnd {
-          background: linear-gradient(270deg, #e9effe 0%, #5589fa 100%);
-          color: #2666fb !important;
+        &.status-end {
+          background: linear-gradient(
+            270deg,
+            var(--qt-primary-light) 0%,
+            #5589fa 100%
+          );
+          color: var(--qt-primary) !important;
         }
 
-        &.prevStep {
-          background: #e9effe !important;
-          font-weight: normal;
+        &.prev-step {
+          background: var(--qt-primary-light) !important;
+          font-weight: var(--qt-font-weight-regular);
           font-size: 16px !important;
-          color: #2666fb !important;
+          color: var(--qt-primary) !important;
         }
 
         &.cur {
-          background: #f1f1f5;
+          background: var(--qt-element-fixed-table-header-background);
           color: #404040;
-          font-weight: 500;
+          font-weight: var(--qt-font-weight-medium);
         }
       }
     }
@@ -1254,33 +1334,33 @@ getDeptTree();
       width: 26px;
       height: 26px;
       border-radius: 50%;
-      background: #f1f1f5;
+      background: var(--qt-element-fixed-table-header-background);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       font-size: 18px;
-      font-weight: bold;
+      font-weight: var(--qt-font-weight-bold);
       margin-right: 11px;
       border: 1px solid #b2b2b2;
       flex-shrink: 0;
-      transition: all 0.3s;
+      transition: all var(--qt-motion-duration);
 
       &.active {
-        background: #2666fb;
-        color: #fff;
-        border: 1px solid #fff;
+        background: var(--qt-primary);
+        color: var(--qt-text-inverse);
+        border: 1px solid var(--qt-text-inverse);
       }
 
       &.prev {
-        background: #f1f1f5 !important;
-        border: 1px solid #2666fb !important;
-        color: #2666fb !important;
+        background: var(--qt-element-fixed-table-header-background) !important;
+        border: 1px solid var(--qt-primary) !important;
+        color: var(--qt-primary) !important;
       }
     }
 
     .step-name {
       font-family: PingFang SC, PingFang SC;
-      font-weight: 500;
+      font-weight: var(--qt-font-weight-medium);
       font-size: 16px;
     }
   }
@@ -1292,7 +1372,7 @@ getDeptTree();
   right: 0;
   bottom: 0;
   padding: 25px 35px 25px 0px;
-  background: #fff;
+  background: var(--qt-surface-background);
   text-align: right;
   z-index: 10;
 }
@@ -1300,7 +1380,7 @@ getDeptTree();
 .main {
   flex: 1;
   // margin: 15px;
-  background-color: white;
+  background-color: var(--qt-surface-background);
   padding: 0px 25px 0;
 }
 
@@ -1324,7 +1404,7 @@ getDeptTree();
   }
 
   .blue-bar {
-    background-color: #2666fb; // Blue bar color
+    background-color: var(--qt-primary); // Blue bar color
     width: 5px; // Width 5px
     height: 20px; // Height 20px
     margin-right: 10px; // Space between image and text
@@ -1338,19 +1418,19 @@ getDeptTree();
 }
 
 .blue-text {
-  color: var(--el-color-primary);
+  color: var(--qt-primary);
 }
 
 .blue-bar {
-  background-color: #2666fb;
+  background-color: var(--qt-primary);
   width: 5px;
   height: 20px;
   margin-right: 10px;
-  border-radius: 2px;
+  border-radius: var(--qt-radius-small);
 }
 
 .header-text {
-  margin: 20px 0;
+  margin: var(--qt-space-5) 0;
 }
 
 .header-left {
@@ -1359,12 +1439,5 @@ getDeptTree();
   font-size: 16px;
   line-height: 24px;
   font-style: normal;
-}
-
-.iconimg {
-  width: 15px;
-  height: 15px;
-  font-size: 15px;
-  vertical-align: middle;
 }
 </style>

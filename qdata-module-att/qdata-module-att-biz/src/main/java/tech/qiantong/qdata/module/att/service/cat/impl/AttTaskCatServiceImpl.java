@@ -43,6 +43,7 @@ import tech.qiantong.qdata.module.att.api.service.cat.IAttTaskCatApiService;
 import tech.qiantong.qdata.module.att.controller.admin.cat.vo.AttTaskCatPageReqVO;
 import tech.qiantong.qdata.module.att.controller.admin.cat.vo.AttTaskCatRespVO;
 import tech.qiantong.qdata.module.att.controller.admin.cat.vo.AttTaskCatSaveReqVO;
+import tech.qiantong.qdata.module.att.dal.dataobject.cat.AttDataDevCatDO;
 import tech.qiantong.qdata.module.att.dal.dataobject.cat.AttModelCatDO;
 import tech.qiantong.qdata.module.att.dal.dataobject.cat.AttTaskCatDO;
 import tech.qiantong.qdata.module.att.dal.mapper.cat.AttTaskCatMapper;
@@ -91,7 +92,10 @@ public class AttTaskCatServiceImpl extends ServiceImpl<AttTaskCatMapper, AttTask
     public List<AttTaskCatRespDTO> getAttTaskCatApiList(AttTaskCatReqDTO reqVO) {
         MPJLambdaWrapper<AttTaskCatDO> wrapper = new MPJLambdaWrapper<>();
         wrapper.selectAll(AttTaskCatDO.class)
-                .like(StringUtils.isNotBlank(reqVO.getName()), AttTaskCatDO::getName, reqVO.getName());
+                .like(StringUtils.isNotBlank(reqVO.getName()), AttTaskCatDO::getName, reqVO.getName())
+                .eq(reqVO.getProjectId() != null, AttDataDevCatDO::getProjectId, reqVO.getProjectId())
+                .eq(StringUtils.isNotBlank(reqVO.getProjectCode()), AttDataDevCatDO::getProjectCode, reqVO.getProjectCode())
+                .orderByAsc(AttTaskCatDO::getSortOrder);
         List<AttTaskCatDO> attTaskCatDOS = attTaskCatMapper.selectList(wrapper);
         return BeanUtils.toBean(attTaskCatDOS, AttTaskCatRespDTO.class);
     }
@@ -199,6 +203,15 @@ public class AttTaskCatServiceImpl extends ServiceImpl<AttTaskCatMapper, AttTask
     @Override
     public List<AttTaskCatDO> getAttTaskCatList() {
         return attTaskCatMapper.selectList();
+    }
+
+    /**
+     * 供其他模块查任务类目，筛选和排序都用类目管理页的规则。
+     */
+    @Override
+    public List<AttTaskCatRespDTO> getAttTaskCatList(AttTaskCatReqDTO reqDTO) {
+        AttTaskCatPageReqVO reqVO = BeanUtils.toBean(reqDTO, AttTaskCatPageReqVO.class);
+        return BeanUtils.toBean(getAttTaskCatList(reqVO), AttTaskCatRespDTO.class);
     }
 
     @Override

@@ -24,9 +24,22 @@
 
 <template>
   <!-- Create table -->
-  <el-dialog :title="td('sys.tool.genCreate.title')" v-model="visible" width="800px" top="5vh"  :append-to="$refs['app-container']" draggable destroy-on-close>
+  <el-dialog
+    :title="td('sys.tool.genCreate.title')"
+    v-model="visible"
+    width="800px"
+    top="5vh"
+    :append-to="$refs['app-container']"
+    draggable
+    destroy-on-close
+  >
     <span>{{ td('sys.tool.genCreate.createTableStmt') }}</span>
-    <el-input type="textarea" :rows="10" :placeholder="td('sys.tool.genCreate.inputTextPlaceholder')" v-model="content"></el-input>
+    <el-input
+      type="textarea"
+      :rows="10"
+      :placeholder="td('sys.tool.genCreate.inputTextPlaceholder')"
+      v-model="content"
+    ></el-input>
     <template #footer>
       <div class="dialog-footer">
         <el-button @click="visible = false">{{ td('common.button.cancel') }}</el-button>

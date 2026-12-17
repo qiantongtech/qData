@@ -25,20 +25,20 @@
 <template>
     <el-dialog v-model="visibleDialog" draggable width="500px" class="excelUploadDialog-2025-03-28-17-05" :title="title"
         destroy-on-close>
-        <el-form ref="daDiscoveryTaskRef" :model="form" label-width="90px" @submit.prevent :label-position="labelPosition">
+        <el-form ref="daDiscoveryTaskRef" :model="form" label-width="90px" @submit.prevent>
             <el-row :gutter="20">
                 <el-col :span="24">
-                    <el-form-item :label="td('dpp.integration.fieldName', 'Field Name')" prop="columnName"
-                        :rules="[{ required: true, message: td('dpp.integration.fieldNameRequired', 'Please enter field name'), trigger: 'blur' }]" :label-position="labelPosition">
-                        <el-input v-model="form.columnName" :placeholder="td('dpp.integration.fieldNamePlaceholder', 'Please enter field name')" />
+                    <el-form-item label="字段名称" prop="columnName"
+                        :rules="[{ required: true, message: '请输入字段名称', trigger: 'blur' }]">
+                        <el-input v-model="form.columnName" placeholder="请输入字段名称" />
                     </el-form-item>
                 </el-col>
             </el-row>
             <el-row :gutter="20">
                 <el-col :span="24">
-                    <el-form-item :label="td('dpp.integration.fieldType', 'Field Type')" prop="columnType"
-                        :rules="[{ required: true, message: td('dpp.integration.fieldTypeRequired', 'Please select field type'), trigger: 'change' }]" :label-position="labelPosition">
-                        <el-select v-model="form.columnType" :placeholder="td('dpp.integration.fieldTypePlaceholder', 'Please select field type')">
+                    <el-form-item label="字段类型" prop="columnType"
+                        :rules="[{ required: true, message: '请选择字段类型', trigger: 'change' }]">
+                        <el-select v-model="form.columnType" placeholder="请选择字段类型">
                             <el-option v-for="dict in columntype" :key="dict.value" :label="dict.label"
                                 :value="dict.value"></el-option>
                         </el-select>
@@ -47,9 +47,9 @@
             </el-row>
             <el-row :gutter="20">
                 <el-col :span="24" v-if="form.columnType == 'date'">
-                    <el-form-item :label="td('dpp.integration.dateFormat', 'Date Format')" prop="format"
-                        :rules="[{ required: true, message: td('dpp.integration.dateFormatRequired', 'Please enter date format'), trigger: 'change' }]" :label-position="labelPosition">
-                        <el-input v-model="form.format" :placeholder="td('dpp.integration.dateFormatPlaceholder', 'Date format e.g. yyyy/MM/dd')" />
+                    <el-form-item label="日期格式" prop="format"
+                        :rules="[{ required: true, message: '请输入日期格式', trigger: 'change' }]">
+                        <el-input v-model="form.format" placeholder="日期格式如yyyy/MM/dd" />
                     </el-form-item>
                 </el-col>
             </el-row>
@@ -57,18 +57,15 @@
 
         <template #footer>
             <div style="text-align: right">
-                <el-button @click="closeDialog">{{ td('common.button.close') }}</el-button>
-                <el-button type="primary" @click="saveData">{{ td('common.button.save') }}</el-button>
+                <el-button @click="closeDialog">关闭</el-button>
+                <el-button type="primary" @click="saveData">保存</el-button>
             </div>
         </template>
     </el-dialog>
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
 import { defineProps, defineEmits, ref, computed, watch } from 'vue';
-
-const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
 const { column_type } = proxy.useDict('column_type');
 
@@ -138,7 +135,7 @@ const saveData = () => {
             emit('update:visible', false);
         } else {
 
-            console.log("Form validation failed");
+            console.log('表单校验未通过');
         }
     });
 };
@@ -148,7 +145,7 @@ const saveData = () => {
     .el-dialog__body {
         overflow: auto;
         height: 250px !important;
-        padding: 20px 40px !important;
+        padding: var(--qt-space-5) 40px !important;
     }
 }
 </style>

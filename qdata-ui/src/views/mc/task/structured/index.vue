@@ -24,7 +24,7 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <guide-tip tip-id="mc/task/structured" />
+    <qt-guide-tip tip-id="mc/task/structured" />
     <el-container>
       <!-- <SourceSystemTree
         ref="sourceSystemTreeRef"
@@ -44,7 +44,7 @@
           <template #actions-data>
             <el-button type="primary" plain @click="handleAddClick">
               <i class="iconfont-mini icon-xinzeng mr5"></i
-              >{{ td("common.button.add") }}
+              >{{ td("mc.task.structured.addTask") }}
             </el-button>
             <el-button
               type="danger"
@@ -53,28 +53,37 @@
               :disabled="!store.rows.length"
               @click="handleDeleteColumnClick"
             >
-              {{ td("common.button.delete") }}
+              {{ td("mc.task.structured.deleteSelected") }}
             </el-button>
           </template>
           <qt-table v-bind="tableStore" ref="tableRef">
-            <template #task-status="scope">
-              <el-switch
-                v-if="scope.row.status != undefined"
-                v-model="scope.row.status"
-                active-value="1"
-                inactive-value="0"
-                @change="handleTaskStatusChange(scope.row, $event)"
-              />
+            <template #source="{ row }">
+              <CollectionSourceCell :row="row" />
             </template>
 
-            <template #scheduler-status="scope">
-              <el-switch
-                v-if="scope.row.schedulerStatus != undefined"
-                v-model="scope.row.schedulerStatus"
-                active-value="1"
-                inactive-value="0"
-                @change="handleSchedulerStatusChange(scope.row, $event)"
-              />
+            <template #statuses="{ row }">
+              <div class="task-statuses">
+                <span>{{ td("mc.task.structured.taskStatus") }}</span>
+                <el-switch
+                  v-if="row.status != null"
+                  v-model="row.status"
+                  :aria-label="td('mc.task.structured.taskStatus')"
+                  active-value="1"
+                  inactive-value="0"
+                  @change="handleTaskStatusChange(row, $event)"
+                />
+                <span v-else>–</span>
+                <span>{{ td("mc.task.structured.schedulerStatus") }}</span>
+                <el-switch
+                  v-if="row.schedulerStatus != null"
+                  v-model="row.schedulerStatus"
+                  :aria-label="td('mc.task.structured.schedulerStatus')"
+                  active-value="1"
+                  inactive-value="0"
+                  @change="handleSchedulerStatusChange(row, $event)"
+                />
+                <span v-else>–</span>
+              </div>
             </template>
 
             <template #handle="{ row }">
@@ -106,13 +115,12 @@
                     {{ td("common.button.more") }}
                   </el-button>
                 </template>
-                <div style="width: 100px">
+                <div class="task-action-list">
                   <el-button
                     link
                     type="primary"
                     icon="Document"
                     @click="handleInstanceClick(row)"
-                    style="padding-left: 14px"
                   >
                     {{ td("mc.task.structured.collectInstance") }}
                   </el-button>
@@ -150,7 +158,7 @@
       :append-to="$refs['app-container']"
       destroy-on-close
     >
-      <Crontab
+      <qt-cron-editor
         @hide="handleCloseCronClick"
         @fill="handleConfirmCronClick"
         :expression="cronDialog.data"
@@ -167,131 +175,145 @@
     >
       <el-form
         :model="dialog.form"
-        class="column-form"
         :rules="rules"
         ref="formRef"
         label-width="110px"
-       :label-position="labelPosition">
-            <el-form-item
-                :label="td('mc.task.structured.sourceSystem')"
-                prop="sourceSystemId"
-                :label-position="labelPosition">
-              <el-tree-select
-                  filterable
-                  v-model="dialog.form.sourceSystemId"
-                  :data="store.sourceSystems"
-                  :props="{ value: 'id', label: 'name', children: 'children' }"
-                  value-key="id"
-                  :placeholder="td('mc.task.structured.sourceSystemPlaceholder')"
-                  check-strictly
-                  @change="handleDomainChange"
-                  default-expand-all
-              />
-            </el-form-item>
-
-            <el-form-item :label="td('mc.task.structured.taskName')" prop="name" :label-position="labelPosition">
-              <el-input
-                  v-model="dialog.form.name"
-                  :placeholder="td('mc.task.structured.taskNamePlaceholder')"
-              />
-            </el-form-item>
-
+        :label-position="labelPosition"
+        class="column-form"
+      >
         <el-form-item
-            :label="td('mc.task.structured.datasourceName')"
-            prop="datasourceId"
-            :label-position="labelPosition">
-          <el-select
-              v-model="dialog.form.datasourceId"
-              :placeholder="td('mc.task.structured.datasourceNamePlaceholder')"
-              @change="handleDatasourceChange"
-          >
-            <el-option
-                v-for="item in store.datasources"
-                :key="item.id"
-                :label="item.datasourceName"
-                :value="item.id"
-                :disabled="
-                !['DM8', 'MySql', 'Oracle11', 'Oracle', 'PostgreSQL', 'Hive', 'Doris'].includes(
-                  item.datasourceType
-                )
-              "
-            >
-            </el-option>
-          </el-select>
-        </el-form-item>
-
-        <el-form-item :label="td('mc.task.structured.dbType')" prop="dbType" :label-position="labelPosition">
-          <el-input
-              v-model="dialog.form.dbType"
-              disabled
-              :placeholder="td('mc.task.structured.dbTypePlaceholder')"
-          />
-        </el-form-item>
-        <el-form-item :label="td('mc.task.structured.ip')" prop="ip" :label-position="labelPosition">
-          <el-input
-              v-model="dialog.form.ip"
-              disabled
-              :placeholder="td('mc.task.structured.ipPlaceholder')"
-          />
-        </el-form-item>
-
-        <el-form-item :label="td('mc.task.structured.port')" prop="port" :label-position="labelPosition">
-          <el-input
-              v-model="dialog.form.port"
-              disabled
-              :placeholder="td('mc.task.structured.portPlaceholder')"
-          />
-        </el-form-item>
-        <el-form-item
-            :label="td('mc.task.structured.username')"
-            prop="username"
-            :label-position="labelPosition">
-          <el-input
-              v-model="dialog.form.username"
-              disabled
-              :placeholder="td('mc.task.structured.usernamePlaceholder')"
-          />
-        </el-form-item>
-
-
-        <el-form-item :label="td('mc.task.structured.leader')" prop="leader" :label-position="labelPosition">
+          :label="td('mc.task.structured.sourceSystem')"
+          prop="sourceSystemId"
+          :label-position="labelPosition"
+        >
           <el-tree-select
-              filterable
-              v-model="dialog.form.leader"
-              :data="store.userList"
-              :props="{
+            filterable
+            v-model="dialog.form.sourceSystemId"
+            :data="store.sourceSystems"
+            :props="{ value: 'id', label: 'name', children: 'children' }"
+            value-key="id"
+            :placeholder="td('mc.task.structured.sourceSystemPlaceholder')"
+            check-strictly
+            @change="handleDomainChange"
+            default-expand-all
+          />
+        </el-form-item>
+
+        <el-form-item
+          :label="td('mc.task.structured.taskName')"
+          prop="name"
+          :label-position="labelPosition"
+        >
+          <el-input
+            v-model="dialog.form.name"
+            :placeholder="td('mc.task.structured.taskNamePlaceholder')"
+          />
+        </el-form-item>
+
+        <el-form-item
+          :label="td('mc.task.structured.datasourceName')"
+          prop="datasourceId"
+          :label-position="labelPosition"
+        >
+          <DatasourceList
+            v-model="dialog.form.datasourceId"
+            :placeholder="td('mc.task.structured.datasourceNamePlaceholder')"
+            @change="handleDatasourceChange"
+            :data="store.datasources"
+            flag="mcStructuredTask"
+          />
+        </el-form-item>
+
+        <el-form-item
+          :label="td('mc.task.structured.dbType')"
+          prop="dbType"
+          :label-position="labelPosition"
+        >
+          <el-input
+            v-model="dialog.form.dbType"
+            disabled
+            :placeholder="td('mc.task.structured.dbTypePlaceholder')"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="td('mc.task.structured.ip')"
+          prop="ip"
+          :label-position="labelPosition"
+        >
+          <el-input
+            v-model="dialog.form.ip"
+            disabled
+            :placeholder="td('mc.task.structured.ipPlaceholder')"
+          />
+        </el-form-item>
+
+        <el-form-item
+          :label="td('mc.task.structured.port')"
+          prop="port"
+          :label-position="labelPosition"
+        >
+          <el-input
+            v-model="dialog.form.port"
+            disabled
+            :placeholder="td('mc.task.structured.portPlaceholder')"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="td('mc.task.structured.username')"
+          prop="username"
+          :label-position="labelPosition"
+        >
+          <el-input
+            v-model="dialog.form.username"
+            disabled
+            :placeholder="td('mc.task.structured.usernamePlaceholder')"
+          />
+        </el-form-item>
+
+        <el-form-item
+          :label="td('mc.task.structured.leader')"
+          prop="leader"
+          :label-position="labelPosition"
+        >
+          <el-tree-select
+            filterable
+            v-model="dialog.form.leader"
+            :data="store.userList"
+            :props="{
               value: 'userId',
               label: 'nickName',
               children: 'children',
             }"
-              value-key="userId"
-              :placeholder="td('mc.task.structured.leaderInfo')"
-              check-strictly
-              @change="handleUserChange"
+            value-key="userId"
+            :placeholder="td('mc.task.structured.leaderInfo')"
+            check-strictly
+            @change="handleUserChange"
           />
         </el-form-item>
         <el-form-item
-            :label="td('mc.task.structured.leaderPhone')"
-            prop="leaderPhone"
-            :label-position="labelPosition">
+          :label="td('mc.task.structured.leaderPhone')"
+          prop="leaderPhone"
+          :label-position="labelPosition"
+        >
           <el-input
-              v-model="dialog.form.leaderPhone"
-              disabled
-              :placeholder="td('mc.task.structured.contactPhoneInfo')"
+            v-model="dialog.form.leaderPhone"
+            disabled
+            :placeholder="td('mc.task.structured.contactPhoneInfo')"
           />
         </el-form-item>
 
         <el-form-item
-            :label="td('mc.task.structured.collectionMode')"
-            class="row-full"
-            prop="collectionMode"
-            v-if="false"
-            :label-position="labelPosition">
+          v-if="false"
+          :label="td('mc.task.structured.collectionMode')"
+          prop="collectionMode"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <el-radio-group v-model="dialog.form.collectionMode">
             <el-radio
-                v-for="dict in toValue(dicts.mc_collect_mode)"
-                :key="dict.value"
-                :label="dict.value"
+              v-for="dict in toValue(dicts.mc_collect_mode)"
+              :key="dict.value"
+              :value="dict.value"
             >
               {{ dict.label }}
             </el-radio>
@@ -299,47 +321,12 @@
         </el-form-item>
 
         <el-form-item
-                :label="td('mc.task.structured.scheduler')"
-                prop="scheduler"
-                class="row-full"
-                :label-position="labelPosition">
-              <el-radio-group
-                  v-model="dialog.form.scheduler"
-                  class="scheduler-card-group"
-              >
-                <el-radio
-                    v-for="item in scheduler_type"
-                    :key="item.value"
-                    :value="item.value"
-                    class="option-card"
-                >
-                  <img
-                      class="option-card__icon scheduler-card__icon"
-                      :src="getSchedulerMeta(item.value).icon"
-                      :alt="item.label"
-                  />
-                  <span class="option-card__content">
-                <span class="option-card__heading">
-                  <span class="option-card__name">{{ item.label }}</span>
-                  <el-tag type="primary" :underline="false" class="task-cat-ellipsis" size="small">
-                    {{ getSchedulerMeta(item.value).tag || "-" }}
-                  </el-tag>
-                </span>
-                <span class="option-card__description">
-                  {{ getSchedulerMeta(item.value).description }}
-                </span>
-              </span>
-                </el-radio>
-              </el-radio-group>
-            </el-form-item>
-
-        <el-form-item
-          class="cron-expression-form-item"
           :label="td('mc.task.structured.cronExpression')"
           prop="cronExpression"
           :tip="{
             content: td('mc.task.structured.cronTip'),
           }"
+          class="cron-expression-form-item"
         >
           <el-input
             v-model="dialog.form.cronExpression"
@@ -349,10 +336,13 @@
               <el-button
                 type="primary"
                 @click="handleOpenCronClick"
-                style="background-color: #2666fb; color: #fff"
+                style="
+                  background-color: var(--qt-primary);
+                  color: var(--qt-text-inverse);
+                "
               >
                 {{ td("mc.task.structured.cronConfig") }}
-                <i class="el-icon-time el-icon--right"></i>
+                <el-icon class="el-icon--right"><Clock /></el-icon>
               </el-button>
             </template>
           </el-input>
@@ -360,32 +350,39 @@
             v-if="showCronExpressionDescription"
             class="form-item-description cron-expression-description"
           >
-            {{ td("mc.task.structured.cronExpressionDescription", "定义任务自动采集的时间和执行频率") }}
+            {{
+              td(
+                "mc.task.structured.cronExpressionDescription",
+                "定义任务自动采集的时间和执行频率"
+              )
+            }}
           </p>
         </el-form-item>
 
         <el-form-item
           :label="td('mc.task.structured.collectionScope')"
-          class="row-full"
           prop="collectionScope"
-         :label-position="labelPosition">
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <div class="collection-wrap">
             <el-radio-group v-model="dialog.form.collectionScope">
               <el-radio
                 v-for="dict in toValue(dicts.mc_collect_scope)"
                 :key="dict.value"
-                :label="dict.value"
+                :value="dict.value"
               >
                 {{ dict.label }}
               </el-radio>
             </el-radio-group>
 
             <el-form-item
-              prop="tables"
               v-if="dialog.form.collectionScope == 1"
+              prop="tables"
               label-width="0"
+              :label-position="labelPosition"
               style="margin-bottom: 0"
-             :label-position="labelPosition">
+            >
               <el-transfer
                 v-model="dialog.form.tables"
                 :data="dialog.tableList"
@@ -405,9 +402,10 @@
 
         <el-form-item
           :label="td('common.texts.description')"
-          class="row-full"
           prop="description"
-         :label-position="labelPosition">
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <el-input
             v-model="dialog.form.description"
             type="textarea"
@@ -420,9 +418,10 @@
 
         <el-form-item
           :label="td('common.texts.remark')"
-          class="row-full"
           prop="remark"
-         :label-position="labelPosition">
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <el-input
             v-model="dialog.form.remark"
             type="textarea"
@@ -438,7 +437,11 @@
           <el-button @click="handleCancelClick">{{
             td("common.button.cancel")
           }}</el-button>
-          <el-button type="primary" :loading="dialog.loading" @click="handleConfirmClick">
+          <el-button
+            type="primary"
+            :loading="dialog.loading"
+            @click="handleConfirmClick"
+          >
             {{ td("common.button.confirm") }}
           </el-button>
         </div>
@@ -450,6 +453,7 @@
 <script setup name="McTaskStructured">
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
+
 import {
   reactive,
   ref,
@@ -458,9 +462,11 @@ import {
   computed,
   watch,
 } from "vue";
-import Crontab from "@/components/Crontab/index.vue";
-import SourceSystemTree from "./components/SourceSystemTree.vue";
-import { getParentLabelPath } from "@/utils/anivia.js";
+
+import QtCronEditor from "@/components/QtCronEditor/index.vue";
+import DatasourceList from "@/components/QtDatasource/List.vue";
+import SourceSystemTree from "./components/sourceSystemTree.vue";
+import { getParentLabelPath, parseTime } from "@/utils/anivia.js";
 import {
   listTask,
   addTask,
@@ -478,39 +484,14 @@ import { listDaDatasource } from "@/api/mc/dataSource/dataSource";
 import { deptUserTree } from "@/api/system/system/user.js";
 import { listValidSourceSystem } from "@/api/att/sourceSystem/sourceSystem";
 import useDefaultLang from "@/composables/useDefaultLang";
+import { cronToZh } from "@/utils/cronUtils";
+import { contactColumn } from "@/views/meta/tableColumns";
+import CollectionSourceCell from "@/views/meta/components/CollectionSourceCell.vue";
 import { checkApi } from "@/api/ds/api/api.js";
+
 import { ElMessage } from "element-plus";
-import quartzIcon from "@/assets/images/common/img-quartz.png";
-import dolphinSchedulerIcon from "@/assets/images/common/img-ds.png";
 
 const { td } = useDefaultLang();
-
-const scheduler_type = [
-  { label: "Quartz", value: "QUARTZ" },
-  { label: "DolphinScheduler", value: "DOLPHINSCHEDULER" },
-];
-
-const schedulerMeta = {
-  QUARTZ: {
-    icon: quartzIcon,
-    tag: td("dpp.integratioTask.lightweight", "轻量级"),
-    description: td(
-      "dpp.integratioTask.quartzCardDescription",
-      "轻量级调度，适用于简单定时任务。"
-    ),
-  },
-  DOLPHINSCHEDULER: {
-    icon: dolphinSchedulerIcon,
-    tag: td("dpp.integratioTask.enterprise", "企业级"),
-    description: td(
-      "dpp.integratioTask.dolphinSchedulerCardDescription",
-      "企业级调度，适用于复杂工作流编排。"
-    ),
-  },
-};
-
-const getSchedulerMeta = (value) =>
-  schedulerMeta[value] || schedulerMeta.QUARTZ;
 
 const showCronExpressionDescription = ref(true);
 const validateCronExpression = (_rule, value, callback) => {
@@ -585,13 +566,6 @@ const rules = {
       required: true,
       validator: validateCronExpression,
       trigger: "blur",
-    },
-  ],
-  scheduler: [
-    {
-      required: true,
-      message: td("mc.task.structured.schedulerRequired"),
-      trigger: "change",
     },
   ],
   collectionMode: [
@@ -721,100 +695,45 @@ const tableStore = reactive({
       width: 60,
     },
     {
-      label: td("mc.task.structured.taskName"),
+      label: td("mc.task.structured.taskInfo"),
       prop: "name",
-      width: 240,
+      minWidth: 240,
       align: "left",
-      showOverflowTooltip: {
-        effect: "light",
-      },
-      link: {
-        external: handleDetailClick,
+      showOverflowTooltip: false,
+      info: {
+        title: "name",
+        desc: "description",
+        click: handleDetailClick,
       },
     },
     {
-      label: td("common.texts.description"),
-      prop: "description",
-      align: "left",
-      width: 240,
-      showOverflowTooltip: {
-        effect: "light",
-      },
-    },
-    {
-      label: td("mc.task.structured.sourceSystem"),
+      label: td("mc.task.structured.collectionSource"),
       prop: "sourceSystemName",
-      width: 240,
+      slot: "source",
       align: "left",
-      showOverflowTooltip: {
-        effect: "light",
-      },
+      minWidth: 180,
+      showOverflowTooltip: false,
     },
     {
-      label: td("mc.task.structured.dbType"),
-      prop: "dbType",
-      dict: "datasource_type",
-      width: 120,
-    },
-    {
-      label: td("mc.task.structured.datasourceName"),
-      prop: "datasourceName",
-      width: 240,
-      align: "left",
-      showOverflowTooltip: {
-        effect: "light",
-      },
-    },
-    {
-      label: td("mc.task.structured.scheduler"),
-      prop: "scheduler",
-      width: 150,
-      formatter: (row) => getSchedulerLabel(row.scheduler),
-    },
-    // {
-    //   label: td("mc.task.structured.collectionMode"),
-    //   prop: "collectionMode",
-    //   width: 100,
-    //   dict: "mc_collect_mode",
-    // },
-
-    {
-      label: td("mc.task.structured.taskStatus"),
+      label: td("mc.task.structured.taskScheduleStatus"),
       prop: "status",
-      width: 100,
-      slot: "task-status",
-    },
-    {
-      label: td("mc.task.structured.schedulerStatus"),
-      prop: "schedulerStatus",
-      width: 120,
-      slot: "scheduler-status",
-    },
-    {
-      label: td("mc.task.structured.personCharge"),
-      prop: "personChargeName",
-      width: 140,
+      slot: "statuses",
       align: "left",
-      showOverflowTooltip: {
-        effect: "light",
-      },
+      width: 165,
+      showOverflowTooltip: false,
     },
     {
-      label: td("mc.task.structured.lastExecuteTime"),
+      label: td("mc.task.structured.scheduleAndLastRun"),
       prop: "lastExecuteTime",
-      sortable: true,
-      width: 180,
-      date: true,
-    },
-    {
-      label: td("common.texts.createdBy"),
-      prop: "createBy",
-      width: 120,
       align: "left",
-      showOverflowTooltip: {
-        effect: "light",
-      },
+      width: 235,
+      list: [
+        { prop: (row) => cronToZh(row.cronExpression) },
+        { prop: (row) => parseTime(row.lastExecuteTime, "{y}-{m}-{d} {h}:{i}") },
+      ],
     },
+    contactColumn(td("mc.task.structured.personCharge"), "personChargeName", "leaderPhone"),
+    contactColumn(td("common.texts.createdBy"), "createBy", "createPhoneNumber"),
     {
       label: td("common.texts.createdTime"),
       prop: "createTime",
@@ -825,7 +744,7 @@ const tableStore = reactive({
     },
     {
       label: td("common.texts.operation"),
-      width: 260,
+      width: 210,
       fixed: "right",
       slot: "handle",
     },
@@ -874,8 +793,7 @@ const searchStore = reactive({
 const DEFAULT_FORM = {
   collectionMode: "1",
   collectionScope: "2",
-  // Preserve DS as the default for legacy behavior and new tasks without a selection.
-  scheduler: "QUARTZ",
+  scheduler: "DOLPHINSCHEDULER",
   tables: [],
 };
 const dialog = reactive({
@@ -921,7 +839,7 @@ function getDatasources() {
 
 // Search button action
 function handleQueryClick() {
-  tableRef.value?.getList();
+  tableRef.value?.resetQuery();
 }
 
 // reset button action
@@ -979,14 +897,16 @@ function handleDomainChange(id) {
 function handleRunClick(val) {
   if (runClickLoading.value) return;
   runClickLoading.value = true;
-  runJobOnce({ id: val.id }).then((res) => {
-    runClickLoading.value = false;
-    if (res.code == 200) {
-      ElMessage.success(td("mc.task.structured.executeSuccess"));
-    }
-  }).catch(() => {
-    runClickLoading.value = false;
-  });
+  runJobOnce({ id: val.id })
+    .then((res) => {
+      runClickLoading.value = false;
+      if (res.code == 200) {
+        ElMessage.success(td("mc.task.structured.executeSuccess"));
+      }
+    })
+    .catch(() => {
+      runClickLoading.value = false;
+    });
 }
 // Open the scheduling cycle pop-up window
 function handleOpenCronClick() {
@@ -1020,8 +940,7 @@ function handleDetailClick(row) {
 // Click to add
 function handleAddClick() {
   dialog.title = td("mc.task.structured.addTask");
-  // Restore the default when opening the create dialog to avoid an empty value left by the previous edit.
-  dialog.form.scheduler = dialog.form.scheduler || "DOLPHINSCHEDULER";
+  dialog.form.scheduler = DEFAULT_FORM.scheduler;
   dialog.open = true;
   dialog.func = addTask;
 }
@@ -1060,7 +979,7 @@ async function handleConfirmClick() {
     );
   }
   try {
-    if (!await handleSchedulerChange()) {
+    if (!(await checkDolphinScheduler(params.scheduler))) {
       return;
     }
     await dialog.func(params);
@@ -1093,25 +1012,16 @@ function handleEditClick(row) {
     }
     dialog.form = {
       ...res.data,
-      // Display DS for legacy tasks without a scheduler field.
-      scheduler: res.data.scheduler || "DOLPHINSCHEDULER",
+      scheduler: res.data.scheduler || DEFAULT_FORM.scheduler,
     };
     handleDatasourceChange(res.data.datasourceId, false);
   });
 }
 
-function getSchedulerLabel(value) {
-  return (
-    scheduler_type.find((item) => item.value == value)?.label ||
-    value ||
-    "-"
-  );
-}
-
 // Delete
 function handleDeleteClick(row) {
   ElMessageBox.confirm(
-    td("mc.task.structured.confirmDelete", '', { id: row.id }),
+    td("mc.task.structured.confirmDelete", "", { id: row.id }),
     td("common.message.systemPrompt"),
     {
       confirmButtonText: td("common.button.confirm"),
@@ -1188,7 +1098,7 @@ function handleTaskStatusChange(row, status) {
       ? td("mc.task.structured.publish")
       : td("mc.task.structured.cancelPublish");
   ElMessageBox.confirm(
-    td("mc.task.structured.confirmPublish", '',{
+    td("mc.task.structured.confirmPublish", "", {
       action,
       name: row.name,
     }),
@@ -1207,7 +1117,7 @@ function handleTaskStatusChange(row, status) {
     })
     .then(() => {
       ElMessage.success(
-        td("mc.task.structured.publishSuccess",'', {
+        td("mc.task.structured.publishSuccess", "", {
           name: row.name,
           action,
         })
@@ -1226,7 +1136,7 @@ function handleSchedulerStatusChange(row, status) {
       ? td("mc.task.structured.online")
       : td("mc.task.structured.offline");
   ElMessageBox.confirm(
-    td("mc.task.structured.confirmScheduler", '',{
+    td("mc.task.structured.confirmScheduler", "", {
       action,
       name: row.name,
     }),
@@ -1245,7 +1155,7 @@ function handleSchedulerStatusChange(row, status) {
     })
     .then(() => {
       ElMessage.success(
-        td("mc.task.structured.schedulerSuccess",'', {
+        td("mc.task.structured.schedulerSuccess", "", {
           name: row.name,
           action,
         })
@@ -1257,20 +1167,21 @@ function handleSchedulerStatusChange(row, status) {
     });
 }
 
-/**
- * Checks DolphinScheduler status.
- * @returns {Promise<void>}
- */
-const handleSchedulerChange = async () => {
-  if (dialog.form.scheduler !== "QUARTZ") {
+async function checkDolphinScheduler(scheduler) {
+  if (scheduler !== "QUARTZ") {
     const resp = await checkApi();
     if (!resp.data) {
-      proxy.$modal.msgWarning(td("dpp.integratioTask.upDs", "Please start the DolphinScheduler scheduler！"));
+      proxy.$modal.msgWarning(
+        td(
+          "dpp.integratioTask.upDs",
+          "Please start the DolphinScheduler scheduler！"
+        )
+      );
     }
     return resp.data;
   }
   return true;
-};
+}
 
 getDatasources();
 getUserList();
@@ -1278,6 +1189,14 @@ getAllSourceSystems();
 </script>
 
 <style lang="scss" scoped>
+.task-statuses {
+  display: grid;
+  grid-template-columns: max-content auto;
+  align-items: center;
+  gap: 2px var(--qt-space-2);
+  font-size: 12px;
+}
+
 .form-item-description {
   display: flex;
   align-items: center;
@@ -1303,160 +1222,11 @@ getAllSourceSystems();
   line-height: 18px;
 }
 
-.scheduler-section-title {
-  display: flex;
-  align-items: center;
-  margin-top: 4px;
-  padding-top: 16px;
-  border-top: 1px solid var(--el-border-color-lighter);
-}
-
-.scheduler-card-group {
-  --option-card-width: max(210px, calc((100% - 34px) / 3));
-
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 17px;
-  width: 100%;
-}
-
-:deep(.engine-card-group .option-card.el-radio),
-:deep(.scheduler-card-group .option-card.el-radio) {
-  flex: 0 0 var(--option-card-width);
-  width: var(--option-card-width);
-  margin-right: 0;
-}
-
-:deep(.option-card.el-radio) {
-  position: relative;
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  min-width: 0;
-  padding: 13px 30px 13px 15px;
-  white-space: normal;
-  transition: border-color 0.2s, box-shadow 0.2s;
-  height: 86px;
-  background: #FFFFFF;
-  border-radius: 2px;
-  border: 1px solid #D6DAE1;
-
-  &:hover:not(.is-disabled) {
-    border-color: var(--el-color-primary);
-  }
-
-  &.is-checked {
-    border-color: var(--el-color-primary);
-  }
-
-  &.is-disabled {
-    background: var(--el-fill-color-lighter);
-  }
-
-  .el-radio__input {
-    position: absolute;
-    top: 14px;
-    right: 12px;
-  }
-
-  .el-radio__label {
-    display: flex;
-    flex: 1;
-    align-self: stretch;
-    align-items: center;
-    min-width: 0;
-    width: 100%;
-    padding-left: 0;
-    color: var(--el-text-color-primary);
-  }
-}
-
-.option-card__icon {
-  flex: 0 0 auto;
-  width: 36px;
-  margin-right: 12px;
-  object-fit: contain;
-}
-
-.engine-card__icon {
-  width: 36px;
-}
-
-.option-card__content,
-.option-card__heading,
-.option-card__description {
-  display: block;
-}
-
-.option-card__content {
-  flex: 1;
-  min-width: 0;
-  width: 0;
-}
-
-.option-card__heading {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  margin-bottom: 4px;
-  width: 100%;
-
-  .task-cat-ellipsis {
-    min-width: 60px;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    display: inline-block;
-    text-align: center;
-    height: 20px;
-    line-height: 20px;
-  }
-}
-
-.option-card__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  height: 20px;
-  font-family: PingFangSC, PingFang SC;
-  font-weight: 400;
-  font-size: 14px;
-  color: var(--color-third-party-Langfuse);
-  line-height: 20px;
-  text-align: left;
-  font-style: normal;
-  margin-right: 8px;
-  max-width: calc(100% - 60px);
-}
-
-.option-card__description {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  width: 108%;
-  font-family: PingFangSC, PingFang SC;
-  font-weight: 400;
-  font-size: 12px;
-  color: rgba(0,0,0,0.65);
-  line-height: 18px;
-  text-align: left;
-  font-style: normal;
-}
-
-:deep(.option-card.el-radio.is-disabled) {
-  .option-card__icon,
-  .option-card__content {
-    opacity: 0.55;
-  }
-}
-
 .engine-config-grid {
   margin-top: 2px;
 
   :deep(.el-form-item) {
-    margin-bottom: 12px;
+    margin-bottom: var(--qt-space-3);
   }
 }
-
 </style>

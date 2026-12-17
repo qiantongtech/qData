@@ -24,115 +24,120 @@
 
 <template>
     <div class="app-container" ref="app-container">
-        <div class="pagecont-top" v-show="showSearch">
-            <el-form
-                class="btn-style"
-                :model="queryParams"
-                ref="queryRef"
-                :inline="true"
-
+        <qt-wrap
+          :table-ref="sharedTableRef1"
+          :columns="columns"
+          v-model:show-search="showSearch"
+        >
+          <template #search>
+            <qt-search-bar
+              :params="queryParams"
+              ref="queryRef"
+              :config="{ form: { class: 'btn-style' } }"
             >
+              <template #fields>
                 <el-form-item label="ID" prop="id">
                     <el-input
-                        class="el-form-input-width"
-                        v-model="queryParams.id"
-                        placeholder="请输入ID"
-                        clearable
-                        @keyup.enter="handleQuery"
+                      class="el-form-input-width"
+                      v-model="queryParams.id"
+                      placeholder="请输入ID"
+                      clearable
+                      @keyup.enter="handleQuery"
                     />
                 </el-form-item>
                 <el-form-item label="类型名称" prop="name" :label-position="labelPosition">
                     <el-input
-                        class="el-form-input-width"
-                        v-model="queryParams.name"
-                        placeholder="请输入类型名称"
-                        clearable
-                        @keyup.enter="handleQuery"
+                      class="el-form-input-width"
+                      v-model="queryParams.name"
+                      placeholder="请输入类型名称"
+                      clearable
+                      @keyup.enter="handleQuery"
                     />
                 </el-form-item>
                 <el-form-item label="是否有效" prop="validFlag" :label-position="labelPosition">
                     <el-input
-                        class="el-form-input-width"
-                        v-model="queryParams.validFlag"
-                        placeholder="请输入是否有效"
-                        clearable
-                        @keyup.enter="handleQuery"
+                      class="el-form-input-width"
+                      v-model="queryParams.validFlag"
+                      placeholder="请输入是否有效"
+                      clearable
+                      @keyup.enter="handleQuery"
                     />
                 </el-form-item>
                 <el-form-item label="删除标志" prop="delFlag" :label-position="labelPosition">
                     <el-input
-                        class="el-form-input-width"
-                        v-model="queryParams.delFlag"
-                        placeholder="请输入删除标志"
-                        clearable
-                        @keyup.enter="handleQuery"
+                      class="el-form-input-width"
+                      v-model="queryParams.delFlag"
+                      placeholder="请输入删除标志"
+                      clearable
+                      @keyup.enter="handleQuery"
                     />
                 </el-form-item>
                 <el-form-item label="创建人" prop="createBy">
                     <el-input
-                        class="el-form-input-width"
-                        v-model="queryParams.createBy"
-                        placeholder="请输入创建人"
-                        clearable
-                        @keyup.enter="handleQuery"
+                      class="el-form-input-width"
+                      v-model="queryParams.createBy"
+                      placeholder="请输入创建人"
+                      clearable
+                      @keyup.enter="handleQuery"
                     />
                 </el-form-item>
                 <el-form-item label="创建人id" prop="creatorId">
                     <el-input
-                        class="el-form-input-width"
-                        v-model="queryParams.creatorId"
-                        placeholder="请输入创建人id"
-                        clearable
-                        @keyup.enter="handleQuery"
+                      class="el-form-input-width"
+                      v-model="queryParams.creatorId"
+                      placeholder="请输入创建人id"
+                      clearable
+                      @keyup.enter="handleQuery"
                     />
                 </el-form-item>
                 <el-form-item label="创建时间" prop="createTime">
                     <el-date-picker
-                        class="el-form-input-width"
-                        clearable
-                        v-model="queryParams.createTime"
-                        type="date"
-                        value-format="YYYY-MM-DD"
-                        placeholder="请选择创建时间"
+                      class="el-form-input-width"
+                      clearable
+                      v-model="queryParams.createTime"
+                      type="date"
+                      value-format="YYYY-MM-DD"
+                      placeholder="请选择创建时间"
                     >
                     </el-date-picker>
                 </el-form-item>
                 <el-form-item label="更新人" prop="updateBy">
                     <el-input
-                        class="el-form-input-width"
-                        v-model="queryParams.updateBy"
-                        placeholder="请输入更新人"
-                        clearable
-                        @keyup.enter="handleQuery"
+                      class="el-form-input-width"
+                      v-model="queryParams.updateBy"
+                      placeholder="请输入更新人"
+                      clearable
+                      @keyup.enter="handleQuery"
                     />
                 </el-form-item>
                 <el-form-item label="更新人id" prop="updaterId">
                     <el-input
-                        class="el-form-input-width"
-                        v-model="queryParams.updaterId"
-                        placeholder="请输入更新人id"
-                        clearable
-                        @keyup.enter="handleQuery"
+                      class="el-form-input-width"
+                      v-model="queryParams.updaterId"
+                      placeholder="请输入更新人id"
+                      clearable
+                      @keyup.enter="handleQuery"
                     />
                 </el-form-item>
                 <el-form-item label="更新时间" prop="updateTime">
                     <el-date-picker
-                        class="el-form-input-width"
-                        clearable
-                        v-model="queryParams.updateTime"
-                        type="date"
-                        value-format="YYYY-MM-DD"
-                        placeholder="请选择更新时间"
+                      class="el-form-input-width"
+                      clearable
+                      v-model="queryParams.updateTime"
+                      type="date"
+                      value-format="YYYY-MM-DD"
+                      placeholder="请选择更新时间"
                     >
                     </el-date-picker>
                 </el-form-item>
-
+              </template>
+              <template #actions>
                 <el-form-item>
                     <el-button
-                        plain
-                        type="primary"
-                        @click="handleQuery"
-                        @mousedown="(e) => e.preventDefault()"
+                      plain
+                      type="primary"
+                      @click="handleQuery"
+                      @mousedown="(e) => e.preventDefault()"
                     >
                         <i class="iconfont-mini icon-a-zu22377 mr5"></i>查询
                     </el-button>
@@ -140,242 +145,112 @@
                         <i class="iconfont-mini icon-a-zu22378 mr5"></i>重置
                     </el-button>
                 </el-form-item>
-            </el-form>
-        </div>
-
-        <div class="pagecont-bottom">
-            <div class="justify-between mb15">
-                <el-row :gutter="15" class="btn-style">
-                    <el-col :span="1.5">
-                        <el-button
-                            type="primary"
-                            plain
-                            @click="handleAdd"
-                            v-hasPermi="['user:userType:add']"
-                            @mousedown="(e) => e.preventDefault()"
-                        >
-                            <i class="iconfont-mini icon-xinzeng mr5"></i>新增
-                        </el-button>
-                    </el-col>
-                    <el-col :span="1.5">
-                        <el-button
-                            type="primary"
-                            plain
-                            :disabled="single"
-                            @click="handleUpdate"
-                            v-hasPermi="['user:userType:edit']"
-                            @mousedown="(e) => e.preventDefault()"
-                        >
-                            <i class="iconfont-mini icon-xiugai--copy mr5"></i>修改
-                        </el-button>
-                    </el-col>
-                    <el-col :span="1.5">
-                        <el-button
-                            type="danger"
-                            plain
-                            :disabled="multiple"
-                            @click="handleDelete"
-                            v-hasPermi="['user:userType:remove']"
-                            @mousedown="(e) => e.preventDefault()"
-                        >
-                            <i class="iconfont-mini icon-shanchu-huise mr5"></i>删除
-                        </el-button>
-                    </el-col>
-                    <el-col :span="1.5">
-                        <el-button
-                            type="warning"
-                            plain
-                            @click="handleExport"
-                            v-hasPermi="['user:userType:export']"
-                            @mousedown="(e) => e.preventDefault()"
-                        >
-                            <i class="iconfont-mini icon-download-line mr5"></i>导出
-                        </el-button>
-                    </el-col>
-                </el-row>
-                <div class="justify-end top-right-btn">
-                    <right-toolbar
-                        v-model:showSearch="showSearch"
-                        @queryTable="getList"
-                        :columns="columns"
-                    ></right-toolbar>
-                </div>
-            </div>
-            <el-table
-                stripe
-                height="498px"
-                v-loading="loading"
-                :data="userTypeList"
-                @selection-change="handleSelectionChange"
-                :default-sort="{ prop: 'createTime', order: 'descending' }"
+              </template>
+            </qt-search-bar>
+          </template>
+          <template #actions-data>
+            <el-button
+              type="primary"
+              plain
+              @click="handleAdd"
+              v-hasPermi="['user:userType:add']"
+              @mousedown="(e) => e.preventDefault()"
             >
-                <el-table-column type="selection" width="55" align="center" />
-                <el-table-column v-if="columns[0].visible" label="ID" align="center" prop="id" />
-                <el-table-column
-                    v-if="columns[1].visible"
-                    label="类型名称"
-                    align="center"
-                    prop="name"
-                >
-                    <template #default="scope">
-                        {{ scope.row.name || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column
-                    v-if="columns[2].visible"
-                    label="是否有效"
-                    align="center"
-                    prop="validFlag"
-                >
-                    <template #default="scope">
-                        {{ scope.row.validFlag || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column
-                    v-if="columns[3].visible"
-                    label="删除标志"
-                    align="center"
-                    prop="delFlag"
-                >
-                    <template #default="scope">
-                        {{ scope.row.delFlag || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column
-                    v-if="columns[4].visible"
-                    label="创建人"
-                    align="center"
-                    prop="createBy"
-                >
-                    <template #default="scope">
-                        {{ scope.row.createBy || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column
-                    v-if="columns[5].visible"
-                    label="创建人id"
-                    align="center"
-                    prop="creatorId"
-                >
-                    <template #default="scope">
-                        {{ scope.row.creatorId || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column
-                    v-if="columns[6].visible"
-                    label="创建时间"
-                    align="center"
-                    prop="createTime"
-                    width="180"
-                    sortable
-                >
-                    <template #default="scope">
-                        <span>{{ parseTime(scope.row.createTime, '{y}-{m}-{d}') }}</span>
-                    </template>
-                </el-table-column>
-                <el-table-column
-                    v-if="columns[7].visible"
-                    label="更新人"
-                    align="center"
-                    prop="updateBy"
-                >
-                    <template #default="scope">
-                        {{ scope.row.updateBy || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column
-                    v-if="columns[8].visible"
-                    label="更新人id"
-                    align="center"
-                    prop="updaterId"
-                >
-                    <template #default="scope">
-                        {{ scope.row.updaterId || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column
-                    v-if="columns[9].visible"
-                    label="更新时间"
-                    align="center"
-                    prop="updateTime"
-                    width="180"
-                    sortable
-                >
-                    <template #default="scope">
-                        <span>{{ parseTime(scope.row.updateTime, '{y}-{m}-{d}') }}</span>
-                    </template>
-                </el-table-column>
-                <el-table-column
-                    v-if="columns[10].visible"
-                    label="备注"
-                    align="center"
-                    prop="remark"
-                >
-                    <template #default="scope">
-                        {{ scope.row.remark || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column
-                    label="操作"
-                    align="center"
-                    class-name="small-padding fixed-width"
-                    fixed="right"
-                    width="240"
-                >
-                    <template #default="scope">
-                        <!--            <el-button link type="primary" icon="View" @click="handleView(scope.row)"-->
-                        <!--                       v-hasPermi="['monitor:operlog:query']">Details</el-button>-->
-                        <el-button
-                            link
-                            type="primary"
-                            icon="Edit"
-                            @click="handleUpdate(scope.row)"
-                            v-hasPermi="['user:userType:edit']"
-                            >修改</el-button
-                        >
-                        <el-button
-                            link
-                            type="danger"
-                            icon="Delete"
-                            @click="handleDelete(scope.row)"
-                            v-hasPermi="['user:userType:remove']"
-                            >删除</el-button
-                        >
-                    </template>
-                </el-table-column>
-
-                <template #empty>
-                    <div class="emptyBg">
-                        <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
-                        <p>{{td('common.noData')}}</p>
-                    </div>
-                </template>
-            </el-table>
-
-            <pagination
-                v-show="total > 0"
-                :total="total"
-                v-model:page="queryParams.pageNum"
-                v-model:limit="queryParams.pageSize"
-                @pagination="getList"
-            />
-        </div>
+                <i class="iconfont-mini icon-xinzeng mr5"></i>新增
+            </el-button>
+            <el-button
+              type="primary"
+              plain
+              :disabled="single"
+              @click="handleUpdate"
+              v-hasPermi="['user:userType:edit']"
+              @mousedown="(e) => e.preventDefault()"
+            >
+                <i class="iconfont-mini icon-xiugai--copy mr5"></i>修改
+            </el-button>
+            <el-button
+              type="danger"
+              plain
+              :disabled="multiple"
+              @click="handleDelete"
+              v-hasPermi="['user:userType:remove']"
+              @mousedown="(e) => e.preventDefault()"
+            >
+                <i class="iconfont-mini icon-shanchu-huise mr5"></i>删除
+            </el-button>
+            <el-button
+              type="warning"
+              plain
+              @click="handleExport"
+              v-hasPermi="['user:userType:export']"
+              @mousedown="(e) => e.preventDefault()"
+            >
+                <i class="iconfont-mini icon-download-line mr5"></i>导出
+            </el-button>
+          </template>
+          <qt-table
+            :columns="columns"
+            ref="sharedTableRef1"
+            stripe
+            height="498px"
+            :loading="loading"
+            :data="userTypeList"
+            @selection-change="handleSelectionChange"
+            :default-sort="{ prop: 'createTime', order: 'descending' }"
+            :refresh="getList"
+            v-model:page="queryParams.pageNum"
+            v-model:limit="queryParams.pageSize"
+            :total="total"
+            @pagination="getList"
+          >
+            <template #actions="scope">
+                <!--            <el-button link type="primary" icon="View" @click="handleView(scope.row)"-->
+                <!--                       v-hasPermi="['monitor:operlog:query']">Details</el-button>-->
+                <el-button
+                  link
+                  type="primary"
+                  icon="Edit"
+                  @click="handleUpdate(scope.row)"
+                  v-hasPermi="['user:userType:edit']"
+                >修改</el-button>
+                <el-button
+                  link
+                  type="danger"
+                  icon="Delete"
+                  @click="handleDelete(scope.row)"
+                  v-hasPermi="['user:userType:remove']"
+                >删除</el-button>
+            </template>
+            <template #empty>
+                <div class="empty-bg">
+                    <span class="empty-bg-image" aria-hidden="true"></span>
+                    <p>{{td('common.noData')}}</p>
+                </div>
+            </template>
+          </qt-table>
+        </qt-wrap>
 
         <!-- Add or modify user type dialog box -->
         <el-dialog
-            :title="title"
-            v-model="open"
-            width="800px"
-            :append-to="$refs['app-container']"
-            draggable
-            destroy-on-close
+          :title="title"
+          v-model="open"
+          width="800px"
+          :append-to="$refs['app-container']"
+          draggable
+          destroy-on-close
         >
             <template #header="{ close, titleId, titleClass }">
                 <span role="heading" aria-level="2" class="el-dialog__title">
                     {{ title }}
                 </span>
             </template>
-            <el-form ref="userTypeRef" :model="form" :rules="rules" label-width="80px" :label-position="labelPosition">
+            <el-form
+              ref="userTypeRef"
+              :model="form"
+              :rules="rules"
+              label-width="80px"
+              :label-position="labelPosition"
+            >
                 <el-row :gutter="20">
                     <el-col :span="12">
                         <el-form-item label="类型名称" prop="name">
@@ -407,8 +282,13 @@
             </el-form>
             <template #footer>
                 <div class="dialog-footer">
-                    <el-button size="mini" @click="cancel">取 消</el-button>
-                    <el-button type="primary" size="mini" :loading="submitLoading" @click="submitForm">确 定</el-button>
+                    <el-button size="default" @click="cancel">取 消</el-button>
+                    <el-button
+                      type="primary"
+                      size="default"
+                      :loading="submitLoading"
+                      @click="submitForm"
+                    >确 定</el-button>
                 </div>
             </template>
         </el-dialog>
@@ -432,19 +312,94 @@
     const userTypeList = ref([]);
 
     // Show hidden information
-    const columns = ref([
-        { key: 0, label: 'ID', visible: true },
-        { key: 1, label: '类型名称', visible: true },
-        { key: 2, label: '是否有效', visible: true },
-        { key: 3, label: '删除标志', visible: true },
-        { key: 4, label: '创建人', visible: true },
-        { key: 5, label: '创建人id', visible: true },
-        { key: 6, label: '创建时间', visible: true },
-        { key: 7, label: '更新人', visible: true },
-        { key: 8, label: '更新人id', visible: true },
-        { key: 9, label: '更新时间', visible: true },
-        { key: 10, label: '备注', visible: true }
-    ]);
+    const columns = computed(() => reactive([
+  {
+    type: "selection",
+    width: 55,
+    align: "center",
+    minWidth: 55,
+  },
+  {
+    label: "ID",
+    align: "center",
+    prop: "id",
+  },
+  {
+    label: "类型名称",
+    align: "center",
+    prop: "name",
+    formatter: formatTableCell,
+  },
+  {
+    label: "是否有效",
+    align: "center",
+    prop: "validFlag",
+    formatter: formatTableCell,
+  },
+  {
+    label: "删除标志",
+    align: "center",
+    prop: "delFlag",
+    formatter: formatTableCell,
+  },
+  {
+    label: "创建人",
+    align: "center",
+    prop: "createBy",
+    formatter: formatTableCell,
+  },
+  {
+    label: "创建人id",
+    align: "center",
+    prop: "creatorId",
+    formatter: formatTableCell,
+  },
+  {
+    label: "创建时间",
+    align: "center",
+    prop: "createTime",
+    width: 180,
+    sortable: true,
+    date: "{y}-{m}-{d}",
+    minWidth: 180,
+  },
+  {
+    label: "更新人",
+    align: "center",
+    prop: "updateBy",
+    formatter: formatTableCell,
+  },
+  {
+    label: "更新人id",
+    align: "center",
+    prop: "updaterId",
+    formatter: formatTableCell,
+  },
+  {
+    label: "更新时间",
+    align: "center",
+    prop: "updateTime",
+    width: 180,
+    sortable: true,
+    date: "{y}-{m}-{d}",
+    minWidth: 180,
+  },
+  {
+    label: "备注",
+    align: "center",
+    prop: "remark",
+    formatter: formatTableCell,
+  },
+  {
+    label: "操作",
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 
     const open = ref(false);
     const loading = ref(true);
@@ -481,7 +436,7 @@
     function getList() {
         loading.value = true;
         // listUserType(queryParams.value).then(response => {
-        var response = {
+        let response = {
             data: {}
         };
         (response.data = {
@@ -651,26 +606,33 @@
     }
 
     getList();
+
+// Table instances and pagination state for the shared list components.
+const sharedTableRef1 = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
 </script>
+
 <style scoped lang="scss">
     .app-container {
-        background-color: #f0f2f5;
+        background-color: var(--qt-page-background);
         padding: 0px;
     }
     .pagecont-top {
         padding: 15px 15px 1px 15px;
-        background-color: #ffffff;
-        border-radius: 2px;
+        background-color: var(--qt-surface-background);
+        border-radius: var(--qt-radius-small);
         box-shadow: 2px 2px 2px 1px rgba(0, 0, 0, 0.1);
     }
     .pagecont-bottom {
         margin-top: 15px;
         padding: 13px 15px;
-        background-color: #ffffff;
-        border-radius: 2px;
+        background-color: var(--qt-surface-background);
+        border-radius: var(--qt-radius-small);
         box-shadow: 2px 2px 2px 1px rgba(0, 0, 0, 0.1);
-    }
-    .mb15 {
-        margin-bottom: 15px;
     }
 </style>

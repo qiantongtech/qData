@@ -24,10 +24,10 @@
 
 package tech.qiantong.qdata.module.dm.api.dm.dto;
 
-import lombok.*;
+import lombok.Data;
 
 /**
- * Theme Domain DTO - DM_THEME_DOMAIN
+ * 主题域管理 DTO 对象 DM_THEME_DOMAIN
  *
  * @author FXB
  * @date 2026-03-24
@@ -40,31 +40,31 @@ public class DmThemeDomainReqDTO {
     /** ID */
     private Long id;
 
-    /** Layer Code */
+    /** 层级编码 */
     private String code;
 
-    /** Name */
+    /** 名称 */
     private String name;
 
-    /** English Abbreviation */
+    /** 英文缩写 */
     private String engName;
 
-    /** Parent ID */
+    /** 关联上级ID */
     private Long parentId;
 
-    /** Owner User ID */
+    /** 负责人ID */
     private Long ownerUserId;
 
-    /** Data Warehouse Layer ID */
+    /** 数仓分层ID */
     private Long dataLayerId;
 
-    /** Description */
+    /** 描述 */
     private String description;
 
-    /** Valid Flag */
+    /** 是否有效 */
     private Boolean validFlag;
 
-    /** Delete Flag */
+    /** 删除标志 */
     private Boolean delFlag;
 
 

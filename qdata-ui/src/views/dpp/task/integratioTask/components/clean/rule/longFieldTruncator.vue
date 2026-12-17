@@ -28,11 +28,12 @@
     <el-row>
       <el-col :span="12">
         <el-form-item
-          :label="td('dpp.cleanRule.charCount', 'Character Count')"
+          label="字符数量"
           prop="maxLength"
           :rules="
             !falg
-              ? [{ required: true, message: td('dpp.cleanRule.inputCharCount', 'Please enter character count'), trigger: 'blur' }]
+              ? [{ required: true, message: '请输入字符数量', trigger: 'blur' },
+                      { pattern: /^(?!\s*$).+/, message: '字符数量不能为空格', trigger: 'blur' }]
               : []
           "
         >
@@ -44,17 +45,17 @@
     <el-row>
       <el-col :span="12" class="hasMsg">
         <el-form-item
-          :label="td('dpp.cleanRule.handleMethod', 'Handling Method')"
+          label="处理方式"
           prop="direction"
           :rules="
             !falg
-              ? [{ required: true, message: td('dpp.cleanRule.selectHandleMethod', 'Please select handling method'), trigger: 'blur' }]
+              ? [{ required: true, message: '请选择处理方式', trigger: 'blur' }]
               : []
           "
         >
           <el-radio-group v-model="form.direction" :disabled="falg">
-            <el-radio :value="'1'">{{ td('dpp.cleanRule.forward', 'Forward') }}</el-radio>
-            <el-radio :value="'2'">{{ td('dpp.cleanRule.backward', 'Backward') }}</el-radio>
+            <el-radio :value="'1'">正向</el-radio>
+            <el-radio :value="'2'">反向</el-radio>
           </el-radio-group>
         </el-form-item>
       </el-col>
@@ -63,9 +64,7 @@
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
 import { reactive, ref, watch } from "vue";
-const { td } = useDefaultLang();
 const props = defineProps({
   form: Object,
   inputFields: Array,
@@ -80,7 +79,7 @@ const form = reactive({ ...props.form });
 console.log("🚀 ~ form:", form);
 const exposedFields = ["maxLength", "direction"];
 const directionText = computed(() =>
-  form.direction === "1" ? td('dpp.cleanRule.forward', 'Forward') : form.direction === "2" ? td('dpp.cleanRule.backward', 'Backward') : "-"
+  form.direction === "1" ? "正向" : form.direction === "2" ? "反向" : "-"
 );
 function validate() {
   return new Promise((resolve) => {
@@ -103,10 +102,6 @@ function validate() {
 defineExpose({ validate });
 </script>
 <style scoped>
-.form-readonly {
-  min-height: 32px;
-  line-height: 32px;
-}
 .rule-half {
   width: 100%;
 }

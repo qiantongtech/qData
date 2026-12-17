@@ -1,0 +1,111 @@
+/*
+ * This file is part of qData.
+ *
+ * Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * Use, reproduction, modification, and distribution of this file are
+ * subject to the terms of the LICENSE file in the project root directory.
+ *
+ * For both commercial and non-commercial use, you must comply with the
+ * requirements in LICENSE to retain the qData logo, copyright notices,
+ * license notices, and attribution information. Any removal, concealment,
+ * obscuring, replacement, or modification of such marks or notices requires
+ * a separate commercial license obtained in advance from
+ * Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * When reproducing, modifying, or distributing this file or derivative
+ * source code, you must retain this file header notice in its entirety.
+ *
+ * This notice is a summary of the license terms. The LICENSE file governs
+ * the specific rights and obligations.
+ *
+ * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+ */
+
+package tech.qiantong.qdata.module.system.controller.admin.category;
+
+import cn.hutool.core.date.DateUtil;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+import tech.qiantong.qdata.common.annotation.Log;
+import tech.qiantong.qdata.common.core.controller.BaseController;
+import tech.qiantong.qdata.common.core.domain.CommonResult;
+import tech.qiantong.qdata.common.core.domain.TreeData;
+import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.common.enums.BusinessType;
+import tech.qiantong.qdata.common.utils.object.BeanUtils;
+import tech.qiantong.qdata.module.system.controller.admin.category.vo.SystemCategoryPageReqVO;
+import tech.qiantong.qdata.module.system.controller.admin.category.vo.SystemCategoryRespVO;
+import tech.qiantong.qdata.module.system.controller.admin.category.vo.SystemCategorySaveReqVO;
+import tech.qiantong.qdata.module.system.dal.dataobject.category.SystemCategoryDO;
+import tech.qiantong.qdata.module.system.service.category.ISystemCategoryService;
+
+import javax.annotation.Resource;
+import javax.validation.Valid;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * 系统分类Controller
+ *
+ * @author qdata
+ * @date 2026-09-11
+ */
+@Tag(name = "系统分类")
+@RestController
+@RequestMapping("/system/category")
+@Validated
+public class SystemCategoryController extends BaseController {
+    @Resource
+    private ISystemCategoryService systemCategoryService;
+
+    @Operation(summary = "根据code查询分类字典树")
+    @GetMapping("/tree/{code}")
+    public CommonResult<List<TreeData>> treeByCode(@PathVariable("code") String code) {
+        return CommonResult.success(systemCategoryService.treeByCode(code));
+    }
+
+    @Operation(summary = "查询系统分类列表")
+    @GetMapping("/list")
+    public CommonResult<PageResult<SystemCategoryRespVO>> list(SystemCategoryPageReqVO systemCategory) {
+        PageResult<SystemCategoryDO> page = systemCategoryService.getSystemCategoryPage(systemCategory);
+        return CommonResult.success(BeanUtils.toBean(page, SystemCategoryRespVO.class));
+    }
+
+    @Operation(summary = "获取系统分类详细信息")
+    @GetMapping(value = "/{id}")
+    public CommonResult<SystemCategoryRespVO> getInfo(@PathVariable("id") Long id) {
+        SystemCategoryDO systemCategoryDO = systemCategoryService.getSystemCategoryById(id);
+        return CommonResult.success(BeanUtils.toBean(systemCategoryDO, SystemCategoryRespVO.class));
+    }
+
+    @Operation(summary = "新增系统分类")
+    @Log(title = "系统分类", businessType = BusinessType.INSERT)
+    @PostMapping
+    public CommonResult<Long> add(@Valid @RequestBody SystemCategorySaveReqVO systemCategory) {
+        systemCategory.setCreatorId(getUserId());
+        systemCategory.setCreateBy(getNickName());
+        systemCategory.setCreateTime(DateUtil.date());
+        return CommonResult.toAjax(systemCategoryService.createSystemCategory(systemCategory));
+    }
+
+    @Operation(summary = "修改系统分类")
+    @Log(title = "系统分类", businessType = BusinessType.UPDATE)
+    @PutMapping
+    public CommonResult<Integer> edit(@Valid @RequestBody SystemCategorySaveReqVO systemCategory) {
+        systemCategory.setUpdatorId(getUserId());
+        systemCategory.setUpdateBy(getNickName());
+        systemCategory.setUpdateTime(DateUtil.date());
+        return CommonResult.toAjax(systemCategoryService.updateSystemCategory(systemCategory));
+    }
+
+    @Operation(summary = "删除系统分类")
+    @Log(title = "系统分类", businessType = BusinessType.DELETE)
+    @DeleteMapping("/{ids}")
+    public CommonResult<Integer> remove(@PathVariable Long[] ids) {
+        return CommonResult.toAjax(systemCategoryService.removeSystemCategory(Arrays.asList(ids)));
+    }
+
+}

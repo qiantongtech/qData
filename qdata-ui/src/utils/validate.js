@@ -1,4 +1,4 @@
-﻿/*
+﻿﻿﻿﻿/*
  * This file is part of qData.
  *
  * Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
@@ -90,7 +90,7 @@ export function validAlphabets(str) {
  * @returns {Boolean}
  */
 export function validEmail(email) {
-  const reg = /^(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
+  const reg = /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
   return reg.test(email)
 }
 
@@ -114,4 +114,79 @@ export function isArray(arg) {
     return Object.prototype.toString.call(arg) === '[object Array]'
   }
   return Array.isArray(arg)
+}
+
+/**
+ * Required validator that ignores blank strings
+ * @param {string} message Error message
+ * @param {number} [maxLength] Max length after trimming
+ * @returns {Function} Element Plus compatible validator
+ */
+export const validateTrimmedRequired = (message, maxLength) => (rule, value, callback) => {
+  if (value === null || value === undefined || value === '') {
+    callback(new Error(message))
+    return
+  }
+  const trimmedValue = String(value).trim()
+  if (trimmedValue.length === 0) {
+    callback(new Error(message))
+  } else if (maxLength && trimmedValue.length > maxLength) {
+    callback(new Error(`${message.replace('不能为空', '')}不能超过${maxLength}个字符`))
+  } else {
+    callback()
+  }
+}
+
+/**
+ * Pattern validator, skips empty values
+ * @param {RegExp} pattern Regular expression
+ * @param {string} message Error message
+ * @returns {Function} Element Plus compatible validator
+ */
+export const validatePattern = (pattern, message) => (rule, value, callback) => {
+  if (value === null || value === undefined || value === '') {
+    callback()
+  } else if (!pattern.test(String(value))) {
+    callback(new Error(message))
+  } else {
+    callback()
+  }
+}
+
+/**
+ * String length range validator, skips empty values
+ * @param {number} min Min length
+ * @param {number} max Max length
+ * @param {string} [message] Error message
+ * @returns {Function} Element Plus compatible validator
+ */
+export const validateLengthRange = (min, max, message) => (rule, value, callback) => {
+  if (value === null || value === undefined || value === '') {
+    callback()
+    return
+  }
+  const strLen = String(value).length
+  if (strLen < min || strLen > max) {
+    callback(new Error(message || `长度必须在${min}到${max}个字符之间`))
+  } else {
+    callback()
+  }
+}
+
+/**
+ * Alpha-numeric-underscore validator
+ * @param {string} [message] Error message
+ * @returns {Function} Element Plus compatible validator
+ */
+export const validateAlphaNumUnderscore = (message = '只能包含字母、数字和下划线') => (rule, value, callback) => {
+  if (value === null || value === undefined || value === '') {
+    callback()
+    return
+  }
+  const reg = /^[a-zA-Z0-9_]+$/
+  if (!reg.test(String(value))) {
+    callback(new Error(message))
+  } else {
+    callback()
+  }
 }

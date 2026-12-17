@@ -59,10 +59,10 @@
     <select id="selectDppEvaluateLogList" parameterType="DppEvaluateLogDO" resultMap="DppEvaluateLogResult">
         <include refid="selectDppEvaluateLogVo"/>
         <where>
-            <if test="tableName != null  and tableName != ''"> and TABLE_NAME like concat('%', #{tableName}, '%')</if>
-            <if test="columnName != null  and columnName != ''"> and COLUMN_NAME like concat('%', #{columnName}, '%')</if>
+            <if test="tableName != null  and tableName != ''"> and TABLE_NAME like concat(concat('%', #{tableName}), '%')</if>
+            <if test="columnName != null  and columnName != ''"> and COLUMN_NAME like concat(concat('%', #{columnName}), '%')</if>
             <if test="ruleCode != null  and ruleCode != ''"> and RULE_CODE = #{ruleCode}</if>
-            <if test="ruleName != null  and ruleName != ''"> and RULE_NAME like concat('%', #{ruleName}, '%')</if>
+            <if test="ruleName != null  and ruleName != ''"> and RULE_NAME like concat(concat('%', #{ruleName}), '%')</if>
             <if test="dimensionType != null  and dimensionType != ''"> and DIMENSION_TYPE = #{dimensionType}</if>
             <if test="ruleDescription != null  and ruleDescription != ''"> and RULE_DESCRIPTION = #{ruleDescription}</if>
             <if test="taskLogId != null  and taskLogId != ''"> and TASK_LOG_ID = #{taskLogId}</if>
@@ -174,45 +174,90 @@
             <!-- MySQL 8+ implementation -->
             <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
                 <![CDATA[
-      WITH RECURSIVE d AS (
-        SELECT CURDATE() AS d
-        UNION ALL
-        SELECT DATE_SUB(d, INTERVAL 1 DAY) FROM d
-        WHERE d > DATE_SUB(CURDATE(), INTERVAL 6 DAY)
-      )
-      SELECT
-        DATE_FORMAT(d.d, '%Y-%m-%d')        AS statDate,
-        COALESCE(SUM(t.TOTAL), 0)           AS totalCnt,
-        COALESCE(SUM(t.PROBLEM_TOTAL), 0)   AS problemCnt
-      FROM d
-      LEFT JOIN DPP_EVALUATE_LOG t
-        ON DATE(t.CHECK_DATE) = d.d
-       AND t.DEL_FLAG = '0'
-       AND t.VALID_FLAG = '1'
-      GROUP BY d.d
-      ORDER BY d.d
-      ]]>
+					SELECT
+					  DATE_FORMAT(d.d, '%Y-%m-%d')        AS statDate,
+					  COALESCE(SUM(t.TOTAL), 0)           AS totalCnt,
+					  COALESCE(SUM(t.PROBLEM_TOTAL), 0)   AS problemCnt
+					FROM (
+					  SELECT CURDATE() AS d UNION ALL
+					  SELECT DATE_SUB(CURDATE(), INTERVAL 1 DAY) UNION ALL
+					  SELECT DATE_SUB(CURDATE(), INTERVAL 2 DAY) UNION ALL
+					  SELECT DATE_SUB(CURDATE(), INTERVAL 3 DAY) UNION ALL
+					  SELECT DATE_SUB(CURDATE(), INTERVAL 4 DAY) UNION ALL
+					  SELECT DATE_SUB(CURDATE(), INTERVAL 5 DAY) UNION ALL
+					  SELECT DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+					) d
+					LEFT JOIN DPP_EVALUATE_LOG t
+					  ON DATE(t.CHECK_DATE) = d.d
+					 AND t.DEL_FLAG = '0'
+					 AND t.VALID_FLAG = '1'
+					GROUP BY d.d
+					ORDER BY d.d
+			    ]]>
             </when>
 
             <!-- DM8 / Oracle implementation -->
             <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
                 <![CDATA[
-      SELECT
-        TO_CHAR(d.d, 'yyyy-mm-dd')          AS statDate,
-        NVL(SUM(t.TOTAL), 0)                AS totalCnt,
-        NVL(SUM(t.PROBLEM_TOTAL), 0)        AS problemCnt
-      FROM (
-        SELECT TRUNC(SYSDATE) - (LEVEL - 1) AS d
-        FROM dual
-        CONNECT BY LEVEL <= 7
-      ) d
-      LEFT JOIN DPP_EVALUATE_LOG t
-        ON TRUNC(t.CHECK_DATE) = d.d
-       AND t.DEL_FLAG = '0'
-       AND t.VALID_FLAG = '1'
-      GROUP BY d.d
-      ORDER BY d.d
-      ]]>
+				  SELECT
+					TO_CHAR(d.d, 'yyyy-mm-dd')          AS statDate,
+					NVL(SUM(t.TOTAL), 0)                AS totalCnt,
+					NVL(SUM(t.PROBLEM_TOTAL), 0)        AS problemCnt
+				  FROM (
+					SELECT TRUNC(SYSDATE) - (LEVEL - 1) AS d
+					FROM dual
+					CONNECT BY LEVEL <= 7
+				  ) d
+				  LEFT JOIN DPP_EVALUATE_LOG t
+					ON TRUNC(t.CHECK_DATE) = d.d
+				   AND t.DEL_FLAG = '0'
+				   AND t.VALID_FLAG = '1'
+				  GROUP BY d.d
+				  ORDER BY d.d
+			    ]]>
+            </when>
+			
+		    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                <![CDATA[
+				    SELECT
+						TO_CHAR(d.d, 'yyyy-mm-dd') AS statDate,
+						NVL(SUM(t.TOTAL), 0)         AS totalCnt,
+						NVL(SUM(t.PROBLEM_TOTAL), 0) AS problemCnt
+					FROM (
+						SELECT (CURRENT_DATE - i)::date AS d
+						FROM generate_series(0, 6) AS i
+					) d
+					LEFT JOIN DPP_EVALUATE_LOG t
+						   ON t.CHECK_DATE >= d.d 
+						  AND t.CHECK_DATE < (d.d + INTERVAL '1 day')
+						  AND t.DEL_FLAG = '0'
+						  AND t.VALID_FLAG = '1'
+					GROUP BY d.d
+					ORDER BY d.d
+			    ]]>
+            </when>
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'gbase8s'">
+                <![CDATA[
+                  SELECT
+                    d.d                             AS statDate,
+                    COALESCE(SUM(t.TOTAL), 0)      AS totalCnt,
+                    COALESCE(SUM(t.PROBLEM_TOTAL), 0) AS problemCnt
+                  FROM (
+                    SELECT TODAY AS d FROM systables WHERE tabid=1
+                    UNION ALL SELECT TODAY-1 FROM systables WHERE tabid=1
+                    UNION ALL SELECT TODAY-2 FROM systables WHERE tabid=1
+                    UNION ALL SELECT TODAY-3 FROM systables WHERE tabid=1
+                    UNION ALL SELECT TODAY-4 FROM systables WHERE tabid=1
+                    UNION ALL SELECT TODAY-5 FROM systables WHERE tabid=1
+                    UNION ALL SELECT TODAY-6 FROM systables WHERE tabid=1
+                  ) d
+                  LEFT JOIN DPP_EVALUATE_LOG t
+                    ON CAST(t.CHECK_DATE AS DATETIME YEAR TO DAY) = d.d
+                   AND t.DEL_FLAG = '0'
+                   AND t.VALID_FLAG = '1'
+                  GROUP BY d.d
+                  ORDER BY d.d
+                  ]]>
             </when>
         </choose>
     </select>

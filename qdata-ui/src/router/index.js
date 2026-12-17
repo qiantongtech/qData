@@ -23,6 +23,7 @@
  */
 
 import { createWebHistory, createRouter } from 'vue-router';
+
 import { clearCancelTokens } from '@/utils/request'; // Make sure the import path is correct
 
 /* Layout */
@@ -43,6 +44,10 @@ import daPublicRouter from './da/public/index.js';
 import daDynamicRouter from './da/dynamic/index.js';
 /* Data asset asset map */
 import daAssetRouter from './da/asset/index.js';
+/* Data mart */
+import daAssetMartRouter from './da/assetMart/index.js';
+/* Term */
+import termRouter from './da/term/index.js';
 /* Data quality */
 import daQualityRouter from './da/quality/index.js';
 import dsPublicRouter from './ds/public/index.js';
@@ -60,7 +65,7 @@ import dpDataCodeTableRouter from './dp/dataCodeTable/index.js';
 // // R&D routing
 import dppRouter from './dpp/index.js';
 
-import dmRouter from './dm/businessLayer/index.js'
+import dmRouter from './dm/index.js'
 
 import dPdocument from './dp/document/index.js';
 
@@ -73,6 +78,9 @@ import metaPublicRouter from './meta/public/index.js';
 /* table metadata */
 import metaDynamicRouter from './meta/dynamic/index.js';
 import attTag from './att/tag/index.js';
+import attProject from './att/project/index.js';
+
+import mdmModelRouter from './mdm/model/index.js';
 
 /* Data planning dynamic routing */
 // Used to store the cancellation source of the current request
@@ -94,14 +102,14 @@ import attTag from './att/tag/index.js';
  * meta : {
     noCache: true // If set to true, it will not be cached by <keep-alive> (default false)
     title: 'title' // Set the name of the route displayed in the sidebar and breadcrumbs
-    icon: 'svg-name' // Set the icon of this route, corresponding to the path src/assets/icons/svg
+    icon: 'svg-name' // Set the icon of this route, corresponding to the path src/assets/common/icons/svg
     breadcrumb: false // If set to false, it will not be displayed in breadcrumbs
-    activeMenu: '/system/user' // When the route sets this attribute, the corresponding sidebar will be highlighted.
+    activeMenu: '/sys/user' // When the route sets this attribute, the corresponding sidebar will be highlighted.
   }
  */
 
 // public route
-export const constantRoutes = [...systemPublicRouter, ...examplePublicRouter, ...daPublicRouter, ...dsCatRouter, ...dsPublicRouter, ...dPdocument, ...dpPublicRouter, ...dpDataElemRouter, ...dpDataCodeTableRouter, ...daAssetRouter, ...daQualityRouter, ...dppRouter, ...mcPublicRouter, ...metaPublicRouter, ...mcDynamicRouter, ...metaDynamicRouter, ...dmRouter, ...attTag];
+export const constantRoutes = [...systemPublicRouter, ...examplePublicRouter, ...daPublicRouter, ...dsCatRouter, ...dsPublicRouter, ...dPdocument, ...dpPublicRouter, ...dpDataElemRouter, ...dpDataCodeTableRouter, ...daAssetRouter, ...daAssetMartRouter, ...termRouter, ...daQualityRouter, ...dppRouter, ...mcPublicRouter, ...metaPublicRouter, ...mcDynamicRouter, ...metaDynamicRouter, ...dmRouter, ...attTag, ...attProject, ...mdmModelRouter];
 
 // Dynamic routing, dynamic loading based on user permissions
 export const dynamicRoutes = [...systemDynamicRouter, ...exampleDynamicRouter, ...daDynamicRouter, ...dsDynamicRouter,];

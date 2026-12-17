@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="48px" height="49px" viewBox="0 0 48 49" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>概念模型</title>
+    <defs>
+        <linearGradient x1="65.9519402%" y1="72.1796628%" x2="21.5549266%" y2="3.05660143%" id="linearGradient-1">
+            <stop stop-color="#64ABFF" offset="0%"></stop>
+            <stop stop-color="#348CF2" offset="100%"></stop>
+        </linearGradient>
+        <linearGradient x1="113.904265%" y1="112.050913%" x2="16.6963135%" y2="13.9331511%" id="linearGradient-2">
+            <stop stop-color="#5C8DFE" offset="0%"></stop>
+            <stop stop-color="#2162FC" offset="100%"></stop>
+        </linearGradient>
+        <rect id="path-3" x="0" y="0" width="48" height="48" rx="6"></rect>
+    </defs>
+    <g id="后台管理系统" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="qDate-建模预览" transform="translate(-782, -287)">
+            <g id="编组-7" transform="translate(782, 287.1964)">
+                <g id="Rectangle-61-Copy">
+                    <use fill="url(#linearGradient-1)" xlink:href="#path-3"></use>
+                    <use fill="url(#linearGradient-2)" xlink:href="#path-3"></use>
+                </g>
+                <ellipse id="椭圆形" fill="#FFFFFF" opacity="0.380185082" cx="24" cy="24.5" rx="6" ry="16.5"></ellipse>
+                <ellipse id="椭圆形" fill="#FFFFFF" opacity="0.467796689" transform="translate(24, 24.5) rotate(-60) translate(-24, -24.5)" cx="24" cy="24.5" rx="6" ry="16.5"></ellipse>
+                <ellipse id="椭圆形" fill="#FFFFFF" opacity="0.434454055" transform="translate(24, 24.5) rotate(60) translate(-24, -24.5)" cx="24" cy="24.5" rx="6" ry="16.5"></ellipse>
+                <circle id="椭圆形" fill="#FFFFFF" cx="24" cy="24.5" r="4"></circle>
+            </g>
+        </g>
+    </g>
+</svg>

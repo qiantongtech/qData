@@ -26,15 +26,12 @@ package tech.qiantong.qdata.module.dm.controller.admin.dm.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
-import javax.validation.constraints.Size;
-import java.util.Date;
 import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
+import javax.validation.constraints.Size;
+
 /**
- * Data Warehouse Layer Specification Create/Update Request VO - DM_DATA_LAYER_SPECIFICATION
+ * 数仓分层-规范管理 创建/修改 Request VO DM_DATA_LAYER_SPECIFICATION
  *
  * @author FXB
  * @date 2026-03-24

@@ -24,8 +24,13 @@
 
 <template>
   <!-- Page content -->
-  <el-watermark style="width: 100%; height: 100%; position: ''" v-if="watermarkText" :font="config.font"
-    :content="watermarkText" :gap="[200, 200]">
+  <el-watermark
+    v-if="watermarkText"
+    :font="config.font"
+    :content="watermarkText"
+    :gap="[200, 200]"
+    style="width: 100%; height: 100%; position: ''"
+  >
     <router-view />
   </el-watermark>
   <router-view v-else />
@@ -34,6 +39,7 @@
 <script setup>
 import useSettingsStore from "@/store/system/settings";
 import { handleThemeStyle } from "@/utils/theme";
+
 import { useRoute } from "vue-router"; // Introduce useRoute hook
 import useUserStore from "@/store/system/user";
 import defaultSettings from '@/settings'

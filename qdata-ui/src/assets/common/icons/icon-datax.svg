@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="238" height="216" viewBox="0 0 238 216">
+  <defs>
+    <linearGradient id="blueTop" x1="118" y1="86" x2="118" y2="6" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#56BEE1"/>
+      <stop offset="1" stop-color="#3F6FDF"/>
+    </linearGradient>
+    <linearGradient id="blueBottom" x1="118" y1="127" x2="118" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#59C1E4"/>
+      <stop offset="1" stop-color="#3E69DE"/>
+    </linearGradient>
+    <linearGradient id="greenLeft" x1="96" y1="107" x2="4" y2="107" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#82D747"/>
+      <stop offset="1" stop-color="#4F9860"/>
+    </linearGradient>
+    <linearGradient id="greenRight" x1="140" y1="107" x2="232" y2="107" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7FD345"/>
+      <stop offset="1" stop-color="#4B9558"/>
+    </linearGradient>
+  </defs>
+
+  <!-- top blue chevron -->
+  <path d="M31 6 L118 86 L205 6 L180 7 L118 53 L58 8 Z"
+        fill="url(#blueTop)"/>
+
+  <!-- bottom blue chevron -->
+  <path d="M31 208 L119 127 L205 209 L180 208 L118 162 L55 209 Z"
+        fill="url(#blueBottom)"/>
+
+  <!-- left green chevron -->
+  <path d="M4 27 L59 107 L5 186 L21 187 L96 107 L21 27 Z"
+        fill="url(#greenLeft)"/>
+
+  <!-- right green chevron -->
+  <path d="M231 28 L177 107 L231 187 L215 187 L140 107 L215 27 Z"
+        fill="url(#greenRight)"/>
+</svg>

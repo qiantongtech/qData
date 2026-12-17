@@ -77,6 +77,11 @@ public class ProcessInstance {
      * Project code
      */
     private String projectCode;
+
+    /**
+     * 项目名称
+     */
+    private String projectName;
     /**
      * State
      */
@@ -123,6 +128,16 @@ public class ProcessInstance {
      */
     private CommandType commandType;
 
+    /**
+     * 本次执行的发起人 ID
+     */
+    private Long executorId;
+
+    /**
+     * 本次执行的发起人名称
+     */
+    private String executorName;
+
     private String commandParam;
     /**
      * Maximum retry times
@@ -143,4 +158,9 @@ public class ProcessInstance {
 
 
     private String dataSource;
+
+    /**
+     * 调度器流程实例id，用于数据集成流程实例关联
+     */
+    private Long processInstanceId;
 }

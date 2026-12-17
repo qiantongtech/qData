@@ -23,6 +23,7 @@
  */
 
 import request from '@/utils/request';
+import { listAttApiCat } from '@/api/ds/apiCat/apiCat';
 
 // Query API service list
 export function checkApi() {
@@ -158,4 +159,87 @@ export function selectByName(data) {
         url: '/ds/api/selectList?name='+data,
         method: 'get',
     });
+}
+
+const SEARCH_NODE = "API_SERVICE:SEARCH";
+const PAGE_SIZE = 20;
+const SEARCH_PAGE_SIZE = 100;
+let activeSearch;
+
+function apiNode(api) {
+  return { ...api, type: "API", apiName: api.name };
+}
+
+async function findPublishedApis(keyword) {
+  const term = keyword.toLowerCase();
+  const matches = [];
+  for (let pageNum = 1; ; pageNum += 1) {
+    const { data } = await listDsApi({ pageNum, pageSize: SEARCH_PAGE_SIZE, status: "1" });
+    for (const api of data.rows) {
+      const path = String(api.apiUrl || "");
+      const publishedPath = "/services/" + (api.apiVersion || "v1.0.0") + "/" + path.replace(/^\/+/, "");
+      if ([api.name, path, publishedPath].some((value) => String(value || "").toLowerCase().includes(term))) {
+        matches.push(apiNode(api));
+      }
+    }
+    if (!data.rows.length || pageNum * SEARCH_PAGE_SIZE >= Number(data.total)) return matches;
+  }
+}
+
+export async function getLineageTree({ keyword, nodeId, pageNum = 1 }) {
+  if (!nodeId) {
+    activeSearch = keyword ? { keyword, matches: null } : undefined;
+    if (keyword) {
+      return { code: 200, data: { rows: [
+        { id: SEARCH_NODE, name: "搜索结果", keyword },
+      ] } };
+    }
+  }
+
+  if (nodeId === SEARCH_NODE) {
+    const search = activeSearch?.keyword === keyword ? activeSearch : { keyword, matches: null };
+    search.matches ||= findPublishedApis(keyword).catch((error) => {
+      search.matches = null;
+      throw error;
+    });
+    const matches = await search.matches;
+    return { code: 200, data: {
+      rows: matches.slice((pageNum - 1) * PAGE_SIZE, pageNum * PAGE_SIZE),
+      total: matches.length,
+    } };
+  }
+
+  const categoriesPromise = pageNum === 1
+    ? listAttApiCat({ validFlag: true })
+    : Promise.resolve({ data: [] });
+  const apisPromise = nodeId
+    ? listDsApi({ pageNum, pageSize: PAGE_SIZE, status: "1", catIds: [nodeId] })
+    : Promise.resolve({ data: { rows: [], total: 0 } });
+
+  const [categories, apis] = await Promise.all([categoriesPromise, apisPromise]);
+  const folders = (categories.data || []).filter((category) =>
+    String(category.parentId || 0) === String(nodeId || 0)
+  );
+  return { code: 200, data: {
+    rows: [...folders, ...apis.data.rows.map(apiNode)],
+    total: apis.data.total,
+  } };
+}
+
+export async function executeApiTest(data, { cancelToken, timeout } = {}) {
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    cancelToken?.subscribe(cancel);
+    try {
+        return await request({
+            url: '/ds/api/test/execute',
+            method: 'post',
+            data,
+            headers: { repeatSubmit: false },
+            signal: controller.signal,
+            timeout
+        });
+    } finally {
+        cancelToken?.unsubscribe(cancel);
+    }
 }

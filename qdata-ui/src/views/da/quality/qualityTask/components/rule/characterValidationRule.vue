@@ -27,11 +27,13 @@
   <el-form
     ref="formRef"
     :model="form"
+    label-width="130px"
+    :label-position="labelPosition"
     :rules="falg ? {} : rules"
     :disabled="false"
   >
-    <el-row :gutter="20">
-      <el-col :span="12">
+    <el-row :gutter="16">
+      <el-col :span="24" :md="12">
         <!-- Evaluation object dropdown -->
         <el-form-item :label="td('da.qualityTaskRules.ruleCommon.useRegex')" prop="useRegexFlag">
           <el-checkbox
@@ -39,14 +41,13 @@
             v-model="form.useRegexFlag"
             :true-value="1"
             :false-value="0"
-            >{{ td('da.qualityTaskRules.ruleCommon.useRegex') }}</el-checkbox
-          >
+          >{{ td('da.qualityTaskRules.ruleCommon.useRegex') }}</el-checkbox>
           <div v-else class="form-readonly">
             {{ form.useRegexFlag == 1 ? td('da.qualityTaskRules.ruleCommon.useRegex') : td('da.qualityTaskRules.ruleCommon.noRegex') }}
           </div>
         </el-form-item>
       </el-col>
-      <el-col :span="12" v-if="!form.useRegexFlag" class="hasMsg">
+      <el-col :span="24" :md="12" v-if="!form.useRegexFlag" class="has-msg">
         <el-form-item :label="td('da.qualityTaskRules.ruleCommon.allowedCharType')" prop="allowedChars">
           <template v-if="!falg">
             <el-checkbox-group v-model="form.allowedChars" name="chars">
@@ -57,14 +58,11 @@
             </el-checkbox-group>
           </template>
           <div v-else class="form-readonly">{{ allowedCharsText }}</div>
-          <span class=”msg”
-            ><el-icon>
-              <InfoFilled /> </el-icon
-            >{{ td('da.qualityTaskRules.ruleCommon.regexTip') }}</span
-          >
+          <span class="msg"><el-icon>
+              <InfoFilled /> </el-icon>{{ td('da.qualityTaskRules.ruleCommon.regexTip') }}</span>
         </el-form-item>
       </el-col>
-      <el-col :span="12" v-if="!form.useRegexFlag">
+      <el-col :span="24" :md="12" v-if="!form.useRegexFlag">
         <el-form-item :label="td('da.qualityTaskRules.ruleCommon.ignoreNullValue')" prop="ignoreNullValue">
           <el-radio-group v-if="!falg" v-model="form.ignoreNullValue">
             <el-radio :value="'1'">{{ td('da.qualityTaskRules.ruleCommon.yes') }}</el-radio>
@@ -81,7 +79,7 @@
           </div>
         </el-form-item>
       </el-col>
-      <el-col :span="12" v-if="form.useRegexFlag">
+      <el-col :span="24" :md="12" v-if="form.useRegexFlag">
         <el-form-item
           :label="td('da.qualityTaskRules.ruleCommon.regexLabel')"
           prop="regex"
@@ -115,14 +113,15 @@
 
 <script setup>
 import { reactive, ref, watch, computed } from "vue";
+
 import { getColumnByAssetId } from "@/api/dpp/task/index.js";
 import useDefaultLang from "@/composables/useDefaultLang";
 
 const { td } = useDefaultLang();
 
 const props = defineProps({
-  form: Object,
-  dppQualityTaskObjSaveReqVO: Array,
+  form: { type: Object, default: undefined },
+  dppQualityTaskObjSaveReqVO: { type: Array, default: undefined },
   falg: Boolean,
 });
 const emit = defineEmits(["update:form"]);
@@ -198,12 +197,13 @@ function validate() {
 
 defineExpose({ validate });
 </script>
+
 <style scoped>
 .rule-half {
   width: 100%;
 }
 .form-readonly {
-  min-height: 32px;
-  line-height: 32px;
+  min-height: var(--qt-control-height);
+  line-height: var(--qt-control-height);
 }
 </style>

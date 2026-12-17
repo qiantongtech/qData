@@ -49,32 +49,33 @@
         />
       </template>
       <template #action="{ row }">
-        <el-button link type="primary" icon="View" @click="handleDetail(row)"
-          >{{ td('common.button.details') }}</el-button
-        >
+        <el-button
+          link
+          type="primary"
+          icon="View"
+          @click="handleDetail(row)"
+        >{{ td('common.button.details') }}</el-button>
         <el-button
           v-if="!isDetail"
           link
           type="primary"
           icon="Edit"
           @click="handleUpdate(row)"
-          >{{ td('common.button.update') }}</el-button
-        >
+        >{{ td('common.button.update') }}</el-button>
         <el-button
           v-if="!isDetail"
           link
           type="danger"
           icon="Delete"
           @click="handleDelete(row)"
-          >{{ td('common.button.delete') }}</el-button
-        >
+        >{{ td('common.button.delete') }}</el-button>
       </template>
     </qt-table>
   </qt-wrap>
 
   <!-- Add or modify logical model attribute information dialog box -->
   <el-dialog
-    class="autoHeight"
+    class="auto-height"
     :title="title"
     v-model="open"
     width="800px"
@@ -91,7 +92,8 @@
       :model="form"
       :rules="rules"
       label-width="80px"
-     :label-position="labelPosition">
+      :label-position="labelPosition"
+    >
       <el-row :gutter="20">
         <el-col :span="24">
           <el-form-item :label="td('dp.modelForm.relatedStandard')" prop="dataElemId" :label-position="labelPosition">
@@ -223,8 +225,7 @@
                 v-for="dict in dp_model_column_pk_flag"
                 :key="dict.value"
                 :value="dict.value"
-                >{{ dict.label }}</el-radio
-              >
+              >{{ dict.label }}</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-col>
@@ -238,8 +239,7 @@
                 v-for="dict in dp_model_column_nullable_flag"
                 :key="dict.value"
                 :value="dict.value"
-                >{{ dict.label }}</el-radio
-              >
+              >{{ dict.label }}</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-col>
@@ -247,10 +247,8 @@
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button size="mini" @click="cancel">{{ td('common.button.cancel') }}</el-button>
-        <el-button type="primary" size="mini" @click="submitForm"
-          >{{ td('common.button.confirm') }}</el-button
-        >
+        <el-button size="default" @click="cancel">{{ td('common.button.cancel') }}</el-button>
+        <el-button type="primary" size="default" @click="submitForm">{{ td('common.button.confirm') }}</el-button>
       </div>
     </template>
   </el-dialog>
@@ -272,8 +270,9 @@
       ref="dpModelColumnDetailRef"
       :model="form"
       label-width="110px"
+      :label-position="labelPosition"
       class="column-form"
-     :label-position="labelPosition">
+    >
       <el-form-item :label="td('common.texts.number')" prop="id" :label-position="labelPosition">
         <div class="form-readonly">
           {{ form.id }}
@@ -290,7 +289,7 @@
       </el-form-item>
       <el-form-item :label="td('dp.modelForm.dataType')" prop="columnType" :label-position="labelPosition">
         <div class="form-readonly">
-          <dict-tag :options="column_type" :value="form.columnType" />
+          <qt-dict-tag :options="column_type" :value="form.columnType" />
         </div>
       </el-form-item>
       <el-form-item :label="td('dp.modelForm.attributeLength')" prop="columnLength" :label-position="labelPosition">
@@ -304,12 +303,12 @@
       </el-form-item>
       <el-form-item :label="td('dp.modelForm.isPrimaryKey')" prop="pkFlag" :label-position="labelPosition">
         <div class="form-readonly">
-          <dict-tag :options="dp_model_column_pk_flag" :value="form.pkFlag" />
+          <qt-dict-tag :options="dp_model_column_pk_flag" :value="form.pkFlag" />
         </div>
       </el-form-item>
       <el-form-item :label="td('dp.modelForm.isRequired')" prop="nullableFlag" :label-position="labelPosition">
         <div class="form-readonly">
-          <dict-tag
+          <qt-dict-tag
             :options="dp_model_column_nullable_flag"
             :value="form.nullableFlag"
           />
@@ -318,12 +317,22 @@
       <el-form-item :label="td('dp.modelForm.sortOrder')" prop="sortOrder" :label-position="labelPosition">
         <div class="form-readonly">{{ form.sortOrder || "-" }}</div>
       </el-form-item>
-      <el-form-item :label="td('common.texts.description')" prop="modelComment" class="row-full" :label-position="labelPosition">
+      <el-form-item
+        :label="td('common.texts.description')"
+        prop="modelComment"
+        :label-position="labelPosition"
+        class="row-full"
+      >
         <div class="form-readonly textarea">
           {{ form.modelComment || "-" }}
         </div>
       </el-form-item>
-      <el-form-item :label="td('common.texts.remark')" prop="remark" class="row-full" :label-position="labelPosition">
+      <el-form-item
+        :label="td('common.texts.remark')"
+        prop="remark"
+        :label-position="labelPosition"
+        class="row-full"
+      >
         <div class="form-readonly textarea">{{ form.remark || "-" }}</div>
       </el-form-item>
 

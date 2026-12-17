@@ -27,21 +27,21 @@
     <logo
       v-if="appStore.sidebar.hide && isOnlyLogoRoute"
       :collapse="false"
-      class="navbar-logo"
       :current-route="route.path"
+      class="navbar-logo"
     />
-    <hamburger
+    <qt-sidebar-toggle
       id="hamburger-container"
       :is-active="appStore.sidebar.opened"
-      class="hamburger-container"
       @toggleClick="toggleSideBar"
+      class="hamburger-container"
     />
-    <breadcrumb
+    <qt-breadcrumb
       id="breadcrumb-container"
       class="breadcrumb-container"
       v-if="!settingsStore.topNav"
     />
-    <top-nav
+    <qt-top-nav
       ref="topNavRef"
       @getRouter="getRouter"
       id="topmenu-container"
@@ -53,10 +53,10 @@
       <template v-if="appStore.device !== 'mobile'">
         <div style="margin-top: 10px" v-if="showProjectSelector">
           <el-form
-            class="btn-style"
             :model="userStore"
             ref="queryRef"
             :inline="true"
+            class="btn-style"
           >
             <el-form-item
               :label="t('sys.dashboard.projectLabel')"
@@ -108,6 +108,7 @@
             </el-form-item>
           </el-form>
         </div>
+        <QtShowroom v-if="showroomEnabled" />
         <el-dropdown
           id="language-select"
           class="right-menu-item hover-effect"
@@ -122,7 +123,7 @@
               justify-content: center;
             "
           >
-            <svg-icon iconClass="i18n" style="font-size: 22px" />
+            <qt-svg-icon iconClass="i18n" style="font-size: 22px" />
           </div>
           <template #dropdown>
             <el-dropdown-menu>
@@ -139,7 +140,7 @@
           </template>
         </el-dropdown>
         <div class="right-menu-item hover-effect" @click="openDocumentation">
-          <svg-icon iconClass="bzzx" style="font-size: 18px" />
+          <qt-svg-icon iconClass="bzzx" style="font-size: 18px" />
         </div>
         <!-- ------------------------------- Reporting for work ---------------------------------- -->
         <el-popover
@@ -178,14 +179,14 @@
               <el-tab-pane :label="t('sys.dashboard.messageReminder')" name="first">
                 <div class="message-list">
                   <div
-                    class="msg-item"
                     v-for="(msg, index) in messages"
                     :key="index"
                     v-show="messages.length > 0"
+                    class="msg-item"
                   >
                     <img
                       class="icon"
-                      src="@/assets/images/system/layout/msg/toolbar-icon1.png"
+                      src="@/assets/common/images/layout/msg/toolbar-icon1.png"
                       alt=""
                     />
                     <div class="content">
@@ -209,15 +210,15 @@
                 <!--                <message-list :msg-category="'first'"></message-list>-->
                 <div class="message-list">
                   <div
-                    class="msg-item"
                     v-for="(msg, index) in noticeList"
                     :key="index"
                     v-show="msg.entityType == 1"
                     @click="handleMessage(msg)"
+                    class="msg-item"
                   >
                     <img
                       class="icon"
-                      src="@/assets/images/system/layout/msg/toolbar-icon1.png"
+                      src="@/assets/common/images/layout/msg/toolbar-icon1.png"
                       alt=""
                     />
                     <div class="content">
@@ -231,15 +232,15 @@
                 <!--                <message-list :msg-category="'second'"></message-list>-->
                 <div class="message-list">
                   <div
-                    class="msg-item"
                     v-for="(msg, index) in noticeList"
                     :key="index"
                     v-show="msg.entityType == 2"
                     @click="handleMessage(msg)"
+                    class="msg-item"
                   >
                     <img
                       class="icon"
-                      src="@/assets/images/system/layout/msg/toolbar-icon1.png"
+                      src="@/assets/common/images/layout/msg/toolbar-icon1.png"
                       alt=""
                     />
                     <div class="content">
@@ -266,9 +267,9 @@
           ></i>
         </div>
 
-        <header-search id="header-search" class="right-menu-item" />
+        <qt-header-search id="header-search" class="right-menu-item" />
 
-        <screenfull id="screenfull" class="right-menu-item hover-effect" />
+        <qt-fullscreen id="screenfull" class="right-menu-item hover-effect" />
 
         <!-- <el-tooltip content="Layout size" effect="dark" placement="bottom">
                   <size-select id="size-select" class="right-menu-item hover-effect" />
@@ -282,11 +283,11 @@
         >
           <div class="avatar-wrapper">
             <img :src="userStore.avatar" class="user-avatar" />
-            <span class="nickName">{{ nickName }}</span>
+            <span class="nick-name">{{ nickName }}</span>
           </div>
           <template #dropdown>
             <el-dropdown-menu>
-              <router-link to="/user/profile">
+              <router-link :to="{ name: 'Profile' }">
                 <el-dropdown-item>{{ t('sys.dashboard.personalCenter') }}</el-dropdown-item>
               </router-link>
               <el-dropdown-item
@@ -316,7 +317,7 @@
     >
       <div class="about-content-wrapper">
         <img
-          src="@/assets/images/system/login/logo-qdata.png"
+          src="@/assets/modules/sys/images/login/logo-qdata.png"
           alt="qData Logo"
           class="logo"
         />
@@ -336,8 +337,8 @@
             {{ t('sys.dashboard.latestVersion') }}:
             <a
               href="javascript:void(0)"
-              @click.prevent="openUpdateLog"
               rel="noopener noreferrer"
+              @click.prevent="openUpdateLog"
               class="update-link"
             >
               v{{ latestVersion }}
@@ -357,13 +358,16 @@
 import { useI18n } from "vue-i18n";
 import { useWindowSize } from "@vueuse/core";
 import { ElMessageBox } from "element-plus";
-import Breadcrumb from "@/components/Breadcrumb";
-import TopNav from "@/components/TopNav";
-import Hamburger from "@/components/Hamburger";
+
+import QtBreadcrumb from "@/components/QtBreadcrumb";
+import QtShowroom from "@/components/QtShowroom";
+import { showroomEnabled } from "@/components/QtShowroom/showroom";
+import QtTopNav from "@/components/QtTopNav";
+import QtSidebarToggle from "@/components/QtSidebarToggle";
 import Logo from "./Sidebar/Logo";
-import Screenfull from "@/components/Screenfull";
-import SizeSelect from "@/components/SizeSelect";
-import HeaderSearch from "@/components/HeaderSearch";
+import QtFullscreen from "@/components/QtFullscreen";
+import QtSizeSelect from "@/components/QtSizeSelect";
+import QtHeaderSearch from "@/components/QtHeaderSearch";
 import useAppStore from "@/store/system/app";
 import useDefaultLang from "@/composables/useDefaultLang";
 const { td } = useDefaultLang();
@@ -379,10 +383,14 @@ import {
 import { loginOut } from "@/api/system/sso-auth.js";
 // import MessageList from "@/views/sys/system/message/components/messageList.vue";
 import { onMounted, ref, watch } from "vue";
+
 import moment from "moment";
+
 import { listNotice } from "@/api/system/system/notice";
 import { currentUser } from "@/api/att/project/project";
+
 import { da, id } from "element-plus/es/locale/index.mjs";
+
 import usePermissionStore from "@/store/system/permission";
 import { getRoutersDpp } from "@/api/system/menu";
 import { useLocale } from "@/composables/useLocale";
@@ -434,7 +442,7 @@ const routers = computed(() => permissionStore.topbarRouters);
 const handleMessage = (msg) => {
   console.log("Received message:", msg);
   router.push({
-    path: "/sys/system/notice/detail",
+    name: "noticeDetail",
     query: { id: msg.noticeId },
   });
 };
@@ -755,7 +763,7 @@ const listProject = () => {
       if (!response.data || response.data.length == 0) {
         localStorage.removeItem("qdataProjectId");
       }
-      var qdataProjectId = localStorage.getItem("qdataProjectId");
+      let qdataProjectId = localStorage.getItem("qdataProjectId");
       if (userStore.projectId) {
         if (qdataProjectId) {
           userStore.projectId = parseInt(qdataProjectId);
@@ -918,7 +926,7 @@ function handleRefreshClick() {
 
 function messageDetail() {
   if (activeMsg.value == "first") {
-    router.push({ path: "/sys/system/bases/message" });
+    router.push({ name: "Message" });
   } else {
     router.push({ path: "/sys/notice" });
   }
@@ -952,12 +960,10 @@ async function clearNotification() {
   align-items: center;
 }
 
-::v-deep {
-  .el-select__wrapper {
-    box-shadow: 0 0 0 1px #dcdfe6 inset;
-    border-radius: 2px !important;
+  :deep(.el-select__wrapper) {
+    box-shadow: 0 0 0 1px var(--qt-border-color) inset;
+    border-radius: var(--qt-radius-small) !important;
   }
-}
 
 .message-list {
   display: flex;
@@ -975,22 +981,22 @@ async function clearNotification() {
   display: flex;
   align-items: center;
   width: 100%;
-  padding: 10px 16px;
+  padding: 10px var(--qt-space-4);
   margin-bottom: 10px;
   background: #f9f9f9;
-  border-radius: 4px;
+  border-radius: var(--qt-radius-medium);
 }
 
 .icon {
   width: 34px;
   height: 34px;
-  margin-right: 12px;
+  margin-right: var(--qt-space-3);
 }
 
 .content {
   .title {
-    font-size: 14px;
-    font-weight: 500;
+    font-size: var(--qt-font-size-base);
+    font-weight: var(--qt-font-weight-medium);
     color: rgba(0, 0, 0, 0.85);
     margin-bottom: 6px;
   }
@@ -1005,7 +1011,7 @@ async function clearNotification() {
   height: 60px;
   overflow: hidden;
   position: relative;
-  background: #fff;
+  background: var(--qt-surface-background);
   box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
   text-align: center;
   line-height: 60px;
@@ -1016,18 +1022,18 @@ async function clearNotification() {
     height: 100% !important;
     background-color: transparent !important;
 
-    ::v-deep.sidebar-logo-link {
+    &.sidebar-logo-link {
       background-color: transparent !important;
     }
 
-    ::v-deep.sidebar-logo {
+    &.sidebar-logo {
       height: 48px !important;
       margin-top: 6px !important;
       transform: none !important;
     }
   }
 
-  ::v-deep .size-icon--style {
+  :deep(.size-icon--style) {
     line-height: 60px;
   }
 
@@ -1036,7 +1042,7 @@ async function clearNotification() {
     height: 100%;
     float: left;
     cursor: pointer;
-    transition: background 0.3s;
+    transition: background var(--qt-motion-duration);
     -webkit-tap-highlight-color: transparent;
 
     &:hover {
@@ -1057,7 +1063,7 @@ async function clearNotification() {
     }
   }
 
-  .errLog-container {
+  .err-log-container {
     display: inline-block;
     vertical-align: top;
   }
@@ -1068,11 +1074,11 @@ async function clearNotification() {
     line-height: 60px;
     display: flex;
 
-    ::v-deep .el-form-item__label {
+    :deep(.el-form-item__label) {
       color: var(--el-text-color-regular) !important;
     }
 
-    ::v-deep .el-form-item__label:before {
+    :deep(.el-form-item__label:before) {
       content: "*";
       color: red !important;
       margin-top: 3px !important;
@@ -1084,7 +1090,7 @@ async function clearNotification() {
 
     .right-menu-item {
       display: inline-block;
-      padding: 0 8px;
+      padding: 0 var(--qt-space-2);
       height: 100%;
       font-size: 18px;
       color: #5a5e66;
@@ -1092,7 +1098,7 @@ async function clearNotification() {
 
       &.hover-effect {
         cursor: pointer;
-        transition: background 0.3s;
+        transition: background var(--qt-motion-duration);
 
         &:hover {
           background: rgba(0, 0, 0, 0.025);
@@ -1126,7 +1132,7 @@ async function clearNotification() {
           border-radius: 20px;
         }
 
-        .nickName {
+        .nick-name {
           font-size: 15px;
           /*font-weight: bold;*/
           // color: rgba(0, 0, 0, 0.65);
@@ -1146,7 +1152,7 @@ async function clearNotification() {
     }
   }
 
-  .flash ::v-deep .el-badge__content.is-fixed {
+  .flash :deep(.el-badge__content.is-fixed) {
     animation: twinkle 1s infinite;
     /*margin-top: 16px;*/
     margin-right: 6px;
@@ -1186,16 +1192,16 @@ async function clearNotification() {
 .mag-tabs {
   height: calc(100% - 50px);
 
-  ::v-deep .el-tabs__item {
+  :deep(.el-tabs__item) {
     height: 50px;
     line-height: 50px;
   }
 
-  ::v-deep .el-tabs__header {
+  :deep(.el-tabs__header) {
     margin-bottom: 6px;
   }
 
-  ::v-deep .el-tabs__content {
+  :deep(.el-tabs__content) {
     height: calc(100% - 56px);
 
     .el-tab-pane {
@@ -1228,7 +1234,7 @@ async function clearNotification() {
 
 .el-dialog__header.show-close {
   text-align: left !important;
-  padding: 9px 620px 9px 20px !important;
+  padding: 9px 620px 9px var(--qt-space-5) !important;
   background: rgb(248, 248, 248) !important;
 }
 
@@ -1239,7 +1245,7 @@ async function clearNotification() {
 /* Make sure the style is effective and increase the priority of the selector */
 .rounded-button,
 .rounded-button .el-button {
-  border-radius: 2px !important;
+  border-radius: var(--qt-radius-small) !important;
 }
 
 .about-content-wrapper {
@@ -1258,17 +1264,17 @@ async function clearNotification() {
   }
 
   .about-title {
-    margin-top: 20px;
+    margin-top: var(--qt-space-5);
     font-family: PingFang SC;
     font-weight: 600;
     font-size: 22px;
-    color: #333333;
+    color: var(--qt-text-primary);
 
     .version-badge {
       background-color: #409eff;
-      color: white;
-      padding: 2px 8px;
-      border-radius: 4px;
+      color: var(--qt-text-inverse);
+      padding: 2px var(--qt-space-2);
+      border-radius: var(--qt-radius-medium);
       margin-left: 6px;
     }
   }
@@ -1276,7 +1282,7 @@ async function clearNotification() {
   .copyright {
     margin-top: 27px;
     font-family: PingFang SC;
-    font-weight: 500;
+    font-weight: var(--qt-font-weight-medium);
     font-size: 16px;
     color: #6e7a97;
   }
@@ -1293,7 +1299,7 @@ async function clearNotification() {
     font-family: PingFang SC;
     font-weight: 600;
     font-size: 18px;
-    color: #333333;
+    color: var(--qt-text-primary);
   }
   .update-link {
     color: #126bed; // Element Plus primary color, you can also use var(--el-color-primary)
@@ -1314,7 +1320,7 @@ async function clearNotification() {
     img {
       margin-right: 6px;
     }
-    .currImg {
+    .curr-img {
       display: inline-block;
     }
 
@@ -1325,18 +1331,18 @@ async function clearNotification() {
     .el-button {
       height: 34px;
       width: 114px;
-      border-radius: 4px !important;
+      border-radius: var(--qt-radius-medium) !important;
       font-size: 18px;
       font-family: PingFang SC;
       font-weight: 600;
-      color: #ffffff;
+      color: var(--qt-text-inverse);
 
       &:hover {
         .act {
           display: inline-block;
         }
 
-        .currImg {
+        .curr-img {
           display: none;
         }
       }
@@ -1359,19 +1365,19 @@ async function clearNotification() {
     background: #f8f8f8 !important;
     line-height: 47px;
     padding-left: 27px;
-    color: #333333;
+    color: var(--qt-text-primary);
     padding-bottom: 0px;
     font-family: PingFang SC;
     .el-dialog__close {
       font-size: 18px;
       color: #6a6a6a;
-      font-weight: bold;
+      font-weight: var(--qt-font-weight-bold);
     }
 
     .el-dialog__title {
       font-size: 18px;
       font-weight: 600;
-      color: #333333;
+      color: var(--qt-text-primary);
     }
   }
   .el-dialog__footer {

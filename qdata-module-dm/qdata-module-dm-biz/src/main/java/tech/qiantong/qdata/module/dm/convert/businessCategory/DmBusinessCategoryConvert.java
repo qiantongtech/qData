@@ -34,7 +34,7 @@ import tech.qiantong.qdata.module.dm.dal.dataobject.businessCategory.DmBusinessC
 import java.util.List;
 
 /**
- * Business Category Convert
+ * 业务分类 Convert
  *
  * @author qdata
  * @date 2026-04-08
@@ -44,29 +44,29 @@ public interface DmBusinessCategoryConvert {
     DmBusinessCategoryConvert INSTANCE = Mappers.getMapper(DmBusinessCategoryConvert.class);
 
     /**
-     * Convert PageReqVO to DO
-     * @param dmBusinessCategoryPageReqVO Request params
+     * PageReqVO 转换为 DO
+     * @param dmBusinessCategoryPageReqVO 请求参数
      * @return DmBusinessCategoryDO
      */
      DmBusinessCategoryDO convertToDO(DmBusinessCategoryPageReqVO dmBusinessCategoryPageReqVO);
 
     /**
-     * Convert SaveReqVO to DO
-     * @param dmBusinessCategorySaveReqVO Save request params
+     * SaveReqVO 转换为 DO
+     * @param dmBusinessCategorySaveReqVO 保存请求参数
      * @return DmBusinessCategoryDO
      */
      DmBusinessCategoryDO convertToDO(DmBusinessCategorySaveReqVO dmBusinessCategorySaveReqVO);
 
     /**
-     * Convert DO to RespVO
-     * @param dmBusinessCategoryDO Entity object
+     * DO 转换为 RespVO
+     * @param dmBusinessCategoryDO 实体对象
      * @return DmBusinessCategoryRespVO
      */
      DmBusinessCategoryRespVO convertToRespVO(DmBusinessCategoryDO dmBusinessCategoryDO);
 
     /**
-     * Convert DO List to RespVO List
-     * @param dmBusinessCategoryDOList Entity object list
+     * DOList 转换为 RespVOList
+     * @param dmBusinessCategoryDOList 实体对象列表
      * @return List<DmBusinessCategoryRespVO>
      */
      List<DmBusinessCategoryRespVO> convertToRespVOList(List<DmBusinessCategoryDO> dmBusinessCategoryDOList);

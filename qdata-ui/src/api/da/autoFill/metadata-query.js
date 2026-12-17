@@ -55,7 +55,8 @@ export function getColumns(params) {
 }
 
 // Get fields based on sql
-export function getColumnsByQuerySql(data) {
+export function getColumnsByQuerySql(initialData) {
+  let data = initialData;
   data = JSON.parse(JSON.stringify(data))
   data.querySql = encrypt(data.querySql)
   return request({

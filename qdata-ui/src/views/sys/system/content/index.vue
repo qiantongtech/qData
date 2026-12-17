@@ -23,14 +23,21 @@
 -->
 
 <template>
-    <div class="dataBody">
+    <div class="data-body">
         <el-row class="form-container" :gutter="20">
             <!-- Logo upload -->
             <el-col :span="24">
                 <div class="form-item">
                     <div class="form-label">{{ td('sys.system.content.loginLogo') }}</div>
                     <div class="form-input">
-                        <ImageUpload v-model="loginLogoModelValue" :limit="1" :fileSize="10" :isShowTip="true" @update:modelValue="loginLogoUpdate" :platForm="platForm"  />  <!-- Use components -->
+                        <qt-image-upload
+                          v-model="loginLogoModelValue"
+                          :limit="1"
+                          :fileSize="10"
+                          :isShowTip="true"
+                          @update:modelValue="loginLogoUpdate"
+                          :platForm="platForm"
+                        />  <!-- Use components -->
                     </div>
                 </div>
             </el-col>
@@ -39,7 +46,14 @@
             <div class="form-item">
                 <div class="form-label">{{ td('sys.system.content.systemLogo') }}</div>
                 <div class="form-input">
-                    <ImageUpload v-model="logoModelValue" :limit="1" :fileSize="10" :isShowTip="true" @update:modelValue="logoUpdate" :platForm="platForm"  />  <!-- Use components -->
+                    <qt-image-upload
+                      v-model="logoModelValue"
+                      :limit="1"
+                      :fileSize="10"
+                      :isShowTip="true"
+                      @update:modelValue="logoUpdate"
+                      :platForm="platForm"
+                    />  <!-- Use components -->
                 </div>
             </div>
             </el-col>
@@ -48,7 +62,14 @@
                 <div class="form-item">
                     <div class="form-label">{{ td('sys.system.content.loginCarousel') }}</div>
                     <div class="form-input">
-                        <ImageUpload v-model="carouselImageModelValue" :limit="3" :fileSize="10" :isShowTip="true" @update:modelValue="carouselImageUpdate" :platForm="platForm"  />  <!-- Use components -->
+                        <qt-image-upload
+                          v-model="carouselImageModelValue"
+                          :limit="3"
+                          :fileSize="10"
+                          :isShowTip="true"
+                          @update:modelValue="carouselImageUpdate"
+                          :platForm="platForm"
+                        />  <!-- Use components -->
                     </div>
                 </div>
             </el-col>
@@ -94,7 +115,7 @@
             </el-col>
 
 <!--            {{contentDetail}}-->
-            <div style="margin-top: 20px;">
+            <div style="margin-top: var(--qt-space-5);">
                 <!--                <el-button @click="update" v-show="status">{{ td('common.button.update') }}</el-button>-->
                 <!--                <el-button @click="confirm" v-show="!status">{{ td('common.button.save') }}</el-button>-->
                 <el-button :loading="submitLoading" @click="confirm">{{ td('common.button.save') }}</el-button>
@@ -107,9 +128,11 @@
 
 <script setup>
 import useDefaultLang from "@/composables/useDefaultLang";
+
 import { ref } from 'vue';
+
     import { getContent,listContent, updateContent } from "@/api/system/system/content";
-    import ImageUpload from "@/components/ImageUpload/index.vue"
+    import QtImageUpload from "@/components/QtImageUpload/index.vue"
 
     const { td } = useDefaultLang();
     const { proxy } = getCurrentInstance();
@@ -243,19 +266,19 @@ import { ref } from 'vue';
 </script>
 
 <style scoped>
-    .dataBody {
+    .data-body {
         min-height: calc(100vh - 115px);
-        margin: 20px 30px;
+        margin: var(--qt-space-5) 30px;
     }
 
     .form-container {
-        padding: 20px;
+        padding: var(--qt-space-5);
         background-color: #f9f9f9;
         border-radius: 8px;
     }
 
     .form-item {
-        margin-bottom: 20px;
+        margin-bottom: var(--qt-space-5);
         display: flex; /* Using Flexbox layout */
         align-items: center; /* vertical center alignment */
     }
@@ -263,7 +286,7 @@ import { ref } from 'vue';
     .form-label {
         font-size: 16px;
         font-weight: 600;
-        color: #333;
+        color: var(--qt-text-primary);
         width: 120px; /* label width */
         margin-right: 10px; /* spacing between label and input box */
     }
@@ -295,8 +318,8 @@ import { ref } from 'vue';
     }
 
     .el-button {
-        background-color: #2666FB;
-        color: white;
+        background-color: var(--qt-primary);
+        color: var(--qt-text-inverse);
     }
 
     .el-button:hover {

@@ -30,7 +30,7 @@ import java.util.List;
 
 /**
  * <P>
- * Purpose: Theme Domain ApiService Interface
+ * 用途:主题域管理ApiService接口
  * </p>
  *
  * @author: FXB
@@ -38,9 +38,9 @@ import java.util.List;
  **/
 public interface IDmThemeDomainApiService {
     /**
-     * Get tree data
+     * 获取树形数据
      *
-     * @param type Statistics type 1: count assets
+     * @param type 统计类型 1：统计资产数量
      * @return
      */
     List<TreeData> getTreeData(String type);

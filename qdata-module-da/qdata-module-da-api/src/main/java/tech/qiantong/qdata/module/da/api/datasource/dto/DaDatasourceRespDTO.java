@@ -25,50 +25,101 @@
 package tech.qiantong.qdata.module.da.api.datasource.dto;
 
 import lombok.Data;
+import tech.qiantong.qdata.common.core.domain.BaseEntity;
+import tech.qiantong.qdata.common.database.DbDialect;
+import tech.qiantong.qdata.common.database.DialectFactory;
+import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
+import tech.qiantong.qdata.common.database.constants.DbType;
+import tech.qiantong.qdata.common.utils.StringUtils;
 
 /**
- * Datasource DTO DA_DATASOURCE
+ * 数据源 DTO 对象 DA_DATASOURCE
  *
  * @author lhs
  * @date 2025-01-21
  */
 @Data
-public class DaDatasourceRespDTO {
+public class DaDatasourceRespDTO extends BaseEntity {
 
     private static final long serialVersionUID = 1L;
 
-    /** ID */
+    /**
+     * ID
+     */
     private Long id;
 
-    /** Datasource Name */
+    /**
+     * 数据源名称
+     */
     private String datasourceName;
 
-    /** Datasource Type */
+    /**
+     * 数据源类型
+     */
     private String datasourceType;
 
-    /** Datasource Config (JSON String) */
+    /**
+     * 数据源配置(json字符串)
+     */
     private String datasourceConfig;
 
-    /** IP */
+    /**
+     * IP
+     */
     private String ip;
 
-    /** Port */
+    /**
+     * 端口号
+     */
     private Long port;
 
-    /** Table Count (Reserved) */
+    /**
+     * 数据库表数（预留）
+     */
     private Long listCount;
 
-    /** Sync Record Count (Reserved) */
+    /**
+     * 同步记录数（预留）
+     */
     private Long syncCount;
 
-    /** Sync Data Size (Reserved) */
+    /**
+     * 同步数据量大小（预留）
+     */
     private Long dataSize;
 
-    /** Description */
+    /**
+     * 描述
+     */
     private String description;
 
-    /** Valid Flag */
+    /**
+     * 是否有效
+     */
     private Boolean validFlag;
 
+    /**
+     * 获取数据源的方言
+     *
+     * @return
+     */
+    public DbDialect getDialect() {
+        if (StringUtils.isNotBlank(this.datasourceType)) {
+            return DialectFactory.getDialect(DbType.getDbType(this.datasourceType));
+        }
+        return null;
+    }
 
+    /**
+     * 获取 DbQueryProperty
+     *
+     * @return
+     */
+    public DbQueryProperty getDbQueryProperty() {
+        return new DbQueryProperty(
+                this.datasourceType,
+                this.ip,
+                this.port,
+                this.datasourceConfig);
+    }
 }

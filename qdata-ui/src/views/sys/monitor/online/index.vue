@@ -24,63 +24,73 @@
 
 <template>
    <div class="app-container" ref="app-container">
-      <div class="pagecont-top">
-         <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true">
-            <el-form-item :label="td('sys.monitor.online.loginAddr')" prop="ipaddr">
-               <el-input v-model="queryParams.ipaddr" :placeholder="td('sys.monitor.online.loginAddrPlaceholder')" clearable class="el-form-input-width"
-                  @keyup.enter="handleQuery" />
-            </el-form-item>
-            <el-form-item :label="td('sys.monitor.online.userName')" prop="userName">
-               <el-input v-model="queryParams.userName" :placeholder="td('sys.monitor.online.userNamePlaceholder')" clearable class="el-form-input-width"
-                  @keyup.enter="handleQuery" />
-            </el-form-item>
-            <el-form-item>
-               <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-                  <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-               </el-button>
-               <el-button @click="resetQuery" @mousedown="e => e.preventDefault()">
-                  <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-               </el-button>
-            </el-form-item>
-         </el-form>
-      </div>
-      <div class="pagecont-bottom">
-
-         <el-table height="60vh" stripe v-loading="loading"
-            :data="onlineList.slice((pageNum - 1) * pageSize, pageNum * pageSize)" style="width: 100%;">
-            <el-table-column :label="td('common.display.index')" width="80" type="index" align="center">
-               <template #default="scope">
-                  <span>{{ (pageNum - 1) * pageSize + scope.$index + 1 }}</span>
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('sys.monitor.online.sessionId')" align="center" prop="tokenId" :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.monitor.online.loginName')" align="center" prop="userName" :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.monitor.online.dept')" align="center" prop="deptName" :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.monitor.online.host')" align="center" prop="ipaddr" :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.monitor.online.loginLocation')" align="center" prop="loginLocation" :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.monitor.online.os')" align="center" prop="os" :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.monitor.online.browser')" align="center" prop="browser" :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.monitor.online.loginTime')" align="center" prop="loginTime" width="180">
-               <template #default="scope">
-                  <span>{{ parseTime(scope.row.loginTime) }}</span>
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width" fixed="right" width="240">
-               <template #default="scope">
-                  <el-button link type="danger" icon="Delete" @click="handleForceLogout(scope.row)"
-                     v-hasPermi="['monitor:online:forceLogout']">{{ td('sys.monitor.online.forceLogout') }}</el-button>
-               </template>
-            </el-table-column>
-         </el-table>
-
-         <pagination v-show="total > 0" :total="total" v-model:page="pageNum" v-model:limit="pageSize" />
-      </div>
+      <qt-wrap
+        :columns="tableColumns"
+        :table-ref="listTableRef"
+        :config="{ actions: { table: { columns: false } } }"
+      >
+        <template #search>
+          <qt-search-bar
+            :params="queryParams"
+            ref="queryRef"
+            :config="{ form: { class: 'btn-style' } }"
+            @query="handleQuery"
+            @reset="resetQuery"
+          >
+            <template #fields>
+              <el-form-item :label="td('sys.monitor.online.loginAddr')" prop="ipaddr">
+                 <el-input
+                   v-model="queryParams.ipaddr"
+                   :placeholder="td('sys.monitor.online.loginAddrPlaceholder')"
+                   clearable
+                   class="el-form-input-width"
+                   @keyup.enter="handleQuery"
+                 />
+              </el-form-item>
+              <el-form-item :label="td('sys.monitor.online.userName')" prop="userName">
+                 <el-input
+                   v-model="queryParams.userName"
+                   :placeholder="td('sys.monitor.online.userNamePlaceholder')"
+                   clearable
+                   class="el-form-input-width"
+                   @keyup.enter="handleQuery"
+                 />
+              </el-form-item>
+            </template>
+          </qt-search-bar>
+        </template>
+        <qt-table
+          :columns="tableColumns"
+          ref="listTableRef"
+          height="60vh"
+          stripe
+          :data="onlineList.slice((pageNum - 1) * pageSize, pageNum * pageSize)"
+          style="width: 100%;"
+          :refresh="getList"
+          :loading="loading"
+          v-model:page="pageNum"
+          v-model:limit="pageSize"
+          :total="total"
+        >
+          <template #actions="scope">
+             <el-button
+               link
+               type="danger"
+               icon="Delete"
+               @click="handleForceLogout(scope.row)"
+               v-hasPermi="['monitor:online:forceLogout']"
+             >{{ td('sys.monitor.online.forceLogout') }}</el-button>
+          </template>
+        </qt-table>
+      </qt-wrap>
    </div>
 </template>
 
 <script setup name="Online">
 import useDefaultLang from "@/composables/useDefaultLang";
 import { forceLogout, list as initData } from "@/api/system/monitor/online.js";
+
+const listTableRef = ref(null);
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
@@ -120,7 +130,7 @@ function resetQuery() {
 
 /** Forced back button operation */
 function handleForceLogout(row) {
-   proxy.$modal.confirm(td('sys.monitor.online.confirmForceLogout', { name: row.userName })).then(function () {
+   proxy.$modal.confirm(td('sys.monitor.online.confirmForceLogout', '', { name: row.userName })).then(function () {
       return forceLogout(row.tokenId);
    }).then(() => {
       getList();
@@ -129,6 +139,77 @@ function handleForceLogout(row) {
 }
 
 getList();
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableColumns = computed(() => reactive([
+  {
+    label: unref(td)('common.display.index'),
+    width: 80,
+    type: "index",
+    align: "center",
+    index: (index) => ((unref(pageNum) - 1) * unref(pageSize) + index + 1),
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('sys.monitor.online.sessionId'),
+    align: "center",
+    prop: "tokenId",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.monitor.online.loginName'),
+    align: "center",
+    prop: "userName",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.monitor.online.dept'),
+    align: "center",
+    prop: "deptName",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.monitor.online.host'),
+    align: "center",
+    prop: "ipaddr",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.monitor.online.loginLocation'),
+    align: "center",
+    prop: "loginLocation",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.monitor.online.os'),
+    align: "center",
+    prop: "os",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.monitor.online.browser'),
+    align: "center",
+    prop: "browser",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.monitor.online.loginTime'),
+    align: "center",
+    prop: "loginTime",
+    width: 180,
+    date: "{y}-{m}-{d} {h}:{i}:{s}",
+    minWidth: 180,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 </script>
 
 <style scoped lang="scss"></style>

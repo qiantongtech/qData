@@ -43,6 +43,8 @@ import java.util.Map;
  */
 public interface IDaAssetColumnService extends IService<DaAssetColumnDO> {
 
+    void replaceTerms(String columnId, List<String> termIds);
+
     /**
      * Get data asset column page list
      *
@@ -51,6 +53,7 @@ public interface IDaAssetColumnService extends IService<DaAssetColumnDO> {
      */
     PageResult<DaAssetColumnDO> getDaAssetColumnPage(DaAssetColumnPageReqVO pageReqVO);
 
+    PageResult<DaAssetColumnDO> getDaAssetColumnPageByTermId(DaAssetColumnPageReqVO pageReqVO);
 
     AjaxResult getColumnByAssetId(DaAssetColumnPageReqVO pageReqVO);
 

@@ -36,7 +36,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Business Category Service Interface
+ * 业务分类Service接口
  *
  * @author qdata
  * @date 2026-04-08
@@ -44,70 +44,70 @@ import java.util.Map;
 public interface IDmBusinessCategoryService extends IService<DmBusinessCategoryDO> {
 
     /**
-     * Get business category page list
+     * 获得业务分类分页列表
      *
-     * @param pageReqVO Page request
-     * @return Business category page list
+     * @param pageReqVO 分页请求
+     * @return 业务分类分页列表
      */
     PageResult<DmBusinessCategoryDO> getDmBusinessCategoryPage(DmBusinessCategoryPageReqVO pageReqVO);
 
     /**
-     * Create business category
+     * 创建业务分类
      *
-     * @param createReqVO Business category information
-     * @return Business category ID
+     * @param createReqVO 业务分类信息
+     * @return 业务分类编号
      */
     Long createDmBusinessCategory(DmBusinessCategorySaveReqVO createReqVO);
 
     /**
-     * Update business category
+     * 更新业务分类
      *
-     * @param updateReqVO Business category information
+     * @param updateReqVO 业务分类信息
      */
     int updateDmBusinessCategory(DmBusinessCategorySaveReqVO updateReqVO);
 
     /**
-     * Delete business category
+     * 删除业务分类
      *
-     * @param idList Business category IDs
+     * @param idList 业务分类编号
      */
     int removeDmBusinessCategory(Collection<Long> idList);
 
     /**
-     * Get business category details
+     * 获得业务分类详情
      *
-     * @param id Business category ID
-     * @return Business category
+     * @param id 业务分类编号
+     * @return 业务分类
      */
     DmBusinessCategoryDO getDmBusinessCategoryById(Long id);
 
     /**
-     * Get all business categories
+     * 获得全部业务分类列表
      *
-     * @return Business category list
+     * @return 业务分类列表
      */
     List<DmBusinessCategoryDO> getDmBusinessCategoryList(DmBusinessCategoryPageReqVO dmBusinessCategory);
 
     /**
-     * Get all business categories as Map
+     * 获得全部业务分类 Map
      *
-     * @return Business category Map
+     * @return 业务分类 Map
      */
     Map<Long, DmBusinessCategoryDO> getDmBusinessCategoryMap();
 
 
     /**
-     * Import business category data
+     * 导入业务分类数据
      *
-     * @param importExcelList Business category data list
-     * @param isUpdateSupport Whether to support update, if exists, update the data
-     * @param operName Operation user
-     * @return Result
+     * @param importExcelList 业务分类数据列表
+     * @param isUpdateSupport 是否更新支持，如果已存在，则进行更新数据
+     * @param operName 操作用户
+     * @return 结果
      */
     String importDmBusinessCategory(List<DmBusinessCategoryRespVO> importExcelList, boolean isUpdateSupport, String operName);
 
     /**
-     * Generate code
+     * 生成code
      *
      * @param parentId
      * @param parentCode
@@ -116,7 +116,7 @@ public interface IDmBusinessCategoryService extends IService<DmBusinessCategoryD
     String createCode(Long parentId, String parentCode);
 
     /**
-     * Update all codes under the specified parent ID
+     * 更改指定pid下的所有code
      *
      * @param pid
      */

@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  This file is part of qData.
+
+  Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+
+  Use, reproduction, modification, and distribution of this file are
+  subject to the terms of the LICENSE file in the project root directory.
+
+  For both commercial and non-commercial use, you must comply with the
+  requirements in LICENSE to retain the qData logo, copyright notices,
+  license notices, and attribution information. Any removal, concealment,
+  obscuring, replacement, or modification of such marks or notices requires
+  a separate commercial license obtained in advance from
+  Jiangsu Qiantong Technology Co., Ltd.
+
+  When reproducing, modifying, or distributing this file or derivative
+  source code, you must retain this file header notice in its entirety.
+
+  This notice is a summary of the license terms. The LICENSE file governs
+  the specific rights and obligations.
+
+  Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+-->
+
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tech.qiantong.qdata.module.dm.dal.mapper.metric.DmMetricAtomicMapper">
+
+    <resultMap type="DmMetricAtomicDO" id="DmMetricAtomicResult">
+        <result property="id"    column="ID"    />
+        <result property="version"    column="VERSION"    />
+        <result property="name"    column="NAME"    />
+        <result property="engName"    column="ENG_NAME"    />
+        <result property="dataSectionId"    column="DATA_SECTION_ID"    />
+        <result property="themeDomainId"    column="THEME_DOMAIN_ID"    />
+        <result property="themeDomainCode"    column="THEME_DOMAIN_CODE"    />
+        <result property="entityType"    column="ENTITY_TYPE"    />
+        <result property="objType"    column="OBJ_TYPE"    />
+        <result property="businessType"    column="BUSINESS_TYPE"    />
+        <result property="entityId"    column="ENTITY_ID"    />
+        <result property="ownerUserId"    column="OWNER_USER_ID"    />
+        <result property="ownerUserContactNumber"    column="OWNER_USER_CONTACT_NUMBER"    />
+        <result property="dataTimeliness"    column="DATA_TIMELINESS"    />
+        <result property="modelId"    column="MODEL_ID"    />
+        <result property="aggregateFun"    column="AGGREGATE_FUN"    />
+        <result property="calculateColumnId"    column="CALCULATE_COLUMN_ID"    />
+        <result property="calculateColumn"    column="CALCULATE_COLUMN"    />
+        <result property="exoression"    column="EXORESSION"    />
+        <result property="timeColumnId"    column="TIME_COLUMN_ID"    />
+        <result property="timeColumn"    column="TIME_COLUMN"    />
+        <result property="dataType"    column="DATA_TYPE"    />
+        <result property="unitTypeId"    column="UNIT_TYPE_ID"    />
+        <result property="unitTypeCode"    column="UNIT_TYPE_CODE"    />
+        <result property="unitId"    column="UNIT_ID"    />
+        <result property="unitCode"    column="UNIT_CODE"    />
+        <result property="unitName"    column="UNIT_NAME"    />
+        <result property="caliber"    column="CALIBER"    />
+        <result property="validFlag"    column="VALID_FLAG"    />
+        <result property="delFlag"    column="DEL_FLAG"    />
+        <result property="createBy"    column="CREATE_BY"    />
+        <result property="creatorId"    column="CREATOR_ID"    />
+        <result property="createTime"    column="CREATE_TIME"    />
+        <result property="updateBy"    column="UPDATE_BY"    />
+        <result property="updaterId"    column="UPDATER_ID"    />
+        <result property="updateTime"    column="UPDATE_TIME"    />
+        <result property="description"    column="DESCRIPTION"    />
+        <result property="remark"    column="REMARK"    />
+    </resultMap>
+
+    <sql id="selectDmMetricAtomicVo">
+        select ID, VERSION, NAME, ENG_NAME, DATA_SECTION_ID, THEME_DOMAIN_ID, THEME_DOMAIN_CODE, ENTITY_TYPE, OBJ_TYPE, BUSINESS_TYPE, ENTITY_ID, OWNER_USER_ID, OWNER_USER_CONTACT_NUMBER, DATA_TIMELINESS, MODEL_ID, AGGREGATE_FUN, CALCULATE_COLUMN_ID, CALCULATE_COLUMN, EXORESSION, TIME_COLUMN_ID, TIME_COLUMN, DATA_TYPE, UNIT_TYPE_ID, UNIT_TYPE_CODE, UNIT_ID, UNIT_CODE, UNIT_NAME, CALIBER, VALID_FLAG, DEL_FLAG, CREATE_BY, CREATOR_ID, CREATE_TIME, UPDATE_BY, UPDATER_ID, UPDATE_TIME, DESCRIPTION, REMARK from DM_METRIC_ATOMIC
+    </sql>
+
+    <select id="selectDmMetricAtomicList" parameterType="DmMetricAtomicDO" resultMap="DmMetricAtomicResult">
+        <include refid="selectDmMetricAtomicVo"/>
+        <where>
+            <if test="version != null "> and VERSION = #{version}</if>
+            <if test="name != null  and name != ''"> and NAME like concat(concat('%', #{name}), '%')</if>
+            <if test="engName != null  and engName != ''"> and ENG_NAME like concat(concat('%', #{engName}), '%')</if>
+            <if test="dataSectionId != null "> and DATA_SECTION_ID = #{dataSectionId}</if>
+            <if test="themeDomainId != null "> and THEME_DOMAIN_ID = #{themeDomainId}</if>
+            <if test="themeDomainCode != null  and themeDomainCode != ''"> and THEME_DOMAIN_CODE = #{themeDomainCode}</if>
+            <if test="entityType != null  and entityType != ''"> and ENTITY_TYPE = #{entityType}</if>
+            <if test="objType != null  and objType != ''"> and OBJ_TYPE = #{objType}</if>
+            <if test="businessType != null  and businessType != ''"> and BUSINESS_TYPE = #{businessType}</if>
+            <if test="entityId != null "> and ENTITY_ID = #{entityId}</if>
+            <if test="ownerUserId != null "> and OWNER_USER_ID = #{ownerUserId}</if>
+            <if test="ownerUserContactNumber != null  and ownerUserContactNumber != ''"> and OWNER_USER_CONTACT_NUMBER = #{ownerUserContactNumber}</if>
+            <if test="dataTimeliness != null  and dataTimeliness != ''"> and DATA_TIMELINESS = #{dataTimeliness}</if>
+            <if test="modelId != null "> and MODEL_ID = #{modelId}</if>
+            <if test="aggregateFun != null  and aggregateFun != ''"> and AGGREGATE_FUN = #{aggregateFun}</if>
+            <if test="calculateColumnId != null "> and CALCULATE_COLUMN_ID = #{calculateColumnId}</if>
+            <if test="calculateColumn != null  and calculateColumn != ''"> and CALCULATE_COLUMN = #{calculateColumn}</if>
+            <if test="exoression != null  and exoression != ''"> and EXORESSION = #{exoression}</if>
+            <if test="timeColumnId != null "> and TIME_COLUMN_ID = #{timeColumnId}</if>
+            <if test="timeColumn != null  and timeColumn != ''"> and TIME_COLUMN = #{timeColumn}</if>
+            <if test="dataType != null  and dataType != ''"> and DATA_TYPE = #{dataType}</if>
+            <if test="unitTypeId != null "> and UNIT_TYPE_ID = #{unitTypeId}</if>
+            <if test="unitTypeCode != null  and unitTypeCode != ''"> and UNIT_TYPE_CODE = #{unitTypeCode}</if>
+            <if test="unitId != null "> and UNIT_ID = #{unitId}</if>
+            <if test="unitCode != null  and unitCode != ''"> and UNIT_CODE = #{unitCode}</if>
+            <if test="unitName != null  and unitName != ''"> and UNIT_NAME like concat(concat('%', #{unitName}), '%')</if>
+            <if test="caliber != null  and caliber != ''"> and CALIBER = #{caliber}</if>
+            <if test="createTime != null "> and CREATE_TIME = #{createTime}</if>
+            <if test="description != null  and description != ''"> and DESCRIPTION = #{description}</if>
+        </where>
+    </select>
+
+    <select id="selectDmMetricAtomicById" parameterType="Long" resultMap="DmMetricAtomicResult">
+        <include refid="selectDmMetricAtomicVo"/>
+        where ID = #{id}
+    </select>
+
+    <insert id="insertDmMetricAtomic" parameterType="DmMetricAtomicDO">
+        insert into DM_METRIC_ATOMIC
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">ID,</if>
+            <if test="version != null">VERSION,</if>
+            <if test="name != null">NAME,</if>
+            <if test="engName != null">ENG_NAME,</if>
+            <if test="dataSectionId != null">DATA_SECTION_ID,</if>
+            <if test="themeDomainId != null">THEME_DOMAIN_ID,</if>
+            <if test="themeDomainCode != null">THEME_DOMAIN_CODE,</if>
+            <if test="entityType != null">ENTITY_TYPE,</if>
+            <if test="objType != null">OBJ_TYPE,</if>
+            <if test="businessType != null">BUSINESS_TYPE,</if>
+            <if test="entityId != null">ENTITY_ID,</if>
+            <if test="ownerUserId != null">OWNER_USER_ID,</if>
+            <if test="ownerUserContactNumber != null">OWNER_USER_CONTACT_NUMBER,</if>
+            <if test="dataTimeliness != null">DATA_TIMELINESS,</if>
+            <if test="modelId != null">MODEL_ID,</if>
+            <if test="aggregateFun != null">AGGREGATE_FUN,</if>
+            <if test="calculateColumnId != null">CALCULATE_COLUMN_ID,</if>
+            <if test="calculateColumn != null">CALCULATE_COLUMN,</if>
+            <if test="exoression != null">EXORESSION,</if>
+            <if test="timeColumnId != null">TIME_COLUMN_ID,</if>
+            <if test="timeColumn != null">TIME_COLUMN,</if>
+            <if test="dataType != null">DATA_TYPE,</if>
+            <if test="unitTypeId != null">UNIT_TYPE_ID,</if>
+            <if test="unitTypeCode != null">UNIT_TYPE_CODE,</if>
+            <if test="unitId != null">UNIT_ID,</if>
+            <if test="unitCode != null">UNIT_CODE,</if>
+            <if test="unitName != null">UNIT_NAME,</if>
+            <if test="caliber != null">CALIBER,</if>
+            <if test="validFlag != null">VALID_FLAG,</if>
+            <if test="delFlag != null">DEL_FLAG,</if>
+            <if test="createBy != null">CREATE_BY,</if>
+            <if test="creatorId != null">CREATOR_ID,</if>
+            <if test="createTime != null">CREATE_TIME,</if>
+            <if test="updateBy != null">UPDATE_BY,</if>
+            <if test="updaterId != null">UPDATER_ID,</if>
+            <if test="updateTime != null">UPDATE_TIME,</if>
+            <if test="description != null">DESCRIPTION,</if>
+            <if test="remark != null">REMARK,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="version != null">#{version},</if>
+            <if test="name != null">#{name},</if>
+            <if test="engName != null">#{engName},</if>
+            <if test="dataSectionId != null">#{dataSectionId},</if>
+            <if test="themeDomainId != null">#{themeDomainId},</if>
+            <if test="themeDomainCode != null">#{themeDomainCode},</if>
+            <if test="entityType != null">#{entityType},</if>
+            <if test="objType != null">#{objType},</if>
+            <if test="businessType != null">#{businessType},</if>
+            <if test="entityId != null">#{entityId},</if>
+            <if test="ownerUserId != null">#{ownerUserId},</if>
+            <if test="ownerUserContactNumber != null">#{ownerUserContactNumber},</if>
+            <if test="dataTimeliness != null">#{dataTimeliness},</if>
+            <if test="modelId != null">#{modelId},</if>
+            <if test="aggregateFun != null">#{aggregateFun},</if>
+            <if test="calculateColumnId != null">#{calculateColumnId},</if>
+            <if test="calculateColumn != null">#{calculateColumn},</if>
+            <if test="exoression != null">#{exoression},</if>
+            <if test="timeColumnId != null">#{timeColumnId},</if>
+            <if test="timeColumn != null">#{timeColumn},</if>
+            <if test="dataType != null">#{dataType},</if>
+            <if test="unitTypeId != null">#{unitTypeId},</if>
+            <if test="unitTypeCode != null">#{unitTypeCode},</if>
+            <if test="unitId != null">#{unitId},</if>
+            <if test="unitCode != null">#{unitCode},</if>
+            <if test="unitName != null">#{unitName},</if>
+            <if test="caliber != null">#{caliber},</if>
+            <if test="validFlag != null">#{validFlag},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="creatorId != null">#{creatorId},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updaterId != null">#{updaterId},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="description != null">#{description},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateDmMetricAtomic" parameterType="DmMetricAtomicDO">
+        update DM_METRIC_ATOMIC
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="version != null">VERSION = #{version},</if>
+            <if test="name != null">NAME = #{name},</if>
+            <if test="engName != null">ENG_NAME = #{engName},</if>
+            <if test="dataSectionId != null">DATA_SECTION_ID = #{dataSectionId},</if>
+            <if test="themeDomainId != null">THEME_DOMAIN_ID = #{themeDomainId},</if>
+            <if test="themeDomainCode != null">THEME_DOMAIN_CODE = #{themeDomainCode},</if>
+            <if test="entityType != null">ENTITY_TYPE = #{entityType},</if>
+            <if test="objType != null">OBJ_TYPE = #{objType},</if>
+            <if test="businessType != null">BUSINESS_TYPE = #{businessType},</if>
+            <if test="entityId != null">ENTITY_ID = #{entityId},</if>
+            <if test="ownerUserId != null">OWNER_USER_ID = #{ownerUserId},</if>
+            <if test="ownerUserContactNumber != null">OWNER_USER_CONTACT_NUMBER = #{ownerUserContactNumber},</if>
+            <if test="dataTimeliness != null">DATA_TIMELINESS = #{dataTimeliness},</if>
+            <if test="modelId != null">MODEL_ID = #{modelId},</if>
+            <if test="aggregateFun != null">AGGREGATE_FUN = #{aggregateFun},</if>
+            <if test="calculateColumnId != null">CALCULATE_COLUMN_ID = #{calculateColumnId},</if>
+            <if test="calculateColumn != null">CALCULATE_COLUMN = #{calculateColumn},</if>
+            <if test="exoression != null">EXORESSION = #{exoression},</if>
+            <if test="timeColumnId != null">TIME_COLUMN_ID = #{timeColumnId},</if>
+            <if test="timeColumn != null">TIME_COLUMN = #{timeColumn},</if>
+            <if test="dataType != null">DATA_TYPE = #{dataType},</if>
+            <if test="unitTypeId != null">UNIT_TYPE_ID = #{unitTypeId},</if>
+            <if test="unitTypeCode != null">UNIT_TYPE_CODE = #{unitTypeCode},</if>
+            <if test="unitId != null">UNIT_ID = #{unitId},</if>
+            <if test="unitCode != null">UNIT_CODE = #{unitCode},</if>
+            <if test="unitName != null">UNIT_NAME = #{unitName},</if>
+            <if test="caliber != null">CALIBER = #{caliber},</if>
+            <if test="validFlag != null">VALID_FLAG = #{validFlag},</if>
+            <if test="delFlag != null">DEL_FLAG = #{delFlag},</if>
+            <if test="createBy != null">CREATE_BY = #{createBy},</if>
+            <if test="creatorId != null">CREATOR_ID = #{creatorId},</if>
+            <if test="createTime != null">CREATE_TIME = #{createTime},</if>
+            <if test="updateBy != null">UPDATE_BY = #{updateBy},</if>
+            <if test="updaterId != null">UPDATER_ID = #{updaterId},</if>
+            <if test="updateTime != null">UPDATE_TIME = #{updateTime},</if>
+            <if test="description != null">DESCRIPTION = #{description},</if>
+            <if test="remark != null">REMARK = #{remark},</if>
+        </trim>
+        where ID = #{id}
+    </update>
+
+    <delete id="deleteDmMetricAtomicById" parameterType="Long">
+        delete from DM_METRIC_ATOMIC where ID = #{id}
+    </delete>
+
+    <delete id="deleteDmMetricAtomicByIds" parameterType="String">
+        delete from DM_METRIC_ATOMIC where ID in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

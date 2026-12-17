@@ -1,3 +1,5 @@
+
+
 <!--
   This file is part of qData.
 
@@ -27,27 +29,27 @@
   <el-form ref="formRef" :model="form" label-width="130px" :disabled="false">
     <el-row>
       <el-col :span="12">
-        <el-form-item :label="td('dpp.cleanRule.timeRange', 'Time Range')">
+        <el-form-item label="时间范围">
           <el-radio-group
             v-model="form.dataRange"
             @change="handleDataRangeChange"
             :disabled="falg"
           >
-            <el-radio label="0">{{ td('dpp.cleanRule.recentTimeRange', 'Recent Time Range') }}</el-radio>
-            <el-radio label="1">{{ td('dpp.cleanRule.specificDate', 'Specific Date') }}</el-radio>
+            <el-radio label="0">最近时间范围</el-radio>
+            <el-radio label="1">具体日期</el-radio>
           </el-radio-group>
         </el-form-item>
       </el-col>
       <el-col :span="12">
         <el-form-item
           v-if="form.dataRange == '0'"
-          :label="td('dpp.cleanRule.maintainTimeRange', 'Maintain Time Range')"
+          label="维持时间范围"
           :rules="
             !falg
               ? [
                   {
                     required: true,
-                    message: td('dpp.cleanRule.inputMaintainTimeRange', 'Please enter maintain time range'),
+                    message: '请输入维持时间范围',
                     trigger: 'change',
                   },
                 ]
@@ -55,30 +57,30 @@
           "
           prop="dataRangeValue"
         >
-          <template v-if="!falg">
+          <div v-if="!falg" style="display: flex; gap: 10px; width: 100%">
             <el-input-number
               v-model="form.dataRangeValue"
               :min="1"
-              class="rule-half"
+              style="flex: 1"
             />
-            <el-select v-model="form.dataRangeType" class="rule-half">
-              <el-option :label="td('dpp.cleanRule.daysAgo', 'days ago')" value="1" />
-              <el-option :label="td('dpp.cleanRule.monthsAgo', 'months ago')" value="2" />
-              <el-option :label="td('dpp.cleanRule.yearsAgo', 'years ago')" value="3" />
+            <el-select v-model="form.dataRangeType" style="flex: 1">
+              <el-option label="天前" value="1" />
+              <el-option label="月前" value="2" />
+              <el-option label="年前" value="3" />
             </el-select>
-          </template>
+          </div>
           <div v-else class="form-readonly">{{ rangeValueText }}</div>
         </el-form-item>
 
         <el-form-item
           v-if="form.dataRange == '1'"
-          :label="td('dpp.cleanRule.specificDate', 'Specific Date')"
+          label="具体日期"
           :rules="
             !falg
               ? [
                   {
                     required: true,
-                    message: td('dpp.cleanRule.specificDate', 'Specific Date'),
+                    message: '请选择具体日期',
                     trigger: 'change',
                   },
                 ]
@@ -86,43 +88,43 @@
           "
           prop="dataRangeValue"
         >
-          <template v-if="!falg">
+          <div v-if="!falg" style="display: flex; gap: 10px; width: 100%">
             <el-date-picker
               v-model="form.dataRangeValue"
               type="date"
               format="YYYY/MM/DD"
-              class="rule-half"
+              style="flex: 1"
               value-format="YYYY-MM-DD"
-              :placeholder="td('dpp.cleanRule.selectDate', 'Select Date')"
+              placeholder="选择日期"
             />
-            <el-select v-model="form.dataRangeType" class="rule-half">
-              <el-option :label="td('dpp.cleanRule.before', 'before')" value="1" />
-              <el-option :label="td('dpp.cleanRule.after', 'after')" value="2" />
+            <el-select v-model="form.dataRangeType" style="flex: 1">
+              <el-option label="之前" value="1" />
+              <el-option label="之后" value="2" />
             </el-select>
-          </template>
+          </div>
           <div v-else class="form-readonly">{{ dateValueText }}</div>
         </el-form-item>
       </el-col>
     </el-row>
     <el-row>
       <el-col :span="12">
-        <el-form-item :label="td('dpp.cleanRule.handleMethod', 'Handling Method')">
+        <el-form-item label="处理方式">
           <el-radio-group v-model="form.handleType" :disabled="falg">
-            <el-radio label="0">{{ td('dpp.cleanRule.markAsExpired', 'Mark as Expired') }}</el-radio>
-            <el-radio label="1">{{ td('dpp.cleanRule.deleteRecord', 'Delete Record') }}</el-radio>
+            <el-radio label="0">标记为过期</el-radio>
+            <el-radio label="1">删除记录</el-radio>
           </el-radio-group>
         </el-form-item>
       </el-col>
       <el-col :span="12">
         <el-form-item
-          :label="td('dpp.cleanRule.markField', 'Mark Field')"
+          label="标记字段"
           v-if="form.handleType == '0'"
           :rules="
             !falg
               ? [
                   {
                     required: true,
-                    message: td('dpp.cleanRule.selectMarkField', 'Please select mark field'),
+                    message: '请选择标记字段',
                     trigger: 'change',
                   },
                 ]
@@ -132,7 +134,7 @@
           <template v-if="!falg">
             <el-select
               v-model="form.handleColumns"
-              :placeholder="td('dpp.cleanRule.selectCleanField', 'Please select clean field')"
+              placeholder="请选择清洗字段"
               clearable
               class="rule-half"
             >
@@ -151,18 +153,21 @@
     <el-row>
       <el-col :span="12">
         <el-form-item
-          :label="td('dpp.cleanRule.markValue', 'Mark Value')"
+          label="标记值"
           v-if="form.handleType == '0'"
           :rules="
             !falg
-              ? [{ required: true, message: td('dpp.cleanRule.inputMarkValue', 'Please enter mark value'), trigger: 'change' }]
+              ? [
+                  { required: true, message: '请输入标记值', trigger: 'change' },
+                  { pattern: /^(?!\s*$).+/, message: '标记值不能为空格', trigger: 'change' }
+                ]
               : []
           "
         >
           <el-input
             v-if="!falg"
             v-model="form.handleValue"
-            :placeholder="td('dpp.cleanRule.inputMarkValue', 'Please enter mark value')"
+            placeholder="请输入标记值"
             class="rule-half"
           />
           <div v-else class="form-readonly">{{ form.handleValue || "-" }}</div>
@@ -173,10 +178,8 @@
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
 import { reactive, ref } from "vue";
 import moment from "moment";
-const { td } = useDefaultLang();
 
 const props = defineProps({
   form: Object,
@@ -192,36 +195,36 @@ const dataRange = props.form?.dataRange ?? "0";
 const form = reactive({ ...props.form });
 const dataRangeText = computed(() =>
   form.dataRange === "0"
-    ? td('dpp.cleanRule.recentTimeRange', 'Recent Time Range')
+    ? "最近时间范围"
     : form.dataRange === "1"
-    ? td('dpp.cleanRule.specificDate', 'Specific Date')
+    ? "具体日期"
     : "-"
 );
 const rangeValueText = computed(() => {
   const typeText =
     form.dataRangeType === "1"
-      ? td('dpp.cleanRule.daysAgo', 'days ago')
+      ? "天前"
       : form.dataRangeType === "2"
-      ? td('dpp.cleanRule.monthsAgo', 'months ago')
+      ? "月前"
       : form.dataRangeType === "3"
-      ? td('dpp.cleanRule.yearsAgo', 'years ago')
+      ? "年前"
       : "";
   return form.dataRangeValue ? `${form.dataRangeValue} ${typeText}` : "-";
 });
 const dateValueText = computed(() => {
   const typeText =
     form.dataRangeType === "1"
-      ? td('dpp.cleanRule.before', 'before')
+      ? "之前"
       : form.dataRangeType === "2"
-      ? td('dpp.cleanRule.after', 'after')
+      ? "之后"
       : "";
   return form.dataRangeValue ? `${form.dataRangeValue} ${typeText}` : "-";
 });
 const handleTypeText = computed(() =>
   form.handleType === "0"
-    ? td('dpp.cleanRule.markAsExpired', 'Mark as Expired')
+    ? "标记为过期"
     : form.handleType === "1"
-    ? td('dpp.cleanRule.deleteRecord', 'Delete Record')
+    ? "删除记录"
     : "-"
 );
 const handleColumnsText = computed(() => {
@@ -277,10 +280,10 @@ function validate() {
 
 defineExpose({ validate });
 </script>
-<style scoped>
+<style scoped lang="scss">
 .form-readonly {
-  min-height: 32px;
-  line-height: 32px;
+  min-height: var(--qt-control-height);
+  line-height: var(--qt-control-height);
 }
 .rule-half {
   width: 100%;

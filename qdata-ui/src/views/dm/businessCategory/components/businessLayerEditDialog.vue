@@ -36,40 +36,47 @@
       :rules="currentRules"
       label-width="150px"
       @submit.prevent
-     :label-position="labelPosition">
+    >
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="td('dm.businessCategory.parentCategory', 'Parent Category')" prop="parentId" :label-position="labelPosition">
+          <el-form-item label="上级分类" prop="parentId">
             <el-tree-select
+              ref="parentTreeSelectRef"
               filterable
               v-model="form.parentId"
               :data="treeOptions"
               :props="{ value: 'id', label: 'name', children: 'children' }"
               value-key="id"
-              :placeholder="td('dm.businessCategory.parentPlaceholder', 'Please select parent')"
+              placeholder="请选择上级"
               check-strictly
+              @node-click="handleParentNodeClick"
             />
           </el-form-item>
         </el-col>
         <el-col :span="24">
-          <el-form-item :label="td('dm.businessCategory.name', 'Business Category Name')" prop="name" :label-position="labelPosition">
-            <el-input v-model="form.name" :placeholder="td('dm.businessCategory.namePlaceholder', 'Please enter business category name')" />
+          <el-form-item label="业务名称" prop="name">
+            <el-input
+              v-model="form.name"
+              maxlength="50个字符"
+              placeholder="请输入业务名称"
+            />
           </el-form-item>
         </el-col>
         <el-col :span="24">
-          <el-form-item :label="td('dm.businessCategory.engName', 'English Abbreviation')" prop="engName" :label-position="labelPosition">
+          <el-form-item label="英文缩写" prop="engName">
             <el-input
               v-model="form.engName"
-              :placeholder="td('dm.businessCategory.engNamePlaceholder', 'Please enter English abbreviation')"
+              placeholder="请输入英文缩写"
               @input="handleEngNameInput"
+              maxlength="50个字符"
             />
           </el-form-item>
         </el-col>
         <el-col :span="24">
-          <el-form-item :label="td('dm.businessCategory.dataDomain', 'Related Data Domain')" prop="domainIds" :label-position="labelPosition">
+          <el-form-item label="关联数据域" prop="domainIds">
             <el-select
               v-model="form.domainIds"
-              :placeholder="td('dm.businessCategory.dataDomainIdsPlaceholder', 'Please select related data domain')"
+              placeholder="请选择关联数据域"
               filterable
               clearable
               multiple
@@ -87,11 +94,11 @@
           </el-form-item>
         </el-col>
         <el-col :span="24">
-          <el-form-item :label="td('dm.businessCategory.ownerId', 'Responsible Person')" prop="ownerId" :label-position="labelPosition">
+          <el-form-item label="负责人" prop="ownerId">
             <el-select
               v-model="form.ownerId"
               filterable
-              :placeholder="td('dm.businessCategory.ownerIdPlaceholder', 'Please select responsible person')"
+              placeholder="请选择负责人"
               style="width: 100%"
               @change="handleContactChange"
             >
@@ -105,10 +112,10 @@
           </el-form-item>
         </el-col>
         <el-col :span="24">
-          <el-form-item :label="td('dm.businessCategory.ownerPhone', 'Responsible Person Phone')" prop="ownerPhone" :label-position="labelPosition">
+          <el-form-item label="负责人电话" prop="ownerPhone">
             <el-input
               v-model="form.ownerPhone"
-              :placeholder="td('dm.businessCategory.ownerPhonePlaceholder', 'Please enter responsible person phone')"
+              placeholder="请输入负责人电话"
               disabled
             />
           </el-form-item>
@@ -116,35 +123,21 @@
       </el-row>
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="td('common.texts.status', 'Status')" prop="validFlag" :label-position="labelPosition">
-            <el-radio v-model="form.validFlag" :label="false">{{ td('dm.businessCategory.disableText', 'Disable') }}</el-radio>
-            <el-radio v-model="form.validFlag" :label="true">{{ td('dm.businessCategory.enableText', 'Enable') }}</el-radio>
+          <el-form-item label="状态" prop="validFlag">
+            <el-radio v-model="form.validFlag" :label="false">禁用</el-radio>
+            <el-radio v-model="form.validFlag" :label="true">启用</el-radio>
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="td('common.texts.description', 'Description')" prop="description" :label-position="labelPosition">
+          <el-form-item label="描述" prop="description">
             <el-input
               type="textarea"
-              maxlength="500"
+              maxlength="256个字符"
               show-word-limit
-              :placeholder="td('common.form.descriptionPlaceholder', 'Please enter description')"
+              placeholder="请输入描述"
               v-model="form.description"
-              :rows="3"
-            />
-          </el-form-item>
-        </el-col>
-      </el-row>
-      <el-row :gutter="20">
-        <el-col :span="24">
-          <el-form-item :label="td('common.texts.remark', 'Remark')" prop="remark" :label-position="labelPosition">
-            <el-input
-              type="textarea"
-              maxlength="500"
-              show-word-limit
-              :placeholder="td('common.form.remarkPlaceholder', 'Please enter remark')"
-              v-model="form.remark"
               :rows="3"
             />
           </el-form-item>
@@ -153,9 +146,9 @@
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="onCancel">{{ td('common.button.cancel', 'Cancel') }}</el-button>
+        <el-button @click="onCancel">取 消</el-button>
         <el-button type="primary" @click="onSubmit" :loading="loading"
-          >{{ td('common.button.confirm', 'Confirm') }}</el-button
+          >确 定</el-button
         >
       </div>
     </template>
@@ -163,31 +156,36 @@
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
 import { ref, computed, nextTick, getCurrentInstance } from "vue";
 import { deptUserTree } from "@/api/system/system/user";
 import { listBusinessCategory } from "@/api/dm/businessCategory/businessCategory";
 import { listDataDomain } from "@/api/dm/dataDomain/dataDomain.js";
 
-const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
 const emit = defineEmits(["submit", "cancel"]);
 
 const visible = ref(false);
 const loading = ref(false);
 const formRef = ref();
+const parentTreeSelectRef = ref();
 
-// Component internal state
+function handleParentNodeClick() {
+  if (parentTreeSelectRef.value && typeof parentTreeSelectRef.value.blur === 'function') {
+    parentTreeSelectRef.value.blur();
+  }
+}
+
+// 组件内部状态
 const title = ref("");
 const treeOptions = ref([]);
 const dataDomainOptions = ref([]);
 const customRules = ref(null);
 const managerOptions = ref([]);
 
-// Cache original tree data
+// 缓存原始树数据
 const rawTreeData = ref([]);
 
-// Default form data
+// 默认表单数据
 const defaultForm = {
   parentId: 0,
   name: "",
@@ -204,25 +202,29 @@ const defaultForm = {
 
 const form = ref({ ...defaultForm });
 
-// Default validation rules
+// 默认校验规则
 const defaultRules = {
-  name: [{ required: true, message: td('dm.businessCategory.nameRequired', 'Business category name cannot be empty'), trigger: "blur" }],
+  name: [{ required: true, message: "业务名称不能为空", trigger: "blur" }],
   engName: [
-    { required: true, message: td('dm.businessCategory.engNameRequired', 'English abbreviation cannot be empty'), trigger: "blur" },
-    { pattern: /^[a-zA-Z]+$/, message: td('dm.dataDomain.englishOnly', 'Only English characters are allowed'), trigger: "blur" },
+    { required: true, message: "英文缩写不能为空", trigger: "blur" },
+    { pattern: /^[a-zA-Z]+$/, message: "只能输入英文字符", trigger: "blur" },
   ],
-  parentId: [{ required: true, message: td('dm.businessCategory.categoryEmpty', 'Parent category cannot be empty'), trigger: "blur" }],
+  parentId: [{ required: true, message: "上级分类不能为空", trigger: "blur" }],
   domainIds: [
     {
       required: true,
       type: "array",
-      message: td('dm.businessCategory.dataDomainRequired', 'Please select related data domain'),
+      message: "请选择关联数据域",
       trigger: "change",
     },
   ],
+  description: [
+    { max: 500, message: "描述不能超过500个字符", trigger: "blur" },
+  ],
+  remark: [{ max: 500, message: "备注不能超过500个字符", trigger: "blur" }],
 };
 
-// Calculate the final rules used, giving priority to the passed customRules
+// 计算最终使用的规则，优先使用传入的 customRules
 const currentRules = computed(() => {
   return customRules.value || defaultRules;
 });
@@ -250,7 +252,7 @@ const handleEngNameInput = (value) => {
   form.value.engName = (value || "").replace(/[^a-zA-Z]/g, "");
 };
 
-/** Get a list of data fields */
+/** 获取数据域列表 */
 const getDataDomainOptions = () => {
   return listDataDomain({
     orderByColumn: "create_time",
@@ -260,14 +262,14 @@ const getDataDomainOptions = () => {
   });
 };
 
-/** Refresh tree data */
+/** 刷新树数据 */
 const refreshTreeData = () => {
   return listBusinessCategory().then((response) => {
     rawTreeData.value = response?.data || [];
   });
 };
 
-/** Processing tree structure display, including filtering logic */
+/** 处理树结构显示，包含过滤逻辑 */
 const processTreeData = (excludeId) => {
   let rows = [...rawTreeData.value];
   if (excludeId) {
@@ -280,13 +282,13 @@ const processTreeData = (excludeId) => {
   treeOptions.value = [
     {
       id: 0,
-      name: td('common.texts.topNode', 'Top Node'),
+      name: "顶级节点",
       children: proxy.handleTree(rows, "id", "parentId"),
     },
   ];
 };
 
-/** Get the superior classification tree */
+/** 获取上级分类树 */
 const getTreeData = (excludeId) => {
   return refreshTreeData().then(() => {
     processTreeData(excludeId);
@@ -294,37 +296,37 @@ const getTreeData = (excludeId) => {
 };
 
 /**
- * How to open a pop-up window
- * @param {Object} options configuration items
+ * 打开弹窗的方法
+ * @param {Object} options 配置项
  */
 const open = (options = {}) => {
-  title.value = options.title || td('dm.common.edit', 'Edit');
+  title.value = options.title || "编辑";
   customRules.value = options.rules || null;
 
-  // 1. Obtain the associated data fields (reacquire each time it is opened and in reverse chronological order)
+  // 1. 获取关联数据域（每次打开都重新获取且按时间倒序）
   getDataDomainOptions();
 
-  // 2. Get the person in charge
+  // 2. 获取负责人
   if (!managerOptions.value?.length) {
     getManagerOptions();
   }
 
-  // 3. Initialize form data
+  // 3. 初始化表单数据
   if (options.form) {
     form.value = JSON.parse(
       JSON.stringify({ ...defaultForm, ...options.form })
     );
-    // If domainList exists, initialize domainIds
+    // 如果存在 domainList，初始化 domainIds
     if (form.value.domainList && form.value.domainList.length > 0) {
       form.value.domainIds = form.value.domainList.map(
         (item) => item.dataDomainId
       );
     } else if (form.value.domainId) {
-      // Compatible with old data
+      // 兼容旧数据
       form.value.domainIds = [form.value.domainId];
     } else if (form.value.domainIds && Array.isArray(form.value.domainIds)) {
-      // If domainIds already exists and is an array, there is no need to reset.
-      // If the backend returns a string array and options is a number, it is recommended to convert it into a number to ensure echo.
+      // 已经有 domainIds，且是数组，则不需要重置。
+      // 如果后端返回的是字符串数组，而 options 是数字，这里建议统一转成数字以保证回显
       form.value.domainIds = form.value.domainIds.map((id) =>
         isNaN(Number(id)) ? id : Number(id)
       );
@@ -336,10 +338,10 @@ const open = (options = {}) => {
   }
 
   visible.value = true;
-  // 4. Get the superior classification tree (with internal cache)
+  // 4. 获取上级分类树（内部带缓存）
   getTreeData(form.value.id);
 
-  // Reset verification status
+  // 重置校验状态
   nextTick(() => {
     formRef.value?.clearValidate();
   });
@@ -354,7 +356,7 @@ const onSubmit = () => {
   formRef.value?.validate((valid) => {
     if (valid) {
       loading.value = true;
-      // Convert domainIds back to domainList before submitting
+      // 提交前将 domainIds 转换回 domainList
       const submitForm = JSON.parse(JSON.stringify(form.value));
       submitForm.domainList = (submitForm.domainIds || []).map((id) => {
         const item = dataDomainOptions.value.find((opt) => opt.id === id);
@@ -377,7 +379,7 @@ const stopLoading = () => {
   loading.value = false;
 };
 
-// Expose the open method to the parent component
+// 暴露 open 方法给父组件
 defineExpose({
   open,
   close,

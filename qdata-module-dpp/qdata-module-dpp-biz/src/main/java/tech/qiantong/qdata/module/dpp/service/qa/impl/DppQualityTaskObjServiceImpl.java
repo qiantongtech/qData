@@ -33,7 +33,6 @@ import lombok.extern.slf4j.Slf4j;
 import javax.annotation.Resource;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.common.exception.ServiceException;
-import tech.qiantong.qdata.common.utils.MessageUtils;
 import tech.qiantong.qdata.common.utils.StringUtils;
 import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -119,81 +118,72 @@ public class DppQualityTaskObjServiceImpl  extends ServiceImpl<DppQualityTaskObj
     }
 
 
-    /**
-     * Import Data Quality Task - Audit Object data
-     *
-     * @param importExcelList Data Quality Task - Audit Object data list
-     * @param isUpdateSupport whether to support update; if already exists, update the data
-     * @param operName operator user
-     * @return result
-     */
-    @Override
-    public String importDppQualityTaskObj(List<DppQualityTaskObjRespVO> importExcelList, boolean isUpdateSupport, String operName) {
-        if (StringUtils.isNull(importExcelList) || importExcelList.size() == 0) {
-            throw new ServiceException("dpp.error.import.empty", "Import data cannot be empty!");
-        }
+        /**
+         * Import Data Quality Task - Audit Object data
+         *
+         * @param importExcelList Data Quality Task - Audit Object data list
+         * @param isUpdateSupport whether to support update; if already exists, update the data
+         * @param operName operator user
+         * @return result
+         */
+        @Override
+        public String importDppQualityTaskObj(List<DppQualityTaskObjRespVO> importExcelList, boolean isUpdateSupport, String operName) {
+            if (StringUtils.isNull(importExcelList) || importExcelList.size() == 0) {
+                throw new ServiceException("导入数据不能为空！");
+            }
 
-        int successNum = 0;
-        int failureNum = 0;
-        List<String> successMessages = new ArrayList<>();
-        List<String> failureMessages = new ArrayList<>();
+            int successNum = 0;
+            int failureNum = 0;
+            List<String> successMessages = new ArrayList<>();
+            List<String> failureMessages = new ArrayList<>();
 
-        for (DppQualityTaskObjRespVO respVO : importExcelList) {
-            try {
-                DppQualityTaskObjDO dppQualityTaskObjDO = BeanUtils.toBean(respVO, DppQualityTaskObjDO.class);
-                Long dppQualityTaskObjId = respVO.getId();
-                if (isUpdateSupport) {
-                    if (dppQualityTaskObjId != null) {
-                        DppQualityTaskObjDO existingDppQualityTaskObj = dppQualityTaskObjMapper.selectById(dppQualityTaskObjId);
-                        if (existingDppQualityTaskObj != null) {
-                            dppQualityTaskObjMapper.updateById(dppQualityTaskObjDO);
-                            successNum++;
-                            successMessages.add(MessageUtils.messageWithFallback("dpp.import.update.success",
-                                    "Data update successful, ID {0} {1} record.", dppQualityTaskObjId, MessageUtils.messageWithFallback("dpp.entity.quality.task.audit.object", "Data quality task audit object")));
+            for (DppQualityTaskObjRespVO respVO : importExcelList) {
+                try {
+                    DppQualityTaskObjDO dppQualityTaskObjDO = BeanUtils.toBean(respVO, DppQualityTaskObjDO.class);
+                    Long dppQualityTaskObjId = respVO.getId();
+                    if (isUpdateSupport) {
+                        if (dppQualityTaskObjId != null) {
+                            DppQualityTaskObjDO existingDppQualityTaskObj = dppQualityTaskObjMapper.selectById(dppQualityTaskObjId);
+                            if (existingDppQualityTaskObj != null) {
+                                dppQualityTaskObjMapper.updateById(dppQualityTaskObjDO);
+                                successNum++;
+                                successMessages.add("数据更新成功，ID为 " + dppQualityTaskObjId + " 的数据质量任务-稽查对象记录。");
+                            } else {
+                                failureNum++;
+                                failureMessages.add("数据更新失败，ID为 " + dppQualityTaskObjId + " 的数据质量任务-稽查对象记录不存在。");
+                            }
                         } else {
                             failureNum++;
-                            failureMessages.add(MessageUtils.messageWithFallback("dpp.import.update.fail",
-                                    "Data update failed, ID {0} {1} record does not exist.", dppQualityTaskObjId, MessageUtils.messageWithFallback("dpp.entity.quality.task.audit.object", "Data quality task audit object")));
+                            failureMessages.add("数据更新失败，某条记录的ID不存在。");
                         }
                     } else {
-                        failureNum++;
-                        failureMessages.add(MessageUtils.messageWithFallback("dpp.import.update.id.missing",
-                                "Data update failed, record ID does not exist."));
+                        QueryWrapper<DppQualityTaskObjDO> queryWrapper = new QueryWrapper<>();
+                        queryWrapper.eq("id", dppQualityTaskObjId);
+                        DppQualityTaskObjDO existingDppQualityTaskObj = dppQualityTaskObjMapper.selectOne(queryWrapper);
+                        if (existingDppQualityTaskObj == null) {
+                            dppQualityTaskObjMapper.insert(dppQualityTaskObjDO);
+                            successNum++;
+                            successMessages.add("数据插入成功，ID为 " + dppQualityTaskObjId + " 的数据质量任务-稽查对象记录。");
+                        } else {
+                            failureNum++;
+                            failureMessages.add("数据插入失败，ID为 " + dppQualityTaskObjId + " 的数据质量任务-稽查对象记录已存在。");
+                        }
                     }
-                } else {
-                    QueryWrapper<DppQualityTaskObjDO> queryWrapper = new QueryWrapper<>();
-                    queryWrapper.eq("id", dppQualityTaskObjId);
-                    DppQualityTaskObjDO existingDppQualityTaskObj = dppQualityTaskObjMapper.selectOne(queryWrapper);
-                    if (existingDppQualityTaskObj == null) {
-                        dppQualityTaskObjMapper.insert(dppQualityTaskObjDO);
-                        successNum++;
-                        successMessages.add(MessageUtils.messageWithFallback("dpp.import.insert.success",
-                                "Data insert successful, ID {0} {1} record.", dppQualityTaskObjId, MessageUtils.messageWithFallback("dpp.entity.quality.task.audit.object", "Data quality task audit object")));
-                    } else {
-                        failureNum++;
-                        failureMessages.add(MessageUtils.messageWithFallback("dpp.import.insert.fail",
-                                "Data insert failed, ID {0} {1} record already exists.", dppQualityTaskObjId, MessageUtils.messageWithFallback("dpp.entity.quality.task.audit.object", "Data quality task audit object")));
-                    }
+                } catch (Exception e) {
+                    failureNum++;
+                    String errorMsg = "数据导入失败，错误信息：" + e.getMessage();
+                    failureMessages.add(errorMsg);
+                    log.error(errorMsg, e);
                 }
-            } catch (Exception e) {
-                failureNum++;
-                String errorMsg = MessageUtils.messageWithFallback("dpp.import.error.detail",
-                "Data import failed, error: {0}", e.getMessage());
-                failureMessages.add(errorMsg);
-                log.error(errorMsg, e);
             }
+            StringBuilder resultMsg = new StringBuilder();
+            if (failureNum > 0) {
+                resultMsg.append("很抱歉，导入失败！共 ").append(failureNum).append(" 条数据格式不正确，错误如下：");
+                resultMsg.append("<br/>").append(String.join("<br/>", failureMessages));
+                throw new ServiceException(resultMsg.toString());
+            } else {
+                resultMsg.append("恭喜您，数据已全部导入成功！共 ").append(successNum).append(" 条。");
+            }
+            return resultMsg.toString();
         }
-        StringBuilder resultMsg = new StringBuilder();
-        if (failureNum > 0) {
-            String failureDetails = String.join("<br/>", failureMessages);
-            resultMsg.append(MessageUtils.messageWithFallback("dpp.import.result.fail",
-                    "Import failed! {0} records have incorrect format, errors:<br/>{1}",
-                    failureNum, failureDetails));
-            throw new ServiceException("dpp.error.import.fail", resultMsg.toString(), resultMsg.toString());
-        } else {
-            resultMsg.append(MessageUtils.messageWithFallback("dpp.import.result.success",
-                    "Congratulations! All data imported! Total: {0} records.", successNum));
-        }
-        return resultMsg.toString();
-    }
 }

@@ -36,7 +36,7 @@ import java.util.Arrays;
 import java.util.stream.Collectors;
 
 /**
- * Data Domain Mapper Interface
+ * 数据域管理Mapper接口
  *
  * @author FXB
  * @date 2026-03-24
@@ -45,25 +45,34 @@ public interface DmDataDomainMapper extends BaseMapperX<DmDataDomainDO> {
 
     default PageResult<DmDataDomainDO> selectPage(DmDataDomainPageReqVO reqVO) {
         MPJLambdaWrapperX<DmDataDomainDO> lambdaWrapper = new MPJLambdaWrapperX<>();
-
         lambdaWrapper.selectAll(DmDataDomainDO.class)
-                .select("u.NICK_NAME AS ownerUserName","u.PHONENUMBER AS ownerUserPhoneNumber")
-                .leftJoin("SYSTEM_USER u on t.OWNER_USER_ID = u.USER_ID AND u.DEL_FLAG = '0'");
+                .select("u.NICK_NAME AS ownerUserName", "u.PHONENUMBER AS ownerUserPhoneNumber")
+                .leftJoin("SYSTEM_USER u on t.OWNER_USER_ID = u.USER_ID AND u.DEL_FLAG = '0'")
+                .exists(reqVO.getBusinessCategoryId() != null,
+                        "SELECT 1 FROM DM_BUSINESS_DOMAIN_REL c " +
+                                "WHERE c.DATA_DOMAIN_ID = t.ID " +
+                                "AND c.BUSINESS_CATEGORY_ID = {0} " +
+                                "AND c.DEL_FLAG = '0'",
+                        reqVO.getBusinessCategoryId());
 
-        lambdaWrapper.likeIfPresent(DmDataDomainDO::getName, reqVO.getName())
+        lambdaWrapper
+                .likeIfPresent(DmDataDomainDO::getName, reqVO.getName())
                 .likeIfPresent(DmDataDomainDO::getEngName, reqVO.getEngName())
                 .eqIfPresent(DmDataDomainDO::getOwnerUserId, reqVO.getOwnerUserId())
                 .eqIfPresent(DmDataDomainDO::getDescription, reqVO.getDescription())
                 .eqIfPresent(DmDataDomainDO::getCreateTime, reqVO.getCreateTime())
-                // If reqVO.getName() is not empty, add an exact match condition for name (name = '<name>')
+                // 如果 reqVO.getName() 不为空，则添加 name 的精确匹配条件（name = '<name>'）
                 // .likeIfPresent(DmDataDomainDO::getName, reqVO.getName())
-                // Sort by createTime descending
+                // 按照 createTime 字段降序排序
                 .orderByStr(StringUtils.isNotBlank(reqVO.getOrderByColumn()),
-                        StringUtils.equals("asc", reqVO.getIsAsc()), StringUtils.isNotBlank(reqVO.getOrderByColumn()) ? Arrays.asList(reqVO.getOrderByColumn().split(","))
-                                .stream().map(e -> "t." + LambdaQueryWrapperX.camelToUnderline(e))
-                                .collect(Collectors.toList()) : null);
+                        StringUtils.equals("asc", reqVO.getIsAsc()), StringUtils.isNotBlank(reqVO.getOrderByColumn()) ? Arrays.asList(reqVO.getOrderByColumn()
+                                                                                                                                      .split(","))
+                                                                                                                        .stream()
+                                                                                                                        .map(e -> "t." + LambdaQueryWrapperX.camelToUnderline(e))
+                                                                                                                        .collect(Collectors.toList()) : null);
         return selectJoinPage(reqVO, DmDataDomainDO.class, lambdaWrapper);
     }
+    //根据业务域id 查询数据域集合 中间表 DmBusinessDomainRelDO select
 
     default PageResult<DmDataDomainDO> selectlistBybusinessDomainId(DmDataDomainPageReqVO reqVO) {
         MPJLambdaWrapperX<DmDataDomainDO> lambdaWrapper = new MPJLambdaWrapperX<>();
@@ -75,4 +84,5 @@ public interface DmDataDomainMapper extends BaseMapperX<DmDataDomainDO> {
                 .eq(reqVO.getBusinessDomainId() != null, "t4.ID", reqVO.getBusinessDomainId());
         return selectJoinPage(reqVO, DmDataDomainDO.class, lambdaWrapper);
     }
+
 }

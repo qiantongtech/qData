@@ -39,16 +39,20 @@ import org.springframework.web.multipart.MultipartFile;
 import tech.qiantong.qdata.common.database.DbDialect;
 import tech.qiantong.qdata.common.database.DbQuery;
 import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
+import tech.qiantong.qdata.common.database.constants.DbObjectType;
 import tech.qiantong.qdata.common.database.constants.DbType;
 import tech.qiantong.qdata.common.database.core.*;
 import tech.qiantong.qdata.common.database.datasource.AbstractDataSourceFactory;
 import tech.qiantong.qdata.common.database.datasource.DefaultDataSourceFactoryBean;
 import tech.qiantong.qdata.common.database.dialect.FileDialect;
 import tech.qiantong.qdata.common.database.dialect.OracleDialect;
+import tech.qiantong.qdata.common.database.dialect.OdpsDialect;
 import tech.qiantong.qdata.common.database.exception.DataQueryException;
+import tech.qiantong.qdata.common.database.utils.DatabaseUtil;
 import tech.qiantong.qdata.common.exception.ServiceException;
 
 import javax.sql.DataSource;
+import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.sql.*;
 import java.util.*;
@@ -65,6 +69,10 @@ public abstract class AbstractDbQueryFactory implements DbQuery {
 
     protected JdbcTemplate jdbcTemplate;
 
+    /** 非 JDBC 查询使用的方言客户端及其附加状态。 */
+    private Object client;
+    private Map<String, Object> clientData;
+
     private RedisClient redisClient;
     protected StatefulRedisConnection<String, String> redisConnection;
 
@@ -73,122 +81,6 @@ public abstract class AbstractDbQueryFactory implements DbQuery {
 
     private DbQueryProperty dbQueryProperty;
 
-    // JDBC type → Flink SQL type (simplified version, extensible on demand)
-    private static final Map<String, String> TYPE_MAPPING = new HashMap<>();
-
-    static {
-        TYPE_MAPPING.put("VARCHAR", "STRING");
-        TYPE_MAPPING.put("LONGVARCHAR", "STRING");
-        TYPE_MAPPING.put("CHAR", "STRING");
-        TYPE_MAPPING.put("INTEGER", "INT");
-        TYPE_MAPPING.put("INT", "INT");
-        TYPE_MAPPING.put("INT2", "INT");
-        TYPE_MAPPING.put("INT4", "INT");
-        TYPE_MAPPING.put("INT8", "BIGINT");
-        TYPE_MAPPING.put("INT16", "BIGINT");
-        TYPE_MAPPING.put("SERIAL", "INT");
-        TYPE_MAPPING.put("BIGSERIAL", "BIGINT");
-        TYPE_MAPPING.put("SMALLSERIAL", "INT");
-        TYPE_MAPPING.put("NAME", "STRING");          // Commonly used system tables
-        TYPE_MAPPING.put("BYTEA", "BYTES");          // Compatible with PostgreSQL
-        TYPE_MAPPING.put("BIGINT", "BIGINT");
-        TYPE_MAPPING.put("DECIMAL", "DECIMAL");
-        TYPE_MAPPING.put("NUMERIC", "DECIMAL");
-        TYPE_MAPPING.put("NUMBER", "DECIMAL");
-        TYPE_MAPPING.put("DOUBLE", "DOUBLE");
-        TYPE_MAPPING.put("FLOAT", "FLOAT");
-        TYPE_MAPPING.put("FLOAT2", "DOUBLE");
-        TYPE_MAPPING.put("FLOAT4", "DOUBLE");
-        TYPE_MAPPING.put("FLOAT8", "DOUBLE");
-        TYPE_MAPPING.put("FLOAT16", "DOUBLE");
-        TYPE_MAPPING.put("BOOLEAN", "BOOLEAN");
-        TYPE_MAPPING.put("DATE", "DATE");
-        TYPE_MAPPING.put("TIMESTAMP", "TIMESTAMP");
-        TYPE_MAPPING.put("TIMESTAMP_WITH_TIMEZONE", "TIMESTAMP_LTZ");
-
-
-        /* ---------- 1. Standard JDBC type (JSR-221) ---------- */
-        TYPE_MAPPING.put("VARCHAR", "STRING");
-        TYPE_MAPPING.put("LONGVARCHAR", "STRING");
-        TYPE_MAPPING.put("CHAR", "STRING");
-        TYPE_MAPPING.put("CLOB", "STRING");
-        TYPE_MAPPING.put("NVARCHAR", "STRING");
-        TYPE_MAPPING.put("NCHAR", "STRING");
-        TYPE_MAPPING.put("NCLOB", "STRING");
-
-        TYPE_MAPPING.put("INTEGER", "INT");
-        TYPE_MAPPING.put("INT", "INT");
-        TYPE_MAPPING.put("TINYINT", "TINYINT");
-        TYPE_MAPPING.put("SMALLINT", "SMALLINT");
-        TYPE_MAPPING.put("BIGINT", "BIGINT");
-
-        TYPE_MAPPING.put("DECIMAL", "DECIMAL");
-        TYPE_MAPPING.put("NUMERIC", "DECIMAL");
-
-        TYPE_MAPPING.put("FLOAT", "FLOAT");
-        TYPE_MAPPING.put("REAL", "FLOAT");
-        TYPE_MAPPING.put("DOUBLE", "DOUBLE");
-
-        TYPE_MAPPING.put("BOOLEAN", "BOOLEAN");
-        TYPE_MAPPING.put("BIT", "BOOLEAN");
-
-        TYPE_MAPPING.put("DATE", "DATE");
-        TYPE_MAPPING.put("TIME", "TIME");
-        TYPE_MAPPING.put("TIMESTAMP", "TIMESTAMP");
-        TYPE_MAPPING.put("TIMESTAMP_WITH_TIMEZONE", "TIMESTAMP_LTZ");
-
-        TYPE_MAPPING.put("BINARY", "BYTES");
-        TYPE_MAPPING.put("VARBINARY", "BYTES");
-        TYPE_MAPPING.put("LONGVARBINARY", "BYTES");
-        TYPE_MAPPING.put("BLOB", "BYTES");
-
-        /* ---------- MySQL 8 specific ---------- */
-        TYPE_MAPPING.put("TEXT", "STRING");
-        TYPE_MAPPING.put("LONGTEXT", "STRING");
-        TYPE_MAPPING.put("MEDIUMTEXT", "STRING");
-        TYPE_MAPPING.put("TINYTEXT", "STRING");
-        TYPE_MAPPING.put("JSON", "STRING");          // Flink does not have JSON, use STRING first
-        TYPE_MAPPING.put("YEAR", "INT");
-        TYPE_MAPPING.put("DATETIME", "TIMESTAMP");
-        TYPE_MAPPING.put("TIMESTAMP", "TIMESTAMP");  // MySQL's TIMESTAMP is actually TIMESTAMP_LTZ, but column names are overwritten
-
-
-        /* ---------- Oracle 19c specific ---------- */
-        TYPE_MAPPING.put("VARCHAR2", "STRING");
-        TYPE_MAPPING.put("NVARCHAR2", "STRING");
-        TYPE_MAPPING.put("BINARY_FLOAT", "FLOAT");
-        TYPE_MAPPING.put("BINARY_DOUBLE", "DOUBLE");
-        TYPE_MAPPING.put("CLOB", "STRING");
-        TYPE_MAPPING.put("BLOB", "BYTES");
-        TYPE_MAPPING.put("RAW", "BYTES");
-        TYPE_MAPPING.put("LONG RAW", "BYTES");
-
-        /* ---------- Dameng DM8 ---------- */
-        TYPE_MAPPING.put("TEXT", "STRING");
-        TYPE_MAPPING.put("LONG", "STRING");
-        TYPE_MAPPING.put("IMAGE", "BYTES");
-        TYPE_MAPPING.put("SIGNED", "BIGINT");        // Integer type alias for DM
-        TYPE_MAPPING.put("BIGINT", "BIGINT");        // Confirm again
-
-        /* ----------  PostgreSQL 15 ---------- */
-        TYPE_MAPPING.put("UUID", "STRING");          // Flink has no UUID
-        TYPE_MAPPING.put("JSON", "STRING");
-        TYPE_MAPPING.put("JSONB", "STRING");
-        TYPE_MAPPING.put("SERIAL2", "SMALLINT");
-        TYPE_MAPPING.put("SERIAL4", "INT");
-        TYPE_MAPPING.put("SERIAL8", "BIGINT");
-
-        /* ----------  SQL Server 2022 ---------- */
-        TYPE_MAPPING.put("NVARCHAR", "STRING");
-        TYPE_MAPPING.put("NTEXT", "STRING");
-        TYPE_MAPPING.put("DATETIME2", "TIMESTAMP");
-        TYPE_MAPPING.put("DATETIMEOFFSET", "TIMESTAMP_LTZ");
-        TYPE_MAPPING.put("SMALLDATETIME", "TIMESTAMP");
-        TYPE_MAPPING.put("UNIQUEIDENTIFIER", "STRING"); // UUID
-        TYPE_MAPPING.put("SQL_VARIANT", "STRING");   // Universal type, first convert to STRING
-        TYPE_MAPPING.put("GEOGRAPHY", "STRING");     // Convert space type to STRING first
-        TYPE_MAPPING.put("GEOMETRY", "STRING");
-    }
 
     @Override
     public Connection getConnection() {
@@ -207,11 +99,23 @@ public abstract class AbstractDbQueryFactory implements DbQuery {
 
     @Override
     public boolean valid() {
+        if (client != null) {
+            return dbDialect.validClient(dbQueryProperty, client, clientData);
+        }
         return dbDialect.validConnection(dataSource, dbQueryProperty);
     }
 
     @Override
+    public String quoteIdentifier(String identifier) {
+        return dbDialect.quoteIdentifier(identifier);
+    }
+
+    @Override
     public void close() {
+        if (client != null) {
+            dbDialect.closeClient(dbQueryProperty, client, clientData);
+            return;
+        }
         DbType dbType = DbType.getDbType(dbQueryProperty.getDbType());
         if (DbType.KAFKA.getDb().equals(dbType.getDb())
                 || DbType.HDFS.getDb().equals(dbType.getDb())
@@ -240,6 +144,9 @@ public abstract class AbstractDbQueryFactory implements DbQuery {
 
     @Override
     public List<DbColumn> getTableColumns(String dbName, String tableName) {
+        if (DbType.ODPS.getDb().equals(dbQueryProperty.getDbType())) {
+            return OdpsDialect.getTableColumns(dbQueryProperty, tableName);
+        }
         String sql = dbDialect.columns(dbName, tableName);
         System.out.println(sql);
         if (dbDialect instanceof OracleDialect) {
@@ -257,6 +164,9 @@ public abstract class AbstractDbQueryFactory implements DbQuery {
 
     @Override
     public List<DbColumn> getDbColumns(DbQueryProperty dbQueryProperty) {
+        if (DbType.ODPS.getDb().equals(dbQueryProperty.getDbType())) {
+            return OdpsDialect.listDbColumns(dbQueryProperty);
+        }
         String sql = dbDialect.getDbColumns(dbQueryProperty);
         System.out.println(sql);
         if (dbDialect instanceof OracleDialect) {
@@ -293,7 +203,48 @@ public abstract class AbstractDbQueryFactory implements DbQuery {
     }
 
     @Override
+    public Map<String, List<String>> getPrimaryKeys(DbQueryProperty dbQueryProperty, List<String> tableNameList) {
+        Map<String, List<String>> primaryKeys = new LinkedHashMap<>();
+        if (CollectionUtils.isEmpty(tableNameList)) {
+            return primaryKeys;
+        }
+        for (String tableName : tableNameList) {
+            primaryKeys.putIfAbsent(tableName, new ArrayList<>());
+        }
+
+        if (DbType.ODPS.getDb().equalsIgnoreCase(dbQueryProperty.getDbType())) {
+            for (Map.Entry<String, List<String>> entry : primaryKeys.entrySet()) {
+                for (DbColumn column : getTableColumns(dbQueryProperty, entry.getKey())) {
+                    if (Boolean.TRUE.equals(column.getColKey())) {
+                        entry.getValue().add(column.getColName());
+                    }
+                }
+            }
+            return primaryKeys;
+        }
+
+        // 表名作为查询值绑定，不拼接标识符；一次查询覆盖所有去重后的表名。
+        String sql = dbDialect.getPrimaryKeys(dbQueryProperty);
+        Map<String, Object> params = new HashMap<>();
+        params.put("dbName", dbQueryProperty.getDbName());
+        params.put("sid", dbQueryProperty.getSid());
+        params.put("username", dbQueryProperty.getUsername());
+        params.put("tableNames", new ArrayList<>(primaryKeys.keySet()));
+        NamedParameterJdbcTemplate namedJdbcTemplate = new NamedParameterJdbcTemplate(jdbcTemplate);
+        namedJdbcTemplate.query(sql, params, rs -> {
+            List<String> columns = primaryKeys.get(rs.getString("TABLENAME"));
+            if (columns != null) {
+                columns.add(rs.getString("COLNAME"));
+            }
+        });
+        return primaryKeys;
+    }
+
+    @Override
     public List<DbColumn> getTableColumns(DbQueryProperty dbQueryProperty, String tableName) {
+        if (DbType.ODPS.getDb().equals(dbQueryProperty.getDbType())) {
+            return OdpsDialect.getTableColumns(dbQueryProperty, tableName);
+        }
         String sql = dbDialect.columns(dbQueryProperty, tableName);
         System.out.println(sql);
         if (dbDialect instanceof OracleDialect) {
@@ -330,6 +281,51 @@ public abstract class AbstractDbQueryFactory implements DbQuery {
             }
         }
         return query;
+    }
+
+    @Override
+    public WarehouseTableMetadata getWarehouseTableMetadata(DbQueryProperty property, String tableName) {
+        boolean starRocks = DbType.STAR_ROCKS.getDb().equals(property.getDbType());
+        if (!starRocks && !DbType.DORIS.getDb().equals(property.getDbType())) {
+            throw new DataQueryException("仅支持读取 Doris 和 StarRocks 的目标表模型");
+        }
+
+        String databaseName = property.getDbName();
+        Object configuredCatalog = starRocks && property.getDatasourceConfig() != null
+                ? property.getDatasourceConfig().get("catalogName") : null;
+        String catalog = configuredCatalog == null ? "" : configuredCatalog.toString();
+        boolean hasCatalog = !catalog.trim().isEmpty();
+        String qualifiedTable = (hasCatalog ? quoteWarehouseIdentifier(catalog) + "." : "")
+                + quoteWarehouseIdentifier(databaseName) + "." + quoteWarehouseIdentifier(tableName);
+        List<String> definitions = jdbcTemplate.query("SHOW CREATE TABLE " + qualifiedTable,
+                (rs, rowNum) -> rs.getString(2));
+        if (definitions.isEmpty()) {
+            throw new DataQueryException("未读取到目标表定义，请确认目标表存在");
+        }
+        WarehouseTableKey tableKey = WarehouseTableKey.fromCreateTable(definitions.get(0));
+
+        String columnsSql = "SELECT column_name AS COLNAME, ordinal_position AS COLPOSITION,"
+                + " column_default AS DATADEFAULT, is_nullable AS NULLABLE, data_type AS DATATYPE,"
+                + " character_maximum_length AS DATALENGTH, numeric_precision AS DATAPRECISION,"
+                + " numeric_scale AS DATASCALE, column_comment AS COLCOMMENT, 0 AS COLKEY"
+                + " FROM information_schema.columns WHERE table_schema = ? AND table_name = ?"
+                + (hasCatalog ? " AND table_catalog = ?" : "") + " ORDER BY ordinal_position";
+        Object[] args = hasCatalog ? new Object[]{databaseName, tableName, catalog} : new Object[]{databaseName, tableName};
+        List<DbColumn> columns = jdbcTemplate.query(columnsSql, dbDialect.columnMapper(), args);
+        if (columns.isEmpty()) {
+            throw new DataQueryException("未读取到目标表字段，请检查目标表及读取权限");
+        }
+        for (DbColumn column : columns) {
+            column.setColKey(tableKey.getKeyFields().contains(column.getColName()));
+        }
+        return new WarehouseTableMetadata(tableKey, columns);
+    }
+
+    private static String quoteWarehouseIdentifier(String identifier) {
+        if (identifier == null || identifier.trim().isEmpty() || identifier.indexOf('\0') >= 0) {
+            throw new DataQueryException("库名和表名不能为空或包含无效字符");
+        }
+        return "`" + identifier.replace("`", "``") + "`";
     }
 
     @Override
@@ -373,15 +369,37 @@ public abstract class AbstractDbQueryFactory implements DbQuery {
 
     @Override
     public List<DbTable> getTables(String dbName) {
+        if (client != null) {
+            return getTables(dbQueryProperty);
+        }
         String sql = dbDialect.tables(dbName);
         return jdbcTemplate.query(sql, dbDialect.tableMapper());
     }
 
     @Override
     public List<DbTable> getTables(DbQueryProperty dbQueryProperty) {
+        return getTables(dbQueryProperty, false, false);
+    }
+
+    @Override
+    public List<DbTable> getTables(DbQueryProperty dbQueryProperty, boolean includeView) {
+        return getTables(dbQueryProperty, includeView, false);
+    }
+
+    @Override
+    public List<DbTable> getTables(DbQueryProperty dbQueryProperty, boolean includeView,
+                                   boolean includeColumnCount) {
+        if (client != null) {
+            return dbDialect.getTables(dbQueryProperty, client, clientData,
+                    includeView, includeColumnCount);
+        }
+        if (DbType.ODPS.getDb().equals(dbQueryProperty.getDbType())) {
+            return OdpsDialect.getTables(dbQueryProperty);
+        }
         if (DbType.HIVE.getDb().equals(dbQueryProperty.getDbType())) {
-            String sql = dbDialect.tables(dbQueryProperty);
-            List<DbTable> query = jdbcTemplate.query(sql, dbDialect.tableMapper());
+            String sql = dbDialect.tables(dbQueryProperty, includeView, includeColumnCount);
+            List<DbTable> query = jdbcTemplate.query(sql, (resultSet, rowNumber) ->
+                    mapTableWithType(resultSet, rowNumber, includeView));
             for (DbTable dbTable : query) {
                 String tablesCommentSql = dbDialect.tablesComment(dbQueryProperty, dbTable.getTableName());
                 List<Map<String, Object>> rows = jdbcTemplate.queryForList(tablesCommentSql);
@@ -393,12 +411,36 @@ public abstract class AbstractDbQueryFactory implements DbQuery {
                     }
                 }
                 dbTable.setTableComment(comment);
+                if (includeColumnCount) {
+                    // 只读取结果集元数据，避免 DESCRIBE 重复统计分区字段。
+                    String columnSql = "SELECT * FROM " + quoteHiveIdentifier(dbQueryProperty.getDbName())
+                            + "." + quoteHiveIdentifier(dbTable.getTableName()) + " WHERE 1 = 0";
+                    dbTable.setColumnCount(jdbcTemplate.query(columnSql,
+                            resultSet -> {
+                                return Integer.valueOf(resultSet.getMetaData().getColumnCount());
+                            }));
+                }
             }
             return query;
         } else {
-            String sql = dbDialect.tables(dbQueryProperty);
-            return jdbcTemplate.query(sql, dbDialect.tableMapper());
+            String sql = dbDialect.tables(dbQueryProperty, includeView, includeColumnCount);
+            return jdbcTemplate.query(sql, (resultSet, rowNumber) ->
+                    mapTableWithType(resultSet, rowNumber, includeView));
         }
+    }
+
+    private DbTable mapTableWithType(ResultSet resultSet, int rowNumber, boolean includeView) throws SQLException {
+        DbTable table = dbDialect.tableMapper().mapRow(resultSet, rowNumber);
+        if (table != null) {
+            String type = includeView && DatabaseUtil.hasColumn(resultSet, "TABLETYPE")
+                    ? resultSet.getString("TABLETYPE") : null;
+            table.setTableType(StringUtils.hasText(type) ? type : DbObjectType.TABLE);
+        }
+        return table;
+    }
+
+    private String quoteHiveIdentifier(String identifier) {
+        return "`" + identifier.replace("`", "``") + "`";
     }
 
     @Override
@@ -415,21 +457,37 @@ public abstract class AbstractDbQueryFactory implements DbQuery {
 
     @Override
     public List<FileInfo> getFiles(String path) {
-        if (dbDialect instanceof FileDialect) {
-            FileDialect fileDialect = (FileDialect) dbDialect;
-            return fileDialect.getFiles(dbQueryProperty, path);
-        }
-        throw new ServiceException("sys.error.datasource.file.list.unsupported",
-                "The current data source does not support retrieving file lists");
+        return dbDialect.getFiles(dbQueryProperty, client, clientData, path);
+    }
+
+    @Override
+    public List<FileInfo> getFiles(String path, Boolean isDirectory) {
+        return dbDialect.getFiles(dbQueryProperty, client, clientData, path, isDirectory);
+    }
+
+    @Override
+    public List<FileInfo> getStreamFiles(String path, Boolean directory) {
+        return dbDialect.getStreamFiles(dbQueryProperty, client, clientData, path, directory);
+    }
+
+    @Override
+    public FileStatistics getFileStatistics(String rootPath) {
+        return dbDialect.getFileStatistics(dbQueryProperty, client, clientData, rootPath);
     }
 
     @Override
     public int executeCountSql(String sql) {
+        if (DbType.ODPS.getDb().equals(dbQueryProperty.getDbType())) {
+            return OdpsDialect.executeCountSql(dbQueryProperty, sql);
+        }
         return jdbcTemplate.queryForObject(sql, Integer.class);
     }
 
     @Override
     public int count(String sql) {
+        if (DbType.ODPS.getDb().equals(dbQueryProperty.getDbType())) {
+            return OdpsDialect.count(dbQueryProperty, sql);
+        }
         return jdbcTemplate.queryForObject(dbDialect.count(sql), Integer.class);
     }
 
@@ -457,6 +515,9 @@ public abstract class AbstractDbQueryFactory implements DbQuery {
 
     @Override
     public List<Map<String, Object>> queryList(String sql) {
+        if (DbType.ODPS.getDb().equals(dbQueryProperty.getDbType())) {
+            return OdpsDialect.queryList(dbQueryProperty, sql);
+        }
         return jdbcTemplate.query(sql, new MyRowMapper());
     }
 
@@ -521,6 +582,9 @@ public abstract class AbstractDbQueryFactory implements DbQuery {
 
     @Override
     public PageResult<Map<String, Object>> queryByPage(String sql, long offset, long size) {
+        if (DbType.ODPS.getDb().equals(dbQueryProperty.getDbType())) {
+            return OdpsDialect.queryByPage(dbQueryProperty, sql, offset, size);
+        }
         int total = count(sql);
         String pageSql = dbDialect.buildPaginationSql(sql, offset, size);
         Map<String, DbColumn> origins = new LinkedHashMap<>();
@@ -970,6 +1034,9 @@ public abstract class AbstractDbQueryFactory implements DbQuery {
 
     @Override
     public List<DbColumn> getColumnsByQuerySql(String querySql) {
+        if (DbType.ODPS.getDb().equals(dbQueryProperty.getDbType())) {
+            return OdpsDialect.getColumnsByQuerySql(dbQueryProperty, querySql);
+        }
         List<DbColumn> res = new ArrayList<>();
         Statement stmt = null;
         ResultSet rs = null;
@@ -1034,78 +1101,24 @@ public abstract class AbstractDbQueryFactory implements DbQuery {
                 "The current data source does not support file uploads");
     }
 
-    @Override
-    public String generateFlinkFields(DbQueryProperty dbQueryProperty, JSONObject config, String tableName, List<String> column, String querySql) {
-        String sql = "SELECT " + String.join(",", column) + " FROM " + dbDialect.getTableName(dbQueryProperty, tableName) + " WHERE 1=0";
-        if (!StringUtils.isEmpty(querySql)) {
-            sql = "SELECT " + String.join(",", column) + " FROM (" + querySql + ") WHERE 1=0";
-        }
-        Boolean createPK = config.getBooleanValue("createPK", false);
-        try {
-            Connection conn = this.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ResultSetMetaData meta = ps.getMetaData();
-            StringBuilder sb = new StringBuilder();
-            for (int i = 1; i <= meta.getColumnCount(); i++) {
-                String colName = meta.getColumnName(i);
-                String jdbcType = meta.getColumnTypeName(i);
-                int scale = meta.getScale(i);
-                int precision = meta.getPrecision(i);
-                String flinkType = TYPE_MAPPING.getOrDefault(jdbcType.toUpperCase(), "STRING"); // Default to cover up
-                if (org.apache.commons.lang3.StringUtils.equals("NUMBER", jdbcType.toUpperCase()) && precision == 0) {
-                    flinkType = "INT";
-                }
-                sb.append("  `").append(colName).append("` ").append(flinkType);
-                if (i < meta.getColumnCount()) sb.append(",\n");
-            }
-            if (createPK && org.apache.commons.lang3.StringUtils.isBlank(querySql)) {
-                DatabaseMetaData databaseMetaData = conn.getMetaData();
-                ResultSet rs = databaseMetaData.getPrimaryKeys(null, dbQueryProperty.getSid(), tableName);
-                List<String> primaryKeys = new ArrayList<>();
-                for (int i = 1; i <= meta.getColumnCount(); i++) {
-                    String colName = meta.getColumnName(i);
-                    boolean isPrimaryKey = false;
-                    while (rs.next()) {
-                        String keyColName = rs.getString("COLUMN_NAME"); // Primary key column name
-                        if (keyColName.equalsIgnoreCase(colName)) {
-                            isPrimaryKey = true;
-                            break;
-                        }
-                    }
-                    if (isPrimaryKey) {
-                        primaryKeys.add(" PRIMARY KEY(`" + meta.getColumnName(i) + "`) NOT ENFORCED ");
-                    }
-                }
-                if (primaryKeys.size() > 0) {
-                    sb.append(",\n").append(String.join(",\n", primaryKeys));
-                }
-            }
-            return sb.toString();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        return null;
+    public void downloadFile(String path, OutputStream outputStream) {
+        this.dbDialect.downloadFile(this.dbQueryProperty, this.client, this.clientData, path, outputStream);
     }
 
-    @Override
-    public String getFlinkSQL(JSONObject config, String taskExecuteType, String flinkTableName, String tableName, List<String> column, String querySql) {
-        if ("STREAM".equals(taskExecuteType)) {
-            return getFlinkCDCSQL(config, flinkTableName, tableName, column, querySql);
-        }
-        String tableFieldName = this.generateFlinkFields(dbQueryProperty, config, tableName, column, querySql);
-        return dbDialect.getFlinkSQL(dbQueryProperty, flinkTableName, tableName, tableFieldName);
+    public void deleteFile(String path, Boolean directory) {
+        this.dbDialect.deleteFile(this.dbQueryProperty, this.client, this.clientData, path, directory);
     }
 
-    @Override
-    public String getFlinkCDCSQL(JSONObject config, String flinkTableName, String tableName, List<String> column, String querySql) {
-        String tableFieldName = this.generateFlinkFields(dbQueryProperty, config, tableName, column, querySql);
-        return dbDialect.getFlinkCDCSQL(dbQueryProperty, flinkTableName, tableName, tableFieldName);
+    public void renameFile(String oldPath, String newPath) {
+        this.dbDialect.renameFile(this.dbQueryProperty, this.client, this.clientData, oldPath, newPath);
     }
 
-    @Override
-    public String getFlinkSinkSQL(JSONObject config, String taskExecuteType, String flinkTableName, String tableName, List<String> column) {
-        String tableFieldName = this.generateFlinkFields(dbQueryProperty, config, tableName, column, null);
-        return dbDialect.getFlinkSinkSQL(dbQueryProperty, config, flinkTableName, tableName, tableFieldName);
+    public void createDirectory(String path) {
+        this.dbDialect.createDirectory(this.dbQueryProperty, this.client, this.clientData, path);
+    }
+
+    public Long getRemainingStorage() {
+        return this.dbDialect.getRemainingStorage(this.dbQueryProperty, this.client, this.clientData);
     }
 
     @Override

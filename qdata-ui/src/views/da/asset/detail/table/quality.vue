@@ -23,16 +23,16 @@
 -->
 
 <template>
-    <!-- Asset quality tab-->
+    <!-- 资产质量 tab-->
     <div v-loading="loading">
         <div class="quality-header" v-if="taskData.id">
             <div class="quality-info">
                 <div class="quality-item">
-                    <span class="quality-label">{{ td('dpp.asset.detail.quality.evaluationName') }}：</span>
+                    <span class="quality-label">质量评估任务：</span>
                     <span class="quality-value">{{ taskData.taskName }}</span>
                 </div>
                 <div class="quality-item">
-                    <span class="quality-label">{{ td('dpp.asset.detail.quality.lastAssessmentTime') }}：</span>
+                    <span class="quality-label">上一次评估时间：</span>
                     <span class="quality-value"> {{ parseTime(taskData.lastExecuteTime, '{y}-{m}-{d} {h}:{i}') || '-'
                         }}</span>
                 </div>
@@ -40,56 +40,56 @@
             <div class="quality-actions">
                 <el-button type="primary" class="btn-margin-right" icon="Edit" @click="openQualityDialog(taskData)"
                     :disabled="taskData.status != '1'">
-                    {{ td('dpp.asset.detail.quality.editTask') }}
+                    修改资产质量任务
                 </el-button>
                 <el-button type="primary" :disabled="taskData.status != '1'" class="btn-margin-right" icon="Setting"
                     @click="handleJobLog(taskData)">
-                    {{ td('dpp.asset.detail.quality.scheduleConfig') }}
+                    调度配置
                 </el-button>
                 <el-button type="primary" class="btn-margin-right" icon="VideoPlay" @click="handleExecuteOnce(taskData)"
                     :disabled="taskData.status == '1'">
-                    {{ td('dpp.asset.detail.quality.executeOnce') }}
+                    执行一次
                 </el-button>
                 <el-button :type="taskData.status == '0' ? 'danger' : 'primary'"
                     :icon="taskData.status == '0' ? 'CircleClose' : 'VideoPlay'"
                     @click="handleStatusChange(taskData.status == '1' ? 0 : 1, taskData)">
-                    {{ taskData.status == '0' ? td('dpp.asset.detail.quality.stopTask') : td('dpp.asset.detail.quality.startTask') }}
+                    {{ taskData.status == '0' ? '停止任务' : '启动任务' }}
                 </el-button>
             </div>
         </div>
         <div class="app-container  stagingIndex" v-loading="loading" v-if="taskData.id">
             <el-row gutter="20" class="top-section">
-                <!-- Rating on the left -->
+                <!-- 左侧评分 -->
                 <el-col :xs="24" :sm="24" :md="12" class="stats-panel">
                     <div class="module-8 border-item">
                         <div class="border-item-head">
-                            <span class="head-title">{{ td('dpp.asset.detail.quality.qualityDimensionStats') }}</span>
+                            <span class="head-title">数据质量维度统计 </span>
                         </div>
                         <div class="border-item-body">
                             <div class="overall-score">
-                                <span>{{ td('dpp.asset.detail.quality.overallQualityScore') }}</span>
+                                <span>整体数据质量评分：</span>
                                 <span class="score" :class="getScoreClass(taskData?.score)">
                                     {{ taskData?.score || '0' }}
                                 </span>
                             </div>
-                            <el-table :data="summaryList" border size="small" style="margin-top: 12px" height="246">
-                                <el-table-column prop="dimensionType" :label="td('dpp.asset.detail.quality.qualityDimension')" align="left">
+                            <el-table :data="summaryList" border size="small" style="margin-top: var(--qt-space-3)" height="246">
+                                <el-table-column prop="dimensionType" label="质量维度" align="left">
                                     <template #default="scope">
-                                        <dict-tag :options="att_rule_audit_q_dimension"
+                                        <qt-dict-tag :options="att_rule_audit_q_dimension"
                                             :value="scope.row.dimensionType" />
                                     </template>
 
                                 </el-table-column>
-                                <el-table-column prop="succesTotal" :label="td('dpp.asset.detail.quality.ruleCount')" align="left">
+                                <el-table-column prop="succesTotal" label="规则数" align="left">
                                     <template #default="scope">{{ scope.row.succesTotal || '-' }}</template>
                                 </el-table-column>
-                                <el-table-column prop="proportion" :label="td('dpp.asset.detail.quality.problemRatio')" align="left">
+                                <el-table-column prop="proportion" label="问题数占比" align="left">
                                     <template #default="scope">
                                         {{ scope.row.proportion != null ? scope.row.proportion + '%' : '-' }}
                                     </template>
 
                                 </el-table-column>
-                                <el-table-column :label="td('dpp.asset.detail.quality.trend')" align="left">
+                                <el-table-column label="趋势" align="left">
                                     <template #default="{ row }">
                                         <template v-if="row.trendType == '-1'">
                                             -
@@ -106,18 +106,23 @@
                                         </template>
                                     </template>
                                 </el-table-column>
-
+                              <template #empty>
+                                <div class="emptyBg">
+                                  <img src="@/assets/common/images/empty-state/empty-nodata.png" alt="" />
+                                  <p>暂无记录</p>
+                                </div>
+                              </template>
                             </el-table>
                         </div>
                     </div>
                 </el-col>
 
-                <!-- Line chart on the right -->
+                <!-- 右侧折线图 -->
                 <el-col :xs="24" :sm="24" :md="12" class="trend-chart-panel">
                     <div class="module-8 border-item">
                         <div class="border-item-head">
-                            <span class="head-title">{{ td('dpp.asset.detail.quality.dataGovernanceTrend') }}</span>
-                            <el-select v-model="selectedRange" size="small" :placeholder="td('dpp.asset.detail.quality.selectTimeRange')" style="width: 120px"
+                            <span class="head-title">治理数据量变化趋势</span>
+                            <el-select v-model="selectedRange" size="small" placeholder="选择时间范围" style="width: 120px"
                                 @change="onRangeChange">
                                 <el-option v-for="item in rangeOptions" :key="item.value" :label="item.label"
                                     :value="item.value" />
@@ -130,76 +135,85 @@
                 </el-col>
             </el-row>
 
-            <!-- Rule list -->
+            <!-- 规则列表 -->
             <el-row>
                 <div class="module-8 border-item" style="width: 100%">
                     <div class="border-item-head">
-                        <span class="head-title">{{ td('dpp.asset.detail.quality.ruleList') }}</span>
+                        <span class="head-title">规则列表</span>
                     </div>
                     <div class="border-item-body" style="height: 320px;">
                         <el-table stripe height="300px" v-loading="loading" :data="ruleList" lazy
                             :show-overflow-tooltip="{ effect: 'light' }">
-                            <el-table-column v-if="getColumnVisibility(8)" :label="td('dpp.asset.detail.quality.evaluationName')" align="left"
+                            <el-table-column v-if="getColumnVisibility(8)" label="评测名称" align="left"
                                 :show-overflow-tooltip="{ effect: 'light' }">
                                 <template #default="scope">
                                     {{ getEvaluateName(scope.row) }}
                                 </template>
                             </el-table-column>
 
-                            <el-table-column v-if="getColumnVisibility(1)" :label="td('dpp.asset.detail.quality.dbName')" align="left" prop="name"
+                            <el-table-column v-if="getColumnVisibility(1)" label="数据库名称" align="left" prop="name"
                                 :show-overflow-tooltip="{ effect: 'light' }">
                                 <template #default="scope">{{ scope.row.datasourceName || '-' }}</template>
                             </el-table-column>
-                            <el-table-column v-if="getColumnVisibility(2)" :label="td('dpp.asset.detail.quality.fieldInfo')" align="left" prop="name"
+                            <el-table-column v-if="getColumnVisibility(2)" label="字段名/中文名" align="left" prop="name"
                                 :show-overflow-tooltip="{ effect: 'light' }">
                                 <template #default="scope"> {{ scope.row.columnLabel || '-' }}</template>
                             </el-table-column>
-                            <el-table-column v-if="getColumnVisibility(3)" :label="td('dpp.asset.detail.quality.qualityDimension')" align="left"
+                            <el-table-column v-if="getColumnVisibility(3)" label="质量维度" align="left"
                                 prop="dimensionType" :show-overflow-tooltip="{ effect: 'light' }">
                                 <template #default="scope">
-                                    <dict-tag :options="att_rule_audit_q_dimension" :value="scope.row.dimensionType" />
+                                    <qt-dict-tag :options="att_rule_audit_q_dimension" :value="scope.row.dimensionType" />
 
                                 </template>
                             </el-table-column>
-                            <el-table-column v-if="getColumnVisibility(5)" :label="td('dpp.asset.detail.quality.inspectionName')" align="left" prop="ruleName"
+                            <el-table-column v-if="getColumnVisibility(5)" label="稽查名称" align="left" prop="ruleName"
                                 :show-overflow-tooltip="{ effect: 'light' }">
                                 <template #default="scope">{{ scope.row.ruleName || '-' }}</template>
                             </el-table-column>
 
-                            <el-table-column v-if="getColumnVisibility(7)" :label="td('dpp.asset.detail.quality.problemDataRatio')" align="left"
+                            <el-table-column v-if="getColumnVisibility(7)" label="问题数据量占比" align="left"
                                 prop="proportion" :show-overflow-tooltip="{ effect: 'light' }">
                                 <template #default="scope">
                                     {{
                                         (scope.row.problemTotal != -1 && scope.row.problemTotal != null)
-                                            ? `${scope.row.problemTotal} /${td('dpp.asset.detail.quality.problemTotalUnit')} ${scope.row.proportion ?? '-'}%`
+                                            ? `${scope.row.problemTotal} /条 ${scope.row.proportion ?? '-'}%`
                                             : '-'
                                     }}
                                 </template>
 
                             </el-table-column>
-                            <el-table-column :label="td('common.texts.operation')" fixed="right" width="140" align="left">
+                            <el-table-column label="操作" fixed="right" width="140" align="left">
                                 <template #default="scope">
                                     <el-button link type="primary" icon="View"
-                                        @click="openDialog(scope.row)">{{ td('dpp.asset.detail.quality.viewProblemData') }}</el-button>
+                                        @click="openDialog(scope.row)">查看问题数据</el-button>
                                 </template>
                             </el-table-column>
+                          <template #empty>
+                            <div class="emptyBg">
+                              <img src="@/assets/common/images/empty-state/empty-nodata.png" alt="" />
+                              <p>暂无记录</p>
+                            </div>
+                          </template>
                         </el-table>
                     </div>
                 </div>
             </el-row>
 
+
         </div>
-        <el-empty :description="td('common.noAssetQualityTask')" v-else>
-            <el-button type="primary" @click="openQualityDialog(undefined)">
-                <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('dpp.asset.detail.quality.addTask') }}
-            </el-button>
-        </el-empty>
-        <!-- Question data pop-up window -->
+      <div class="emptyBg" v-if="!taskData.id">
+        <img src="@/assets/common/images/empty-state/empty-nodata.png" alt="" />
+        <p>暂无记录</p>
+        <el-button type="primary" @click="openQualityDialog(undefined)">
+          <i class="iconfont-mini icon-xinzeng mr5"></i>新增资产质量任务
+        </el-button>
+      </div>
+        <!-- 问题数据弹窗 -->
         <ProblemDialog ref="problemDialogRef" />
         <qualityTaskDialog ref="qualityDialog" @submit-success="fetchData" />
         <DataViewDialog :visible="DataView" :taskType="3" @update:visible="DataView = $event" :data="form"
-            :title="td('dpp.asset.detail.quality.executionRecord')" />
-        <el-dialog :title="td('dpp.asset.detail.quality.schedulePeriod')" v-model="openCron" :append-to="$refs['app-container']" destroy-on-close
+            title="执行记录" />
+        <el-dialog title="调度周期" v-model="openCron" :append-to="$refs['app-container']" destroy-on-close
             :appendTo="'#app'">
             <crontab ref="crontabRef" @hide="openCron = false" @fill="crontabFill" :expression="expression">
             </crontab>
@@ -214,17 +228,17 @@
         </el-dialog>
     </div>
 
-    <!-- Introduce pop-up component and bind visible -->
+    <!-- 引入弹窗组件，绑定visible -->
 
 </template>
 
 <script setup>
 import * as echarts from 'echarts';
 import { useRoute } from 'vue-router';
-import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
+import { ref, onMounted, onBeforeUnmount } from 'vue';
 import moment from 'moment';
 const { proxy } = getCurrentInstance();
-import useDefaultLang from "@/composables/useDefaultLang";
+
 import qualityTaskDialog from '../components/qualityTaskAdd.vue';
 import ProblemDialog from '@/views/da/quality/qualityTaskLog/components/problemData.vue';
 
@@ -242,8 +256,8 @@ import {
     getQualityTaskAsset
 } from "@/api/da/quality/qualityTask";
 const route = useRoute();
-import Crontab from "@/components/Crontab/index.vue";
-const { td,locale } = useDefaultLang();
+import Crontab from "@/components/QtCronEditor/index.vue";
+
 const id = ref(route.query.id)
 
 const { att_rule_audit_q_dimension, } = proxy.useDict(
@@ -274,7 +288,7 @@ function openQualityDialog(row) {
 
 let expression = ref("");
 let openCron = ref(false)
-/** Run instance button action */
+/** 运行实例按钮操作 */
 function handleJobLog(data) {
 
     openCron.value = true;
@@ -286,15 +300,15 @@ function crontabFill(value) {
         status: '1',
         id: Number(taskData.value?.id),
     }).then((response) => {
-        proxy.$modal.msgSuccess(td('common.message.msgOpSuccess'));
+        proxy.$modal.msgSuccess("操作成功");
         fetchData()
     });
 }
-/** Change enabled status value */
+/** 改变启用状态值 */
 function handleStatusChange(status, row, e) {
-    const text = row?.status == "1" ? td('dpp.asset.detail.quality.online') : td('dpp.asset.detail.quality.offline');
+    const text = row?.status == "1" ? "上线" : '下线';
     proxy.$modal
-        .confirm(td('dpp.asset.detail.quality.confirmTaskStatus', '', { action: text, name: row.taskName }))
+        .confirm('确认要"' + text + '","' + row.taskName + '"质量任务吗？')
         .then(function () {
             loading.value = true;
             updateDppQualityTaskStatus({
@@ -303,7 +317,7 @@ function handleStatusChange(status, row, e) {
             })
                 .then((response) => {
                     fetchData()
-                    proxy.$modal.msgSuccess(td('common.message.msgOpSuccess'));
+                    proxy.$modal.msgSuccess("操作成功");
                 })
                 .finally(() => {
                     loading.value = false;
@@ -334,9 +348,9 @@ const openDialog = (row) => {
 
 const selectedRange = ref('7');
 const rangeOptions = [
-    { label: td('dpp.asset.detail.quality.last7Days'), value: '7' },
-    { label: td('dpp.asset.detail.quality.last15Days'), value: '15' },
-    { label: td('dpp.asset.detail.quality.last30Days'), value: '30' }
+    { label: '近7天', value: '7' },
+    { label: '近15天', value: '15' },
+    { label: '近30天', value: '30' }
 ];
 
 const ruleList = ref([]);
@@ -346,12 +360,12 @@ const loading = ref(false);
 
 const columns = ref([
 
-    { key: 8, label: td('dpp.asset.detail.quality.columnLabels.ruleName'), visible: true },
-    { key: 1, label: td('dpp.asset.detail.quality.columnLabels.dbName'), visible: true },
-    { key: 2, label: td('dpp.asset.detail.quality.columnLabels.fieldInfo'), visible: true },
-    { key: 3, label: td('dpp.asset.detail.quality.columnLabels.qualityDimension'), visible: true },
-    { key: 5, label: td('dpp.asset.detail.quality.columnLabels.ruleName'), visible: true },
-    { key: 7, label: td('dpp.asset.detail.quality.columnLabels.problemDataRatio'), visible: true },
+    { key: 8, label: "规则名称", visible: true },
+    { key: 1, label: "数据库名称", visible: true },
+    { key: 2, label: "字段名/中文名", visible: true },
+    { key: 3, label: "质量维度", visible: true },
+    { key: 5, label: "规则名称", visible: true },
+    { key: 7, label: "问题数据量占比", visible: true },
 ]);
 function getLabelsByColumnName(row, columnName) {
     if (!row.rule || !columnName) return '-';
@@ -362,7 +376,7 @@ function getLabelsByColumnName(row, columnName) {
             ? ruleObj.evaColumns
             : Object.values(ruleObj.evaColumns || {});
     } catch (err) {
-        console.warn("Failed to parse rule fields", err);
+        console.warn('规则字段解析失败', err);
         return '-';
     }
 
@@ -376,6 +390,7 @@ function getLabelsByColumnName(row, columnName) {
 
     return labels.join(' , ');
 }
+
 
 const getColumnVisibility = (key) => {
     const column = columns.value.find((col) => col.key === key);
@@ -399,7 +414,7 @@ const loadChartWithData = (data = []) => {
 
     const option = {
         legend: {
-            data: [td('common.qualityTrends')],
+            data: ['质量趋势'],
             left: 'center',
         },
         tooltip: { trigger: 'axis' },
@@ -439,7 +454,7 @@ const loadChartWithData = (data = []) => {
         },
         grid: { left: '3%', right: '4%', bottom: '0%', containLabel: true },
         series: [{
-            name: td('common.qualityTrends'),
+            name: '质量趋势',
             type: 'line',
             data: value,
             symbolSize: 8,
@@ -465,12 +480,13 @@ const loadChartWithData = (data = []) => {
 };
 
 
-// Summary of ratings and quality dimensions
+
+// 评分和质量维度汇总
 const loadScoreAndSummary = async () => {
     try {
         const res = await statisticsEvaluateOne(id.value);
         const result = res?.data || [];
-        // Construct a dimensional map for quick search
+        // 构造一个维度映射，用于快速查找
         const resultMap = result.reduce((map, item) => {
             map[item.dimensionType] = item;
             return map;
@@ -484,10 +500,10 @@ const loadScoreAndSummary = async () => {
             };
         });
     } catch (err) {
-        console.warn("Failed to aggregate scores and dimensions", err);
+        console.warn('评分/维度汇总失败', err);
     }
 };
-// Rule list
+// 规则列表
 const loadRuleTable = async () => {
     try {
         const res = await statisticsEvaluateTable(id.value);
@@ -502,12 +518,13 @@ const loadRuleTable = async () => {
             ruleList.value = [];
         }
     } catch (err) {
-        console.warn("Failed to load rule list", err);
+        console.warn('规则列表失败', err);
     } finally {
     }
 };
 
-// Line chart data
+
+// 折线图数据
 const loadTrendChart = async () => {
     try {
         const range = Number(selectedRange.value);
@@ -519,18 +536,9 @@ const loadTrendChart = async () => {
 
         loadChartWithData(res?.data || []);
     } catch (err) {
-        console.warn("Failed to load line chart data", err);
+        console.warn('折线图数据失败', err);
     }
 };
-
-// Monitor language changes and re-render charts
-watch(locale, () => {
-    if (chartInstance) {
-        chartInstance.dispose();
-        chartInstance = null;
-    }
-    loadTrendChart();
-});
 
 function fetchTrendData(range) {
     return new Promise((resolve) => {
@@ -568,12 +576,13 @@ const fetchData = async () => {
             proportion: 0,
             trendType: '-1',
         }));
-        console.log("✅ Task status returned by the API:", res.data.status);
-        console.log("✅ taskData.status after update:", taskData.value.status);
+        console.log("✅ 接口返回的任务状态是：", res.data.status);
+        console.log("✅ 设置后的 taskData.status 是：", taskData.value.status);
         const data = await fetchTrendData(Number(selectedRange.value));
         loadChartWithData(data);
     }
     if (res.data?.logId) {
+
 
         id.value = res.data.logId
         await Promise.all([
@@ -587,7 +596,7 @@ const fetchData = async () => {
 };
 const handleExecuteOnce = async (row) => {
     if (!row?.id) {
-        proxy.$modal.msgError(td('dpp.asset.detail.quality.invalidTaskId'));
+        proxy.$modal.msgError("无效的任务 ID");
         return;
     }
     loading.value = true;
@@ -611,6 +620,7 @@ const handleResize = () => {
     chartInstance?.resize();
 };
 
+
 onMounted(async () => {
     overallScore.value = route.query.score
 
@@ -625,7 +635,7 @@ onBeforeUnmount(() => {
 
 <style lang="scss" scoped>
 .top-section {
-    margin-bottom: 20px;
+    margin-bottom: var(--qt-space-5);
 }
 
 .echart-container {
@@ -635,12 +645,12 @@ onBeforeUnmount(() => {
 
 .border-item {
     width: 100%;
-    background: #fff;
-    border-radius: 2px;
+    background: var(--qt-surface-background);
+    border-radius: var(--qt-radius-small);
 
     .border-item-head {
         height: 50px;
-        padding: 0 20px;
+        padding: 0 var(--qt-space-5);
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -649,29 +659,32 @@ onBeforeUnmount(() => {
         .head-title {
             font-size: 16px;
             //color: var(--el-color-primary);
-            font-weight: 500;
+            font-weight: var(--qt-font-weight-medium);
             display: flex;
             align-items: center;
 
             &::before {
                 content: "";
                 display: inline-block;
-                width: 3px;
-                height: 20px;
-                background: var(--el-color-primary);
-                margin-right: 10px;
-                border-radius: 2px;
+                width: var(--qt-title-marker-width);
+                height: var(--qt-title-marker-height);
+                background: var(--qt-title-marker-color);
+                margin-right: var(--qt-title-marker-gap);
+                border-radius: var(--qt-title-marker-radius);
             }
         }
     }
 
     .border-item-body {
         height: 360px;
-        padding: 10px 20px;
-        background-color: #fff;
+        padding: 10px var(--qt-space-5);
+        background-color: var(--qt-surface-background);
     }
 }
-
+.emptyBg{
+  font-size: var(--qt-font-size-base);
+  color: var(--qt-text-secondary);
+}
 .overall-score {
     display: flex;
     justify-content: center;
@@ -681,8 +694,8 @@ onBeforeUnmount(() => {
 
     .score {
         font-size: 24px;
-        font-weight: 700;
-        margin-left: 8px;
+        font-weight: var(--qt-font-weight-bold);
+        margin-left: var(--qt-space-2);
     }
 }
 
@@ -706,7 +719,7 @@ onBeforeUnmount(() => {
 .app-container {
     margin: 0px !important;
     padding: 10px;
-    background-color: #f0f2f5
+    background-color: var(--qt-page-background)
 }
 
 .quality-header {
@@ -734,10 +747,10 @@ onBeforeUnmount(() => {
             }
 
             .quality-value {
-                font-weight: 500;
-                font-size: 14px;
-                margin-left: 8px;
-                color: #333;
+                font-weight: var(--qt-font-weight-medium);
+                font-size: var(--qt-font-size-base);
+                margin-left: var(--qt-space-2);
+                color: var(--qt-text-primary);
             }
         }
     }
@@ -748,11 +761,12 @@ onBeforeUnmount(() => {
         align-items: center;
 
         .btn-margin-right {
-            margin-right: 8px;
+            margin-right: var(--qt-space-2);
             margin-bottom: 6px;
         }
     }
 }
+
 
 .info-left {
     display: flex;
@@ -761,13 +775,13 @@ onBeforeUnmount(() => {
 }
 
 .info-item {
-    font-size: 14px;
+    font-size: var(--qt-font-size-base);
 }
 
 .label {
-    color: #909399;
-    font-weight: 500;
-    margin-right: 4px;
+    color: var(--qt-text-secondary);
+    font-weight: var(--qt-font-weight-medium);
+    margin-right: var(--qt-space-1);
 }
 
 .btn-right {

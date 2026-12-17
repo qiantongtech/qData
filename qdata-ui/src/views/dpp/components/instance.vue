@@ -27,162 +27,71 @@
     v-model="visibleDialog"
     draggable
     class="medium-dialog"
-    :title="effectiveTitle"
+    :title="title"
     destroy-on-close
+    width="1200px"
   >
-    <el-table stripe height="580px" v-loading="loading" :data="jobLogList">
-      <el-table-column
-        width="150"
-        :label="td('dpp.instance.integratioTask.id', 'No.')"
-        align="left"
-        prop="id"
-      />
-      <el-table-column
-        :show-overflow-tooltip="{ effect: 'light' }"
-        :label="td('dpp.instance.integratioTask.taskInstanceName', 'Task Instance Name')"
-        align="left"
-        width="300"
-        prop="taskInstanceName"
-      >
-        <template #default="scope">
-          {{ scope.row.name || "-" }}
-        </template>
-      </el-table-column>
-      <el-table-column
-        width="100"
-        :label="td('dpp.instance.integratioTask.executionType', 'Execution Type')"
-        align="left"
-        prop="commandType"
-      >
-        <template #default="scope">
-          <dict-tag
-            :options="dpp_etl_task_instance_command_type"
-            :value="scope.row.commandType.trim()"
-          />
-        </template>
-      </el-table-column>
-      <el-table-column
-        width="100"
-        :label="td('dpp.instance.integratioTask.executionStatus', 'Execution Status')"
-        align="left"
-        prop="status"
-      >
-        <template #default="scope">
-          <dict-tag
-            :options="dpp_etl_node_instance"
-            :value="scope.row.status.trim()"
-          />
-        </template>
-      </el-table-column>
-      <el-table-column
-        width="160"
-        :label="td('dpp.instance.integratioTask.startTime', 'Start Time')"
-        align="left"
-        prop="startTime"
-        :show-overflow-tooltip="{ effect: 'light' }"
-      >
-        <template #default="scope">
-          <span>{{
-            parseTime(scope.row.startTime, "{y}-{m}-{d} {h}:{i}") || "-"
-          }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column
-        width="160"
-        :label="td('dpp.instance.integratioTask.endTime', 'End Time')"
-        align="left"
-        prop="endTime"
-        :show-overflow-tooltip="{ effect: 'light' }"
-      >
-        <template #default="scope">
-          <span>{{
-            parseTime(scope.row.endTime, "{y}-{m}-{d} {h}:{i}") || "-"
-          }}</span>
-        </template>
-      </el-table-column>
-
-      <el-table-column
-        :label="td('dpp.instance.integratioTask.extractionCount', 'Extraction Count')"
-        align="left"
-        prop="extractionCount"
-        width="80"
-      >
-        <template #default="scope">
-          {{ "-" }}
-        </template>
-      </el-table-column>
-      <el-table-column
-        :label="td('dpp.instance.integratioTask.writeCount', 'Write Count')"
-        align="left"
-        prop="writeCount"
-        width="80"
-      >
-        <template #default="scope">
-          {{ "-" }}
-        </template>
-      </el-table-column>
-      <el-table-column
-        :label="td('dpp.instance.integratioTask.responsiblePerson', 'Responsible Person')"
-        align="left"
-        prop="personChargeName"
-        width="80"
-      >
-        <template #default="scope">
-          {{ scope.row.personChargeName || "-" }}
-        </template>
-      </el-table-column>
-      <el-table-column
-        :label="td('common.texts.operation', 'Operation')"
-        align="center"
-        class-name="small-padding fixed-width"
-        fixed="right"
-        width="200"
-      >
-        <template #default="scope">
-          <el-button
-            link
-            type="primary"
-            icon="View"
-            @click="logDetailCatList(scope.row)"
-            >{{
-              td("dpp.instance.integratioTask.detail", "Detail")
-            }}</el-button
-          >
-          <el-button
-            link
-            type="warning"
-            @click="handleExport(scope.row)"
-            icon="Download"
-            @mousedown="(e) => e.preventDefault()"
-          >
-            {{ td("dpp.instance.integratioTask.downloadLog", "Download Log") }}
-          </el-button>
-        </template>
-      </el-table-column>
-      <template #empty>
-        <div class="emptyBg">
-          <p>{{ td("common.noData") }}</p>
-        </div>
+    <qt-table v-bind="tableStore" ref="tableRef">
+      <template #taskInstanceName="scope">
+        {{ scope.row.name || "-" }}
       </template>
-    </el-table>
-    <pagination
-      v-show="total > 0"
-      :total="total"
-      v-model:page="queryParams.pageNum"
-      v-model:limit="queryParams.pageSize"
-      @pagination="getList"
-    />
+      <template #commandType="scope">
+        <qt-dict-tag
+          :options="dpp_etl_task_instance_command_type"
+          :value="scope.row.commandType.trim()"
+        />
+      </template>
+      <template #status="scope">
+        <qt-dict-tag
+          :options="dpp_etl_node_instance"
+          :value="scope.row.status.trim()"
+        />
+      </template>
+      <template #startTime="scope">
+        <span>{{
+          parseTime(scope.row.startTime, "{y}-{m}-{d} {h}:{i}") || "-"
+        }}</span>
+      </template>
+      <template #endTime="scope">
+        <span>{{
+          parseTime(scope.row.endTime, "{y}-{m}-{d} {h}:{i}") || "-"
+        }}</span>
+      </template>
+      <template #extractionCount> - </template>
+      <template #writeCount> - </template>
+      <template #personChargeName="scope">
+        {{ scope.row.personChargeName || "-" }}
+      </template>
+      <template #handle="{ row }">
+        <el-button
+          link
+          type="primary"
+          icon="View"
+          :loading="logLoading[row.id]"
+          @click="logDetailCatList(row)"
+          >查看日志</el-button
+        >
+        <el-button
+          link
+          type="warning"
+          :loading="downloadLoading[row.id]"
+          @click="handleExport(row)"
+          icon="Download"
+          @mousedown="(e) => e.preventDefault()"
+        >
+          下载日志
+        </el-button>
+      </template>
+    </qt-table>
     <template #footer>
       <div style="text-align: right">
-        <el-button @click="visibleDialog = false">{{
-          td("common.button.close", "Close")
-        }}</el-button>
+        <el-button @click="visibleDialog = false">关闭</el-button>
       </div>
     </template>
   </el-dialog>
   <!-- Scheduling log details -->
   <el-dialog
-    :title="td('dpp.instance.integratioTask.detail', 'Detail')"
+    title="查看日志"
     v-model="open"
     width="800px"
     :append-to="$refs['app-container']"
@@ -192,9 +101,7 @@
     <div v-html="formattedText"></div>
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="open = false">{{
-          td("common.button.close", "Close")
-        }}</el-button>
+        <el-button @click="open = false">关 闭</el-button>
       </div>
     </template>
   </el-dialog>
@@ -202,19 +109,28 @@
 </template>
 
 <script setup>
-import { defineProps, defineEmits, ref, computed, watch } from "vue";
+import {
+  defineProps,
+  defineEmits,
+  ref,
+  computed,
+  watch,
+  reactive,
+  getCurrentInstance,
+} from "vue";
 import { listDppEtlTaskInstance } from "@/api/dpp/instance/job";
-import TaskLogDialog from "@/views/dpp/components/taskLog.vue";
+import TaskLogDialog from "@/views/dpp/components/logs/taskLog.vue";
 import {
   getRunTaskInstance,
   getLogByTaskInstanceId,
 } from "@/api/dpp/task/index.js";
 import request from "@/utils/request";
-import useDefaultLang from "@/composables/useDefaultLang";
 
-const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
 const { dpp_etl_node_instance } = proxy.useDict("dpp_etl_node_instance");
+
+const logLoading = reactive({});
+const downloadLoading = reactive({});
 const { dpp_etl_node_type, dpp_etl_task_instance_command_type } = proxy.useDict(
   "dpp_etl_node_type",
   "dpp_etl_task_instance_command_type"
@@ -225,71 +141,116 @@ const props = defineProps({
   taskType: { type: Number, default: 1 },
   data: { type: Object, default: () => ({}) },
 });
-const effectiveTitle = computed(() => props.title || td('dpp.instance.formTitle'));
+
 const open = ref(false);
-let form = ref();
-let queryParams = ref({
-  pageNum: 1,
-  pageSize: 10,
-  nodeId: undefined,
-  taskId: undefined,
+const tableRef = ref(null);
+const tableStore = reactive({
+  config: {
+    table: {
+      stripe: true,
+      rowKey: "id",
+      height: "580px",
+    },
+  },
+  columns: [
+    { label: "编号", prop: "id", width: 150, sortable: true },
+    {
+      label: "任务名称",
+      prop: "name",
+      align: "left",
+      width: 240,
+      showOverflowTooltip: { effect: "light" },
+    },
+    {
+      label: "执行类型",
+      prop: "commandType",
+      width: 100,
+      slot: "commandType",
+    },
+    { label: "执行状态", prop: "status", width: 100, slot: "status" },
+    {
+      label: "开始时间",
+      prop: "startTime",
+      width: 160,
+      sortable: true,
+      date: true,
+      showOverflowTooltip: { effect: "light" },
+    },
+    {
+      label: "结束时间",
+      prop: "endTime",
+      width: 160,
+      sortable: true,
+      date: true,
+      showOverflowTooltip: { effect: "light" },
+    },
+    {
+      label: "抽取量",
+      prop: "extractionCount",
+      width: 80,
+    },
+    { label: "写入量", prop: "writeCount", width: 80 },
+    {
+      label: "责任人",
+      prop: "personChargeName",
+      width: 120,
+    },
+    { label: "操作", width: 200, fixed: "right", slot: "handle" },
+  ],
+  func: listDppEtlTaskInstance,
+  params: {
+    nodeId: undefined,
+    taskId: undefined,
+  },
 });
+
 const formattedText = computed(() => {
   return msg.value ? msg.value.replace(/\n/g, "<br>") : ""; // Replace newlines with <br> tags
 });
+
 /** Export button action */
 async function handleExport(row) {
-  proxy.download(
-    "/dpp/etlTaskInstance/downloadLog",
-    {
-      taskInstanceId: row.id,
-    },
-    `${row.name}.log`
-  );
+  downloadLoading[row.id] = true;
+  try {
+    proxy.download(
+      "/dpp/etlTaskInstance/downloadLog",
+      {
+        taskInstanceId: row.id,
+      },
+      `${row.name}.log`
+    );
+  } finally {
+    setTimeout(() => {
+      downloadLoading[row.id] = false;
+    }, 1000);
+  }
 }
+
 let msg = ref();
 async function logDetailCatList(row) {
-  msg.value = {};
-  const response = await getLogByTaskInstanceId({ taskInstanceId: row.id });
-  msg.value = response.data.log;
-  open.value = true;
+  logLoading[row.id] = true;
+  try {
+    msg.value = {};
+    const response = await getLogByTaskInstanceId({ taskInstanceId: row.id });
+    msg.value = response.data.log;
+    open.value = true;
+  } finally {
+    logLoading[row.id] = false;
+  }
 }
-const logDialogRef = ref(null);
 
-// Open the log pop-up window
-// const logDetailCatList = (row) => {
-//     logDialogRef.value.open(row.id);
-// };
-const total = ref(0);
-const dateRange = ref([]);
-let jobLogList = ref([]);
-let loading = ref(false);
-/** Query scheduling log list */
-function getList() {
-  loading.value = true;
-  queryParams.value.taskId = props.data.id;
-  queryParams.value.taskType = props.taskType;
-  listDppEtlTaskInstance({
-    ...queryParams.value,
-  }).then((response) => {
-    jobLogList.value = response.data.rows;
-    console.log(
-      "🚀 ~ listDppEtlTaskInstance ~ jobLogList.value:",
-      jobLogList.value
-    );
-    total.value = response.data.total;
-    loading.value = false;
-  });
-}
 const emit = defineEmits(["update:visible", "confirm"]);
 
 watch(
   () => props.visible,
   (newVal) => {
     if (newVal) {
-      getList();
-    } else {
-      jobLogList.value = [];
+      tableStore.params.taskId = props.data.id;
+      tableStore.params.taskType = props.taskType;
+      // Wait for table to be mounted or refreshed
+      setTimeout(() => {
+        tableRef.value?.getList();
+      }, 0);
     }
   }
 );
@@ -303,15 +264,4 @@ const visibleDialog = computed({
     emit("update:visible", newValue);
   },
 });
-
-// How to close a dialog box
-const closeDialog = () => {
-  emit("update:visible", false);
-};
-
-// How to save data
-const saveData = () => {
-  emit("confirm", localNode.value);
-  emit("update:visible", false);
-};
 </script>

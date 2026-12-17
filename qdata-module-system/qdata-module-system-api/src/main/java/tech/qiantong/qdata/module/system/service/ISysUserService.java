@@ -213,6 +213,14 @@ public interface ISysUserService
     public int resetUserPwd(String userName, String password);
 
     /**
+     * 更新用户apiToken
+     * @param userName
+     * @param token
+     * @return
+     */
+    int resetUserApiToken(String userName, String token);
+
+    /**
      * Delete user by user ID
      *
      * @param userId user ID

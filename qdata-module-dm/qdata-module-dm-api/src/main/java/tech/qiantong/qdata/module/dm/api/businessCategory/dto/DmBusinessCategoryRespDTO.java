@@ -27,7 +27,7 @@ package tech.qiantong.qdata.module.dm.api.businessCategory.dto;
 import lombok.Data;
 
 /**
- * Business Category DTO - DM_BUSINESS_CATEGORY
+ * 业务分类 DTO 对象 DM_BUSINESS_CATEGORY
  *
  * @author qdata
  * @date 2026-04-08
@@ -40,37 +40,37 @@ public class DmBusinessCategoryRespDTO {
     /** ID */
     private Long id;
 
-    /** Layer Code */
+    /** 层级编码 */
     private String code;
 
-    /** Business Category Name */
+    /** 业务分类名称 */
     private String name;
 
-    /** Parent ID */
+    /** 关联上级ID */
     private Long parentId;
 
-    /** Sort Order */
+    /** 排序 */
     private Long sortOrder;
 
-    /** Description */
+    /** 描述 */
     private String description;
 
-    /** English Abbreviation */
+    /** 英文缩写名 */
     private String engName;
 
-    /** Owner Phone */
+    /** 负责人手机号 */
     private String ownerPhone;
 
-    /** Owner ID */
+    /** 负责人ID */
     private Long ownerId;
 
-    /** Data Domain ID */
+    /** 数据域ID */
     private Long domainId;
 
-    /** Valid Flag; 0: invalid, 1: valid */
+    /** 是否有效;0：无效，1：有效 */
     private Boolean validFlag;
 
-    /** Delete Flag; 1: deleted, 0: not deleted */
+    /** 删除标志;1：已删除，0：未删除 */
     private Boolean delFlag;
 
 

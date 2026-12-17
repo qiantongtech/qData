@@ -30,6 +30,7 @@
 
     <resultMap type="DppEtlTaskInstanceDO" id="DppEtlTaskInstanceResult">
         <result property="id" column="ID"/>
+        <result property="taskType" column="TASK_TYPE"/>
         <result property="name" column="NAME"/>
         <result property="taskId" column="TASK_ID"/>
         <result property="taskCode" column="TASK_CODE"/>
@@ -46,9 +47,21 @@
         <result property="subTaskFlag" column="SUB_TASK_FLAG"/>
         <result property="status" column="STATUS"/>
         <result property="dsId" column="DS_ID"/>
-        <result property="scheduler" column="SCHEDULER"/>
-        <result property="actuator" column="ACTUATOR"/>
-        <result property="quartzId" column="QUARTZ_ID"/>
+        <result property="jobId" column="JOB_ID"/>
+        <result property="receivedBytes" column="RECEIVED_BYTES"/>
+        <result property="writeBytes" column="WRITE_BYTES"/>
+        <result property="receivedCount" column="RECEIVED_COUNT"/>
+        <result property="writeCount" column="WRITE_COUNT"/>
+        <result property="receivedQps" column="RECEIVED_QPS"/>
+        <result property="writeQps" column="WRITE_QPS"/>
+        <result property="receivedBytesPerSecond" column="RECEIVED_BYTES_PER_SECOND"/>
+        <result property="writeBytesPerSecond" column="WRITE_BYTES_PER_SECOND"/>
+        <result property="committedCount" column="COMMITTED_COUNT"/>
+        <result property="committedQps" column="COMMITTED_QPS"/>
+        <result property="committedBytes" column="COMMITTED_BYTES"/>
+        <result property="committedBytesPerSecond" column="COMMITTED_BYTES_PER_SECOND"/>
+        <result property="intermediateQueueSize" column="INTERMEDIATE_QUEUE_SIZE"/>
+        <result property="tableMetricsJson" column="TABLE_METRICS_JSON" jdbcType="CLOB"/>
         <result property="validFlag" column="VALID_FLAG"/>
         <result property="delFlag" column="DEL_FLAG"/>
         <result property="createBy" column="CREATE_BY"/>
@@ -62,6 +75,7 @@
 
     <sql id="selectDppEtlTaskInstanceVo">
         select ID,
+               TASK_TYPE,
                NAME,
                TASK_ID,
                TASK_CODE,
@@ -78,9 +92,21 @@
                SUB_TASK_FLAG,
                STATUS,
                DS_ID,
-               SCHEDULER,
-               ACTUATOR,
-               QUARTZ_ID,
+               JOB_ID,
+               RECEIVED_BYTES,
+               WRITE_BYTES,
+               RECEIVED_COUNT,
+               WRITE_COUNT,
+               RECEIVED_QPS,
+               WRITE_QPS,
+               RECEIVED_BYTES_PER_SECOND,
+               WRITE_BYTES_PER_SECOND,
+               COMMITTED_COUNT,
+               COMMITTED_QPS,
+               COMMITTED_BYTES,
+               COMMITTED_BYTES_PER_SECOND,
+               INTERMEDIATE_QUEUE_SIZE,
+               TABLE_METRICS_JSON,
                VALID_FLAG,
                DEL_FLAG,
                CREATE_BY,
@@ -96,7 +122,8 @@
     <select id="selectDppEtlTaskInstanceList" parameterType="DppEtlTaskInstanceDO" resultMap="DppEtlTaskInstanceResult">
         <include refid="selectDppEtlTaskInstanceVo"/>
         <where>
-            <if test="name != null  and name != ''">and NAME like concat('%', #{name}, '%')</if>
+            <if test="name != null  and name != ''">and NAME like concat(concat('%', #{name}), '%')</if>
+            <if test="taskType != null  and taskType != ''">and TASK_TYPE = #{taskType}</if>
             <if test="taskId != null ">and TASK_ID = #{taskId}</if>
             <if test="taskCode != null  and taskCode != ''">and TASK_CODE = #{taskCode}</if>
             <if test="taskVersion != null ">and TASK_VERSION = #{taskVersion}</if>
@@ -112,9 +139,6 @@
             <if test="subTaskFlag != null  and subTaskFlag != ''">and SUB_TASK_FLAG = #{subTaskFlag}</if>
             <if test="status != null  and status != ''">and STATUS = #{status}</if>
             <if test="dsId != null ">and DS_ID = #{dsId}</if>
-            <if test="scheduler != null ">and SCHEDULER = #{scheduler}</if>
-            <if test="actuator != null ">and ACTUATOR = #{actuator}</if>
-            <if test="quartzId != null ">and QUARTZ_ID = #{quartzId}</if>
             <if test="createTime != null ">and CREATE_TIME = #{createTime}</if>
         </where>
     </select>
@@ -128,6 +152,7 @@
         insert into DPP_ETL_TASK_INSTANCE
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="id != null">ID,</if>
+            <if test="taskType != null">TASK_TYPE,</if>
             <if test="name != null">NAME,</if>
             <if test="taskId != null">TASK_ID,</if>
             <if test="taskCode != null">TASK_CODE,</if>
@@ -144,9 +169,6 @@
             <if test="subTaskFlag != null">SUB_TASK_FLAG,</if>
             <if test="status != null">STATUS,</if>
             <if test="dsId != null">DS_ID,</if>
-            <if test="scheduler != null ">SCHEDULER,</if>
-            <if test="actuator != null ">ACTUATOR,</if>
-            <if test="quartzId != null ">QUARTZ_ID,</if>
             <if test="validFlag != null">VALID_FLAG,</if>
             <if test="delFlag != null">DEL_FLAG,</if>
             <if test="createBy != null">CREATE_BY,</if>
@@ -159,6 +181,7 @@
         </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="id != null">#{id},</if>
+            <if test="taskType != null">#{taskType},</if>
             <if test="name != null">#{name},</if>
             <if test="taskId != null">#{taskId},</if>
             <if test="taskCode != null">#{taskCode},</if>
@@ -175,9 +198,6 @@
             <if test="subTaskFlag != null">#{subTaskFlag},</if>
             <if test="status != null">#{status},</if>
             <if test="dsId != null">#{dsId},</if>
-            <if test="scheduler != null ">#{scheduler},</if>
-            <if test="actuator != null ">#{actuator},</if>
-            <if test="quartzId != null ">#{quartzId},</if>
             <if test="validFlag != null">#{validFlag},</if>
             <if test="delFlag != null">#{delFlag},</if>
             <if test="createBy != null">#{createBy},</if>
@@ -194,6 +214,7 @@
         update DPP_ETL_TASK_INSTANCE
         <trim prefix="SET" suffixOverrides=",">
             <if test="name != null">NAME = #{name},</if>
+            <if test="taskType != null">TASK_TYPE = #{taskType},</if>
             <if test="taskId != null">TASK_ID = #{taskId},</if>
             <if test="taskCode != null">TASK_CODE = #{taskCode},</if>
             <if test="taskVersion != null">TASK_VERSION = #{taskVersion},</if>
@@ -209,9 +230,6 @@
             <if test="subTaskFlag != null">SUB_TASK_FLAG = #{subTaskFlag},</if>
             <if test="status != null">STATUS = #{status},</if>
             <if test="dsId != null">DS_ID = #{dsId},</if>
-            <if test="scheduler != null ">SCHEDULER = #{scheduler},</if>
-            <if test="actuator != null ">ACTUATOR = #{actuator},</if>
-            <if test="quartzId != null ">QUARTZ_ID = #{quartzId},</if>
             <if test="validFlag != null">VALID_FLAG = #{validFlag},</if>
             <if test="delFlag != null">DEL_FLAG = #{delFlag},</if>
             <if test="createBy != null">CREATE_BY = #{createBy},</if>
@@ -267,13 +285,14 @@
         ti.COMMAND_TYPE,
         ti.SUB_TASK_FLAG,
         ti.STATUS,
-        '1' AS "dataType"
+        '1' AS dataType
         FROM
         DPP_ETL_TASK_INSTANCE ti
         LEFT JOIN DPP_ETL_TASK_LOG tl ON tl.CODE = ti.TASK_CODE AND tl.VERSION = ti.TASK_VERSION AND tl.DEL_FLAG = 0
         WHERE
         ti.TASK_TYPE = '4'
         AND ti.DEL_FLAG = 0
+        AND (ti.PARENT_TASK_INSTANCE_ID IS NULL OR ti.PARENT_TASK_INSTANCE_ID = 0)
         <if test="params.projectCode!=null and params.projectCode!=''">
             AND ti.PROJECT_CODE = #{params.projectCode}
         </if>
@@ -281,13 +300,32 @@
             AND ti.CAT_CODE LIKE CONCAT(#{params.catCode}, '%')
         </if>
         <if test="params.name!=null and params.name!=''">
-            AND ti.NAME LIKE CONCAT('%',CONCAT(#{params.name}, '%'))
+            AND ti.NAME LIKE concat(concat('%',#{params.name}), '%')
         </if>
         <if test="params.jobName!=null and params.jobName!=''">
             AND ti.NAME LIKE CONCAT(#{params.jobName}, '%')
         </if>
         <if test="params.status!=null and params.status!=''">
-            AND ti.status = #{params.status}
+            <choose>
+                <when test="params.status == 'waiting'">
+                    AND ti.STATUS IN ('0', '12')
+                </when>
+                <when test="params.status == 'running'">
+                    AND ti.STATUS IN ('1', '2', '4', '14', '15', '17')
+                </when>
+                <when test="params.status == 'success'">
+                    AND ti.STATUS = '7'
+                </when>
+                <when test="params.status == 'failed'">
+                    AND ti.STATUS = '6'
+                </when>
+                <when test="params.status == 'stopped'">
+                    AND ti.STATUS IN ('5', '9')
+                </when>
+                <otherwise>
+                    AND ti.STATUS = #{params.status}
+                </otherwise>
+            </choose>
         </if>
         <if test="params.startTime!=null and params.startTime!=''">
             <choose>
@@ -300,18 +338,24 @@
                 <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
                     AND ti.START_TIME >= to_timestamp(#{params.startTime},'YYYY-MM-DD HH24:MI:SS')
                 </when>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'gbase8s'">
+                    AND ti.START_TIME >= to_timestamp(#{params.startTime},'YYYY-MM-DD HH24:MI:SS')
+                </when>
             </choose>
         </if>
         <if test="params.endTime!=null and params.endTime!=''">
             <choose>
                 <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
-                    AND STR_TO_DATE(#{params.endTime},'%Y-%m-%d %H:%i:%s') >= ti.END_TIME
+                    AND STR_TO_DATE(#{params.endTime},'%Y-%m-%d %H:%i:%s') >= ti.START_TIME
                 </when>
                 <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
-                    AND TO_DATE(#{params.endTime},'YYYY-MM-DD HH24:MI:SS') >= ti.END_TIME
+                    AND TO_DATE(#{params.endTime},'YYYY-MM-DD HH24:MI:SS') >= ti.START_TIME
                 </when>
                 <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
-                    AND to_timestamp(#{params.endTime},'YYYY-MM-DD HH24:MI:SS') >= ti.END_TIME
+                    AND to_timestamp(#{params.endTime},'YYYY-MM-DD HH24:MI:SS') >= ti.START_TIME
+                </when>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'gbase8s'">
+                    AND to_timestamp(#{params.endTime},'YYYY-MM-DD HH24:MI:SS') >= ti.START_TIME
                 </when>
             </choose>
         </if>
@@ -334,9 +378,9 @@
                         ni.STATUS,
                         ni.NODE_TYPE AS nodeType,
                         ni.LOG_PATH  AS logPath,
-                        null         AS taskInstanceId,
+                        ni.TASK_INSTANCE_ID AS taskInstanceId,
                         null         AS nodeInstanceId,
-                        '2'          AS "dataType"
+                        '2'          AS dataType
                  FROM DPP_ETL_NODE_INSTANCE ni
                           LEFT JOIN DPP_ETL_NODE_LOG il
                                     ON il.CODE = ni.NODE_CODE AND il.VERSION = ni.NODE_VERSION AND il.DEL_FLAG = 0
@@ -361,7 +405,7 @@
                      null AS logPath,
                      ti.PARENT_TASK_INSTANCE_ID AS taskInstanceId,
                      ti.PARENT_NODE_INSTANCE_ID AS nodeInstanceId,
-                     '5' AS "dataType"
+                     '5' AS dataType
                  FROM
                      DPP_ETL_NODE_INSTANCE ni
                      JOIN DPP_ETL_TASK_INSTANCE ti
@@ -385,7 +429,8 @@
                ni.STATUS,
                ni.NODE_TYPE,
                ni.LOG_PATH,
-               '3'          AS "dataType"
+               ni.TASK_INSTANCE_ID AS taskInstanceId,
+               '3'          AS dataType
         FROM DPP_ETL_TASK_INSTANCE ti
                  JOIN DPP_ETL_NODE_INSTANCE ni ON ti.ID = ni.TASK_INSTANCE_ID AND ni.DEL_FLAG = 0
                  LEFT JOIN DPP_ETL_NODE_LOG il
@@ -394,5 +439,21 @@
           AND ti.PARENT_NODE_INSTANCE_ID = #{nodeInstanceId}
           AND ti.DEL_FLAG = 0
         ORDER BY ni.START_TIME DESC
+    </select>
+    <select id="getLastTaskInstance" resultType="tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskInstanceDO">
+        SELECT
+            v.*
+        FROM
+            DPP_ETL_TASK_INSTANCE v
+        JOIN (
+            SELECT
+                MAX( v.START_TIME ) AS START_TIME,v.TASK_ID
+            FROM
+                DPP_ETL_TASK_INSTANCE v
+            WHERE v.TASK_ID IN
+            <foreach item="item" collection="taskIdList" separator="," open="(" close=")" index="index">
+                #{item}
+            </foreach>
+            GROUP BY v.TASK_ID) max ON max.TASK_ID = v.TASK_ID AND max.START_TIME = v.START_TIME
     </select>
 </mapper>

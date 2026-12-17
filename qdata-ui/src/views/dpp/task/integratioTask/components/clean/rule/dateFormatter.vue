@@ -24,78 +24,67 @@
 
 <!-- Date format normalization -->
 <template>
-  <el-form ref="formRef" :model="form" label-width="130px" :disabled="false">
-    <el-row>
-      <el-col :span="12">
-        <el-form-item
-          :label="td('dpp.cleanRule.dateFormat', 'Date Format')"
-          prop="selectedOption"
-          :rules="
-            !falg
-              ? [
-                  {
-                    required: true,
-                    message: td('dpp.cleanRule.selectDateFormat', 'Please select date format'),
-                    trigger: 'change',
-                  },
-                ]
-              : []
-          "
-        >
-          <template v-if="!falg">
-            <el-select
-              v-model="form.selectedOption"
-              :placeholder="td('dpp.cleanRule.selectDateFormat', 'Please select date format')"
-              class="rule-half"
-            >
-              <el-option label="yyyy" value="yyyy" />
-              <el-option label="yyyy-MM" value="yyyy-MM" />
-              <el-option label="yyyy-MM-dd" value="yyyy-MM-dd" />
-              <el-option label="yy-MM-dd" value="yy-MM-dd" />
-              <el-option
-                label="yyyy-MM-dd HH:mm:ss"
-                value="yyyy-MM-dd HH:mm:ss"
-              />
-            </el-select>
-          </template>
-          <div v-else class="form-readonly">{{ selectedOptionText }}</div>
-        </el-form-item>
-      </el-col>
-    </el-row>
-    <el-row>
-      <el-col :span="12" v-if="form.selectedOption == '1'">
-        <el-form-item
-          :label="td('dpp.cleanRule.dateFormat', 'Date Format')"
-          prop="targetFormat"
-          :rules="
-            !falg
-              ? [
-                  {
-                    required: true,
-                    message: td('dpp.cleanRule.inputDateFormat', 'Please enter date format, e.g.: YY-MM-DD'),
-                    trigger: 'blur',
-                  },
-                ]
-              : []
-          "
-        >
-          <el-input
-            v-if="!falg"
-            v-model="form.targetFormat"
-            :placeholder="td('dpp.cleanRule.inputDateFormat', 'Please enter date format, e.g.: YY-MM-DD')"
-            class="rule-half"
+  <el-form ref="formRef" :model="form" label-width="130px" class="column-form" :disabled="false">
+    <el-form-item
+      label="日期格式"
+      prop="selectedOption"
+      class="row-full"
+      :rules="
+        !falg
+          ? [
+              {
+                required: true,
+                message: '请选择日期格式',
+                trigger: 'change',
+              },
+            ]
+          : []
+      "
+    >
+      <template v-if="!falg">
+        <el-select v-model="form.selectedOption" placeholder="请选择日期格式">
+          <el-option label="yyyy" value="yyyy" />
+          <el-option label="yyyy-MM" value="yyyy-MM" />
+          <el-option label="yyyy-MM-dd" value="yyyy-MM-dd" />
+          <el-option label="yy-MM-dd" value="yy-MM-dd" />
+          <el-option
+            label="yyyy-MM-dd HH:mm:ss"
+            value="yyyy-MM-dd HH:mm:ss"
           />
-          <div v-else class="form-readonly">{{ form.targetFormat || "-" }}</div>
-        </el-form-item>
-      </el-col>
-    </el-row>
+        </el-select>
+      </template>
+      <div v-else class="form-readonly">{{ selectedOptionText }}</div>
+    </el-form-item>
+    <el-form-item
+      v-if="form.selectedOption == '1'"
+      label="日期格式"
+      prop="targetFormat"
+      class="row-full"
+      :rules="
+        !falg
+          ? [
+              {
+                required: true,
+                message: '请输入日期格式，例如：YY-MM-DD',
+                trigger: 'blur',
+              },
+                  { pattern: /^(?!\s*$).+/, message: '日期格式，例如：YY-MM-DD不能为空格', trigger: 'blur' },
+            ]
+          : []
+      "
+    >
+      <el-input
+        v-if="!falg"
+        v-model="form.targetFormat"
+        placeholder="请输入日期格式，例如：YY-MM-DD"
+      />
+      <div v-else class="form-readonly">{{ form.targetFormat || "-" }}</div>
+    </el-form-item>
   </el-form>
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
 import { reactive, ref, watch } from "vue";
-const { td } = useDefaultLang();
 
 const props = defineProps({
   form: Object,
@@ -122,7 +111,7 @@ const form = reactive({
   ...props.form,
 });
 const selectedOptionText = computed(() => {
-  if (form.selectedOption === "1") return td('dpp.cleanRule.custom', 'Custom');
+  if (form.selectedOption === "1") return "自定义";
   return form.selectedOption || "-";
 });
 
@@ -161,13 +150,3 @@ function validate() {
 
 defineExpose({ validate });
 </script>
-
-<style scoped>
-.form-readonly {
-  min-height: 32px;
-  line-height: 32px;
-}
-.rule-half {
-  width: 100%;
-}
-</style>

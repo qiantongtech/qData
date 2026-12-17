@@ -65,10 +65,14 @@ public interface McTableMapper extends BaseMapperX<McTableDO> {
                         , "t4.DATASOURCE_TYPE AS datasourceType"
                         , "u.PHONENUMBER AS createPhoneNumber"
                         , "u2.PHONENUMBER AS updatePhoneNumber"
+                        , "business_user.NICK_NAME AS businessLeaderName"
+                        , "tech_user.NICK_NAME AS techLeaderName"
                 )
                 .leftJoin("MC_DB d ON t.DB_ID=d.id")
                 .leftJoin("SYSTEM_USER u on t.CREATOR_ID = u.USER_ID AND u.DEL_FLAG = '0'")
                 .leftJoin("SYSTEM_USER u2 on t.UPDATER_ID = u2.USER_ID AND u2.DEL_FLAG = '0'")
+                .leftJoin("SYSTEM_USER business_user ON business_user.USER_ID = t.BUSINESS_LEADER AND business_user.DEL_FLAG = '0'")
+                .leftJoin("SYSTEM_USER tech_user ON tech_user.USER_ID = t.TECH_LEADER AND tech_user.DEL_FLAG = '0'")
                 .leftJoin("DA_ASSET da ON da.TABLE_ID = t.ID AND da.DEL_FLAG = '0'")
                 .leftJoin("DA_DATASOURCE t4 ON t.datasource_id = t4.id AND t4.DEL_FLAG = '0'");
         lambdaWrapperX.eqIfPresent(McTableDO::getTaskId, reqVO.getTaskId())

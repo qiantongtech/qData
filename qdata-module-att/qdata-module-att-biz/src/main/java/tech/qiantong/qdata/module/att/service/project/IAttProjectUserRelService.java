@@ -73,6 +73,9 @@ public interface IAttProjectUserRelService extends IService<AttProjectUserRelDO>
      */
     int updateUserListAndRoleList(AttProjectUserRelSaveReqVO updateReqVO);
 
+    /** 按真实关联记录判断本次删除是否会清空项目成员。 */
+    boolean willRemoveAllMembers(Collection<Long> idList);
+
     /**
      * Delete Project-User Relationship
      *

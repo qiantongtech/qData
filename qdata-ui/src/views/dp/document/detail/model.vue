@@ -23,274 +23,65 @@
 -->
 
 <template>
-  <div class="justify-between mb15">
-    <el-row :gutter="15" class="btn-style">
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          @click="handleAdd"
-          v-hasPermi="['dp:model:add']"
-          @mousedown="(e) => e.preventDefault()"
-        >
-          <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('dp.common.add') }}
-        </el-button>
-      </el-col>
-    </el-row>
-    <div class="justify-end top-right-btn">
-      <right-toolbar
-        v-model:showSearch="showSearch"
-        @queryTable="getList"
-        :columns="columns"
-      ></right-toolbar>
-    </div>
-  </div>
-  <el-table
-    stripe
-    height="400"
-    v-loading="loading"
-    :data="dpModelList"
-    @selection-change="handleSelectionChange"
-    :default-sort="defaultSort"
-    @sort-change="handleSortChange"
+  <qt-wrap
+    :columns="tableStore.columns"
+    :tableRef="tableRef"
+    :config="{ fullContent: false, actions: { table: { search: false } } }"
   >
-    <el-table-column
-      v-if="getColumnVisibility(0)"
-      :label="td('common.texts.number')"
-      width="50"
-      align="left"
-      prop="id"
-    />
-    <el-table-column
-      v-if="getColumnVisibility(1)"
-      :label="td('dp.model.englishName')"
-      :show-overflow-tooltip="{ effect: 'light' }"
-      align="left"
-      prop="modelName"
-      width="200"
-    >
-      <template #default="scope">
-        {{ scope.row.modelName || "-" }}
+    <template #actions-data>
+      <QtGuideTipPanel
+        type="plain"
+        :title="
+          props.queryType === 'document'
+            ? '展示当前国家标准关联的逻辑模型及相关字段，便于追踪标准在数据建模中的应用情况。'
+            : '展示当前数据元或代码表关联的逻辑模型及相关字段，便于查看标准在数据建模中的应用情况。'
+        "
+      />
+    </template>
+    <qt-table v-bind="tableStore" ref="tableRef">
+      <template #sourceInfo="{ row }">
+        <div class="flex-column flex-column-gap">
+          <div class="text-ellipsis">
+            {{ row.sourceSystemName || "-" }}
+          </div>
+          <div class="text-ellipsis flex-center">
+            <QtTagGroup
+              v-if="row.dbType"
+              size="small"
+              :datasource-type="row.dbType"
+              :label="row.datasourceName"
+            />
+            <span v-else>{{ row.datasourceName || "-" }}</span>
+          </div>
+        </div>
       </template>
-    </el-table-column>
-    <el-table-column
-      v-if="getColumnVisibility(2)"
-      :label="td('dp.model.chineseName')"
-      :show-overflow-tooltip="{ effect: 'light' }"
-      align="left"
-      prop="modelComment"
-      width="180"
-    >
-      <template #default="scope">
-        {{ scope.row.modelComment || "-" }}
+      <template #status="{ row }">
+        <qt-dict-tag :options="dp_model_status" :value="row.status" />
       </template>
-    </el-table-column>
-    <el-table-column
-      v-if="getColumnVisibility(3)"
-      :label="td('dp.model.treeRootName')"
-      width="100"
-      :show-overflow-tooltip="{ effect: 'light' }"
-      align="left"
-      prop="catName"
-    >
-      <template #default="scope">
-        {{ scope.row.catName || "-" }}
-      </template>
-    </el-table-column>
-    <el-table-column
-      v-if="getColumnVisibility(10)"
-      :label="td('common.texts.createdBy')"
-      align="left"
-      prop="createBy"
-      width="120"
-    >
-      <template #default="scope">
-        {{ scope.row.createBy || "-" }}
-      </template>
-    </el-table-column>
-    <el-table-column
-      :label="td('common.texts.createdTime')"
-      v-if="getColumnVisibility(11)"
-      align="left"
-      prop="createTime"
-      width="180"
-    >
-      <template #default="scope">
-        <span>{{
-          parseTime(scope.row.createTime, "{y}-{m}-{d} {h}:{i}")
-        }}</span>
-      </template>
-    </el-table-column>
-    <el-table-column
-      v-if="getColumnVisibility(4)"
-      :label="td('common.texts.status')"
-      width="120"
-      align="left"
-      prop="status"
-    >
-      <template #default="scope">
-        <el-switch
-          v-model="scope.row.status"
-          active-color="#13ce66"
-          inactive-color="#ff4949"
-          active-value="1"
-          inactive-value="0"
-          @change="(e) => handleStatusChange(scope.row.id, scope.row, e)"
-        />
-      </template>
-    </el-table-column>
-    <el-table-column
-      :label="td('common.texts.remark')"
-      v-if="getColumnVisibility(5)"
-      align="left"
-      prop="remark"
-      :show-overflow-tooltip="{ effect: 'light' }"
-    >
-      <template #default="scope">
-        {{ scope.row.remark || "-" }}
-      </template>
-    </el-table-column>
-    <el-table-column
-      :label="td('common.texts.operation')"
-      align="center"
-      class-name="small-padding fixed-width"
-      fixed="right"
-      width="240"
-    >
-      <template #default="scope">
+      <template #action="{ row }">
         <el-button
-          link
-          type="primary"
-          icon="Edit"
-          @click="handleUpdate(scope.row)"
-          :disabled="scope.row.status == 1"
-          v-hasPermi="['dp:model:edit']"
-          >{{ td('dp.common.edit') }}</el-button
-        >
-        <el-button
+          v-if="showUnbind"
           link
           type="danger"
-          icon="Delete"
-          :disabled="scope.row.status == 1"
-          @click="handleDelete(scope.row)"
+          :disabled="row.status == 1"
+          @click="handleDelete(row)"
           v-hasPermi="['dp:model:remove']"
-          >{{ td('dp.common.delete') }}</el-button
+          ><template #icon><QtSvgIcon icon-class="unbind" /></template
+          >解绑</el-button
         >
         <el-button
           link
           type="primary"
           icon="view"
-          @click="handleDetail(scope.row)"
+          @click="handleDetail(row)"
           v-hasPermi="['dp:model:edit']"
-          >{{ td('dp.common.details') }}</el-button
+          >详情</el-button
         >
       </template>
-    </el-table-column>
-
-    <template #empty>
-      <div class="emptyBg">
-        <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
-        <p>{{td('common.noData')}}</p>
-      </div>
-    </template>
-  </el-table>
-
-  <pagination
-    v-show="total > 0"
-    :total="total"
-    v-model:page="queryParams.pageNum"
-    v-model:limit="queryParams.pageSize"
-    @pagination="getList"
-  />
-
-  <!-- Logical Model Details Dialog Box -->
-  <el-dialog
-    :title="title"
-    v-model="openDetail"
-    width="800px"
-    :append-to="$refs['app-container']"
-    draggable
-  >
-    <template #header="{ close, titleId, titleClass }">
-      <span role="heading" aria-level="2" class="el-dialog__title">
-        {{ title }}
-        <el-icon size="20" style="color: #909399; font-size: 16px">
-          <InfoFilled />
-        </el-icon>
-      </span>
-    </template>
-    <el-form ref="dpModelRef" :model="form" label-width="80px" :label-position="labelPosition">
-      <el-row :gutter="20">
-        <el-col :span="12">
-          <el-form-item :label="td('dp.model.englishName')" prop="modelName" :label-position="labelPosition">
-            <div>
-              {{ form.modelName }}
-            </div>
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item :label="td('dp.model.chineseName')" prop="modelComment" :label-position="labelPosition">
-            <div>
-              {{ form.modelComment }}
-            </div>
-          </el-form-item>
-        </el-col>
-      </el-row>
-      <el-row :gutter="20">
-        <el-col :span="12">
-          <el-form-item :label="td('dp.model.detail.catCode')" prop="catCode" :label-position="labelPosition">
-            <div>
-              {{ form.catCode }}
-            </div>
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item :label="td('common.texts.status')" prop="status" :label-position="labelPosition">
-            <dict-tag :options="dp_model_status" :value="form.status" />
-          </el-form-item>
-        </el-col>
-      </el-row>
-      <el-row :gutter="20">
-        <el-col :span="12">
-          <el-form-item :label="td('dp.model.detail.createType')" prop="createType" :label-position="labelPosition">
-            <dict-tag
-              :options="dp_model_create_type"
-              :value="form.createType"
-            />
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item :label="td('dp.model.detail.contact')" prop="contact" :label-position="labelPosition">
-            <div>
-              {{ form.contact }}
-            </div>
-          </el-form-item>
-        </el-col>
-      </el-row>
-      <el-row :gutter="20">
-        <el-col :span="12">
-          <el-form-item :label="td('dp.model.detail.contactNumber')" prop="contactNumber" :label-position="labelPosition">
-            <div>
-              {{ form.contactNumber }}
-            </div>
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item :label="td('common.texts.description')" prop="description" :label-position="labelPosition">
-            <div>
-              {{ form.description }}
-            </div>
-          </el-form-item>
-        </el-col>
-      </el-row>
-    </el-form>
-    <template #footer>
-      <div class="dialog-footer">
-        <el-button size="mini" @click="cancel">{{ td('common.button.close') }}</el-button>
-      </div>
-    </template>
-  </el-dialog>
+    </qt-table>
+  </qt-wrap>
   <my-form-dialog
+    ref="myFormDialogRef"
     v-model:visible="open"
     :title="title"
     @submit="handleFormSubmit"
@@ -302,7 +93,6 @@
     :catCode="queryParams.catCode"
     :deptOptions="deptOptions"
     :documentId="form.documentId"
-    ,
     type="3"
   />
   <MaterializationDialog
@@ -310,72 +100,55 @@
     :visible="Materialization"
     @update:dialogFormVisible="Materialization = $event"
     :ids="ids"
-    @confirm="getList"
+    @confirm="handleQueryClick"
     :documentId="form.documentId"
   />
 </template>
+
 <script setup name="DpModel">
 import { deptUserTree } from "@/api/system/system/user.js";
 import { deptTreeSelectNoPermi } from "@/api/system/system/user.js";
-import DeptTree from "@/components/DeptTree";
 import MyFormDialog from "@/views/dp/model/components/add.vue";
 import MaterializationDialog from "@/views/dp/model/detail/materialization.vue";
 import {
   listDpModel,
-  getDpModel,
-  delDpModel,
-  delDpModelColumn,
   addDpModel,
   updateDpModelColumn,
   updateDpModel,
   listAttModelCat,
   dpModelColumn,
-  updateStatusDpDataModel,
+  unbindDocument,
 } from "@/api/dp/model/model";
-import { getToken } from "@/utils/auth.js";
-import { ref, reactive, getCurrentInstance } from "vue";
+import { getTableTypeIconPath, getAssetIconPath } from "@/utils/dm/utils";
+import { getActiveMenuPath } from "@/utils/menuContext";
+import { ref, reactive, getCurrentInstance, computed, watch } from "vue";
 import { useRoute } from "vue-router";
-import useDefaultLang from "@/composables/useDefaultLang";
 
 const route = useRoute();
-const { td } = useDefaultLang();
+
+// 两种查询模式：按标准文档 / 按数据元 / 按代码表
+const props = defineProps({
+  queryType: { type: String, default: "document" }, // 'document' | 'dataElem' | 'codeTable'
+  queryValue: { type: [String, Number], default: null },
+  showUnbind: { type: Boolean, default: true },
+});
+
+// 实际用于查询的 ID：优先用 props，其次兜底 route.query.id（兼容旧调用）
+const resolvedId = computed(() => {
+  if (props.queryValue != null && props.queryValue !== "")
+    return props.queryValue;
+  return route.query.id;
+});
+
 const { proxy } = getCurrentInstance();
-const { dp_model_status, dp_model_create_type } = proxy.useDict(
+const { dp_model_status, column_type } = proxy.useDict(
   "dp_model_status",
-  "dp_model_create_type"
+  "column_type"
 );
-const dpModelList = ref([]);
 const deptList = ref([]);
 const userList = ref([]);
 const deptOptions = ref(undefined);
-
-const leftWidth = ref(300); // Initial left width
-const isResizing = ref(false); // Determine whether dragging is in progress
-let startX = 0; // Initial position when mouse is pressed // Initial left width
 let Materialization = ref(false);
-const startResize = (event) => {
-  isResizing.value = true;
-  startX = event.clientX;
-  document.addEventListener("mousemove", updateResize);
-  document.addEventListener("mouseup", stopResize);
-};
-const stopResize = () => {
-  isResizing.value = false;
-  document.removeEventListener("mousemove", updateResize);
-  document.removeEventListener("mouseup", stopResize);
-};
-const updateResize = (event) => {
-  if (isResizing.value) {
-    const delta = event.clientX - startX; // Calculate mouse movement distance
-    leftWidth.value += delta; // Modify left width
-    startX = event.clientX; // Update starting position
-    // Use requestAnimationFrame to reduce page redraw frequency
-    requestAnimationFrame(() => {});
-  }
-};
-const selectable = (row) => {
-  return row.status != 0;
-};
 
 /** Query department drop-down tree structure */
 function getDeptTree() {
@@ -383,84 +156,27 @@ function getDeptTree() {
     deptOptions.value = proxy.handleTree(response.data, "id", "parentId");
     deptOptions.value = [
       {
-        name: td('dp.model.treeRootName'),
+        name: "逻辑模型类目",
         value: "",
         id: 0,
         children: deptOptions.value,
       },
     ];
   });
-  // Department
+  // 部门
   deptTreeSelectNoPermi().then((response) => {
     deptList.value = response.data;
   });
   deptUserTree().then((res) => {
     userList.value = res.data;
-    console.log("userList", userList.value);
   });
 }
-// Show hidden information
-const columns = ref([
-  { key: 0, label: td('common.texts.number'), visible: true },
-  { key: 1, label: td('dp.model.englishName'), visible: true },
-  { key: 2, label: td('dp.model.chineseName'), visible: true },
-  { key: 3, label: td('dp.model.treeRootName'), visible: true },
-  { key: 10, label: td('common.texts.createdBy'), visible: true },
-  { key: 11, label: td('common.texts.createdTime'), visible: true },
-  { key: 4, label: td('common.texts.status'), visible: true },
-  { key: 5, label: td('common.texts.remark'), visible: true },
-]);
-
-const getColumnVisibility = (key) => {
-  const column = columns.value.find((col) => col.key === key);
-  // If the corresponding column configuration is not found, it will be displayed by default.
-  if (!column) return true;
-  // If the corresponding column configuration is found, the display is controlled based on the visible attribute.
-  return column.visible;
-};
 
 const open = ref(false);
-const openDetail = ref(false);
-const loading = ref(true);
-const showSearch = ref(true);
 const ids = ref([]);
-const single = ref(true);
-const multiple = ref(true);
-const total = ref(0);
 const title = ref("");
-const defaultSort = ref({ prop: "createTime", order: "desc" });
 const router = useRouter();
-
-/*** User import parameters */
-const upload = reactive({
-  // Whether to display the pop-up layer (user import)
-  open: false,
-  // Popup layer title (user imported)
-  title: "",
-  // Whether to disable uploading
-  isUploading: false,
-  // Whether to update existing user data
-  updateSupport: 0,
-  // Set upload request headers
-  headers: { Authorization: "Bearer " + getToken() },
-  // Upload address
-  url: import.meta.env.VITE_APP_BASE_API + "/dp/model/importData",
-});
-
-/** Enable disable switch */
-function handleStatusChange(id, row, e) {
-  const text = e === "1" ? td('dp.model.enableText') : td('dp.model.disableText');
-  proxy.$modal
-    .confirm(td('dp.model.confirmStatusChange', '', { text, name: row.modelComment }))
-    .then(function () {
-      updateStatusDpDataModel(id, row.status).then((response) => {
-        proxy.$modal.msgSuccess(td('common.message.operationSuccess'));
-      });
-    })
-    .catch(function () {
-      row.status = row.status === "1" ? "0" : "1";
-    });
-}
+const myFormDialogRef = ref(null);
 
 const data = reactive({
   form: { status: "1" },
@@ -471,157 +187,138 @@ const data = reactive({
     modelComment: null,
     catCode: null,
     documentId: null,
-  },
-  rules: {
-    modelName: [
-      { required: true, message: td('dp.model.modelNameRequired'), trigger: "blur" },
-    ],
-    modelComment: [
-      { required: true, message: td('dp.model.modelCommentRequired'), trigger: "blur" },
-    ],
-    catCode: [{ required: true, message: td('dp.model.catCodeRequired'), trigger: "blur" }],
-    status: [{ required: true, message: td('common.form.statusRequired'), trigger: "change" }],
-    createType: [
-      { required: true, message: td('dp.model.createTypeRequired'), trigger: "change" },
-    ],
+    dataElemId: null,
+    codeTableId: null,
   },
 });
 
-const { queryParams, form, rules } = toRefs(data);
-function handleNodeClick(data) {
-  queryParams.value.catCode = data.code;
-  queryParams.value.pageNum = 1;
-  handleQuery();
-}
-/** Query logical model list */
-function getList() {
-  if (!queryParams.value.documentId) {
-    queryParams.value.documentId = route.query.id;
+const { queryParams, form } = toRefs(data);
+
+const tableRef = ref(null);
+const tableStore = reactive({
+  config: {
+    sort: true,
+    table: {
+      stripe: true,
+      rowKey: "id",
+      height: 400,
+      defaultSort: { prop: "create_time", order: "descending" },
+    },
+  },
+  columns: [
+    { label: "编号", prop: "id", width: 60, sortable: true },
+    {
+      label: "逻辑模型信息",
+      width: 250,
+      align: "left",
+      info: {
+        icon: (row) => getTableTypeIconPath(row.tableType, row.modelIcon),
+        title: "modelName",
+        click: (row) => handleDetail(row),
+      },
+    },
+    {
+      label: "中文名称",
+      prop: "modelComment",
+      align: "left",
+      width: 200,
+      showOverflowTooltip: { effect: "light" },
+    },
+    {
+      label: "业务板块",
+      align: "left",
+      width: 150,
+      showOverflowTooltip: { effect: "light" },
+      info: {
+        icon: (row) =>
+          getAssetIconPath(
+            row.dataSectionIcon,
+            "data-section-default-icon-small.svg"
+          ),
+        title: "dataSectionName",
+      },
+    },
+    {
+      label: "主题域",
+      prop: "themeDomainName",
+      align: "left",
+      width: 150,
+      showOverflowTooltip: { effect: "light" },
+    },
+    { label: "状态", prop: "status", width: 120, slot: "status" },
+    {
+      label: "创建人",
+      prop: "createBy",
+      width: 120,
+      align: "left",
+      showOverflowTooltip: { effect: "light" },
+    },
+    {
+      label: "创建时间",
+      prop: "createTime",
+      width: 180,
+      sortable: true,
+      sortableKey: "create_time",
+      date: true,
+    },
+    { label: "操作", width: 240, fixed: "right", slot: "action" },
+  ],
+  func: listDpModel,
+  params: queryParams.value,
+});
+
+/** 按查询类型设置对应的过滤参数，互斥清空其他两个 */
+function handleQueryClick() {
+  const id = resolvedId.value || null;
+  queryParams.value.documentId = null;
+  queryParams.value.dataElemId = null;
+  queryParams.value.codeTableId = null;
+
+  if (props.queryType === "dataElem") {
+    queryParams.value.dataElemId = id;
+  } else if (props.queryType === "codeTable") {
+    queryParams.value.codeTableId = id;
+  } else {
+    queryParams.value.documentId = id;
   }
-  loading.value = true;
-  listDpModel(queryParams.value).then((response) => {
-    dpModelList.value = response.data.rows;
-    total.value = response.data.total;
-    loading.value = false;
-  });
+  tableRef.value && tableRef.value.getList();
 }
 
-// Cancel button
-function cancel() {
-  open.value = false;
-  openDetail.value = false;
-  reset();
-}
-
-// form reset
-function reset() {
-  form.value = {
-    ID: null,
-    modelName: null,
-    modelComment: null,
-    catCode: null,
-    status: null,
-    createType: null,
-    datasourceId: null,
-    contact: null,
-    contactNumber: null,
-    description: null,
-    validFlag: null,
-    delFlag: null,
-    createBy: null,
-    creatorId: null,
-    createTime: null,
-    updateBy: null,
-    updaterId: null,
-    updateTime: null,
-    remark: null,
-    documentId: null,
-  };
-  proxy.resetForm("dpModelRef");
-}
-
-/** Search button action */
-function handleQuery() {
-  queryParams.value.pageNum = 1;
-  getList();
-}
-const DeptTreeRef = ref(null);
-/** reset button action */
-function resetQuery() {
-  if (DeptTreeRef.value?.resetTree) {
-    DeptTreeRef.value.resetTree();
-  }
-  queryParams.value.catCode = "";
-  queryParams.value.pageNum = 1;
-  reset();
-  proxy.resetForm("queryRef");
-  handleQuery();
-}
-
-// Multiple selection box selected data
-function handleSelectionChange(selection) {
-  console.log("selection", selection);
-  ids.value = selection.map((item) => item.id);
-  console.log("selection.length ", selection.length);
-  single.value = selection.length == 0 ? true : false;
-  multiple.value = !selection.length;
-}
-
-/** Sorting trigger events */
-function handleSortChange(column, prop, order) {
-  queryParams.value.orderByColumn = column.prop;
-  queryParams.value.isAsc = column.order;
-  getList();
-}
-
-/** Add button operation */
-function handleAdd() {
-  dataList.value = {};
-  reset();
-  open.value = true;
-  title.value = td('dp.model.addTitle');
-}
 let dataList = ref({});
-/** Modify button actions */
-function handleUpdate(row) {
-  console.log("row", row);
-  reset();
-  const _ID = row.id || ids.value;
-  getDpModel(_ID).then((response) => {
-    dataList.value = response.data;
-    open.value = true;
-    title.value = td('dp.model.editTitle');
-  });
-}
 
-/** Materialized button actions */
-function handleMaterialization() {
-  const _ID = ids.value;
-  // getDpModel(_ID).then(response => {
-  //   form.value = response.data;
-
-  // });
-  Materialization.value = true;
-  title.value = td('dp.model.logicMaterialization');
-}
-/** Detail button operation */
+/** 详情按钮操作：仅维度/事实/汇总三种类型跳转，其他类型不处理 */
 function handleDetail(row) {
-  routeTo("/dm/model/detail", row);
+  const pathMap = {
+    1: "/dm/model/fact/detail",
+    DWD: "/dm/model/fact/detail",
+    2: "/dm/model/summaryLogicTable/detail",
+    DWS: "/dm/model/summaryLogicTable/detail",
+    3: "/dm/model/dimensionModel/detail",
+    DIM: "/dm/model/dimensionModel/detail",
+  };
+  const path = pathMap[row.tableType];
+  if (!path) return;
+  routeTo(path, row);
 }
 
-/** submit button */
+/** 提交按钮 */
 function submitForm(obj) {
-  console.log("obj", obj);
   if (obj.form.id != null) {
     updateDpModel({ ...obj.form, documentId: queryParams.value.documentId })
       .then((response) => {
-        updateDpModelColumn(obj.tableData).then((response) => {
-          proxy.$modal.msgSuccess(td('common.message.editSuccess'));
-          open.value = false;
-          getList();
-        });
+        updateDpModelColumn(obj.tableData)
+          .then((response) => {
+            proxy.$modal.msgSuccess("修改成功");
+            open.value = false;
+            handleQueryClick();
+          })
+          .catch((error) => {
+            myFormDialogRef.value?.stopLoading();
+          });
       })
-      .catch((error) => {});
+      .catch((error) => {
+        myFormDialogRef.value?.stopLoading();
+      });
   } else {
     addDpModel({ ...obj.form, documentId: queryParams.value.documentId })
       .then((response) => {
@@ -632,29 +329,32 @@ function submitForm(obj) {
         }));
         dpModelColumn(updatedTableData)
           .then((dpModelColumnResponse) => {
-            proxy.$modal.msgSuccess(td('common.message.addSuccess'));
+            proxy.$modal.msgSuccess("新增成功");
             open.value = false;
-            getList();
+            handleQueryClick();
           })
-          .catch((dpModelColumnError) => {});
+          .catch((dpModelColumnError) => {
+            myFormDialogRef.value?.stopLoading();
+          });
       })
       .catch((error) => {
-        console.error("Failed to add:", error);
+        console.error("新增失败:", error);
+        myFormDialogRef.value?.stopLoading();
       });
   }
 }
 
-/** Delete button action */
+/** 解绑按钮操作 */
 function handleDelete(row) {
   const _IDs = row.id || ids.value;
   proxy.$modal
-    .confirm(td('dp.model.confirmDelete', '', { id: _IDs }))
+    .confirm('是否确认解绑逻辑模型编号为"' + _IDs + '"的绑定关系？')
     .then(function () {
-      return delDpModelColumn(_IDs);
+      return unbindDocument(_IDs);
     })
     .then(() => {
-      getList();
-      proxy.$modal.msgSuccess(td('common.message.deleteSuccess'));
+      handleQueryClick();
+      proxy.$modal.msgSuccess("解绑成功");
     })
     .catch(() => {});
 }
@@ -672,21 +372,44 @@ function routeTo(link, row) {
         path: link,
         query: {
           id: row.id,
+          menuPath: getActiveMenuPath(route),
         },
       });
     }
   }
 }
-queryParams.value.documentId = route.query.id;
-getList();
+
+// 初始化：按 queryType 决定传哪个参数，其余清空
+handleQueryClick();
 getDeptTree();
+
+// 监听查询条件变化，自动刷新
+watch(
+  () => [props.queryType, props.queryValue, route.query.id],
+  () => {
+    handleQueryClick();
+  }
+);
 </script>
+
 <style scoped lang="scss">
+.flex-center {
+  display: flex;
+  align-items: center;
+  gap: var(--qt-space-1);
+}
+.flex-column {
+  display: flex;
+  flex-direction: column;
+}
+.flex-column-gap {
+  gap: var(--qt-space-1);
+}
 ::v-deep {
   .selectlist .el-tag.el-tag--info {
     background: #f3f8ff !important;
     border: 0px solid #6ba7ff !important;
-    color: #2666fb !important;
+    color: var(--qt-primary) !important;
   }
 }
 </style>

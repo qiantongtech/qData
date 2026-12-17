@@ -1,10 +1,10 @@
 ![qData open-source data platform](images/en-US/banner.png)
 <p align="center">
-  <img src="https://img.shields.io/badge/JDK-1.8+-brightgreen.svg" alt="JDK">
+  <img src="https://img.shields.io/badge/JDK-8%20%7C%20AI%2017-brightgreen.svg" alt="JDK">
  <img src="https://img.shields.io/badge/Spring%20Boot-2.5.15-blue.svg" alt="Spring Boot">
  <img src="https://img.shields.io/badge/Vue-3.4.31-blue.svg" alt="Vue">
  <img src="https://img.shields.io/badge/license-Apache--2.0-green"/>
- <img src="https://img.shields.io/badge/qData-v1.6.11-blue.svg"/>
+ <img src="https://img.shields.io/badge/qData-v2.0.0-blue.svg"/>
 
  <img src="https://gitee.com/qiantongtech/qData/badge/star.svg"/>
  <img src="https://img.shields.io/github/stars/qiantongtech/qData?label=Github%20Stars"/>
@@ -38,15 +38,15 @@ qData is available under the Apache License 2.0 with additional qData terms. See
 
 ### Start on one machine and scale as needed
 
-qData supports **self-hosted deployment on one machine or as a scaled-out setup**. The default setup runs one qData instance, single-node SeaTunnel Zeta, DolphinScheduler Standalone, MySQL, and Redis. You can run data jobs with all of these components on one machine.
+The lightweight profile checks for **4 CPU cores and 8 GiB of RAM on one host**. It includes one qData instance, a single SeaTunnel Zeta node, DolphinScheduler Standalone, and supporting services. You can get started without a distributed data cluster, which keeps setup and maintenance costs down.
 
-### Build and operate ETL pipelines, from sync to production
+### Data development: 6 sync scenarios and 3 script types
 
-Handle **data synchronization, script development, workflow orchestration, scheduling, and operations** in one place. Sync individual tables or entire databases in batch or in real time, and write tasks in **RDS SQL, Doris SQL, or shell scripts**. Reuse templates, set task dependencies, monitor runs, and retry failures to make data jobs easier to build and more reliable to run.
+Support **6 data synchronization scenarios**: single-table offline sync, single-table real-time sync, database-wide offline sync, database-wide real-time sync, offline workflows, and real-time workflows. Develop tasks with **3 script types: RDS SQL, Doris SQL, and shell**. Visual workflow orchestration, Cron scheduling, run monitoring, and retries cover the path from task development to operations.
 
-### Data warehouse modeling from business planning to model publishing
+### Data modeling: 5 steps from business planning to model publishing
 
-Plan business domains and warehouse layers, define logical models and business metrics, and publish the models. Managing models, metrics, and data standards together keeps data structures and business definitions consistent and makes models easier to reuse.
+Cover **5 steps: business planning, warehouse layering, logical modeling, metric definition, and model publishing**. Model data in **3 warehouse layers: DIM, DWD, and DWS**, using **3 core logical model types: dimension, fact, and summary**. Coordinate models, metrics, and data standards to keep data structures and business definitions consistent. Publish logical models as physical models with one action.
 
 ### AI-native assistance across the data workflow
 
@@ -56,13 +56,13 @@ Use natural-language interaction, AI-assisted generation, and analysis across **
 
 Build data pipelines, govern data, manage the data catalog, and share datasets and APIs in one platform. Project workspaces, member roles, and system administration help teams manage the full workflow from ingestion and transformation to everyday use.
 
-### Extend functionality and scale deployment
+### Scale compute, scheduling, and storage independently
 
-The modular architecture lets you extend data source connectors, application modules, cleansing rules, and data quality checks. Reuse business logic through SQL, shell scripts, and task templates. Scale job execution and scheduling as workloads grow.
+The modular architecture lets you run multiple application instances, distribute data synchronization across nodes, and cluster the scheduler. Scale compute, scheduling, and storage independently as you move from individual development to production workloads.
 
 ### High availability with multiple instances and clusters
 
-For production workloads that need higher availability, run multiple qData instances and deploy SeaTunnel Zeta and DolphinScheduler in clusters. Monitor runs and use execution logs, retries, and sync recovery to diagnose and recover from failures.
+Run multiple qData instances and deploy SeaTunnel Zeta and DolphinScheduler in clusters. For production, combine load balancing, database redundancy, and backups to reduce the risk of a single point of failure. Task monitoring, execution logs, and retries help keep production jobs running.
 
 ## Quick start
 
@@ -76,9 +76,9 @@ Start with pipeline development and data modeling. Then explore the data catalog
 
 ### Choose a deployment method
 
-- **[Docker Compose](https://docs.qdata.tech/en/qData/deploy/docker-compose-deployment.html)** — Set up and start a local environment for evaluation or deployment.
-- **[Run from source](https://docs.qdata.tech/en/qData/deploy/build-from-source.html)** — Start the frontend and backend for development and extensions.
-- **[Manual deployment](https://docs.qdata.tech/en/qData/deploy/manual-deployment/)** — Install and manage each service on existing infrastructure or with a custom configuration.
+- **[Run locally with Docker Compose](https://docs.qdata.tech/en/qData/quick/deploy.html)**. Follow the instructions to set up and start the full local environment.
+- **[Run from source](https://docs.qdata.tech/en/qData/deploy/build-from-source.html)**. Start the backend `qdata-server` and frontend `qdata-ui` separately for development and integration testing.
+- **[Deploy services individually](https://docs.qdata.tech/en/qData/deploy/manual-deployment/)**. Install, configure, and manage each service manually for production or custom setups.
 
 See the [deployment guide](https://docs.qdata.tech/en/qData/deploy/deploy-open-source.html) for requirements, installation, configuration, and troubleshooting.
 
@@ -114,34 +114,37 @@ See the [deployment guide](https://docs.qdata.tech/en/qData/deploy/deploy-open-s
 
 ## Capabilities overview
 
-| Core capability | Highlights |
-| --- | --- |
-| **30+ types of data sources** | Connect to widely used databases, databases developed in China, data warehouses, message queues, and file storage to move data across disparate systems. |
-| **Comprehensive data integration** | Run batch sync, real-time change data capture (CDC), and full-database sync, with support for full and incremental loads and migrations across databases. |
-| **One-stop data development** | Combine ETL, SQL development, DAG workflows, cron scheduling, and job operations in one platform, from development through production. |
-| **Enterprise data warehouse modeling** | Build a warehouse with five layers (ODS, DIM, DWD, DWS, and ADS). Use logical models, a shared metrics framework, and data standards to keep the warehouse consistent. |
-| **End-to-end data governance** | Bring together metadata management, data standards, quality checks, and data lineage to govern data from discovery through quality control. |
-| **Data assets and service publishing** | Catalog data assets, find them with intelligent search, query them with SQL, and publish them as API services. |
+| Core capability                                 | Highlights |
+|-------------------------------------------------| --- |
+| **25+ types of data sources**                   | Connect to widely used databases, databases developed in China, data warehouses, message queues, and file storage to move data across disparate systems. |
+| **Comprehensive data integration**              | Run batch sync, real-time change data capture (CDC), and full-database sync, with support for full and incremental loads and migrations across databases. |
+| **One-stop data development**                   | Combine ETL, SQL development, DAG workflows, cron scheduling, and job operations in one platform, from development through production. |
+| **Enterprise data warehouse modeling**          | Build a warehouse with five layers (ODS, DIM, DWD, DWS, and ADS). Use logical models, a shared metrics framework, and data standards to keep the warehouse consistent. |
+| **End-to-end data governance**                  | Bring together metadata management, data standards, quality checks, and data lineage to govern data from discovery through quality control. |
+| **Data assets and service publishing**          | Catalog data assets, find them with intelligent search, query them with SQL, and publish them as API services. |
 | **AI agents for data development and analysis** | AI agents and assistants help with data development and let you ask questions about data in natural language, generate SQL, analyze charts, and uncover insights. |
 
 See the [feature comparison](https://docs.qdata.tech/en/qData/pro/features.html) for details, supported data sources, and availability by edition.
 
 ## Lightweight by default, scalable for production
 
-Start with a lightweight setup for individual development, evaluation, and routine jobs. For larger workloads or higher availability, deploy multiple instances and cluster the services as needed.
+The default lightweight setup lets you develop pipelines and manage data without a full data cluster. As your workload grows, you can expand application, compute, scheduling, and storage resources independently to build a production environment.
 
-| Component | Lightweight defaults | Production scaling options |
+### Deployment architecture
+
+![Single-server setup on the left and a multi-instance setup with clustered engines and redundant storage on the right](images/en-US/deployment-architecture.png)
+
+### Component deployment
+
+| Component | Lightweight default | Enterprise deployment |
 | --- | --- | --- |
-| **qData** | Single instance | Multiple instances for high availability |
-| **SeaTunnel Zeta** | Single node running sync jobs | Distributed cluster to increase execution capacity |
-| **DolphinScheduler** | Standalone node for job scheduling | Cluster to scale scheduling and execution |
-| **MySQL** | Stores application data | High-availability database configuration as needed |
-| **Redis** | Provides caching | High-availability cache configuration as needed |
-| **ZooKeeper** | No separate deployment required | Deploy as required by the cluster configuration |
-
-Flink and Spark can be integrated when needed. See the [feature comparison](https://docs.qdata.tech/en/qData/pro/features.html) for available task types and edition coverage.
-
-The lightweight configuration reduces initial setup, resource use, and maintenance. The scaled-out configuration adds capacity and availability. Choose the combination that fits your workload as it grows.
+| **qData** | Single instance | Multiple instances |
+| **SeaTunnel Zeta** | Single node | Distributed cluster |
+| **DolphinScheduler** | Standalone | Cluster |
+| **MySQL / Dameng 8 (DM8)** | Single instance | High availability |
+| **Redis** | Single instance | High availability |
+| **ZooKeeper** | No separate deployment required | As required by the cluster |
+| **Spark / Flink** | Integrate as needed | Scale as needed |
 
 ## Development and extensions
 

@@ -24,8 +24,12 @@
 
 package tech.qiantong.qdata.module.dpp.dal.dataobject.qa;
 
-import com.baomidou.mybatisplus.annotation.*;
 import lombok.*;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableLogic;
+import com.baomidou.mybatisplus.annotation.TableName;
 import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 /**
@@ -68,10 +72,10 @@ public class DppQualityTaskEvaluateDO extends BaseEntity {
     /** Status */
     private String status;
 
-    /** Quality dimension */
+    /** Quality dimension*/
     private String dimensionType;
 
-     /** Rule type */
+     /** Rule type*/
     private String ruleType;
 
     /** Rule description */

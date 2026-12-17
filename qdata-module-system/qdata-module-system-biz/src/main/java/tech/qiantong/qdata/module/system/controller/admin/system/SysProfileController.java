@@ -24,6 +24,7 @@
 
 package tech.qiantong.qdata.module.system.controller.admin.system;
 
+import cn.hutool.core.lang.UUID;
 import org.dromara.x.file.storage.core.FileInfo;
 import org.dromara.x.file.storage.core.FileStorageService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -83,10 +84,28 @@ public class SysProfileController extends BaseController
     {
         LoginUser loginUser = getLoginUser();
         SysUser user = loginUser.getUser();
+        // 如果当前账户没有apitoken，自动更新
+        if (user.getApiToken() == null) {
+            updateToken();
+        }
         AjaxResult ajax = AjaxResult.success(user);
         ajax.put("roleGroup", userService.selectUserRoleGroup(loginUser.getUsername()));
         ajax.put("postGroup", userService.selectUserPostGroup(loginUser.getUsername()));
         return ajax;
+    }
+
+    @Log(title = "更新apiToken", businessType = BusinessType.UPDATE)
+    @PutMapping("/updateApiToken")
+    public AjaxResult updateToken() {
+        LoginUser loginUser = getLoginUser();
+        String token = UUID.fastUUID().toString().replaceAll("-", "");
+        if (userService.resetUserApiToken(loginUser.getUsername(), token) > 0) {
+            // 更新缓存apiToken
+            loginUser.getUser().setApiToken(token);
+            tokenService.setLoginUser(loginUser);
+            return AjaxResult.success("操作成功", token);
+        }
+        return error("修改ApiToken异常，请联系管理员");
     }
 
     /**

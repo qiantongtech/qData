@@ -25,49 +25,50 @@
 package tech.qiantong.qdata.module.da.api.datasource.dto;
 
 import lombok.Data;
+import tech.qiantong.qdata.common.core.page.PageParam;
 
 /**
- * Datasource DTO DA_DATASOURCE
+ * 数据源 DTO 对象 DA_DATASOURCE
  *
  * @author lhs
  * @date 2025-01-21
  */
 @Data
-public class DaDatasourceReqDTO {
+public class DaDatasourceReqDTO extends PageParam {
 
     private static final long serialVersionUID = 1L;
 
     /** ID */
     private Long id;
 
-    /** Datasource Name */
+    /** 数据源名称 */
     private String datasourceName;
 
-    /** Datasource Type */
+    /** 数据源类型 */
     private String datasourceType;
 
-    /** Datasource Config (JSON String) */
+    /** 数据源配置(json字符串) */
     private String datasourceConfig;
 
     /** IP */
     private String ip;
 
-    /** Port */
+    /** 端口号 */
     private Long port;
 
-    /** Table Count (Reserved) */
+    /** 数据库表数（预留） */
     private Long listCount;
 
-    /** Sync Record Count (Reserved) */
+    /** 同步记录数（预留） */
     private Long syncCount;
 
-    /** Sync Data Size (Reserved) */
+    /** 同步数据量大小（预留） */
     private Long dataSize;
 
-    /** Description */
+    /** 描述 */
     private String description;
 
-    /** Valid Flag */
+    /** 是否有效 */
     private Boolean validFlag;
 
 

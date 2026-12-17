@@ -23,14 +23,30 @@
  */
 
 import integratio from './integratio/integratio'
+import job from './job/job'
 import developTask from './task/developTask'
 import integratioTask from './task/integratioTask'
+import synchronizeTask from './task/synchronizeTask'
+import offlineIntegration from './task/offlineIntegration'
+import realtimeIntegration from './task/realtimeIntegration'
+import offlineSyncInstance from './instance/offlineIntegration'
+import realtimeSyncInstance from './instance/realtimeIntegration'
+import synchronizeInstance from './instance/synchronize'
+import datasource from './datasource/datasource'
 
 // Merge routes under all dpp modules
 const dppRouter = [
     ...integratio,
+    ...job,
     ...developTask,
-    ...integratioTask
+    ...integratioTask,
+    ...synchronizeTask,
+    ...offlineIntegration,
+    ...realtimeIntegration,
+    ...offlineSyncInstance,
+    ...realtimeSyncInstance,
+    ...synchronizeInstance,
+    ...datasource
 ]
 
 export default dppRouter

@@ -24,7 +24,7 @@
 
 import request from '@/utils/request'
 
-// Query business classification list
+// 查询业务分类列表
 export function listBusinessCategory(query) {
   return request({
     url: '/dm/businessCategory/list',
@@ -33,7 +33,7 @@ export function listBusinessCategory(query) {
   })
 }
 
-// Query business classification details
+// 查询业务分类详细
 export function getBusinessCategory(id) {
   return request({
     url: '/dm/businessCategory/' + id,
@@ -41,7 +41,7 @@ export function getBusinessCategory(id) {
   })
 }
 
-// Add new business category
+// 新增业务分类
 export function addBusinessCategory(data) {
   return request({
     url: '/dm/businessCategory',
@@ -50,7 +50,7 @@ export function addBusinessCategory(data) {
   })
 }
 
-// Modify business classification
+// 修改业务分类
 export function updateBusinessCategory(data) {
   return request({
     url: '/dm/businessCategory',
@@ -59,7 +59,7 @@ export function updateBusinessCategory(data) {
   })
 }
 
-// Delete business category
+// 删除业务分类
 export function delBusinessCategory(id) {
   return request({
     url: '/dm/businessCategory/' + id,

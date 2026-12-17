@@ -39,24 +39,24 @@ import tech.qiantong.qdata.common.core.page.PageParam;
 @Data
 public class DppEtlTaskInstanceTreeListReqVO extends PageParam {
 
-    @Schema(description = "Project Code", example = "")
+    @Schema(description = "项目编码", example = "")
     private String projectCode;
 
-    @Schema(description = "Category Code", example = "")
+    @Schema(description = "类目编码", example = "")
     private String catCode;
 
-    @Schema(description = "Task Instance Name", example = "")
+    @Schema(description = "任务实例名称", example = "")
     private String name;
 
-    @Schema(description = "Right Query Name", example = "")
+    @Schema(description = "右查询名称", example = "")
     private String jobName;
 
-    @Schema(description = "Execution Status", example = "")
+    @Schema(description = "执行状态", example = "")
     private String status;
 
-    @Schema(description = "Execution Start Time (format yyyy-MM-dd)", example = "")
+    @Schema(description = "执行开始时间(格式 yyyy-MM-dd)", example = "")
     private String startTime;
 
-    @Schema(description = "Execution End Time (format yyyy-MM-dd)", example = "")
+    @Schema(description = "执行结束时间(格式 yyyy-MM-dd)", example = "")
     private String endTime;
 }

@@ -29,32 +29,17 @@
         <el-card>
           <template #header><Cpu style="width: 1em; height: 1em; vertical-align: middle;" /> <span style="vertical-align: middle;">CPU</span></template>
           <div class="el-table el-table--enable-row-hover el-table--medium">
-            <table cellspacing="0" style="width: 100%;">
-              <thead>
-                <tr>
-                  <th class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.property') }}</div></th>
-                  <th class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.value') }}</div></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.cores') }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.cpu">{{ server.cpu.cpuNum }}</div></td>
-                </tr>
-                <tr>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.userUsage') }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.cpu">{{ server.cpu.used }}%</div></td>
-                </tr>
-                <tr>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.systemUsage') }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.cpu">{{ server.cpu.sys }}%</div></td>
-                </tr>
-                <tr>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.idleRate') }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.cpu">{{ server.cpu.free }}%</div></td>
-                </tr>
-              </tbody>
-            </table>
+            <qt-wrap
+              :columns="tableColumns" :config="{ fullContent: false, actions: { show: false } }"
+            >
+              <qt-table
+                :columns="tableColumns"
+                :data="monitorTableRows1"
+                :refresh="getList"
+              >
+
+              </qt-table>
+            </qt-wrap>
           </div>
         </el-card>
       </el-col>
@@ -63,37 +48,18 @@
         <el-card>
           <template #header><Tickets style="width: 1em; height: 1em; vertical-align: middle;" /> <span style="vertical-align: middle;">{{ td('sys.monitor.server.memory') }}</span></template>
           <div class="el-table el-table--enable-row-hover el-table--medium">
-            <table cellspacing="0" style="width: 100%;">
-              <thead>
-                <tr>
-                  <th class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.property') }}</div></th>
-                  <th class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.memory') }}</div></th>
-                  <th class="el-table__cell is-leaf"><div class="cell">JVM</div></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.totalMemory') }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.mem">{{ server.mem.total }}G</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.jvm">{{ server.jvm.total }}M</div></td>
-                </tr>
-                <tr>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.usedMemory') }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.mem">{{ server.mem.used}}G</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.jvm">{{ server.jvm.used}}M</div></td>
-                </tr>
-                <tr>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.freeMemory') }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.mem">{{ server.mem.free }}G</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.jvm">{{ server.jvm.free }}M</div></td>
-                </tr>
-                <tr>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.usageRate') }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.mem" :class="{'text-danger': server.mem.usage > 80}">{{ server.mem.usage }}%</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.jvm" :class="{'text-danger': server.jvm.usage > 80}">{{ server.jvm.usage }}%</div></td>
-                </tr>
-              </tbody>
-            </table>
+            <qt-wrap
+              :columns="tableColumns2" :config="{ fullContent: false, actions: { show: false } }"
+            >
+              <qt-table
+                :columns="tableColumns2"
+                :data="monitorTableRows2"
+                :refresh="getList"
+              >
+                <template #memory="{ row }"><span :class="row.memoryClass">{{ row.memory }}</span></template>
+                <template #jvm="{ row }"><span :class="row.jvmClass">{{ row.jvm }}</span></template>
+              </qt-table>
+            </qt-wrap>
           </div>
         </el-card>
       </el-col>
@@ -102,22 +68,18 @@
         <el-card>
           <template #header><Monitor style="width: 1em; height: 1em; vertical-align: middle;" /> <span style="vertical-align: middle;">{{ td('sys.monitor.server.serverInfo') }}</span></template>
           <div class="el-table el-table--enable-row-hover el-table--medium">
-            <table cellspacing="0" style="width: 100%;">
-              <tbody>
-                <tr>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.serverName') }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.sys">{{ server.sys.computerName }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.os') }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.sys">{{ server.sys.osName }}</div></td>
-                </tr>
-                <tr>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.serverIp') }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.sys">{{ server.sys.computerIp }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.systemArch') }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.sys">{{ server.sys.osArch }}</div></td>
-                </tr>
-              </tbody>
-            </table>
+            <qt-wrap
+              :columns="tableColumns3" :config="{ fullContent: false, actions: { show: false } }"
+            >
+              <qt-table
+                :columns="tableColumns3"
+                :data="monitorTableRows3"
+                :refresh="getList"
+                :show-header="false"
+              >
+
+              </qt-table>
+            </qt-wrap>
           </div>
         </el-card>
       </el-col>
@@ -126,34 +88,19 @@
         <el-card>
           <template #header><CoffeeCup style="width: 1em; height: 1em; vertical-align: middle;" /> <span style="vertical-align: middle;">{{ td('sys.monitor.server.jvmInfo') }}</span></template>
           <div class="el-table el-table--enable-row-hover el-table--medium">
-            <table cellspacing="0" style="width: 100%;table-layout:fixed;">
-              <tbody>
-                <tr>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.javaName') }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.jvm">{{ server.jvm.name }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.javaVersion') }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.jvm">{{ server.jvm.version }}</div></td>
-                </tr>
-                <tr>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.startTime') }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.jvm">{{ server.jvm.startTime }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.runTime') }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" v-if="server.jvm">{{ server.jvm.runTime }}</div></td>
-                </tr>
-                <tr>
-                  <td colspan="1" class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.installPath') }}</div></td>
-                  <td colspan="3" class="el-table__cell is-leaf"><div class="cell" v-if="server.jvm">{{ server.jvm.home }}</div></td>
-                </tr>
-                <tr>
-                  <td colspan="1" class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.projectPath') }}</div></td>
-                  <td colspan="3" class="el-table__cell is-leaf"><div class="cell" v-if="server.sys">{{ server.sys.userDir }}</div></td>
-                </tr>
-                <tr>
-                  <td colspan="1" class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.runParam') }}</div></td>
-                  <td colspan="3" class="el-table__cell is-leaf"><div class="cell" v-if="server.jvm">{{ server.jvm.inputArgs }}</div></td>
-                </tr>
-              </tbody>
-            </table>
+            <qt-wrap
+              :columns="tableColumns4" :config="{ fullContent: false, actions: { show: false } }"
+            >
+              <qt-table
+                :columns="tableColumns4"
+                :data="monitorTableRows4"
+                :refresh="getList"
+                :show-header="false"
+                :span-method="({ row, columnIndex }) => [row.spans[columnIndex] ? 1 : 0, row.spans[columnIndex]]"
+              >
+
+              </qt-table>
+            </qt-wrap>
           </div>
         </el-card>
       </el-col>
@@ -162,30 +109,17 @@
         <el-card>
           <template #header><MessageBox style="width: 1em; height: 1em; vertical-align: middle;" /> <span style="vertical-align: middle;">{{ td('sys.monitor.server.diskStatus') }}</span></template>
           <div class="el-table el-table--enable-row-hover el-table--medium">
-            <table cellspacing="0" style="width: 100%;">
-              <thead>
-                <tr>
-                  <th class="el-table__cell el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.diskPath') }}</div></th>
-                  <th class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.fileSystem') }}</div></th>
-                  <th class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.diskType') }}</div></th>
-                  <th class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.totalSize') }}</div></th>
-                  <th class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.availableSize') }}</div></th>
-                  <th class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.usedSize') }}</div></th>
-                  <th class="el-table__cell is-leaf"><div class="cell">{{ td('sys.monitor.server.usedPercent') }}</div></th>
-                </tr>
-              </thead>
-              <tbody v-if="server.sysFiles">
-                <tr v-for="(sysFile, index) in server.sysFiles" :key="index">
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ sysFile.dirName }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ sysFile.sysTypeName }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ sysFile.typeName }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ sysFile.total }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ sysFile.free }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell">{{ sysFile.used }}</div></td>
-                  <td class="el-table__cell is-leaf"><div class="cell" :class="{'text-danger': sysFile.usage > 80}">{{ sysFile.usage }}%</div></td>
-                </tr>
-              </tbody>
-            </table>
+            <qt-wrap
+              :columns="tableColumns5" :config="{ fullContent: false, actions: { show: false } }"
+            >
+              <qt-table
+                :columns="tableColumns5"
+                :data="server.sysFiles || []"
+                :refresh="getList"
+              >
+                <template #usage="{ row }"><div  :class="{'text-danger': row.usage > 80}">{{ row.usage }}%</div></template>
+              </qt-table>
+            </qt-wrap>
           </div>
         </el-card>
       </el-col>
@@ -210,7 +144,126 @@ function getList() {
 }
 
 getList();
+
+const monitorTableRows1 = computed(() => [
+  { label: (td('sys.monitor.server.cores')), value: (server.value.cpu) ? ((server.value.cpu.cpuNum)) : '' },
+  { label: (td('sys.monitor.server.userUsage')), value: (server.value.cpu) ? ((server.value.cpu.used) + '%') : '' },
+  { label: (td('sys.monitor.server.systemUsage')), value: (server.value.cpu) ? ((server.value.cpu.sys) + '%') : '' },
+  { label: (td('sys.monitor.server.idleRate')), value: (server.value.cpu) ? ((server.value.cpu.free) + '%') : '' }
+]);
+
+const monitorTableRows2 = computed(() => [
+  { label: (td('sys.monitor.server.totalMemory')), memory: (server.value.mem) ? ((server.value.mem.total) + 'G') : '', jvm: (server.value.jvm) ? ((server.value.jvm.total) + 'M') : '' },
+  { label: (td('sys.monitor.server.usedMemory')), memory: (server.value.mem) ? ((server.value.mem.used) + 'G') : '', jvm: (server.value.jvm) ? ((server.value.jvm.used) + 'M') : '' },
+  { label: (td('sys.monitor.server.freeMemory')), memory: (server.value.mem) ? ((server.value.mem.free) + 'G') : '', jvm: (server.value.jvm) ? ((server.value.jvm.free) + 'M') : '' },
+  { label: (td('sys.monitor.server.usageRate')), memory: (server.value.mem) ? ((server.value.mem.usage) + '%') : '', memoryClass: (server.value.mem) ? ({'text-danger': server.value.mem.usage > 80}) : {}, jvm: (server.value.jvm) ? ((server.value.jvm.usage) + '%') : '', jvmClass: (server.value.jvm) ? ({'text-danger': server.value.jvm.usage > 80}) : {} }
+]);
+
+const monitorTableRows3 = computed(() => [
+  { label: (td('sys.monitor.server.serverName')), value: (server.value.sys) ? ((server.value.sys.computerName)) : '', secondLabel: (td('sys.monitor.server.os')), secondValue: (server.value.sys) ? ((server.value.sys.osName)) : '', spans: [1, 1, 1, 1] },
+  { label: (td('sys.monitor.server.serverIp')), value: (server.value.sys) ? ((server.value.sys.computerIp)) : '', secondLabel: (td('sys.monitor.server.systemArch')), secondValue: (server.value.sys) ? ((server.value.sys.osArch)) : '', spans: [1, 1, 1, 1] }
+]);
+
+const monitorTableRows4 = computed(() => [
+  { label: (td('sys.monitor.server.javaName')), value: (server.value.jvm) ? ((server.value.jvm.name)) : '', secondLabel: (td('sys.monitor.server.javaVersion')), secondValue: (server.value.jvm) ? ((server.value.jvm.version)) : '', spans: [1, 1, 1, 1] },
+  { label: (td('sys.monitor.server.startTime')), value: (server.value.jvm) ? ((server.value.jvm.startTime)) : '', secondLabel: (td('sys.monitor.server.runTime')), secondValue: (server.value.jvm) ? ((server.value.jvm.runTime)) : '', spans: [1, 1, 1, 1] },
+  { label: (td('sys.monitor.server.installPath')), value: (server.value.jvm) ? ((server.value.jvm.home)) : '', spans: [1, 3, 0, 0] },
+  { label: (td('sys.monitor.server.projectPath')), value: (server.value.sys) ? ((server.value.sys.userDir)) : '', spans: [1, 3, 0, 0] },
+  { label: (td('sys.monitor.server.runParam')), value: (server.value.jvm) ? ((server.value.jvm.inputArgs)) : '', spans: [1, 3, 0, 0] }
+]);
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableColumns = computed(() => reactive([
+  {
+    prop: "label",
+    label: (unref(td)('sys.monitor.server.property')),
+  },
+  {
+    prop: "value",
+    label: (unref(td)('sys.monitor.server.value')),
+  }
+]));
+
+const tableColumns2 = computed(() => reactive([
+  {
+    prop: "label",
+    label: (unref(td)('sys.monitor.server.property')),
+  },
+  {
+    label: (unref(td)('sys.monitor.server.memory')),
+    columnKey: "memory",
+    slot: "memory",
+  },
+  {
+    label: 'JVM',
+    columnKey: "jvm",
+    slot: "jvm",
+  }
+]));
+
+const tableColumns3 = computed(() => reactive([
+  {
+    prop: "label",
+  },
+  {
+    prop: "value",
+  },
+  {
+    prop: "secondLabel",
+  },
+  {
+    prop: "secondValue",
+  }
+]));
+
+const tableColumns4 = computed(() => reactive([
+  {
+    prop: "label",
+  },
+  {
+    prop: "value",
+  },
+  {
+    prop: "secondLabel",
+  },
+  {
+    prop: "secondValue",
+  }
+]));
+
+const tableColumns5 = computed(() => reactive([
+  {
+    label: (unref(td)('sys.monitor.server.diskPath')),
+    prop: "dirName",
+  },
+  {
+    label: (unref(td)('sys.monitor.server.fileSystem')),
+    prop: "sysTypeName",
+  },
+  {
+    label: (unref(td)('sys.monitor.server.diskType')),
+    prop: "typeName",
+  },
+  {
+    label: (unref(td)('sys.monitor.server.totalSize')),
+    prop: "total",
+  },
+  {
+    label: (unref(td)('sys.monitor.server.availableSize')),
+    prop: "free",
+  },
+  {
+    label: (unref(td)('sys.monitor.server.usedSize')),
+    prop: "used",
+  },
+  {
+    label: (unref(td)('sys.monitor.server.usedPercent')),
+    columnKey: "usage",
+    slot: "usage",
+  }
+]));
 </script>
+
 <style lang="scss" scoped>
 .bottom {
   margin-bottom: 0;

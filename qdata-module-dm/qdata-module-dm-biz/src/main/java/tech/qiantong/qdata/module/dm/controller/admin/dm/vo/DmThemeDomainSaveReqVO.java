@@ -26,16 +26,12 @@ package tech.qiantong.qdata.module.dm.controller.admin.dm.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
-import javax.validation.constraints.Size;
-import java.util.Date;
-
 import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
+import javax.validation.constraints.Size;
+
 /**
- * Theme Domain Create/Update Request VO - DM_THEME_DOMAIN
+ * 主题域管理 创建/修改 Request VO DM_THEME_DOMAIN
  *
  * @author FXB
  * @date 2026-03-24
@@ -49,16 +45,23 @@ public class DmThemeDomainSaveReqVO extends BaseEntity {
     @Schema(description = "ID")
     private Long id;
 
-    @Schema(description = "层级编码", example = "")
-    @Size(max = 256, message = "层级编码长度不能超过256个字符")
+    @Schema(description = "主题域业务编码", example = "")
+    @Size(max = 64, message = "主题域编码长度不能超过64个字符")
     private String code;
 
+    @Schema(description = "所属数据板块 ID")
+    private Long dataSectionId;
+
+    @Schema(description = "负责人联系方式")
+    @Size(max = 32, message = "联系方式长度不能超过32个字符")
+    private String ownerUserContactNumber;
+
     @Schema(description = "名称", example = "")
-    @Size(max = 256, message = "名称长度不能超过256个字符")
+@Size(max = 64, message = "名称长度不能超过64个字符")
     private String name;
 
     @Schema(description = "英文缩写", example = "")
-    @Size(max = 256, message = "英文缩写长度不能超过256个字符")
+@Size(max = 15, message = "英文缩写长度不能超过15个字符")
     private String engName;
 
     @Schema(description = "关联上级ID", example = "")

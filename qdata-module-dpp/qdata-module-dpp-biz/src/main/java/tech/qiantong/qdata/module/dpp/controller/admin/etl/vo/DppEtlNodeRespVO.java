@@ -25,12 +25,13 @@
 package tech.qiantong.qdata.module.dpp.controller.admin.etl.vo;
 
 import com.baomidou.mybatisplus.annotation.TableField;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.*;
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Data;
 import tech.qiantong.qdata.common.annotation.Excel;
 
-import java.io.Serializable;
 import java.util.Date;
+import java.io.Serializable;
 
 /**
  * Data Integration Node Response VO Object DPP_ETL_NODE
@@ -48,8 +49,8 @@ public class DppEtlNodeRespVO implements Serializable {
     @Schema(description = "ID")
     private Long id;
 
-    @Excel(name = "任务类型;1：离线任务 2：实时任务 3：数据开发任务 4：作业任务")
-    @Schema(description = "任务类型;1：离线任务 2：实时任务 3：数据开发任务 4：作业任务", example = "")
+    @Excel(name = "任务类型;1：离线任务 2：实时任务 3：数据开发任务 4：作业任务 5：整库同步")
+    @Schema(description = "任务类型;1：离线任务 2：实时任务 3：数据开发任务 4：作业任务 5：整库同步", example = "")
     private String taskType;
 
     @Excel(name = "节点类型")

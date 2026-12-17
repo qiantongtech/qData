@@ -27,311 +27,290 @@
     v-model="visibleDialog"
     draggable
     class="dialog"
-    :title="effectiveTitle"
-    destroy-on-close
+    :title="title"
     width="60%"
     :append-to="$refs['app-container']"
   >
     <el-form
       ref="daDiscoveryTaskRef"
       :model="form"
-      label-width="120px"
+      label-width="146px"
+      class="column-form"
       @submit.prevent
-      :disabled="title == td('dpp.developTask.taskDetail', 'Task Details')"
-     :label-position="labelPosition">
-      <el-row :gutter="20">
-        <el-col :span="12">
-          <el-form-item
-            :label="td('dpp.developTask.taskName', 'Task Name')"
-            prop="name"
-            :rules="[
-              {
-                required: title != td('dpp.developTask.taskDetail', 'Task Details'),
-                message: td('dpp.developTask.inputTaskName', 'Please enter task name'),
-                trigger: 'blur',
-              },
-            ]"
-           :label-position="labelPosition">
-            <el-input
-              v-if="title != td('dpp.developTask.taskDetail', 'Task Details')"
-              v-model="form.name"
-              :placeholder="
-                td('dpp.developTask.inputTaskName', 'Please enter task name')
-              "
-            />
-            <div class="form-readonly" v-else>{{ form.name }}</div>
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item
-            :label="td('dpp.developTask.dataDevCategory', 'Data Development Category')"
-            prop="catCode"
-            :rules="[
-              {
-                required: title != td('dpp.developTask.taskDetail', 'Task Details'),
-                message: td(
-                  'dpp.developTask.selectTaskCategory',
-                  'Please select data development category'
-                ),
-                trigger: 'change',
-              },
-            ]"
-           :label-position="labelPosition">
-            <el-tree-select
-              filterable
-              v-model="form.catCode"
-              :data="deptOptions"
-              :props="{ value: 'code', label: 'name', children: 'children' }"
-              value-key="id"
-              :placeholder="
-                td('dpp.developTask.selectTaskCategory', 'Please select data development category')
-              "
-              check-strictly
-            />
-          </el-form-item>
-        </el-col>
-      </el-row>
+      :disabled="title == '任务详情'"
+    >
+      <div class="h2-title row-full">基本信息</div>
+      <el-form-item
+        label="任务类目"
+        prop="catCode"
+        :rules="[
+          {
+            required: title != '任务详情',
+            message: '请选择任务类目',
+            trigger: 'change',
+          },
+        ]"
+      >
+        <el-tree-select
+          :default-expanded-keys="defaultExpandedCats"
+          filterable
+          v-model="form.catCode"
+          :data="deptOptions"
+          :props="{ value: 'code', label: 'name', children: 'children' }"
+          value-key="id"
+          placeholder="请选择任务类目"
+          check-strictly
+          @node-click="handleNodeClick"
+        />
+      </el-form-item>
+      <el-form-item
+        label="任务名称"
+        prop="name"
+        :rules="[
+          {
+            required: true,
+            message: '请输入任务名称',
+            trigger: 'blur',
+          },
+          {
+            validator: (rule, value, callback) => {
+              if (value && value.trim() === '') {
+                callback(new Error('请输入任务名称'));
+              } else {
+                callback();
+              }
+            },
+            trigger: 'blur',
+          },
+        ]"
+      >
+        <el-input
+          v-if="title != '任务详情'"
+          v-model="form.name"
+          :placeholder="
+            processType === 'STREAM'
+              ? '建议格式：业务域_源到目标_指标名_实时或流式'
+              : '建议格式：业务域_源到目标_指标名_全量或增量_周期'
+          "
+          maxlength="50个字符"
+        />
+        <div class="form-readonly" v-else>{{ form.name }}</div>
+      </el-form-item>
 
-      <el-row :gutter="20">
-        <el-col :span="12">
-          <el-form-item
-            :label="td('dpp.developTask.responsiblePerson')"
-            prop="personCharge"
-            :rules="[
-              {
-                required: title != td('dpp.developTask.taskDetail', 'Task Details'),
-                message: td('dpp.developTask.selectResponsiblePerson'),
-                trigger: 'change',
-              },
-            ]"
-           :label-position="labelPosition">
-            <el-tree-select
-              filterable
-              v-model="form.personCharge"
-              :data="userList"
-              :props="{
-                value: 'userId',
-                label: 'nickName',
-                children: 'children',
-              }"
-              value-key="ID"
-              :placeholder="
-                td('dpp.developTask.selectResponsiblePersonInfo', 'Please select responsible person')
-              "
-              check-strictly
-              @change="handleContactChange"
+      <el-form-item
+        label="责任人"
+        prop="personCharge"
+        :rules="[
+          {
+            required: title != '任务详情',
+            message: '请选择责任人',
+            trigger: 'change',
+          },
+        ]"
+      >
+        <el-tree-select
+          filterable
+          v-model="form.personCharge"
+          :data="userList"
+          :props="{
+            value: 'userId',
+            label: 'nickName',
+            children: 'children',
+          }"
+          value-key="ID"
+          placeholder="任务维护责任人，用于异常跟进和追溯"
+          check-strictly
+          @change="handleContactChange"
+        />
+      </el-form-item>
+      <el-form-item
+        label="联系电话"
+        prop="contactNumber"
+        :rules="[
+          {
+            pattern: /^(?:(?:\+|00)86)?1[3-9]\d{9}$/,
+            message: '请输入有效的手机号码',
+            trigger: 'blur',
+          },
+        ]"
+      >
+        <el-input
+          v-if="title != '任务详情'"
+          v-model="form.contactNumber"
+          placeholder="责任人联系电话，随责任人自动带出"
+          disabled
+        />
+        <div class="form-readonly" v-else>{{ form.contactNumber }}</div>
+      </el-form-item>
+      <qt-form-item
+        label="脚本类型"
+        prop="typaCode"
+        :rules="[
+          {
+            required: title != '任务详情',
+            message: '请选择脚本类型',
+            trigger: 'change',
+          },
+        ]"
+        tip=""
+      >
+        <el-select
+          filterable
+          :disabled="info"
+          v-model="form.typaCode"
+          :placeholder="title != '任务详情' ? '请选择脚本类型' : '-'"
+          style="width: 100%"
+          @change="handleScriptTypeChange"
+        >
+          <template #prefix>
+            <img
+              v-if="form.typaCode"
+              :src="getScriptTypeIcon(form.typaCode)"
+              class="prefix-icon"
+              alt=""
             />
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item
-              :label="td('dpp.developTask.contactNumber', 'Contact Phone')"
-              prop="contactNumber"
-              :label-position="labelPosition">
-            <el-input
-                v-if="title != td('dpp.developTask.taskDetail', 'Task Details')"
-                v-model="form.contactNumber"
-                :placeholder="
-                td('dpp.developTask.inputContactNumberInfo', 'Please enter contact phone')
-              "
-                disabled
-            />
-            <div class="form-readonly" v-else>{{ form.contactNumber }}</div>
-          </el-form-item>
-        </el-col>
-      </el-row>
-
-      <el-row :gutter="20">
-        <el-col :span="12">
-          <el-form-item
-              :label="td('dpp.integration.dbConnectionType', '数据连接类型')"
-              prop="typaCode"
-              :rules="[
-              {
-                required: title != td('dpp.developTask.taskDetail', '任务详情'),
-                message: td(
-                  'dpp.developTask.selectExecutionEngine',
-                  '请选择执行引擎'
-                ),
-                trigger: 'change',
-              },
-            ]"
-              :label-position="labelPosition">
-            <el-tree-select
-                filterable
-                :disabled="info"
-                v-model="form.typaCode"
-                :data="treeData"
-                :props="{ value: 'value', label: 'label', children: 'children' }"
-                value-key="label"
-                check-strictly
-                @change="getDaDatasource(true)"
-            />
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item
-              :label="td('dpp.developTask.taskStatus', '任务状态')"
-              prop="releaseState"
-              :label-position="labelPosition"><el-radio-group
-              style="width: 100%"
-              v-model="form.releaseState"
-              class="el-form-input-width"
-              v-if="title != td('dpp.developTask.taskDetail', '任务详情')"
+          </template>
+          <el-option
+            v-for="item in scriptTypeOptions"
+            :key="item.value"
+            :label="item.label"
+            :value="item.value"
+            :disabled="item.disabled"
           >
-            <el-radio
-                v-for="dict in dpp_etl_task_status"
-                :key="dict.value"
-                :value="dict.value"
-                :disabled="dict.value == 1"
+            <div class="option-content">
+              <img
+                :src="getScriptTypeIcon(item.value)"
+                class="option-icon"
+                alt=""
+              />
+              <span class="option-text">{{ item.label }}</span>
+            </div>
+          </el-option>
+        </el-select>
+      </qt-form-item>
+      <qt-form-item
+        label="执行策略"
+        prop="executionType"
+        tip="定义任务节点的执行组织方式"
+        :rules="[
+          {
+            required: title != '任务详情',
+            message: '请选择执行策略',
+            trigger: 'change',
+          },
+        ]"
+      >
+        <el-select
+          v-if="title != '任务详情'"
+          class="el-form-input-width"
+          v-model="form.executionType"
+          placeholder="请选择执行策略"
+          style="width: 100%"
+        >
+          <el-option
+            v-for="dict in dpp_etl_task_execution_type"
+            :key="dict.value"
+            :label="dict.label"
+            :value="dict.value"
+          ></el-option>
+        </el-select>
+        <div class="form-readonly" v-else>
+          {{
+            dpp_etl_task_execution_type.find(
+              (item) => item.value == form.executionType
+            )?.label || "-"
+          }}
+        </div>
+      </qt-form-item>
+      <qt-form-item
+        v-if="showCrontab"
+        label="调度周期"
+        prop="crontab"
+        tip="定义任务自动触发的时间和频率"
+        :rules="[
+          {
+            required: title != '任务详情',
+            message: '请配置调度周期',
+            trigger: ['blur', 'change'],
+          },
+        ]"
+      >
+        <el-input
+          v-if="title != '任务详情'"
+          v-model="form.crontab"
+          placeholder="请配置调度周期"
+          readonly
+        >
+          <template #append>
+            <el-button
+              type="primary"
+              @click="handleShowCron"
+              class="qt-btn-theme"
             >
-              {{ dict.label }}
-            </el-radio>
-          </el-radio-group>
-            <div class="form-readonly" v-else>
-              {{
-                dpp_etl_task_status.find(
-                    (item) => item.value == form.releaseState
-                )?.label || "-"
-              }}
-            </div>
-          </el-form-item>
-        </el-col>
-      </el-row>
+              配置
+              <i
+                class="el-icon-time el-icon--right"
+                style="color: inherit !important"
+              ></i>
+            </el-button>
+          </template>
+        </el-input>
+        <div class="form-readonly" v-else>{{ form.crontab }}</div>
+      </qt-form-item>
 
-      <el-row :gutter="20">
-        <el-col :span="24">
-          <el-form-item
-              :label="td('dpp.developTask.description', 'Description')"
-              prop="description"
-              :label-position="labelPosition">
-            <el-input
-                v-if="title != td('dpp.developTask.taskDetail', 'Task Details')"
-                v-model="form.description"
-                type="textarea"
-                :placeholder="
-                td('dpp.developTask.inputDescription', 'Please enter description')
-              "
-            />
-            <div class="form-readonly" v-else>
-              {{ form.description || "-" }}
-            </div>
-          </el-form-item>
-        </el-col>
-      </el-row>
-
-      <el-row :gutter="20">
-        <el-col :span="24">
-          <el-form-item
-              :label="td('dpp.integratioTask.schedulerSystem', '调度系统')"
-              prop="scheduler"
-              :rules="[
-              {
-                required: title != td('dpp.developTask.taskDetail', '任务详情'),
-                message: td('dpp.developTask.selectScheduler', '请选择调度器'),
-                trigger: 'change',
-              },
-            ]"
-              :label-position="labelPosition"
+      <el-form-item label="任务状态" prop="releaseState">
+        <el-radio-group
+          style="width: 100%"
+          v-model="form.releaseState"
+          class="el-form-input-width"
+          v-if="title != '任务详情'"
+        >
+          <el-radio
+            v-for="dict in statusOptions"
+            :key="dict.value"
+            :value="dict.value"
+            :disabled="dict.value == 1"
           >
-            <el-radio-group
-                v-if="title != td('dpp.developTask.taskDetail', '任务详情')"
-                v-model="form.scheduler"
-                class="scheduler-card-group"
-                @change="handleSchedulerChange"
-            >
-              <el-radio
-                  v-for="(item, index) in scheduler_type"
-                  :key="index"
-                  :value="item.value"
-                  class="option-card"
-              >
-                <img
-                    class="option-card__icon scheduler-card__icon"
-                    :src="getSchedulerMeta(item.value).icon"
-                    :alt="item.label"
-                />
-                <span class="option-card__content">
-                  <span class="option-card__heading">
-                    <span class="option-card__name">{{ item.label }}</span>
-                    <el-tag type="primary" :underline="false" class="task-cat-ellipsis" size="small">
-                      {{ getSchedulerMeta(item.value).tag || "-" }}
-                    </el-tag>
-                  </span>
-                  <span class="option-card__description">
-                    {{ getSchedulerMeta(item.value).description }}
-                  </span>
-                </span>
-              </el-radio>
-            </el-radio-group>
-            <div class="form-readonly" v-else>
-              {{ getOptionLabel(form.scheduler) }}
-            </div>
-          </el-form-item>
-        </el-col>
-      </el-row>
-
-
-      <el-row :gutter="20">
-        <el-col :span="12">
-          <el-form-item
-              class="schedule-cycle-form-item"
-              :label="td('dpp.developTask.scheduleCycle', '调度周期')"
-              prop="crontab"
-              :rules="[
-              {
-                required: title != td('dpp.developTask.taskDetail', '任务详情'),
-                validator: validateCrontab,
-                trigger: 'blur',
-              },
-            ]"
-              :label-position="labelPosition">
-            <el-input
-                v-if="title != td('dpp.developTask.taskDetail', '任务详情')"
-                v-model="form.crontab"
-                :placeholder="
-                td('dpp.developTask.selectScheduleCycle', '请选择调度周期')
-              "
-                readonly
-            >
-              <template #append>
-                <el-button
-                    type="primary"
-                    @click="handleShowCron"
-                    style="background-color: #2666fb; color: #fff"
-                >
-                  {{ td("dpp.developTask.configure", "配置") }}
-                  <i class="el-icon-time el-icon--right"></i>
-                </el-button>
-              </template>
-            </el-input>
-            <div class="form-readonly" v-else>{{ form.crontab }}</div>
-            <p
-                v-if="showCrontabDescription"
-                class="form-item-description schedule-cycle-description"
-            >
-              {{ td("dpp.developTask.scheduleCycleDescription", "定义任务自动触发的时间和频率") }}
-            </p>
-          </el-form-item>
-        </el-col>
-      </el-row>
-      <!-- <el-row :gutter="20">
-        <el-col :span="24">
-          <el-form-item :label="td('dpp.developTask.remark', 'Remarks')" prop="remark" :label-position="labelPosition">
-            <el-input v-model="form.remark" type="textarea" :placeholder="td('dpp.developTask.inputRemark', 'Please enter remarks')" />
-          </el-form-item>
-        </el-col>
-      </el-row> -->
-      <div class="h2" @click="templateShow = !templateShow">
-        {{ td("dpp.developTask.useTemplate", "> Use Template") }}
+            {{ dict.label }}
+          </el-radio>
+        </el-radio-group>
+        <div class="form-readonly" v-else>
+          {{
+            dpp_etl_task_status.find((item) => item.value == form.releaseState)
+              ?.label || "-"
+          }}
+        </div>
+      </el-form-item>
+      <el-form-item label="描述" prop="description" class="row-full">
+        <el-input
+          v-if="title != '任务详情'"
+          v-model="form.description"
+          type="textarea"
+          maxlength="256个字符"
+          show-word-limit
+          placeholder="请输入描述"
+        />
+        <div class="form-readonly" v-else>
+          {{ form.description || "-" }}
+        </div>
+      </el-form-item>
+      <div class="h2 row-full" @click="templateShow = !templateShow">
+        > 使用模板
       </div>
-      <template v-if="templateAct.id || templateShow">
-        <div class="h2-template" v-loading="tempLoading">
+      <template v-if="templateAct.sqlData.id || templateShow">
+        <div
+          class="h2-template row-full"
+          :class="{
+            'is-flink-template': isFlinkScript,
+          }"
+          v-loading="tempLoading"
+        >
           <div
             class="h2-item"
-            :class="{ act: templateAct.id == item.id }"
             v-for="item in templateList"
             :key="item.id"
+            v-if="templateList.length > 0"
+            :class="{ act: templateAct.sqlData.id == item.id }"
             @click="handleTemplate(item)"
           >
             <div class="h2-item-title">{{ item.name }}</div>
@@ -349,13 +328,16 @@
               />
             </div>
           </div>
-          <el-empty
-            style="width: 100%"
-            v-if="total == 0"
-            :description="td('common.noData')"
-          />
+          <div class="emptyBg" v-else>
+            <img
+              src="@/assets/common/images/empty-state/empty-nodata.png"
+              alt=""
+            />
+            <p>暂无记录</p>
+          </div>
         </div>
         <pagination
+          class="row-full"
           layout="prev, pager, next"
           v-show="total > 0"
           :total="total"
@@ -369,29 +351,25 @@
     <template #footer>
       <div style="text-align: right">
         <template v-if="info">
-          <el-button @click="closeDialog">{{
-            td("common.button.close", "Close")
-          }}</el-button>
-          <el-button
-            type="primary"
-            @click="saveClose"
-            v-if="!route.query.info"
-            >{{ td("common.button.save", "Save") }}</el-button
+          <el-button @click="closeDialog">关闭</el-button>
+          <el-button type="primary" @click="saveClose" v-if="!route.query.info"
+            >保存</el-button
           >
         </template>
         <template v-else>
-          <el-button @click="saveClose">{{
-            td("dpp.developTask.saveOnly", "Save Only")
-          }}</el-button>
-          <el-button type="primary" @click="saveData">{{
-            td("dpp.developTask.saveAndConfigure", "Save and Configure Flow")
-          }}</el-button>
+          <el-button @click="closeDialog">取消</el-button>
+          <el-button :loading="saveLoading" @click="saveClose"
+            >仅保存</el-button
+          >
+          <el-button type="primary" :loading="saveLoading" @click="saveData"
+            >保存并配置流程</el-button
+          >
         </template>
       </div>
     </template>
   </el-dialog>
   <el-dialog
-    :title="td('dpp.developTask.cronGenerator', 'Cron Expression Generator')"
+    title="Cron表达式生成器"
     v-model="openCron"
     class="dialog"
     :append-to="$refs['app-container']"
@@ -416,50 +394,38 @@
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang";
-const { td } = useDefaultLang();
-import { defineProps, defineEmits, ref, computed, watch } from "vue";
-import CodeShow from "@/components/SqlEditor/editorShow/index.vue";
-import Crontab from "@/components/Crontab/index.vue";
-import quartzIcon from "@/assets/images/common/img-quartz.png";
-import dolphinSchedulerIcon from "@/assets/images/common/img-ds.png";
+import {
+  defineProps,
+  defineEmits,
+  ref,
+  computed,
+  watch,
+  getCurrentInstance,
+} from "vue";
+import CodeShow from "@/components/QtSqlEditor/editorShow/index.vue";
+import Crontab from "@/components/QtCrontab/index.vue";
+import { usePageRefresh } from "@/composables/usePageRefresh";
 import { useRoute, useRouter } from "vue-router";
 const route = useRoute();
 const { proxy } = getCurrentInstance();
+const { setRefreshNeeded } = usePageRefresh("developTask");
 import { dppEtlSqlTemp, getNodeUniqueKey } from "@/api/dpp/task/index.js";
-import { listDaDatasourceNoKafkaByProjectCode } from "@/api/da/dataSource/dataSource";
-const { dpp_etl_task_status } = proxy.useDict("dpp_etl_task_status");
+const { dpp_etl_task_status, dpp_etl_task_execution_type, dpp_script_type } =
+  proxy.useDict(
+    "dpp_etl_task_status",
+    "dpp_etl_task_execution_type",
+    "dpp_script_type"
+  );
+
+// 任务状态选项：新增/修改表单不展示草稿(-1)
+const statusOptions = computed(() =>
+  (dpp_etl_task_status.value || []).filter(
+    (item) => String(item.value) !== "-1"
+  )
+);
 import useUserStore from "@/store/system/user";
 const userStore = useUserStore();
-import { treeData } from "@/views/dpp/task/developTask/data";
-import {checkApi} from "@/api/ds/api/api.js";
-
-const scheduler_type = [
-  { label: "Quartz", value: "QUARTZ" },
-  { label: "DolphinScheduler", value: "DOLPHINSCHEDULER" },
-];
-
-const schedulerMeta = {
-  QUARTZ: {
-    icon: quartzIcon,
-    tag: td("dpp.integratioTask.lightweight", "轻量级"),
-    description: td(
-      "dpp.integratioTask.quartzCardDescription",
-      "轻量级调度，适用于简单定时任务。"
-    ),
-  },
-  DOLPHINSCHEDULER: {
-    icon: dolphinSchedulerIcon,
-    tag: td("dpp.integratioTask.enterprise", "企业级"),
-    description: td(
-      "dpp.integratioTask.dolphinSchedulerCardDescription",
-      "企业级调度，适用于复杂工作流编排。"
-    ),
-  },
-};
-
-const getSchedulerMeta = (value) =>
-  schedulerMeta[value] || schedulerMeta.QUARTZ;
+import { getScriptTypeIcon } from "../taskIcon.js";
 
 const props = defineProps({
   visible: { type: Boolean, default: true },
@@ -468,151 +434,206 @@ const props = defineProps({
   deptOptions: { type: Object, default: () => ({}) },
   userList: { type: Object, default: () => ({}) },
   info: { type: Boolean, default: false },
+  // 允许的脚本类型范围，由父组件传入（按字典项的 value/label 模糊匹配）；为空表示不限制
+  allowedScriptTypes: { type: Array, default: () => [] },
+  // 处理类型：由父组件决定（离线批任务 BATCH / 实时流任务 STREAM）
+  processType: { type: String, default: "BATCH" },
 });
-const effectiveTitle = computed(() => props.title || td('dpp.developTask.formTitle'));
-
-const showCrontabDescription = ref(true);
-const validateCrontab = (_rule, value, callback) => {
-  const isRequired =
-    props.title != td("dpp.developTask.taskDetail", "任务详情");
-  showCrontabDescription.value = !isRequired || Boolean(value);
-  if (isRequired && !value) {
-    callback(
-      new Error(
-        td("dpp.developTask.selectScheduleCycle", "请选择调度周期")
-      )
-    );
-    return;
-  }
-  callback();
-};
 
 const emit = defineEmits(["update:visible", "confirm", "save"]);
 
-const getOptionLabel = (value) => {
-  return scheduler_type.find((item) => item.value == value)?.label || value || "-";
-};
+// 字典值大小写、空格、下划线等写法不统一，统一归一化后再匹配
+const normalizeScriptType = (val) =>
+  String(val || "")
+    .toLowerCase()
+    .replace(/[\s_\-./]/g, "");
+
+// 离线任务不支持的脚本类型：按字典 dpp_script_type 的值精确匹配
+// 6=Shell脚本，7=Python脚本；Spark/Flink 及其余 SQL 脚本均可选
+const OFFLINE_DISABLED_SCRIPT_VALUES = new Set(["6", "7"]);
+
+// 脚本类型下拉：选项完全来自字典 dpp_script_type
+const scriptTypeOptions = computed(() => {
+  const isOffline = (props.processType || "BATCH") !== "STREAM";
+  const list = (dpp_script_type.value || []).map((item) => ({
+    label: item.label,
+    value: item.value,
+    disabled:
+      isOffline && OFFLINE_DISABLED_SCRIPT_VALUES.has(String(item.value)),
+  }));
+  const allowed = (props.allowedScriptTypes || [])
+    .map(normalizeScriptType)
+    .filter(Boolean);
+  if (!allowed.length) return list;
+  // 只保留父组件允许的脚本类型（如实时任务只允许 Flink SQL），按标签匹配
+  return list.filter((item) =>
+    allowed.some((target) => normalizeScriptType(item.label).includes(target))
+  );
+});
+
+// 处理类型：BATCH=离线，STREAM=实时
+const processType = computed(() => props.processType || "BATCH");
+
+// 取第一个可选项（离线时跳过置灰的 Shell/Python 脚本）
+const getFirstEnabledValue = (options) =>
+  (options.find((item) => !item.disabled) || options[0] || {}).value || "";
+
+// 当前脚本类型是否 Flink：按字典 dpp_script_type 选中项的标签匹配，不在字典中视为非 Flink
+const isFlinkScript = computed(() => {
+  const code = form.value.typaCode;
+  if (!code) return false;
+  const label = (dpp_script_type.value || []).find(
+    (item) => String(item.value) === String(code)
+  )?.label;
+  return label ? normalizeScriptType(label).includes("flink") : false;
+});
+
+// 实时任务不显示调度周期
+const showCrontab = computed(() => processType.value !== "STREAM");
+
+// 调度系统固定为 DolphinScheduler（不再提供选择）
+const SCHEDULER_TYPE = "DOLPHINSCHEDULER";
 
 const form = ref({
-  // form data
+  // 表单数据
   name: "",
   catCode: "",
+  catId: "",
   personCharge: "",
   contactNumber: "",
-  crontab: "",
-  scheduler: "QUARTZ",
-  actuator: "JDBC",
+  scheduler: SCHEDULER_TYPE,
+  crontab: "0 0 0 * * ?",
   releaseState: "0",
   description: "",
-  // json value
-  typaCode: "DM",
-  // fixed value
-  executionType: "PARALLEL", // Initialized to empty or default value
+  // json值
+  typaCode: "", // 脚本类型（字典 dpp_script_type），打开弹窗时回填
+  // 固定值
+  executionType: "SERIAL_DISCARD", // 初始化为空或默认值
   status: "0",
   datasources: { datasourceId: "" },
 });
-
 const total = ref(0);
 const queryParams = ref({
   pageNum: 1,
   pageSize: 6,
 });
 const tempLoading = ref(false);
+// 模板列表：按脚本类型（字典 dpp_script_type 的值）查询
+// 同一组查询参数只发一次，避免选类型 + 分页联动等场景重复请求
+let lastTemplateQueryKey = "";
 const getList = async () => {
+  if (!form.value.typaCode) {
+    templateList.value = [];
+    total.value = 0;
+    lastTemplateQueryKey = "";
+    return;
+  }
+  const params = {
+    ...queryParams.value,
+    type: form.value.typaCode,
+  };
+  const queryKey = JSON.stringify(params);
+  if (queryKey === lastTemplateQueryKey) return;
+  lastTemplateQueryKey = queryKey;
   tempLoading.value = true;
   try {
-    const datasourceType = form.value.typaCode;
-    const type = treeData.find((item) => item.value === datasourceType)?.id;
-    if (type == null) {
-      templateList.value = [];
-      total.value = 0;
-      return;
-    }
-    const response = await dppEtlSqlTemp({ ...queryParams.value, type });
-    // Ignore a response for a type the user has already switched away from.
-    if (form.value.typaCode !== datasourceType) return;
+    const response = await dppEtlSqlTemp(params);
     templateList.value = response.data.rows;
     total.value = response.data.total;
+  } catch {
+    // 失败时清掉缓存键，允许用户重试
+    lastTemplateQueryKey = "";
   } finally {
     tempLoading.value = false;
   }
 };
 
 const templateShow = ref(true);
-const templateAct = ref({
-  id: "",
+// 弹窗封装的草稿参数，序列化后作为 draftJson 提交：
+// { datasourceType: 脚本类型, processType: 处理类型, sqlData: 模板/SQL 数据 }
+const createEmptyDraftParams = () => ({
+  datasourceType: "",
+  processType: props.processType || "BATCH",
   sqlData: { content: "" },
-  queryParams: queryParams.value,
-  typaCode: "DM",
 });
+const templateAct = ref(createEmptyDraftParams());
 const templateList = ref([]);
 const handleTemplate = (item) => {
   templateAct.value = {
-    id: item.id,
+    ...templateAct.value,
+    datasourceType: form.value.typaCode,
+    processType: processType.value,
     sqlData: item,
-    queryParams: queryParams.value,
-    typaCode: form.value.typaCode,
   };
 };
 
-let loading = ref(false);
-let createTypeList = ref([]);
-
-/** Query data development task list */
-function getDaDatasource(flag) {
-  if (templateAct.value.typaCode !== form.value.typaCode) {
-    templateAct.value = { id: "", sqlData: { content: "" }, queryParams: queryParams.value, typaCode: form.value.typaCode };
-    queryParams.value.pageNum = 1;
-  }
-  templateAct.value.typaCode = form.value.typaCode;
-  // Refresh template list
+// 切换脚本类型：同步草稿参数、重置分页与已选数据源，只刷新模板列表
+function handleScriptTypeChange() {
+  templateAct.value.datasourceType = form.value.typaCode;
+  // 数据源连接不在弹窗内选择，切换脚本类型后清空已选值
+  form.value.datasources.datasourceId = "";
+  queryParams.value.pageNum = 1;
   getList();
-  loading.value = true;
-  listDaDatasourceNoKafkaByProjectCode({
-    projectCode: userStore.projectCode,
-    projectId: userStore.projectId,
-    datasourceType: form.value.typaCode,
-  }).then((response) => {
-    createTypeList.value = response.data;
-    if (flag) {
-      form.value.datasources.datasourceId = "";
-    }
-    // console.log("🚀 ~ getDaDatasourceList ~ response:", response);
-    loading.value = false;
-  });
 }
 watch(
   () => props.visible,
   (newVal) => {
     if (newVal) {
       form.value = { ...form.value, ...props.data };
-      form.value.scheduler = form.value.scheduler || "DOLPHINSCHEDULER";
-      form.value.actuator = form.value.actuator || "SPARK";
-      enforceQuartzJDBC();
-      // Template
-      templateAct.value = form.value.draftJson
-        ? JSON.parse(form.value.draftJson)
-        : { ...templateAct.value };
-      // Get template list
-      queryParams.value = templateAct.value.queryParams || queryParams.value;
-      // execution engine
-      form.value.typaCode = templateAct.value.typaCode;
-      getDaDatasource();
+      // 调度系统固定为 DolphinScheduler，忽略历史数据中的其他调度系统
+      form.value.scheduler = SCHEDULER_TYPE;
+      // 回填草稿参数 { datasourceType, processType, sqlData }
+      let draft = {};
+      if (form.value.draftJson) {
+        try {
+          draft = JSON.parse(form.value.draftJson) || {};
+        } catch {
+          draft = {};
+        }
+      }
+      templateAct.value = {
+        datasourceType: draft.datasourceType || "",
+        processType: draft.processType || processType.value,
+        sqlData: draft.sqlData || { content: "" },
+      };
+      // 脚本类型：不做旧数据反解，取不到或不在字典中时回退到第一个可选项
+      const options = scriptTypeOptions.value;
+      const optionValues = options.map((item) => item.value);
+      form.value.typaCode = optionValues.includes(
+        templateAct.value.datasourceType
+      )
+        ? templateAct.value.datasourceType
+        : getFirstEnabledValue(options);
+      templateAct.value.datasourceType = form.value.typaCode;
+      queryParams.value.pageNum = 1;
+      // 每次打开弹窗都重新拉取模板列表
+      lastTemplateQueryKey = "";
       getList();
       form.value.personCharge = Number(form.value.personCharge) || "";
-      // Task status
+      // 任务状态
       if (form.value.status != null && form.value.status != undefined) {
         form.value.releaseState =
           form.value.status == "-1" ? "0" : form.value.status;
       }
     } else {
       proxy.resetForm("daDiscoveryTaskRef");
-      showCrontabDescription.value = true;
     }
   }
 );
 
-// Computed property handling v-model
+// 字典是异步加载的：选项就绪后如果当前脚本类型不在范围内，自动选中第一个可选项
+watch(scriptTypeOptions, (options) => {
+  if (!options.length || !props.visible || props.info) return;
+  const values = options.map((item) => item.value);
+  if (values.includes(form.value.typaCode)) return;
+  const firstEnabled = getFirstEnabledValue(options);
+  form.value.typaCode = firstEnabled;
+  templateAct.value.datasourceType = firstEnabled;
+  queryParams.value.pageNum = 1;
+  getList();
+});
+
+// 计算属性处理 v-model
 const visibleDialog = computed({
   get() {
     return props.visible;
@@ -622,41 +643,29 @@ const visibleDialog = computed({
   },
 });
 
-/**
- * DolphinScheduler
- * @returns {Promise<void>}
- */
-const handleSchedulerChange = async () => {
-  if (form.value.scheduler == "QUARTZ") {
-    form.value.actuator = "JDBC";
-  } else {
-    form.value.actuator = "SPARK";
-  }
-};
-
-const enforceQuartzJDBC = () => {
-  if (form.value.scheduler == "QUARTZ") {
-    form.value.actuator = "JDBC";
-  }
-};
-
 let daDiscoveryTaskRef = ref();
-// How to close a dialog box
+const saveLoading = ref(false);
+// 提交前统一封装草稿参数：{ datasourceType, processType, sqlData }
+const buildDraftJson = () => {
+  const draft = templateAct.value || {};
+  return JSON.stringify({
+    datasourceType: form.value.typaCode || draft.datasourceType || "",
+    processType: draft.processType || processType.value,
+    sqlData: draft.sqlData || { content: "" },
+  });
+};
+// 关闭对话框的方法
 const closeDialog = () => {
   emit("update:visible", false);
 };
 const saveClose = async () => {
   try {
-    if (form.value.scheduler === 'DOLPHINSCHEDULER' && !await checkDSUpStart()) {
-      return;
-    }
     const valid = await daDiscoveryTaskRef.value.validate();
     if (valid) {
-      enforceQuartzJDBC();
+      saveLoading.value = true;
       if (!form.value.code) {
         const response = await getNodeUniqueKey({
-          scheduler: form.value.scheduler,
-          projectCode: userStore.projectCode || "133545087166112",
+          projectCode: userStore.projectCode,
           projectId: userStore.projectId,
         });
         if (response && response.data) {
@@ -664,30 +673,31 @@ const saveClose = async () => {
         }
       }
       const formData = JSON.parse(JSON.stringify(form.value));
-      formData.draftJson = JSON.stringify(templateAct.value);
+      formData.draftJson = buildDraftJson();
       console.log("🚀 ~ saveData ~ formData:", formData);
+      if (!form.value.id) {
+        setRefreshNeeded();
+      }
       emit("save", formData);
       emit("update:visible", false);
+      saveLoading.value = false;
     } else {
-      console.log("Form validation failed");
+      console.log("表单校验未通过");
     }
   } catch (error) {
-    console.error("Error while saving data:", error);
+    saveLoading.value = false;
+    console.error("保存数据时出错:", error);
   }
 };
-// How to save data
+// 保存数据的方法
 const saveData = async () => {
   try {
-    if (form.value.scheduler === 'DOLPHINSCHEDULER' && !await checkDSUpStart()) {
-      return;
-    }
     const valid = await daDiscoveryTaskRef.value.validate();
     if (valid) {
-      enforceQuartzJDBC();
+      saveLoading.value = true;
       if (!form.value.code) {
         const response = await getNodeUniqueKey({
-          scheduler: form.value.scheduler,
-          projectCode: userStore.projectCode || "133545087166112",
+          projectCode: userStore.projectCode,
           projectId: userStore.projectId,
         });
         if (response && response.data) {
@@ -695,42 +705,43 @@ const saveData = async () => {
         }
       }
       const formData = JSON.parse(JSON.stringify(form.value));
-      formData.draftJson = JSON.stringify(templateAct.value);
+      formData.draftJson = buildDraftJson();
       console.log("🚀 ~ saveData ~ formData:", formData);
+      if (!form.value.id) {
+        setRefreshNeeded();
+      }
       emit("confirm", formData);
       emit("update:visible", false);
+      saveLoading.value = false;
     } else {
-      console.log("Form validation failed");
+      console.log("表单校验未通过");
     }
   } catch (error) {
-    console.error("Error while saving data:", error);
+    saveLoading.value = false;
+    console.error("保存数据时出错:", error);
   }
 };
-
-/**
- * check dolphinscheduler api
- * @returns {Promise<AxiosResponse<any>>}
- */
-const checkDSUpStart = async () => {
-  const resp = await checkApi();
-  if (!resp.data) {
-    proxy.$modal.msgWarning(td("dpp.integratioTask.upDs", "Please start the DolphinScheduler scheduler！"));
-  }
-  return resp.data;
-}
 
 let openCron = ref(false);
 const expression = ref("");
-/** Scheduling cycle button operation */
+/** 调度周期按钮操作 */
 function handleShowCron() {
   expression.value = form.value.crontab;
   openCron.value = true;
 }
-/** Return value after confirmation */
+/** 确定后回传值 */
 function crontabFill(value) {
   form.value.crontab = value;
-  daDiscoveryTaskRef.value?.validateField("crontab");
 }
+
+const handleNodeClick = (val) => {
+  console.log("任务类目改变了，当前值：", val);
+  form.value.catId = val.id;
+};
+
+const defaultExpandedCats = computed(() => {
+  return props.deptOptions.map((item) => item.id);
+});
 
 const handleContactChange = (selectedValue) => {
   const selectedUser = props.userList.find(
@@ -739,195 +750,17 @@ const handleContactChange = (selectedValue) => {
   console.log("🚀 ~ handleContactChange ~ selectedUser:", selectedUser);
   form.value.contactNumber = selectedUser?.phonenumber || "";
 };
-// Define form validation rules
+// 定义表单验证规则额
 </script>
 <style scoped lang="less">
-.blue-text {
-  color: #2666fb;
-}
-
-.form-item-description {
-  display: flex;
-  align-items: center;
-  margin-top: 10px;
-  color: #888;
-  font-size: 12px;
-  line-height: 1.5;
-  margin: 0;
-}
-
-.schedule-cycle-form-item :deep(.el-form-item__content) {
-  padding-bottom: 18px;
-}
-
-.schedule-cycle-description,
-.schedule-cycle-form-item :deep(.el-form-item__error) {
-  position: absolute;
-  top: auto;
-  bottom: 0;
-  left: 0;
-  box-sizing: border-box;
-  height: 18px;
-  padding-top: 0;
-  line-height: 18px;
-}
-
-:deep(.el-select) {
-  .el-select__wrapper.is-disabled {
-    cursor: default;
-    background-color: #fcfcfc;
-    --el-select-disabled-color: #333;
-
-    .el-select__suffix {
-      display: none;
-    }
-  }
-}
-
-.scheduler-section-title {
-  display: flex;
-  align-items: center;
-  margin-top: 4px;
-  padding-top: 16px;
-  border-top: 1px solid var(--el-border-color-lighter);
-}
-
-.scheduler-card-group {
-  --option-card-width: max(210px, calc((100% - 34px) / 3));
-
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 17px;
-  width: 100%;
-}
-
-:deep(.scheduler-card-group .option-card.el-radio) {
-  flex: 0 0 var(--option-card-width);
-  width: var(--option-card-width);
-  margin-right: 0;
-}
-
-:deep(.option-card.el-radio) {
-  position: relative;
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  min-width: 0;
-  padding: 13px 30px 13px 15px;
-  white-space: normal;
-  transition: border-color 0.2s, box-shadow 0.2s;
-  height: 86px;
-  background: #FFFFFF;
-  border-radius: 2px;
-  border: 1px solid #D6DAE1;
-
-  &:hover:not(.is-disabled) {
-    border-color: var(--el-color-primary);
-  }
-
-  &.is-checked {
-    border-color: var(--el-color-primary);
-  }
-
-  &.is-disabled {
-    background: var(--el-fill-color-lighter);
-  }
-
-  .el-radio__input {
-    position: absolute;
-    top: 14px;
-    right: 12px;
-  }
-
-  .el-radio__label {
-    display: flex;
-    flex: 1;
-    align-self: stretch;
-    align-items: center;
-    min-width: 0;
-    width: 100%;
-    padding-left: 0;
-    color: var(--el-text-color-primary);
-  }
-}
-
-.option-card__icon {
-  flex: 0 0 auto;
-  width: 36px;
-  margin-right: 12px;
-  object-fit: contain;
-}
-
-.option-card__content,
-.option-card__heading,
-.option-card__description {
-  display: block;
-}
-
-.option-card__content {
-  flex: 1;
-  min-width: 0;
-  width: 0;
-}
-
-.option-card__heading {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  margin-bottom: 4px;
-  width: 100%;
-
-  .task-cat-ellipsis {
-    min-width: 60px;
-  }
-}
-
-.option-card__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  height: 20px;
-  margin-right: 8px;
-  color: var(--color-third-party-Langfuse);
-  font-family: PingFangSC, PingFang SC;
-  font-size: 14px;
-  font-style: normal;
-  font-weight: 400;
-  line-height: 20px;
-  text-align: left;
-  max-width: calc(100% - 60px);
-}
-
-.option-card__description {
-  display: -webkit-box;
-  overflow: hidden;
-  width: 108%;
-  color: rgba(0, 0, 0, 0.65);
-  font-family: PingFangSC, PingFang SC;
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 400;
-  line-height: 18px;
-  text-align: left;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-:deep(.option-card.el-radio.is-disabled) {
-  .option-card__icon,
-  .option-card__content {
-    opacity: 0.55;
-  }
-}
-
 .h2 {
   user-select: none;
   cursor: pointer;
-  font-size: 14px;
-  color: var(--el-color-primary);
+  font-size: var(--qt-font-size-base);
+  color: var(--qt-primary);
 
   &:hover {
-    color: var(--el-color-primary-light-3);
+    color: var(--qt-primary-hover);
   }
 }
 
@@ -935,17 +768,32 @@ const handleContactChange = (selectedValue) => {
   display: flex;
   flex-flow: row wrap;
   margin-top: 10px;
-  background: #f8f9fa;
+  //background: #f8f9fa;
   padding: 10px;
   gap: 10px;
   border-radius: 6px;
-
+  .emptyBg {
+    width: 100%;
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    img {
+      width: 120px;
+    }
+    p {
+      color: var(--qt-text-secondary);
+      margin-top: var(--qt-space-2);
+    }
+  }
   .h2-item {
     position: relative;
     width: 32.6%;
     border: 1px solid rgba(5, 5, 5, 0.06);
     border-radius: 6px;
-    transition: box-shadow 0.3s, border-color 0.3s;
+    transition: box-shadow var(--qt-motion-duration),
+      border-color var(--qt-motion-duration);
 
     &:hover {
       border-color: transparent;
@@ -970,22 +818,33 @@ const handleContactChange = (selectedValue) => {
         border: 6px solid #1890ff;
         border-block-end: 6px solid transparent;
         border-inline-start: 6px solid transparent;
-        border-start-end-radius: 2px;
+        border-start-end-radius: var(--qt-radius-small);
         content: "";
       }
     }
 
     .h2-item-title {
-      background: #fff;
-      padding: 8px 12px 0;
-      font-size: 14px;
+      background: var(--qt-surface-background);
+      padding: var(--qt-space-2) var(--qt-space-3) 0;
+      font-size: var(--qt-font-size-base);
       color: #000000e0;
     }
 
     .h2-item-editor {
-      background: #fff;
-      padding: 8px;
+      background: var(--qt-surface-background);
+      padding: var(--qt-space-2);
       height: 150px;
+    }
+  }
+
+  &.is-flink-template {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    .h2-item,
+    .h2-item-editor {
+      width: auto;
+      min-width: 0;
     }
   }
 }

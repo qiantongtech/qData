@@ -24,6 +24,7 @@
 
 package tech.qiantong.qdata.common.exception;
 
+import tech.qiantong.qdata.common.core.domain.CommonResult;
 import tech.qiantong.qdata.common.utils.MessageUtils;
 import tech.qiantong.qdata.common.utils.StringUtils;
 
@@ -56,6 +57,8 @@ public final class ServiceException extends RuntimeException
      */
     private String message;
 
+    private Object errorData;
+
     /**
      * Error details, internal debugging errors
      *
@@ -85,6 +88,12 @@ public final class ServiceException extends RuntimeException
     {
         this.message = message;
         this.code = code;
+    }
+
+    public ServiceException(String message, Integer code, Object errorData) {
+        this.message = message;
+        this.code = code;
+        this.errorData = errorData;
     }
 
     /**

@@ -39,19 +39,20 @@ export const findInTree = (tree, id) => {
 };
 
 /**
- * Generate table model name
+ * 生成表模型名称
  * @param {Object} options
- * @param {Array} options.dataLayerList Data warehouse hierarchical list
- * @param {number|string} options.dataLayerId selected layer ID
- * @param {string} options.type model type (4 is the application table)
- * @param {Array} options.themeDomainList theme domain list (used when type=4)
- * @param {number|string} options.themeDomainId selected theme domain ID
- * @param {Array} options.businessCategoryList Business category list (used when type!=4)
- * @param {number|string} options.businessDomainId selected business category ID
- * @param {Array} options.dataDomainList Data domain list
- * @param {number|string} options.dataDomainId selected data domain ID
- * @param {string} options.modelNameSuffix table name suffix
- * @param {number} options.tableCase naming case (1: all uppercase, 2: all lowercase)
+ * @param {Array} options.dataLayerList 数仓分层列表
+ * @param {number|string} options.dataLayerId 选中的分层ID
+ * @param {string} options.type 模型类型 (4为应用表)
+ * @param {Array} options.themeDomainList 主题域列表 (type=4时使用)
+ * @param {number|string} options.themeDomainId 选中的主题域ID
+ * @param {Array} options.businessCategoryList 业务分类列表 (type!=4时使用)
+ * @param {number|string} options.businessDomainId 选中的业务分类ID (兼容旧字段)
+ * @param {number|string} options.dataSectionId 选中的数据板块ID (新字段)
+ * @param {Array} options.dataDomainList 数据分域列表
+ * @param {number|string} options.dataDomainId 选中的数据分域ID (兼容旧字段)
+ * @param {string} options.modelNameSuffix 表名后缀
+ * @param {number} options.tableCase 命名大小写 (1:全大写, 2:全小写)
  */
 export const formatModelName = (options) => {
   const {
@@ -60,72 +61,71 @@ export const formatModelName = (options) => {
     type,
     themeDomainList = [],
     themeDomainId,
-    businessCategoryList = [],
-    businessDomainId,
     dataDomainList = [],
     dataDomainId,
     modelNameSuffix,
-    tableCase = 1,
+    tableCase = 2,
+    entityEngName,
+    includeTheme,
   } = options;
 
   let parts = [];
 
-  const currentType = type || options.tableType;
+  const currentType = String(type || options.tableType);
 
-  // 1. Data warehouse stratification
+  // 1. 分层前缀
   const layer = findInTree(dataLayerList, dataLayerId);
+  let layerName = "";
   if (layer) {
-    parts.push(layer.engName || layer.shortName || layer.name);
+    layerName = layer.engName || layer.shortName || layer.name;
   } else {
-    const layerAbbr = options.dataLayerEngName || options.dataLayerShortName;
-    if (layerAbbr) {
-      parts.push(layerAbbr);
-    }
+    layerName = options.dataLayerEngName || options.dataLayerShortName;
   }
 
-  if (currentType === "4") {
-    // Application Table (ADS)
-    // 2. Topic
-    const theme = findInTree(themeDomainList, themeDomainId);
-    if (theme) {
-      parts.push(theme.engName || theme.shortName || theme.name);
-    } else {
-      const themeAbbr = options.themeDomainEngName || options.themeDomainShortName;
-      if (themeAbbr) {
-        parts.push(themeAbbr);
-      }
-    }
-  } else {
-    // 2. Business classification
-    const biz = findInTree(businessCategoryList, businessDomainId);
-    if (biz) {
-      parts.push(biz.engName || biz.shortName || biz.name);
-    } else {
-      const bizAbbr = options.businessCategoryEngName || options.businessCategoryShortName;
-      if (bizAbbr) {
-        parts.push(bizAbbr);
-      }
-    }
-    // 3. Data segmentation
-    const domain = findInTree(dataDomainList, dataDomainId);
-    if (domain) {
-      parts.push(domain.engName || domain.shortName || domain.name);
-    } else {
-      const domainAbbr = options.dataDomainEngName || options.dataDomainShortName;
-      if (domainAbbr) {
-        parts.push(domainAbbr);
-      }
-    }
+  if (layerName) {
+    parts.push(layerName);
   }
 
-  // 4. Table name suffix
+  // 2. 根据模型类型拼装中间部分
+  if (currentType === "1" || currentType === "4") {
+    // DIM / DWD / DWS: 主题域 + 业务实体/统计粒度
+    if (includeTheme) {
+      const domainId = dataDomainId !== undefined && dataDomainId !== null ? dataDomainId : themeDomainId;
+      const domainList = (dataDomainList && dataDomainList.length > 0) ? dataDomainList : themeDomainList;
+      const domain = findInTree(domainList, domainId);
+      let domainName = "";
+      if (domain) {
+        domainName = domain.engName || domain.shortName || domain.name;
+      } else {
+        domainName = options.dataDomainEngName || options.dataDomainShortName || options.themeDomainEngName || options.themeDomainShortName;
+      }
+      if (domainName) {
+        parts.push(domainName);
+      }
+    }
+    // 业务实体 (DIM/DWD) 或统计粒度 (DWS)，直接作为 entityEngName 传入
+    if (entityEngName) {
+      parts.push(entityEngName);
+    }
+  }
+  // ODS / ADS: 无中间额外部分，直接拼后缀
+
+  const baseSuffix = (modelNameSuffix || options.modelName || "").toLowerCase();
+
+  // 3. 表名后缀
   const suffix = modelNameSuffix || options.modelName;
   if (suffix) {
+    // 智能去重：如果生成的零件组合已经是后缀的开头，则跳过这些零件
+    // 例如 parts=["dwd", "trade"], suffix="dwd_trade_order" -> 结果应为 "dwd_trade_order" 而不是 "dwd_trade_dwd_trade_order"
+    let prefixToMatch = parts.join("_").toLowerCase() + "_";
+    if (baseSuffix.startsWith(prefixToMatch)) {
+      parts = []; // 后缀已经包含了这些零件，直接使用后缀
+    }
     parts.push(suffix);
   }
 
   let name = parts.join("_");
-  const currentTableCase = tableCase || options.tableCase || 1;
+  const currentTableCase = tableCase || options.tableCase || 2;
   if (name) {
     if (currentTableCase == 1) {
       name = name.toUpperCase();
@@ -171,4 +171,254 @@ export const formatHierarchyDisplayName = (row, type) => {
   }
 
   return parts.join(" / ") || "-";
+};
+
+/**
+ * Generate asset table name and Chinese name uniformly
+ * @param {Object} row Row data
+ * @param {Object} context Naming rules, options and other context
+ * @returns {Object} { tableName, chineseName }
+ */
+export const generateAssetTableNames = (row, context) => {
+  const {
+    namingRules = [],
+    themeList = [],
+    entityOptions = [],
+    granularityOptions = [],
+    timelinessDict = [],
+    tableTypeDict = [],
+  } = context;
+
+  if (!row.tableType) return { tableName: row.tableName, chineseName: row.chineseName };
+
+  const ruleTypeMap = {
+    DIM: 1,
+    DWD: row.businessType === "2" ? 2 : 3, // 2: process fact, 3: business fact
+    DWS: 4,
+  };
+  const rule = namingRules.find((r) => Number(r.type) === ruleTypeMap[row.tableType]) || namingRules[0];
+  const isUpper = String(row.tableCase) === "1";
+
+  // Get dictionary label
+  const getDictLabel = (dict, value, defaultLabel = "") => {
+    const item = dict.find((i) => String(i.value) === String(value));
+    return item ? item.label : defaultLabel;
+  };
+
+  const formatAssetName = (layer, suffix, domain, entity) => {
+    const domainName = domain?.engName || domain?.shortName || domain?.name;
+    const prefix = [layer, domainName, entity].filter(Boolean).join("_");
+    const hasPrefix = suffix.toLowerCase().startsWith(prefix.toLowerCase() + "_");
+    const name = (hasPrefix ? suffix : [prefix, suffix].filter(Boolean).join("_")) || "-";
+    return isUpper ? name.toUpperCase() : name.toLowerCase();
+  };
+
+  // 1. Timeliness suffix
+  let engTimeliness = "";
+  let chiTimeliness = "";
+  if (row.dataTimeliness) {
+    const engSuffixMap = {
+      1: rule?.dayPrefix,
+      2: rule?.hourPrefix,
+      3: rule?.minutesPrefix,
+    };
+    engTimeliness = engSuffixMap[row.dataTimeliness] || "";
+    chiTimeliness = getDictLabel(timelinessDict, row.dataTimeliness);
+  }
+
+  let tableName = "";
+  let chineseName = "";
+  const typeLabel = getDictLabel(tableTypeDict, row.tableType);
+
+  if (row.tableType === "ODS" || row.tableType === "ADS") {
+    const isODS = row.tableType === "ODS";
+    const defaultPrefix = isODS ? "ods" : "ads";
+    const prefix = rule?.tableNamePrefix ? rule?.tableNamePrefix.replace(/_$/, "") : defaultPrefix;
+
+    tableName = formatAssetName(prefix, row.sourceTableName || "");
+
+    const sourceChName = row.sourceTableComment || row.tableComment || row.sourceTableName || "";
+    chineseName = [typeLabel, sourceChName].filter(Boolean).join("_");
+  } else if (row.tableType === "DWS") {
+    const prefix = rule?.tableNamePrefix ? rule.tableNamePrefix.replace(/_$/, "") : "dws";
+
+    let engExtra = "";
+    let chiExtra = "";
+    let statsGranularity = row.statisticsGranularity;
+    if (typeof statsGranularity === "string") {
+      statsGranularity = statsGranularity.split(",").filter(Boolean);
+    }
+    if (Array.isArray(statsGranularity) && statsGranularity.length > 0) {
+      engExtra = statsGranularity
+        .map((id) => granularityOptions.find((item) => String(item.value) === String(id))?.engName || "")
+        .filter(Boolean)
+        .join("");
+      chiExtra = statsGranularity
+        .map((id) => {
+          const entity = granularityOptions.find((item) => String(item.value) === String(id));
+          return entity?.name || entity?.label || "";
+        })
+        .filter(Boolean)
+        .join("_");
+    }
+
+    const domain = findInTree(themeList, row.themeDomainId);
+    tableName = formatAssetName(prefix, engTimeliness, domain, engExtra);
+    const chiDomainName = domain?.name || domain?.label;
+
+    chineseName = [typeLabel, chiDomainName, chiExtra, chiTimeliness].filter(Boolean).join("_");
+  } else if (row.tableType === "DIM" || row.tableType === "DWD") {
+    const isDIM = row.tableType === "DIM";
+    const layerEngName = rule?.tableNamePrefix
+      ? rule.tableNamePrefix.replace(/_$/, "")
+      : isDIM
+        ? "dim"
+        : "dwd";
+
+    let engExtra = "";
+    let chiExtra = "";
+    const bizId = row.businessCategoryId || row.entityId;
+    if (bizId) {
+      const entity = entityOptions.find((item) => item.value === bizId);
+      if (entity) {
+        engExtra = (entity.engName || entity.code || entity.name || "").trim().replace(/[^A-Za-z0-9_]/g, "_");
+        chiExtra = entity.name || entity.label || "";
+      }
+    }
+
+    const includeTheme = String(rule?.themeDomainFlag) === "1";
+    const domain = includeTheme ? findInTree(themeList, row.themeDomainId) : null;
+    tableName = formatAssetName(layerEngName, engTimeliness, domain, engExtra);
+    const chiDomainName = domain?.name || domain?.label;
+
+    chineseName = [typeLabel, chiDomainName, chiExtra, chiTimeliness].filter(Boolean).join("_");
+  }
+
+  return { tableName, chineseName };
+};
+
+/**
+ * Get the default icon file name of a table model
+ * @param {string} tableType Table type (ODS, DWS, DWD, DIM, ADS)
+ * @returns {string} Icon file name
+ */
+export const getTableTypeIcon = (tableType) => {
+  const map = {
+    ODS: "source-table.svg",
+    DWS: "summary-logic-table.svg",
+    DWD: "fact-logic-table.svg",
+    DIM: "dimension-logic-table.svg",
+    ADS: "ads-application-table.svg",
+  };
+  return map[tableType];
+};
+
+/**
+ * Get the asset icon URL
+ * @param {string} icon Custom icon path
+ * @param {string} defaultName Default icon file name
+ * @returns {string} Icon URL
+ */
+export const getAssetIconPath = (icon, defaultName = "summary-logic-table.svg") => {
+  if (icon) {
+    return (import.meta.env.VITE_APP_BASE_API || "") + icon;
+  }
+  if (defaultName === "source-table.svg") {
+    return new URL(`../../assets/modules/dm/icons/sourceTable/${defaultName}`, import.meta.url).href;
+  }
+  return new URL(`../../assets/modules/dm/icons/model/${defaultName}`, import.meta.url).href;
+};
+
+/**
+ * Get the full icon URL of a table model
+ * @param {string} tableType Table type
+ * @param {string} customIcon Custom icon path
+ * @returns {string} Icon URL
+ */
+export const getTableTypeIconPath = (tableType, customIcon) => {
+  return getAssetIconPath(customIcon, getTableTypeIcon(tableType));
+};
+
+/**
+ * Add icon information to the table type dictionary
+ * @param {Array} dict Dictionary list
+ * @returns {Array} Enhanced dictionary list
+ */
+export const formatTableTypeDictWithIcon = (dict) => {
+  if (!dict || !Array.isArray(dict)) return [];
+  return dict.map((item) => ({
+    ...item,
+    icon: getTableTypeIconPath(item.value),
+    iconPath: getTableTypeIconPath(item.value),
+  }));
+};
+
+/**
+ * Extract the base table name without the auto-generated prefix and suffix
+ */
+export const extractBaseTableName = (row, context) => {
+  const dummyRow = {
+    ...row,
+    modelNameSuffix: "",
+    sourceTableName: "",
+    tableName: "",
+    dataTimeliness: null,
+  };
+  const { tableName: prefix } = generateAssetTableNames(dummyRow, context);
+  let currentName = row.tableName || "";
+
+  if (prefix && prefix !== "-") {
+    const prefixStr = prefix.toLowerCase().endsWith("_") ? prefix.toLowerCase() : prefix.toLowerCase() + "_";
+    if (currentName.toLowerCase().startsWith(prefixStr)) {
+      currentName = currentName.substring(prefixStr.length);
+    }
+  }
+
+  if (row.dataTimeliness) {
+    const ruleTypeMap = { DIM: 1, DWD: row.businessType === "2" ? 2 : 3, DWS: 4 };
+    const ruleType = ruleTypeMap[row.tableType];
+    const rule = context.namingRules?.find((r) => Number(r.type) === ruleType) || context.namingRules?.[0];
+    if (rule) {
+      const engSuffixMap = { 1: rule.dayPrefix, 2: rule.hourPrefix, 3: rule.minutesPrefix };
+      const timeSuffix = engSuffixMap[row.dataTimeliness];
+      if (timeSuffix) {
+        const timeStr = "_" + timeSuffix.toLowerCase();
+        if (currentName.toLowerCase().endsWith(timeStr)) {
+          currentName = currentName.substring(0, currentName.length - timeStr.length);
+        }
+      }
+    }
+  }
+  return currentName;
+};
+
+/**
+ * Get the default column length and scale by data type
+ * @param {string} dataType Data type
+ * @returns {Object} { columnLength, columnScale }
+ */
+export const getDefaultLengthAndScale = (dataType) => {
+  if (!dataType) return { columnLength: null, columnScale: null };
+  const type = String(dataType).toUpperCase();
+  switch (type) {
+    case "TINYINT":
+      return { columnLength: 4, columnScale: null };
+    case "INTEGER":
+      return { columnLength: 11, columnScale: null };
+    case "BIGINT":
+      return { columnLength: 20, columnScale: null };
+    case "DECIMAL":
+    case "NUMERIC":
+    case "FLOAT":
+    case "NUMBER":
+      return { columnLength: 10, columnScale: 2 };
+    case "DOUBLE":
+      return { columnLength: 20, columnScale: 4 };
+    case "CHAR":
+      return { columnLength: 10, columnScale: null };
+    case "VARCHAR":
+      return { columnLength: 255, columnScale: null };
+    default:
+      return { columnLength: null, columnScale: null };
+  }
 };

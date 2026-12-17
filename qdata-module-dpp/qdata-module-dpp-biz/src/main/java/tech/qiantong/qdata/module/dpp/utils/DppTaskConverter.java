@@ -34,7 +34,6 @@ import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessDefinition;
 import tech.qiantong.qdata.api.ds.api.etl.ds.TaskDefinition;
 import tech.qiantong.qdata.common.exception.ServiceException;
-import tech.qiantong.qdata.common.utils.MessageUtils;
 import tech.qiantong.qdata.common.utils.JSONUtils;
 import tech.qiantong.qdata.module.dpp.utils.model.TaskSaveReqInput;
 
@@ -64,7 +63,7 @@ public class DppTaskConverter {
     private static final String DEFAULT_WORKER_GROUP = "default"; // Default worker group
     private static final String DEFAULT_IS_CACHE = "NO"; // Default cache disabled
     private static final String DEFAULT_TASK_PRIORITY = "MEDIUM"; // Default task priority
-    private static final String DEFAULT_TASK_TYPE = "HTTP"; // Default task type, HTTP
+    private static final String DEFAULT_TASK_TYPE = "HTTP"; // 默认任务类型，SPARK或DATAX等
     private static final String HTTP_METHOD = "PUT";
     private static final String HTTP_BODY = "";
     private static final String HTTP_CHECK_CONDITION = "STATUS_CODE_DEFAULT";
@@ -121,7 +120,7 @@ public class DppTaskConverter {
         Map<String, Object> taskParams = new HashMap<>();
         taskParams.put("localParams", new ArrayList<>());  // Default empty list
         taskParams.put("resourceList", new ArrayList<>());  // Default empty list
-        taskParams.put("httpMethod", HTTP_METHOD);  // Default HTTP method is PUT
+        taskParams.put("httpMethod", HTTP_METHOD);  // 默认 HTTP 方法为 GET
         taskParams.put("httpBody", HTTP_BODY);  // Default HTTP body empty
         taskParams.put("httpCheckCondition", HTTP_CHECK_CONDITION);  // Default check condition
         taskParams.put("httpParams", input.getHttpParams());  // Use the passed-in httpParams
@@ -189,7 +188,7 @@ public class DppTaskConverter {
         }
 
         // If the list is empty, return null or other default value as needed
-        throw new ServiceException("dpp.error.scheduler.create", "Failed to create scheduler!");
+        throw new ServiceException("创建调度器，失败！");
     }
 
     /**

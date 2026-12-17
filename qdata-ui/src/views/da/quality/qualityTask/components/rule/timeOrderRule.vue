@@ -24,11 +24,11 @@
 
 <template>
   <!-- Time field order validation -->
-  <el-form ref="formRef" :model="form" :disabled="falg">
-    <el-form-item label="">
+  <el-form ref="formRef" :model="form" :label-position="labelPosition" :disabled="falg">
+    <el-form-item label-width="130px">
       <div
         class="field-line"
-        style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px"
+        style="display: flex; align-items: center; flex-wrap: wrap; gap: var(--qt-space-2)"
       >
         <el-select
           v-if="form.conditions.length > 0"
@@ -92,14 +92,15 @@
 
 <script setup>
 import { reactive, ref, computed, watch, onMounted } from "vue";
+
 import useDefaultLang from "@/composables/useDefaultLang";
 
 const { td } = useDefaultLang();
 
 const props = defineProps({
-  form: Object,
+  form: { type: Object, default: undefined },
   falg: Boolean,
-  columnList: Array,
+  columnList: { type: Array, default: undefined },
 });
 const emit = defineEmits(["update:form"]);
 
@@ -111,11 +112,11 @@ const form = reactive({
     : [{ leftField: "", operator: "<", rightField: "" }],
 });
 
-const columnList = ref([]);
+const columns = ref([]);
 
 const timeColumns = computed(() =>
-  columnList.value.filter((col) => {
-    console.log("🚀 ~  columnList.value:", columnList.value);
+  columns.value.filter((col) => {
+    console.log("🚀 ~  columns.value:", columns.value);
     if (!col.columnType) return false;
     const type = col.columnType.toUpperCase();
     return (
@@ -141,7 +142,7 @@ const timeOrderFields = computed(() => {
   const fieldsArray = Array.from(fieldNames);
   // Use label from columnList, fallback to columnName
   const map = new Map(
-    (columnList.value || []).map((c) => [c.columnName, c.label || c.columnName])
+    (columns.value || []).map((c) => [c.columnName, c.label || c.columnName])
   );
   return fieldsArray.map((field) => map.get(field) || field).join(", ");
 });
@@ -149,7 +150,7 @@ const timeOrderFields = computed(() => {
 watch(
   () => props.columnList,
   (newVal) => {
-    columnList.value = newVal || [];
+    columns.value = newVal || [];
   },
   { immediate: true }
 );
@@ -245,7 +246,7 @@ defineExpose({ validate });
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: var(--qt-space-2);
+  margin-bottom: var(--qt-space-3);
 }
 </style>

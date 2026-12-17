@@ -81,6 +81,41 @@
             <version>8.6.0</version>
         </dependency>
 
+        <!-- PostgreSQL -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.3</version>
+        </dependency>
+
+        <!-- 瀚高数据库 JDBC 驱动 -->
+        <dependency>
+            <groupId>com.highgo</groupId>
+            <artifactId>HgdbJdbc</artifactId>
+            <version>6.2.5</version>
+        </dependency>
+
+        <!-- GBase -->
+        <dependency>
+            <groupId>com.gbase</groupId>
+            <artifactId>gbase-8s-jdbc</artifactId>
+            <version>3.6.3</version>
+        </dependency>
+
+        <!-- DB2 -->
+        <dependency>
+            <groupId>com.ibm.db2</groupId>
+            <artifactId>jcc</artifactId>
+            <version>11.5.9.0</version>
+        </dependency>
+
+        <!-- Oscar -->
+        <dependency>
+            <groupId>com.oscar</groupId>
+            <artifactId>oscarJDBC16</artifactId>
+            <version>1.0</version>
+        </dependency>
+
         <!-- SQLServer -->
         <dependency>
             <groupId>com.microsoft.sqlserver</groupId>
@@ -95,11 +130,62 @@
             <version>1.3.1</version>
         </dependency>
 
+        <!-- Hive JDBC -->
+        <dependency>
+            <groupId>org.apache.hive</groupId>
+            <artifactId>hive-jdbc</artifactId>
+            <version>2.3.9</version>
+            <exclusions>
+                <exclusion><groupId>org.slf4j</groupId><artifactId>slf4j-log4j12</artifactId></exclusion>
+                <exclusion><groupId>org.apache.logging.log4j</groupId><artifactId>log4j-slf4j-impl</artifactId></exclusion>
+                <exclusion><groupId>org.eclipse.jetty.aggregate</groupId><artifactId>jetty-all</artifactId></exclusion>
+                <exclusion><groupId>io.netty</groupId><artifactId>netty-all</artifactId></exclusion>
+                <exclusion><groupId>org.apache.hadoop</groupId><artifactId>hadoop-common</artifactId></exclusion>
+                <exclusion><groupId>org.apache.hbase</groupId><artifactId>hbase-annotations</artifactId></exclusion>
+                <exclusion><groupId>org.apache.hbase</groupId><artifactId>hbase-client</artifactId></exclusion>
+                <exclusion><groupId>org.apache.hbase</groupId><artifactId>hbase-common</artifactId></exclusion>
+                <exclusion><groupId>org.apache.hbase</groupId><artifactId>hbase-hadoop-compat</artifactId></exclusion>
+                <exclusion><groupId>org.apache.hbase</groupId><artifactId>hbase-hadoop2-compat</artifactId></exclusion>
+                <exclusion><groupId>org.apache.hbase</groupId><artifactId>hbase-prefix-tree</artifactId></exclusion>
+                <exclusion><groupId>org.apache.hbase</groupId><artifactId>hbase-procedure</artifactId></exclusion>
+                <exclusion><groupId>org.apache.hbase</groupId><artifactId>hbase-protocol</artifactId></exclusion>
+                <exclusion><groupId>org.apache.hbase</groupId><artifactId>hbase-server</artifactId></exclusion>
+            </exclusions>
+        </dependency>
+
+        <!-- Phoenix -->
+        <dependency>
+            <groupId>tech.qiantong.thirdparty</groupId>
+            <artifactId>phoenix-client-hbase-2.4-qdata</artifactId>
+            <version>5.1.2</version>
+        </dependency>
+
+        <!-- TDengine -->
+        <dependency>
+            <groupId>com.taosdata.jdbc</groupId>
+            <artifactId>taos-jdbcdriver</artifactId>
+            <version>3.8.3</version>
+        </dependency>
+
+        <!-- StarRocks -->
+        <dependency>
+            <groupId>com.starrocks</groupId>
+            <artifactId>starrocks-connector-j</artifactId>
+            <version>1.1.1</version>
+        </dependency>
+
+        <!-- openGauss -->
+        <dependency>
+            <groupId>org.opengauss</groupId>
+            <artifactId>opengauss-jdbc</artifactId>
+            <version>5.1.0-og</version>
+        </dependency>
+
         <!-- mybatis-plus enhances CRUD -->
         <dependency>
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-boot-starter</artifactId>
-            <version>3.5.3</version>
+            <version>3.5.7</version>
         </dependency>
 
         <!-- MyBatis joint table query -->
@@ -135,6 +221,27 @@
             <groupId>tech.qiantong</groupId>
             <artifactId>qdata-common</artifactId>
         </dependency>
+        <!-- SAP HANA -->
+        <dependency>
+            <groupId>com.sap.cloud.db.jdbc</groupId>
+            <artifactId>ngdbc</artifactId>
+            <version>2.29.7</version>
+        </dependency>
+
+        <!-- OceanBase -->
+        <dependency>
+            <groupId>com.oceanbase</groupId>
+            <artifactId>oceanbase-client</artifactId>
+            <version>2.4.18</version>
+        </dependency>
+
+        <!-- Presto -->
+        <dependency>
+            <groupId>com.facebook.presto</groupId>
+            <artifactId>presto-jdbc</artifactId>
+            <version>0.238.1</version>
+        </dependency>
+
     </dependencies>
 
 </project>

@@ -34,7 +34,6 @@ import tech.qiantong.qdata.common.core.domain.TreeData;
 import tech.qiantong.qdata.common.core.domain.entity.SysDictData;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.common.exception.ServiceException;
-import tech.qiantong.qdata.common.utils.MessageUtils;
 import tech.qiantong.qdata.common.utils.StringUtils;
 import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import tech.qiantong.qdata.module.dm.api.service.dataLayer.IDmDataLayerApiService;
@@ -54,7 +53,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Data Warehouse Layer Service - Business Layer Processing
+ * 数仓分层管理Service业务层处理
  *
  * @author FXB
  * @date 2026-03-24
@@ -63,6 +62,8 @@ import java.util.stream.Collectors;
 @Service
 @Transactional(rollbackFor = Exception.class)
 public class DmDataLayerServiceImpl extends ServiceImpl<DmDataLayerMapper, DmDataLayerDO> implements IDmDataLayerService, IDmDataLayerApiService {
+    private static final String COMMON_LAYER_CATEGORY = "2";
+
     @Resource
     private DmDataLayerMapper dmDataLayerMapper;
 
@@ -83,22 +84,27 @@ public class DmDataLayerServiceImpl extends ServiceImpl<DmDataLayerMapper, DmDat
 
     @Override
     public int updateDmDataLayer(DmDataLayerSaveReqVO updateReqVO) {
-        // Related validation
+        // 相关校验
 
-        // Update data warehouse layer
+        // 更新数仓分层管理
         DmDataLayerDO updateObj = BeanUtils.toBean(updateReqVO, DmDataLayerDO.class);
         return dmDataLayerMapper.updateById(updateObj);
     }
 
     @Override
     public int removeDmDataLayer(Collection<Long> idList) {
-        // Batch delete data warehouse layers
+        // 批量删除数仓分层管理
         return dmDataLayerMapper.deleteBatchIds(idList);
     }
 
     @Override
     public DmDataLayerDO getDmDataLayerById(Long id) {
-        return dmDataLayerMapper.selectById(id);
+        DmDataLayerDO dataLayer = dmDataLayerMapper.selectDetailById(id);
+        setPrefixName(dataLayer);
+        if (dataLayer != null) {
+            dataLayer.setCategoryName(sysDictDataService.selectDictLabel("dm_data_layer_category", dataLayer.getCategory()));
+        }
+        return dataLayer;
     }
 
     @Override
@@ -109,28 +115,24 @@ public class DmDataLayerServiceImpl extends ServiceImpl<DmDataLayerMapper, DmDat
     @Override
     public Map<Long, DmDataLayerDO> getDmDataLayerMap() {
         List<DmDataLayerDO> dmDataLayerList = dmDataLayerMapper.selectList();
-        return dmDataLayerList.stream()
-                .collect(Collectors.toMap(
-                        DmDataLayerDO::getId,
-                        dmDataLayerDO -> dmDataLayerDO,
-                        // Keep existing value
-                        (existing, replacement) -> existing
-                ));
+        return dmDataLayerList.stream().collect(Collectors.toMap(DmDataLayerDO::getId, dmDataLayerDO -> dmDataLayerDO,
+                // 保留已存在的值
+                (existing, replacement) -> existing));
     }
 
 
     /**
-     * Import data warehouse layer data
+     * 导入数仓分层管理数据
      *
-     * @param importExcelList Data warehouse layer data list
-     * @param isUpdateSupport Whether to support update, if exists, update the data
-     * @param operName        Operation user
-     * @return Result
+     * @param importExcelList 数仓分层管理数据列表
+     * @param isUpdateSupport 是否更新支持，如果已存在，则进行更新数据
+     * @param operName        操作用户
+     * @return 结果
      */
     @Override
     public String importDmDataLayer(List<DmDataLayerRespVO> importExcelList, boolean isUpdateSupport, String operName) {
         if (StringUtils.isNull(importExcelList) || importExcelList.size() == 0) {
-            throw new ServiceException("dm.error.import.empty", "Import data cannot be empty!");
+            throw new ServiceException("导入数据不能为空！");
         }
 
         int successNum = 0;
@@ -148,17 +150,14 @@ public class DmDataLayerServiceImpl extends ServiceImpl<DmDataLayerMapper, DmDat
                         if (existingDmDataLayer != null) {
                             dmDataLayerMapper.updateById(dmDataLayerDO);
                             successNum++;
-                            successMessages.add(MessageUtils.messageWithFallback("dm.import.update.success",
-                                    "Data update successful, data warehouse layer record with ID " + dmDataLayerId + ".", dmDataLayerId, "DataWarehouseLayer"));
+                            successMessages.add("数据更新成功，ID为 " + dmDataLayerId + " 的数仓分层管理记录。");
                         } else {
                             failureNum++;
-                            failureMessages.add(MessageUtils.messageWithFallback("dm.import.update.fail",
-                                    "Data update failed, data warehouse layer record with ID " + dmDataLayerId + " does not exist.", dmDataLayerId, "DataWarehouseLayer"));
+                            failureMessages.add("数据更新失败，ID为 " + dmDataLayerId + " 的数仓分层管理记录不存在。");
                         }
                     } else {
                         failureNum++;
-                        failureMessages.add(MessageUtils.messageWithFallback("dm.import.update.id.missing",
-                                "Data update failed, a record has no ID."));
+                        failureMessages.add("数据更新失败，某条记录的ID不存在。");
                     }
                 } else {
                     QueryWrapper<DmDataLayerDO> queryWrapper = new QueryWrapper<>();
@@ -167,48 +166,44 @@ public class DmDataLayerServiceImpl extends ServiceImpl<DmDataLayerMapper, DmDat
                     if (existingDmDataLayer == null) {
                         dmDataLayerMapper.insert(dmDataLayerDO);
                         successNum++;
-                        successMessages.add(MessageUtils.messageWithFallback("dm.import.insert.success",
-                                "Data insert successful, data warehouse layer record with ID " + dmDataLayerId + ".", dmDataLayerId, "DataWarehouseLayer"));
+                        successMessages.add("数据插入成功，ID为 " + dmDataLayerId + " 的数仓分层管理记录。");
                     } else {
                         failureNum++;
-                        failureMessages.add(MessageUtils.messageWithFallback("dm.import.insert.fail",
-                                "Data insert failed, data warehouse layer record with ID " + dmDataLayerId + " already exists.", dmDataLayerId, "DataWarehouseLayer"));
+                        failureMessages.add("数据插入失败，ID为 " + dmDataLayerId + " 的数仓分层管理记录已存在。");
                     }
                 }
             } catch (Exception e) {
                 failureNum++;
-                String errorMsg = MessageUtils.messageWithFallback("dm.import.error.detail",
-                        "Data import failed, error: " + e.getMessage(), e.getMessage());
+                String errorMsg = "数据导入失败，错误信息：" + e.getMessage();
                 failureMessages.add(errorMsg);
                 log.error(errorMsg, e);
             }
         }
         StringBuilder resultMsg = new StringBuilder();
         if (failureNum > 0) {
-            String failureDetails = String.join("<br/>", failureMessages);
-            resultMsg.append(MessageUtils.messageWithFallback("dm.import.result.fail",
-                    "Import failed! " + failureNum + " records have incorrect format, errors below:<br/>" + failureDetails,
-                    failureNum, failureDetails));
-            throw new ServiceException("dm.error.import.fail", resultMsg.toString(), resultMsg.toString());
+            resultMsg.append("很抱歉，导入失败！共 ").append(failureNum).append(" 条数据格式不正确，错误如下：");
+            resultMsg.append("<br/>").append(String.join("<br/>", failureMessages));
+            throw new ServiceException(resultMsg.toString());
         } else {
-            resultMsg.append(MessageUtils.messageWithFallback("dm.import.result.success",
-                    "All data imported successfully! Total " + successNum + " records.", successNum));
+            resultMsg.append("恭喜您，数据已全部导入成功！共 ").append(successNum).append(" 条。");
         }
         return resultMsg.toString();
     }
 
     @Override
     public List<DmDataLayerTreeRespVO> tree() {
-        List<DmDataLayerDO> list = this.list();
+        List<DmDataLayerDO> list = dmDataLayerMapper.selectTreeLayers(COMMON_LAYER_CATEGORY);
+
+        // 分层通用表前缀与分层编码保持一致，例如 DIM -> dim_。
+        list.forEach(this::setPrefixName);
 
         List<SysDictData> sysDictDataList = sysDictDataService.selectDictDataList(SysDictData.builder()
                 .dictType("dm_data_layer_category")
                 .status("0")
                 .build());
 
-        sysDictDataList.stream().sorted(Comparator.comparingLong(SysDictData::getDictSort));
-
         List<DmDataLayerTreeRespVO> tree = sysDictDataList.stream()
+                .filter(dictData -> COMMON_LAYER_CATEGORY.equals(dictData.getDictValue()))
                 .map(sysDictData -> DmDataLayerTreeRespVO.builder()
                         .id(Long.parseLong(sysDictData.getDictValue()))
                         .parentId(0L)
@@ -232,15 +227,22 @@ public class DmDataLayerServiceImpl extends ServiceImpl<DmDataLayerMapper, DmDat
                 childrenList.add(children);
             }
         });
+        for (DmDataLayerTreeRespVO dmDataLayerTreeRespVO : tree) {
+            dmDataLayerTreeRespVO.setId(dmDataLayerTreeRespVO.getId()+100);
+        }
         return tree;
+    }
+
+    private void setPrefixName(DmDataLayerDO dataLayer) {
+        if (dataLayer != null && StringUtils.isNotBlank(dataLayer.getEngName())) {
+            dataLayer.setPrefixName(dataLayer.getEngName().toLowerCase(Locale.ROOT) + "_");
+        }
     }
 
     @Override
     public List<TreeData> getTreeData(String type) {
         MPJLambdaWrapperX<DmDataLayerDO> lambdaWrapper = new MPJLambdaWrapperX<>();
-        lambdaWrapper
-                .selectAll(DmDataLayerDO.class)
-                .eq(DmThemeDomainDO::getValidFlag, true);
+        lambdaWrapper.selectAll(DmDataLayerDO.class).eq(DmThemeDomainDO::getValidFlag, true);
         String statisticsSql = null;
         if (StringUtils.isNotBlank(type)) {
             switch (type) {
@@ -284,9 +286,7 @@ public class DmDataLayerServiceImpl extends ServiceImpl<DmDataLayerMapper, DmDat
                         .id(dmDataLayerDO.getId())
                         .name(dmDataLayerDO.getName())
                         .type("5")
-                        .otherData(JSONObject.of(
-                                "engName", dmDataLayerDO.getEngName(),
-                                "num", dmDataLayerDO.getNum()))
+                        .otherData(JSONObject.of("engName", dmDataLayerDO.getEngName(), "num", dmDataLayerDO.getNum()))
                         .build());
             }
         });

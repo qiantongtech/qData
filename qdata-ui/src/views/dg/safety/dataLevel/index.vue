@@ -26,13 +26,12 @@
   <div class="app-container" ref="app-container">
     <div class="pagecont-top" v-show="showSearch">
       <el-form
-        class="btn-style"
+        v-show="showSearch"
         :model="queryParams"
         ref="queryRef"
         :inline="true"
-
-        v-show="showSearch"
         @submit.prevent
+        class="btn-style"
       >
         <el-form-item :label="td('dg.dataLevel.levelName')" prop="name" :label-position="labelPosition">
           <el-input
@@ -112,8 +111,7 @@
                     icon="View"
                     @click="handleDetail(item)"
                     v-hasPermi="['dg:dataleve:query']"
-                    >{{ td('common.button.details') }}</el-button
-                  >
+                  >{{ td('common.button.details') }}</el-button>
                   <el-button
                     v-if="!item.colors"
                     link
@@ -123,8 +121,7 @@
                     :disabled="item.status == 1"
                     v-hasPermi="['dg:dataleve:edit']"
                     style="padding-right: 25px"
-                    >{{ td('common.button.update') }}</el-button
-                  >
+                  >{{ td('common.button.update') }}</el-button>
                   <el-button
                     v-if="!item.colors"
                     link
@@ -134,8 +131,7 @@
                     @click="handleDelete(item)"
                     style="padding-right: 25px"
                     v-hasPermi="['dg:dataleve:remove']"
-                    >{{ td('common.button.delete') }}</el-button
-                  >
+                  >{{ td('common.button.delete') }}</el-button>
                 </div>
               </el-popover>
             </div>
@@ -149,10 +145,9 @@
                 <span
                   class="info-value ellipsis"
                   :title="item.updateBy || item.updateUser || item.updateName"
-                  >{{
+                >{{
                     item.updateBy || item.updateUser || item.updateName || "-"
-                  }}</span
-                >
+                  }}</span>
               </div>
               <div class="info-row">
                 <span class="info-label">{{ td('common.texts.updatedTime') }}</span>
@@ -161,23 +156,21 @@
                   :title="
                     item.updateTime || item.updatedTime || item.createTime
                   "
-                  >{{
+                >{{
                     item.updateTime ||
                     item.updatedTime ||
                     item.createTime ||
                     "-"
-                  }}</span
-                >
+                  }}</span>
               </div>
               <div class="info-row">
                 <span class="info-label">{{ td('dg.dataLevel.levelDesc') }}</span>
                 <span
                   class="info-value ellipsis"
                   :title="item.description || item.remark || item.levelDesc"
-                  >{{
+                >{{
                     item.description || item.remark || item.levelDesc || "-"
-                  }}</span
-                >
+                  }}</span>
               </div>
             </div>
           </div>
@@ -185,7 +178,7 @@
       </div>
 
       <div class="empty" v-else>
-        <img src="@/assets/images/da/asset/empty.png" alt="" />
+        <img src="@/assets/modules/da/images/asset/empty.png" alt="" />
         <span>{{td('common.noData')}}</span>
       </div>
       <!-- <pagination
@@ -220,8 +213,9 @@
         ref="formDetailRef"
         :model="form"
         label-width="110px"
+        :label-position="labelPosition"
         class="column-form"
-       :label-position="labelPosition">
+      >
         <el-form-item :label="td('common.texts.number') + ':'" prop="id" :label-position="labelPosition">
           <div class="form-readonly">{{ form.id ?? "-" }}</div>
         </el-form-item>
@@ -241,16 +235,24 @@
 
         <el-form-item :label="td('common.texts.status')" prop="validFlag">
           <el-tag v-if="form.validFlag === true" type="primary">{{ td('dg.dataLevel.enabledLabel') }}</el-tag>
-          <el-tag v-else-if="form.validFlag === false" type="danger"
-            >{{ td('dg.dataLevel.disabledLabel') }}</el-tag
-          >
+          <el-tag v-else-if="form.validFlag === false" type="danger">{{ td('dg.dataLevel.disabledLabel') }}</el-tag>
         </el-form-item>
-        <el-form-item :label="td('common.texts.description')" prop="description" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.description')"
+          prop="description"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <div class="form-readonly textarea">
             {{ form.description || form.remark || form.levelDesc || "-" }}
           </div>
         </el-form-item>
-        <el-form-item :label="td('common.texts.remark')" prop="remark" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.remark')"
+          prop="remark"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <div class="form-readonly textarea">{{ form.remark ?? "-" }}</div>
         </el-form-item>
         <el-form-item :label="td('common.texts.createdBy')" prop="createBy" :label-position="labelPosition">
@@ -295,9 +297,9 @@ import {
   listDataLevel,
   listAllDataLevel,
 } from "@/api/dg/dataLevel/dataLevel";
-import moreIcon from "@/assets/images/dg/icon-more.svg";
-import LevelBadge from "./components/LevelBadge.vue";
-import DataLevelDialog from "./components/DataLevelDialog.vue";
+import moreIcon from "@/assets/modules/dg/icons/safety/dataLevel/icon-more.svg";
+import LevelBadge from "./components/levelBadge.vue";
+import DataLevelDialog from "./components/dataLevelDialog.vue";
 
 const { proxy } = getCurrentInstance();
 
@@ -432,13 +434,13 @@ getList();
 }
 
 .pagecont-top {
-  margin-bottom: 12px;
+  margin-bottom: var(--qt-space-3);
 }
 
 .search-btns {
   .el-button {
     height: 30px;
-    padding: 8px 11px;
+    padding: var(--qt-space-2) 11px;
     font-size: 12px;
   }
 }
@@ -468,11 +470,11 @@ getList();
   height: 188px;
   cursor: pointer;
   border: 0px;
-  border-radius: 2px 2px 2px 2px !important;
+  border-radius: var(--qt-radius-small) var(--qt-radius-small) var(--qt-radius-small) var(--qt-radius-small) !important;
 }
 
 .card-box :deep(.el-card .el-card__body) {
-  padding: 16px 16px 0;
+  padding: var(--qt-space-4) var(--qt-space-4) 0;
 }
 
 .card-item {
@@ -485,7 +487,7 @@ getList();
       display: flex;
       align-items: center;
       width: 85%;
-      font-weight: bold;
+      font-weight: var(--qt-font-weight-bold);
       font-size: 16px;
       overflow: hidden;
 
@@ -519,7 +521,7 @@ getList();
   .item-body {
     display: flex;
     flex-direction: column;
-    border-top: 1px solid #ebeef5;
+    border-top: 1px solid var(--qt-element-fixed-table-border);
     margin-top: 14px;
     padding-top: 5px;
 
@@ -527,7 +529,7 @@ getList();
       display: flex;
       align-items: center;
       margin-top: 11px;
-      font-size: 14px;
+      font-size: var(--qt-font-size-base);
       line-height: 1.4;
 
       .info-label {
@@ -537,7 +539,7 @@ getList();
       }
 
       .info-value {
-        color: #333;
+        color: var(--qt-text-primary);
         word-break: break-all;
         flex: 1;
         overflow: hidden;
@@ -555,8 +557,8 @@ getList();
 
 .empty {
   min-height: calc(100vh - 250px);
-  background: #fff;
-  border-radius: 4px;
+  background: var(--qt-surface-background);
+  border-radius: var(--qt-radius-medium);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -564,26 +566,27 @@ getList();
 
   img {
     width: 160px;
-    margin-bottom: 16px;
+    margin-bottom: var(--qt-space-4);
   }
 
   span {
-    font-size: 14px;
-    color: #909399;
+    font-size: var(--qt-font-size-base);
+    color: var(--qt-text-secondary);
   }
 }
 .pagination-container {
   height: 60px;
-  background: #ffffff;
-  border-radius: 2px;
+  background: var(--qt-surface-background);
+  border-radius: var(--qt-radius-small);
   margin: 0px 0 0;
-  padding: 14px 20px !important;
+  padding: 14px var(--qt-space-5) !important;
 
   :deep(.el-pagination) {
     right: 20px;
   }
 }
 </style>
+
 <style lang="scss">
 .custom-popover-width {
   min-width: 60px;

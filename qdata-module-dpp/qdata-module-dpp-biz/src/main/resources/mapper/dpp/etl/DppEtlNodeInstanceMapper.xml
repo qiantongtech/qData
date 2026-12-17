@@ -72,13 +72,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <select id="selectDppEtlNodeInstanceList" parameterType="DppEtlNodeInstanceDO" resultMap="DppEtlNodeInstanceResult">
         <include refid="selectDppEtlNodeInstanceVo"/>
         <where>
-            <if test="name != null  and name != ''"> and NAME like concat('%', #{name}, '%')</if>
+            <if test="name != null  and name != ''"> and NAME like concat(concat('%', #{name}), '%')</if>
             <if test="nodeType != null  and nodeType != ''"> and NODE_TYPE = #{nodeType}</if>
             <if test="nodeId != null "> and NODE_ID = #{nodeId}</if>
             <if test="nodeCode != null  and nodeCode != ''"> and NODE_CODE = #{nodeCode}</if>
             <if test="nodeVersion != null "> and NODE_VERSION = #{nodeVersion}</if>
             <if test="taskInstanceId != null "> and TASK_INSTANCE_ID = #{taskInstanceId}</if>
-            <if test="taskInstanceName != null  and taskInstanceName != ''"> and TASK_INSTANCE_NAME like concat('%', #{taskInstanceName}, '%')</if>
+            <if test="taskInstanceName != null  and taskInstanceName != ''"> and TASK_INSTANCE_NAME like concat(concat('%', #{taskInstanceName}), '%')</if>
             <if test="projectId != null "> and PROJECT_ID = #{projectId}</if>
             <if test="projectCode != null  and projectCode != ''"> and PROJECT_CODE = #{projectCode}</if>
             <if test="submitTime != null "> and SUBMIT_TIME = #{submitTime}</if>

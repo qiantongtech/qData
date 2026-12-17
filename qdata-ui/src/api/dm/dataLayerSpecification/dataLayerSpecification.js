@@ -24,7 +24,7 @@
 
 import request from '@/utils/request'
 
-// Query data warehouse layering-standard management list
+// 查询数仓分层-规范管理列表
 export function listDataLayerSpecification(query) {
   return request({
     url: '/dm/dataLayerSpecification/list',
@@ -33,7 +33,7 @@ export function listDataLayerSpecification(query) {
   })
 }
 
-// Query data warehouse layering-standard management details
+// 查询数仓分层-规范管理详细
 export function getDataLayerSpecification(id) {
   return request({
     url: '/dm/dataLayerSpecification/' + id,
@@ -41,7 +41,7 @@ export function getDataLayerSpecification(id) {
   })
 }
 
-// Newly added data warehouse layering - standardized management
+// 新增数仓分层-规范管理
 export function addDataLayerSpecification(data) {
   return request({
     url: '/dm/dataLayerSpecification',
@@ -50,7 +50,7 @@ export function addDataLayerSpecification(data) {
   })
 }
 
-// Modify data warehouse layering-standardized management
+// 修改数仓分层-规范管理
 export function updateDataLayerSpecification(data) {
   return request({
     url: '/dm/dataLayerSpecification',
@@ -59,7 +59,7 @@ export function updateDataLayerSpecification(data) {
   })
 }
 
-// Delete data warehouse layering-standardized management
+// 删除数仓分层-规范管理
 export function delDataLayerSpecification(id) {
   return request({
     url: '/dm/dataLayerSpecification/' + id,

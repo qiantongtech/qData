@@ -23,7 +23,7 @@
 -->
 
 <template>
-   <div> {{ td('sys.tool.build.title') }} <svg-icon icon-class="build" /> </div>
+   <div> {{ td('sys.tool.build.title') }} <qt-svg-icon icon-class="build" /> </div>
 </template>
 
 <script setup>

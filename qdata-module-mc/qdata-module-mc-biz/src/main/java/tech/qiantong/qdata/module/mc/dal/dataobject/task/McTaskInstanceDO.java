@@ -139,4 +139,10 @@ public class McTaskInstanceDO extends BaseEntity {
      */
     @TableField(exist = false)
     private String datasourceType;
+
+    @TableField(exist = false)
+    private String personChargeName;
+
+    @TableField(exist = false)
+    private String personChargePhone;
 }

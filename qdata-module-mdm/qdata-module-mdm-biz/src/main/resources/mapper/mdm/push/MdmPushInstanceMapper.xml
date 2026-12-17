@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  This file is part of qData.
+
+  Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+
+  Use, reproduction, modification, and distribution of this file are
+  subject to the terms of the LICENSE file in the project root directory.
+
+  For both commercial and non-commercial use, you must comply with the
+  requirements in LICENSE to retain the qData logo, copyright notices,
+  license notices, and attribution information. Any removal, concealment,
+  obscuring, replacement, or modification of such marks or notices requires
+  a separate commercial license obtained in advance from
+  Jiangsu Qiantong Technology Co., Ltd.
+
+  When reproducing, modifying, or distributing this file or derivative
+  source code, you must retain this file header notice in its entirety.
+
+  This notice is a summary of the license terms. The LICENSE file governs
+  the specific rights and obligations.
+
+  Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+-->
+
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tech.qiantong.qdata.module.mdm.dal.mapper.push.MdmPushInstanceMapper">
+
+    <resultMap type="MdmPushInstanceDO" id="MdmPushInstanceResult">
+        <result property="id" column="ID"/>
+        <result property="pushId" column="PUSH_ID"/>
+        <result property="modelId" column="MODEL_ID"/>
+        <result property="modelCode" column="MODEL_CODE"/>
+        <result property="triggerType" column="TRIGGER_TYPE"/>
+        <result property="pushScope" column="PUSH_SCOPE"/>
+        <result property="pushMode" column="PUSH_MODE"/>
+        <result property="pushTime" column="PUSH_TIME"/>
+        <result property="pushResult" column="PUSH_RESULT"/>
+        <result property="totalCount" column="TOTAL_COUNT"/>
+        <result property="successCount" column="SUCCESS_COUNT"/>
+        <result property="failCount" column="FAIL_COUNT"/>
+        <result property="failCause" column="FAIL_CAUSE"/>
+        <result property="retryTimes" column="RETRY_TIMES"/>
+        <result property="pushForwardDataId" column="PUSH_FORWARD_DATA_ID"/>
+        <result property="pushForwardMsg" column="PUSH_FORWARD_MSG"/>
+        <result property="validFlag" column="VALID_FLAG"/>
+        <result property="delFlag" column="DEL_FLAG"/>
+        <result property="createBy" column="CREATE_BY"/>
+        <result property="creatorId" column="CREATOR_ID"/>
+        <result property="createTime" column="CREATE_TIME"/>
+        <result property="updateBy" column="UPDATE_BY"/>
+        <result property="updaterId" column="UPDATER_ID"/>
+        <result property="updateTime" column="UPDATE_TIME"/>
+        <result property="description" column="DESCRIPTION"/>
+        <result property="remark" column="REMARK"/>
+    </resultMap>
+
+    <sql id="selectMdmPushInstanceVo">
+        select ID, PUSH_ID, MODEL_ID, MODEL_CODE, TRIGGER_TYPE, PUSH_SCOPE, PUSH_MODE, PUSH_TIME, PUSH_RESULT,
+        TOTAL_COUNT, SUCCESS_COUNT, FAIL_COUNT, FAIL_CAUSE, RETRY_TIMES, PUSH_FORWARD_DATA_ID, PUSH_FORWARD_MSG,
+        VALID_FLAG, DEL_FLAG, CREATE_BY, CREATOR_ID, CREATE_TIME, UPDATE_BY, UPDATER_ID, UPDATE_TIME, DESCRIPTION,
+        REMARK from MDM_PUSH_INSTANCE
+    </sql>
+
+    <select id="selectMdmPushInstanceList" parameterType="MdmPushInstanceDO" resultMap="MdmPushInstanceResult">
+        <include refid="selectMdmPushInstanceVo"/>
+        <where>
+            <if test="pushId != null ">and PUSH_ID = #{pushId}</if>
+            <if test="modelId != null ">and MODEL_ID = #{modelId}</if>
+            <if test="modelCode != null  and modelCode != ''">and MODEL_CODE = #{modelCode}</if>
+            <if test="triggerType != null  and triggerType != ''">and TRIGGER_TYPE = #{triggerType}</if>
+            <if test="pushScope != null  and pushScope != ''">and PUSH_SCOPE = #{pushScope}</if>
+            <if test="pushMode != null  and pushMode != ''">and PUSH_MODE = #{pushMode}</if>
+            <if test="pushTime != null ">and PUSH_TIME = #{pushTime}</if>
+            <if test="pushResult != null  and pushResult != ''">and PUSH_RESULT = #{pushResult}</if>
+            <if test="totalCount != null ">and TOTAL_COUNT = #{totalCount}</if>
+            <if test="successCount != null ">and SUCCESS_COUNT = #{successCount}</if>
+            <if test="failCount != null ">and FAIL_COUNT = #{failCount}</if>
+            <if test="failCause != null  and failCause != ''">and FAIL_CAUSE = #{failCause}</if>
+            <if test="retryTimes != null ">and RETRY_TIMES = #{retryTimes}</if>
+            <if test="pushForwardDataId != null  and pushForwardDataId != ''">and PUSH_FORWARD_DATA_ID =
+                #{pushForwardDataId}
+            </if>
+            <if test="pushForwardMsg != null  and pushForwardMsg != ''">and PUSH_FORWARD_MSG = #{pushForwardMsg}</if>
+            <if test="createTime != null ">and CREATE_TIME = #{createTime}</if>
+            <if test="description != null  and description != ''">and DESCRIPTION = #{description}</if>
+        </where>
+    </select>
+
+    <select id="selectMdmPushInstanceById" parameterType="Long" resultMap="MdmPushInstanceResult">
+        <include refid="selectMdmPushInstanceVo"/>
+        where ID = #{id}
+    </select>
+
+    <insert id="insertMdmPushInstance" parameterType="MdmPushInstanceDO">
+        insert into MDM_PUSH_INSTANCE
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">ID,</if>
+            <if test="pushId != null">PUSH_ID,</if>
+            <if test="modelId != null">MODEL_ID,</if>
+            <if test="modelCode != null">MODEL_CODE,</if>
+            <if test="triggerType != null">TRIGGER_TYPE,</if>
+            <if test="pushScope != null">PUSH_SCOPE,</if>
+            <if test="pushMode != null">PUSH_MODE,</if>
+            <if test="pushTime != null">PUSH_TIME,</if>
+            <if test="pushResult != null">PUSH_RESULT,</if>
+            <if test="totalCount != null">TOTAL_COUNT,</if>
+            <if test="successCount != null">SUCCESS_COUNT,</if>
+            <if test="failCount != null">FAIL_COUNT,</if>
+            <if test="failCause != null">FAIL_CAUSE,</if>
+            <if test="retryTimes != null">RETRY_TIMES,</if>
+            <if test="pushForwardDataId != null">PUSH_FORWARD_DATA_ID,</if>
+            <if test="pushForwardMsg != null">PUSH_FORWARD_MSG,</if>
+            <if test="validFlag != null">VALID_FLAG,</if>
+            <if test="delFlag != null">DEL_FLAG,</if>
+            <if test="createBy != null">CREATE_BY,</if>
+            <if test="creatorId != null">CREATOR_ID,</if>
+            <if test="createTime != null">CREATE_TIME,</if>
+            <if test="updateBy != null">UPDATE_BY,</if>
+            <if test="updaterId != null">UPDATER_ID,</if>
+            <if test="updateTime != null">UPDATE_TIME,</if>
+            <if test="description != null">DESCRIPTION,</if>
+            <if test="remark != null">REMARK,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="pushId != null">#{pushId},</if>
+            <if test="modelId != null">#{modelId},</if>
+            <if test="modelCode != null">#{modelCode},</if>
+            <if test="triggerType != null">#{triggerType},</if>
+            <if test="pushScope != null">#{pushScope},</if>
+            <if test="pushMode != null">#{pushMode},</if>
+            <if test="pushTime != null">#{pushTime},</if>
+            <if test="pushResult != null">#{pushResult},</if>
+            <if test="totalCount != null">#{totalCount},</if>
+            <if test="successCount != null">#{successCount},</if>
+            <if test="failCount != null">#{failCount},</if>
+            <if test="failCause != null">#{failCause},</if>
+            <if test="retryTimes != null">#{retryTimes},</if>
+            <if test="pushForwardDataId != null">#{pushForwardDataId},</if>
+            <if test="pushForwardMsg != null">#{pushForwardMsg},</if>
+            <if test="validFlag != null">#{validFlag},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="creatorId != null">#{creatorId},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updaterId != null">#{updaterId},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="description != null">#{description},</if>
+            <if test="remark != null">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="updateMdmPushInstance" parameterType="MdmPushInstanceDO">
+        update MDM_PUSH_INSTANCE
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="pushId != null">PUSH_ID = #{pushId},</if>
+            <if test="modelId != null">MODEL_ID = #{modelId},</if>
+            <if test="modelCode != null">MODEL_CODE = #{modelCode},</if>
+            <if test="triggerType != null">TRIGGER_TYPE = #{triggerType},</if>
+            <if test="pushScope != null">PUSH_SCOPE = #{pushScope},</if>
+            <if test="pushMode != null">PUSH_MODE = #{pushMode},</if>
+            <if test="pushTime != null">PUSH_TIME = #{pushTime},</if>
+            <if test="pushResult != null">PUSH_RESULT = #{pushResult},</if>
+            <if test="totalCount != null">TOTAL_COUNT = #{totalCount},</if>
+            <if test="successCount != null">SUCCESS_COUNT = #{successCount},</if>
+            <if test="failCount != null">FAIL_COUNT = #{failCount},</if>
+            <if test="failCause != null">FAIL_CAUSE = #{failCause},</if>
+            <if test="retryTimes != null">RETRY_TIMES = #{retryTimes},</if>
+            <if test="pushForwardDataId != null">PUSH_FORWARD_DATA_ID = #{pushForwardDataId},</if>
+            <if test="pushForwardMsg != null">PUSH_FORWARD_MSG = #{pushForwardMsg},</if>
+            <if test="validFlag != null">VALID_FLAG = #{validFlag},</if>
+            <if test="delFlag != null">DEL_FLAG = #{delFlag},</if>
+            <if test="createBy != null">CREATE_BY = #{createBy},</if>
+            <if test="creatorId != null">CREATOR_ID = #{creatorId},</if>
+            <if test="createTime != null">CREATE_TIME = #{createTime},</if>
+            <if test="updateBy != null">UPDATE_BY = #{updateBy},</if>
+            <if test="updaterId != null">UPDATER_ID = #{updaterId},</if>
+            <if test="updateTime != null">UPDATE_TIME = #{updateTime},</if>
+            <if test="description != null">DESCRIPTION = #{description},</if>
+            <if test="remark != null">REMARK = #{remark},</if>
+        </trim>
+        where ID = #{id}
+    </update>
+
+    <delete id="deleteMdmPushInstanceById" parameterType="Long">
+        delete from MDM_PUSH_INSTANCE where ID = #{id}
+    </delete>
+
+    <delete id="deleteMdmPushInstanceByIds" parameterType="String">
+        delete from MDM_PUSH_INSTANCE where ID in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

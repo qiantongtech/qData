@@ -56,6 +56,17 @@ public class DaAssetColumnSaveReqVO extends BaseEntity {
     @Size(max = 256, message = "资产id长度不能超过256个字符")
     private String assetId;
 
+    private Long dataCategoryId;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @lombok.Setter(lombok.AccessLevel.NONE)
+    private boolean dataCategorySpecified;
+
+    public void setDataCategoryId(Long dataCategoryId) {
+        this.dataCategoryId = dataCategoryId;
+        this.dataCategorySpecified = true;
+    }
+
     @Schema(description = "字段名称/英文名称", example = "")
     @Size(max = 256, message = "字段名称/英文名称长度不能超过256个字符")
     private String columnName;

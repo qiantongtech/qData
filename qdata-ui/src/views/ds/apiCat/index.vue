@@ -24,148 +24,176 @@
 
 <template>
     <div class="app-container" ref="app-container">
-        <GuideTip tip-id="cat/attApiCat.list" />
-        <div class="pagecont-top" v-show="showSearch">
-            <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true"
-                v-show="showSearch" @submit.prevent>
+        <qt-guide-tip tip-id="cat/attApiCat.list" />
+        <qt-wrap
+          :table-ref="listTableRef"
+          :columns="columns"
+          v-model:show-search="showSearch"
+        >
+          <template #search>
+            <qt-search-bar
+              :params="queryParams"
+              ref="queryRef"
+              :config="{ form: { class: 'btn-style' } }"
+            >
+              <template #fields>
                 <el-form-item :label="td('ds.apiCat.title')" prop="name">
-                    <el-input class="el-form-input-width" v-model="queryParams.name" :placeholder="td('ds.apiCat.searchPlaceholder')" clearable
-                        @keyup.enter="handleQuery" />
+                    <el-input
+                      class="el-form-input-width"
+                      v-model="queryParams.name"
+                      :placeholder="td('ds.apiCat.searchPlaceholder')"
+                      clearable
+                      @keyup.enter="handleQuery"
+                    />
                 </el-form-item>
                 <el-form-item :label="td('ds.apiCat.parentCategory')" prop="code">
-                    <el-tree-select filterable class="el-form-input-width" v-model="queryParams.code"
-                        :data="attApiCatOptions" :props="{ value: 'code', label: 'name', children: 'children' }"
-                        value-key="id" :placeholder="td('ds.apiCat.parentPlaceholder')" check-strictly />
+                    <el-tree-select
+                      filterable
+                      class="el-form-input-width"
+                      v-model="queryParams.code"
+                      :data="attApiCatOptions"
+                      :props="{ value: 'code', label: 'name', children: 'children' }"
+                      value-key="id"
+                      :placeholder="td('ds.apiCat.parentPlaceholder')"
+                      check-strictly
+                    />
                 </el-form-item>
+              </template>
+              <template #actions>
                 <el-form-item>
-                    <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()"
-                        v-hasPermi="['att:apiCat:query']">
+                    <el-button
+                      plain
+                      type="primary"
+                      @click="handleQuery"
+                      @mousedown="(e) => e.preventDefault()"
+                      v-hasPermi="['att:apiCat:query']"
+                    >
                         <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
                     </el-button>
                     <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
                         <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
                     </el-button>
                 </el-form-item>
-            </el-form>
-        </div>
-
-        <div class="pagecont-bottom">
-            <div class="justify-between mb15">
-                <el-row :gutter="15" class="btn-style">
-                    <el-col :span="1.5">
-                        <el-button type="primary" plain @click="handleAdd" v-hasPermi="['att:apiCat:add']"
-                            @mousedown="(e) => e.preventDefault()">
-                            <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
-                        </el-button>
-                    </el-col>
-                    <el-col :span="1.5">
-                        <el-button class="toggle-expand-all" type="primary" plain @click="toggleExpandAll">
-                            <svg-icon v-if="isExpandAll" icon-class="toggle" />
-                            <svg-icon v-else icon-class="expand" />
-                            <span>{{ isExpandAll ? td('common.button.fold') : td('common.button.expand') }}</span>
-                        </el-button>
-                    </el-col>
-                </el-row>
-                <div class="justify-end top-right-btn">
-                    <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"
-                        :columns="columns"></right-toolbar>
-                </div>
-            </div>
-            <el-table v-if="refreshTable" v-loading="loading" :data="AttApiCatList" row-key="id"
-                :default-expand-all="isExpandAll" :tree-props="{ children: 'children', hasChildren: 'hasChildren' }">
-                <el-table-column v-if="getColumnVisibility(0)"  :label="td('ds.apiCat.title')" align="left" prop="name" width="200"
-                    :show-overflow-tooltip="{ effect: 'light' }">
-                    <template #default="scope">
-                        {{ scope.row.name || '-' }}
-                    </template>
-                </el-table-column>
-
-                <el-table-column v-if="getColumnVisibility(1)"  :label="td('common.texts.description')" align="left" prop="description" :show-overflow-tooltip="{ effect: 'light' }"
-                    width="300">
-                    <template #default="scope">
-                        {{ scope.row.description || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column v-if="getColumnVisibility(2)" :label="td('ds.apiCat.sortOrder')" align="left" prop="sortOrder" :show-overflow-tooltip="{ effect: 'light' }"
-                    width="90">
-                    <template #default="scope">
-                        {{ scope.row.sortOrder }}
-                    </template>
-                </el-table-column>
-                <el-table-column v-if="getColumnVisibility(3)" :label="td('common.texts.createdBy')" align="center" prop="createBy">
-                    <template #default="scope">
-                        {{ scope.row.createBy || "-" }}
-                    </template>
-                </el-table-column>
-                <el-table-column v-if="getColumnVisibility(4)" :label="td('common.texts.createdTime')" align="center" prop="createTime" width="180">
-                    <template #default="scope">
-                        <span>{{
-                            parseTime(scope.row.createTime, "{y}-{m}-{d} {h}:{i}")
-                        }}</span>
-                    </template>
-                </el-table-column>
-                <el-table-column v-if="getColumnVisibility(5)" :label="td('common.texts.status')" align="center" prop="validFlag">
-                    <template #default="scope">
-                        <!--              <dict-tag :options="sys_valid" :value="scope.row.validFlag"/>-->
-
-                        <el-switch v-model="scope.row.validFlag" active-color="#13ce66" inactive-color="#ff4949"
-                            @change="handleStatusChange(scope.row)">
-                        </el-switch>
-                    </template>
-                </el-table-column>
-
-                <el-table-column v-if="getColumnVisibility(6)" :label="td('common.texts.remark')" align="left" prop="remark" :show-overflow-tooltip="{ effect: 'light' }">
-                    <template #default="scope">
-                        {{ scope.row.remark || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width" fixed="right"
-                    width="240">
-                    <template #default="scope">
-                        <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)"
-                            v-hasPermi="['att:apiCat:edit']">{{ td('common.button.update') }}</el-button>
-                        <el-button link type="primary" icon="Plus" @click="handleAdd(scope.row)"
-                            v-hasPermi="['att:apiCat:add']">{{ td('common.button.add') }}</el-button>
-                        <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)"
-                            v-hasPermi="['att:apiCat:remove']">{{ td('common.button.delete') }}</el-button>
-                    </template>
-                </el-table-column>
-              <template #empty>
-                <div class="emptyBg">
-                  <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
-                  <p>{{ td('common.noData') }}</p>
-                </div>
               </template>
-            </el-table>
+            </qt-search-bar>
+          </template>
+          <template #actions-data>
+            <el-button
+              type="primary"
+              plain
+              @click="handleAdd"
+              v-hasPermi="['att:apiCat:add']"
+              @mousedown="(e) => e.preventDefault()"
+            >
+                <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
+            </el-button>
+            <el-button
+              type="primary"
+              plain
+              @click="toggleExpandAll"
+              class="toggle-expand-all"
+            >
+                <qt-svg-icon v-if="isExpandAll" icon-class="toggle" />
+                <qt-svg-icon v-else icon-class="expand" />
+                <span>{{ isExpandAll ? td('common.button.fold') : td('common.button.expand') }}</span>
+            </el-button>
+          </template>
+          <qt-table
+            :columns="columns"
+            ref="listTableRef"
+            v-if="refreshTable"
+            :data="AttApiCatList"
+            row-key="id"
+            :default-expand-all="isExpandAll"
+            :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
+            :refresh="getList"
+            :loading="loading"
+          >
+            <template #validFlag="scope">
+                <!--              <qt-dict-tag :options="sys_valid" :value="scope.row.validFlag"/>-->
 
-            <!-- <pagination
-                v-show="total > 0"
-                :total="total"
-                v-model:page="queryParams.pageNum"
-                v-model:limit="queryParams.pageSize"
-                @pagination="getList"
-            /> -->
-        </div>
+                <el-switch style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949;"
+                  v-model="scope.row.validFlag"
+                  @change="handleStatusChange(scope.row)"
+                >
+                </el-switch>
+            </template>
+            <template #actions="scope">
+                <el-button
+                  link
+                  type="primary"
+                  icon="Edit"
+                  @click="handleUpdate(scope.row)"
+                  v-hasPermi="['att:apiCat:edit']"
+                >{{ td('common.button.update') }}</el-button>
+                <el-button
+                  link
+                  type="primary"
+                  icon="Plus"
+                  @click="handleAdd(scope.row)"
+                  v-hasPermi="['att:apiCat:add']"
+                >{{ td('common.button.add') }}</el-button>
+                <el-button
+                  link
+                  type="danger"
+                  icon="Delete"
+                  @click="handleDelete(scope.row)"
+                  v-hasPermi="['att:apiCat:remove']"
+                >{{ td('common.button.delete') }}</el-button>
+            </template>
+            <template #empty>
+              <div class="empty-bg">
+                <span class="empty-bg-image" aria-hidden="true"></span>
+                <p>{{ td('common.noData') }}</p>
+              </div>
+            </template>
+          </qt-table>
+          <!-- <pagination
+              v-show="total > 0"
+              :total="total"
+              v-model:page="queryParams.pageNum"
+              v-model:limit="queryParams.pageSize"
+              @pagination="getList"
+          /> -->
+        </qt-wrap>
 
       <!-- Add or modify data service category management dialog box -->
-      <el-dialog :title="title" v-model="open" :append-to="$refs['app-container']" draggable>
+      <el-dialog
+        :title="title"
+        v-model="open"
+        :append-to="$refs['app-container']"
+        draggable
+      >
         <template #header="{ close, titleId, titleClass }">
                 <span role="heading" aria-level="2" class="el-dialog__title">
                     {{ title }}
                 </span>
         </template>
-        <el-form ref="AttApiCatRef" :model="form" :rules="rules" @submit.prevent :label-position="labelPosition">
+        <el-form
+          ref="AttApiCatRef"
+          :model="form"
+          :rules="rules"
+          @submit.prevent
+          :label-position="labelPosition"
+        >
           <el-row :gutter="20">
             <el-col :span="12">
               <el-form-item :label="td('ds.apiCat.categoryName')" prop="name" :label-position="labelPosition">
-                <el-input v-model="form.name" :placeholder="td('ds.apiCat.categoryNamePlaceholder')"/>
+                <el-input v-model="form.name" :placeholder="td('ds.apiCat.categoryNamePlaceholder')" />
               </el-form-item>
             </el-col>
             <el-col :span="12">
               <el-form-item :label="td('ds.apiCat.parentCategory')" prop="parentId" :label-position="labelPosition">
-                <el-tree-select filterable :disabled="form.id" v-model="form.parentId"
-                                :data="attApiCatOptions" :props="{ value: 'id', label: 'name', children: 'children' }"
-                                value-key="id" :placeholder="td('ds.apiCat.parentPlaceholder')" check-strictly />
+                <el-tree-select
+                  filterable
+                  :disabled="form.id"
+                  v-model="form.parentId"
+                  :data="attApiCatOptions"
+                  :props="{ value: 'id', label: 'name', children: 'children' }"
+                  value-key="id"
+                  :placeholder="td('ds.apiCat.parentPlaceholder')"
+                  check-strictly
+                />
                         </el-form-item>
                     </el-col>
                 </el-row>
@@ -173,22 +201,30 @@
                 <el-row :gutter="20">
                     <el-col :span="12">
                         <el-form-item :label="td('ds.apiCat.sortOrder')" prop="sortOrder" :label-position="labelPosition">
-                            <el-input-number style="width: 100%" v-model="form.sortOrder" controls-position="right"
-                                :min="0" />
+                            <el-input-number
+                              style="width: 100%"
+                              v-model="form.sortOrder"
+                              controls-position="right"
+                              :min="0"
+                            />
                         </el-form-item>
                     </el-col>
                     <el-col :span="12">
                         <el-form-item :label="td('common.texts.status')" prop="validFlag" :label-position="labelPosition">
-                            <el-radio v-model="form.validFlag" :label="true">{{ td('ds.apiCat.enable') }}</el-radio>
-                            <el-radio v-model="form.validFlag" :label="false">{{ td('ds.apiCat.disable') }}</el-radio>
+                            <el-radio v-model="form.validFlag" :value="true">{{ td('ds.apiCat.enable') }}</el-radio>
+                            <el-radio v-model="form.validFlag" :value="false">{{ td('ds.apiCat.disable') }}</el-radio>
                         </el-form-item>
                     </el-col>
                 </el-row>
                 <el-row :gutter="20">
                     <el-col :span="24">
                         <el-form-item :label="td('common.texts.description')" :label-position="labelPosition">
-                            <el-input type="textarea" v-model="form.description" :placeholder="td('common.form.descriptionPlaceholder')"
-                                :min-height="192" />
+                            <el-input
+                              type="textarea"
+                              v-model="form.description"
+                              :placeholder="td('common.form.descriptionPlaceholder')"
+                              :min-height="192"
+                            />
                         </el-form-item>
                     </el-col>
                 </el-row>
@@ -196,27 +232,48 @@
                 <el-row :gutter="20">
                     <el-col :span="24">
                         <el-form-item :label="td('common.texts.remark')" :label-position="labelPosition">
-                            <el-input type="textarea" :placeholder="td('common.form.remarkPlaceholder')" v-model="form.remark" :min-height="192" />
+                            <el-input
+                              type="textarea"
+                              :placeholder="td('common.form.remarkPlaceholder')"
+                              v-model="form.remark"
+                              :min-height="192"
+                            />
                         </el-form-item>
                     </el-col>
                 </el-row>
             </el-form>
             <template #footer>
                 <div class="dialog-footer">
-                    <el-button size="mini" @click="cancel">{{ td('common.button.cancel') }}</el-button>
-                    <el-button type="primary" size="mini" :loading="submitLoading" @click="submitForm">{{ td('common.button.confirm') }}</el-button>
+                    <el-button size="default" @click="cancel">{{ td('common.button.cancel') }}</el-button>
+                    <el-button
+                      type="primary"
+                      size="default"
+                      :loading="submitLoading"
+                      @click="submitForm"
+                    >{{ td('common.button.confirm') }}</el-button>
                 </div>
             </template>
         </el-dialog>
 
         <!-- Data service category management details dialog box -->
-        <el-dialog :title="title" v-model="openDetail" width="800px" :append-to="$refs['app-container']" draggable>
+        <el-dialog
+          :title="title"
+          v-model="openDetail"
+          width="800px"
+          :append-to="$refs['app-container']"
+          draggable
+        >
             <template #header="{ close, titleId, titleClass }">
                 <span role="heading" aria-level="2" class="el-dialog__title">
                     {{ title }}
                 </span>
             </template>
-            <el-form ref="AttApiCatRef" :model="form" label-width="80px" :label-position="labelPosition">
+            <el-form
+              ref="AttApiCatRef"
+              :model="form"
+              label-width="80px"
+              :label-position="labelPosition"
+            >
                 <el-row :gutter="20">
                     <el-col :span="12">
                         <el-form-item :label="td('ds.apiCat.categoryNameInput')" prop="name" :label-position="labelPosition">
@@ -268,17 +325,32 @@
             </el-form>
             <template #footer>
                 <div class="dialog-footer">
-                    <el-button size="mini" @click="cancel">{{ td('common.button.close') }}</el-button>
+                    <el-button size="default" @click="cancel">{{ td('common.button.close') }}</el-button>
                 </div>
             </template>
         </el-dialog>
 
         <!-- User import dialog -->
-        <el-dialog :title="upload.title" v-model="upload.open" width="800px" :append-to="$refs['app-container']"
-            draggable destroy-on-close>
-            <el-upload ref="uploadRef" :limit="1" accept=".xlsx, .xls" :headers="upload.headers"
-                :action="upload.url + '?updateSupport=' + upload.updateSupport" :disabled="upload.isUploading"
-                :on-progress="handleFileUploadProgress" :on-success="handleFileSuccess" :auto-upload="false" drag>
+        <el-dialog
+          :title="upload.title"
+          v-model="upload.open"
+          width="800px"
+          :append-to="$refs['app-container']"
+          draggable
+          destroy-on-close
+        >
+            <el-upload
+              ref="uploadRef"
+              :limit="1"
+              accept=".xlsx, .xls"
+              :headers="upload.headers"
+              :action="upload.url + '?updateSupport=' + upload.updateSupport"
+              :disabled="upload.isUploading"
+              :on-progress="handleFileUploadProgress"
+              :on-success="handleFileSuccess"
+              :auto-upload="false"
+              drag
+            >
                 <el-icon class="el-icon--upload"><upload-filled /></el-icon>
                 <div class="el-upload__text" v-html="td('common.upload.dragOrClick')"></div>
                 <template #tip>
@@ -287,8 +359,12 @@
                                 <el-checkbox v-model="upload.updateSupport" />{{td('ds.apiCat.importTip')}}
                             </div>
                             <span>{{td('ds.apiCat.uploadFormat')}}</span>
-                        <el-link type="primary" :underline="false" style="font-size: 12px; vertical-align: baseline"
-                            @click="importTemplate">{{ td('common.upload.downloadTemplate') }}</el-link>
+                        <el-link
+                          type="primary"
+                          :underline="false"
+                          @click="importTemplate"
+                          style="font-size: 12px; vertical-align: baseline"
+                        >{{ td('common.upload.downloadTemplate') }}</el-link>
                     </div>
                 </template>
             </el-upload>
@@ -313,6 +389,8 @@ import {
 import { getToken } from '@/utils/auth.js';
 import useDefaultLang from "@/composables/useDefaultLang";
 
+const listTableRef = ref(null);
+
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
 const submitLoading = ref(false);
@@ -320,23 +398,70 @@ const submitLoading = ref(false);
 const AttApiCatList = ref([]);
 
 // Show hidden information
-const columns = ref([
-  {key: 0, label: td('ds.apiCat.title'), visible: true},
-  {key: 1, label: td('common.texts.description'), visible: true},
-  {key: 2, label: td('ds.apiCat.sortOrder'), visible: true},
-  {key: 3, label: td('common.texts.createdBy'), visible: true},
-  {key: 4, label: td('common.texts.createdTime'), visible: true},
-  {key: 5, label: td('common.texts.status'), visible: true},
-  {key: 6, label: td('common.texts.remark'), visible: true }
-]);
-
-const getColumnVisibility = (key) => {
-    const column = columns.value.find((col) => col.key === key);
-    // If the corresponding column configuration is not found, it will be displayed by default.
-    if (!column) return true;
-    // If the corresponding column configuration is found, the display is controlled based on the visible attribute.
-    return column.visible;
-};
+const columns = computed(() => reactive([
+  {
+    label: unref(td)('ds.apiCat.title'),
+    align: "left",
+    prop: "name",
+    width: 200,
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+    minWidth: 200,
+  },
+  {
+    label: unref(td)('common.texts.description'),
+    align: "left",
+    prop: "description",
+    showOverflowTooltip: { effect: 'light' },
+    width: 300,
+    formatter: formatTableCell,
+    minWidth: 300,
+  },
+  {
+    label: unref(td)('ds.apiCat.sortOrder'),
+    align: "left",
+    prop: "sortOrder",
+    showOverflowTooltip: { effect: 'light' },
+    width: 90,
+    minWidth: 90,
+  },
+  {
+    label: unref(td)('common.texts.createdBy'),
+    align: "center",
+    prop: "createBy",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 180,
+    date: "{y}-{m}-{d} {h}:{i}",
+    minWidth: 180,
+  },
+  {
+    label: unref(td)('common.texts.status'),
+    align: "center",
+    columnKey: "validFlag",
+    slot: "validFlag",
+  },
+  {
+    label: unref(td)('common.texts.remark'),
+    align: "left",
+    prop: "remark",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 
 const open = ref(false);
 const openDetail = ref(false);
@@ -639,4 +764,10 @@ function routeTo(link, row) {
 }
 
 getList();
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
 </script>

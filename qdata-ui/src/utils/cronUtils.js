@@ -28,6 +28,7 @@ import cronstrue from "cronstrue";
 import "cronstrue/locales/zh_CN";
 import "cronstrue/locales/en";
 import "cronstrue/locales/ja";
+
 import { i18n } from '@/plugins/vueI18n'
 
 /**
@@ -69,4 +70,9 @@ export function cronToZh(cron) {
   } catch (error) {
     return getTranslation('common.crontab.cronUtils.invalidExpression', '无效的 Cron 表达式');
   }
+}
+
+export function formatScheduleTime(expression) {
+  const description = cronToZh(expression, "请检查调度时间设置");
+  return description.replace(/^在(\d{2}:\d{2}(?::\d{2})?) 执行$/, "每天 $1 执行");
 }

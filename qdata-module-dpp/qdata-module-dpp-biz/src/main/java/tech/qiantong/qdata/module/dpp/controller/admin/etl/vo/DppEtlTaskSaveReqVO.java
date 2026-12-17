@@ -24,12 +24,17 @@
 
 package tech.qiantong.qdata.module.dpp.controller.admin.etl.vo;
 
+import com.alibaba.fastjson2.JSON;
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 
 import javax.validation.constraints.Size;
 
+import lombok.NoArgsConstructor;
 import tech.qiantong.qdata.common.core.domain.BaseEntity;
+import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskDO;
 
 /**
  * Data Integration Task Create/Update Request VO DPP_ETL_TASK
@@ -37,8 +42,11 @@ import tech.qiantong.qdata.common.core.domain.BaseEntity;
  * @author qdata
  * @date 2025-02-13
  */
-@Schema(description = "Data Integration Task Response VO")
 @Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@Schema(description = "数据集成任务 Response VO")
 public class DppEtlTaskSaveReqVO extends BaseEntity {
 
     private static final long serialVersionUID = 1L;
@@ -46,85 +54,100 @@ public class DppEtlTaskSaveReqVO extends BaseEntity {
     @Schema(description = "ID")
     private Long id;
 
-    /** Category ID */
-    @Schema(description = "Category ID", example = "")
+    /**
+     * Category ID
+     */
+    @Schema(description = "类目Id", example = "")
     private Long catId;
 
-    /** Category Code */
-    @Schema(description = "Category Code", example = "")
+    /**
+     * Category Code
+     */
+    @Schema(description = "类目编码", example = "")
     private String catCode;
 
-    @Schema(description = "Task Type", example = "")
-    @Size(max = 256, message = "Task Type length cannot exceed 256 characters")
+    @Schema(description = "任务类型", example = "")
+    @Size(max = 256, message = "任务类型长度不能超过256个字符")
     private String type;
 
-    @Schema(description = "Task Name", example = "")
-    @Size(max = 256, message = "Task Name length cannot exceed 256 characters")
+    @Schema(description = "任务名称", example = "")
+    @Size(max = 256, message = "任务名称长度不能超过256个字符")
     private String name;
 
-    @Schema(description = "Task Code", example = "")
-    @Size(max = 256, message = "Task Code length cannot exceed 256 characters")
+    @Schema(description = "任务编码", example = "")
+    @Size(max = 256, message = "任务编码长度不能超过256个字符")
     private String code;
 
-    @Schema(description = "Task Version", example = "")
+    @Schema(description = "任务版本", example = "")
     private Integer version;
 
-    @Schema(description = "Project ID", example = "")
+    @Schema(description = "项目id", example = "")
     private Long projectId;
 
-    @Schema(description = "Project Code", example = "")
-    @Size(max = 256, message = "Project Code length cannot exceed 256 characters")
+    @Schema(description = "项目编码", example = "")
+    @Size(max = 256, message = "项目编码长度不能超过256个字符")
     private String projectCode;
 
-    @Schema(description = "Person in Charge", example = "")
-    @Size(max = 256, message = "Person in Charge length cannot exceed 256 characters")
+    @Schema(description = "责任人", example = "")
+    @Size(max = 256, message = "责任人长度不能超过256个字符")
     private String personCharge;
 
-    /** Contact Number */
-    @Schema(description = "Contact Number", example = "")
-    @Size(max = 256, message = "Contact Number length cannot exceed 256 characters")
+    /**
+     * Contact Number
+     */
+    @Schema(description = "联系电话", example = "")
+    @Size(max = 256, message = "联系电话长度不能超过256个字符")
     private String contactNumber;
 
-    @Schema(description = "Node Coordinate Info", example = "")
+    @Schema(description = "节点坐标信息", example = "")
     private String locations;
 
-    @Schema(description = "Description", example = "")
-    @Size(max = 256, message = "Description length cannot exceed 256 characters")
+    @Schema(description = "描述", example = "")
+    @Size(max = 256, message = "描述长度不能超过256个字符")
     private String description;
 
-    @Schema(description = "Timeout", example = "")
+    @Schema(description = "超时时间", example = "")
     private Long timeout;
 
-    @Schema(description = "Extraction Count", example = "")
+    @Schema(description = "抽取量", example = "")
     private Long extractionCount;
 
-    @Schema(description = "Write Count", example = "")
+    @Schema(description = "写入量", example = "")
     private Long writeCount;
 
-    @Schema(description = "Task Status", example = "")
-    @Size(max = 256, message = "Task Status length cannot exceed 256 characters")
+    /**
+     * @see DppEtlTaskDO#status
+     */
+    @Schema(description = "任务状态", example = "")
+    @Size(max = 256, message = "任务状态长度不能超过256个字符")
     private String status;
 
-    @Schema(description = "Execution Strategy", example = "")
+    @Schema(description = "执行策略", example = "")
     private String executionType;
 
-    @Schema(description = "DolphinScheduler ID", example = "")
+    @Schema(description = "DolphinScheduler的id", example = "")
     private Long dsId;
 
-    // Store the Quartz job ID on the task so the backend can operate its schedule directly.
-    @Schema(description = "Quartz调度任务id", example = "")
-    private Long quartzId;
-
-    @Schema(description = "调度器", example = "DOLPHINSCHEDULER")
-    private String scheduler;
-
-    @Schema(description = "执行器", example = "SPARK")
-    private String actuator;
-
-    @Schema(description = "Remark", example = "")
-    @Size(max = 256, message = "Remark length cannot exceed 256 characters")
+    @Schema(description = "备注", example = "")
+    @Size(max = 256, message = "备注长度不能超过256个字符")
     private String remark;
 
-    @Schema(description = "Draft Task Config", example = "")
+    @Schema(description = "草稿任务配置信息", example = "")
     private String draftJson;
+
+    @Schema(description = "执行方式 1:Cron表单式 2:手动执行", example = "")
+    private String runMode;
+
+    public void merge(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {
+        this.setRunMode(dppEtlNewNodeSaveReqVO.getRunMode());
+        this.setName(dppEtlNewNodeSaveReqVO.getName());
+        this.setLocations(JSON.toJSONString(dppEtlNewNodeSaveReqVO.getLocations()));
+        this.setDescription(dppEtlNewNodeSaveReqVO.getDescription());
+        this.setCatCode(dppEtlNewNodeSaveReqVO.getCatCode());
+        this.setCatId(dppEtlNewNodeSaveReqVO.getCatId());
+        this.setRemark(dppEtlNewNodeSaveReqVO.getRemark());
+        this.setDraftJson(dppEtlNewNodeSaveReqVO.getDraftJson());
+        this.setExecutionType(dppEtlNewNodeSaveReqVO.getExecutionType());
+    }
+
 }

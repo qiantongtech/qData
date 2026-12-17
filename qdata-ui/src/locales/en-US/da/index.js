@@ -152,6 +152,7 @@ export default {
     executeOnce: 'Execute Once',
     executionLog: 'Execution Log',
     schedulePeriodLabel: 'Schedule Period',
+    deleteTask: 'Delete Task',
     catRootName: 'Data Quality Category',
     offline: 'Offline',
     online: 'Online',

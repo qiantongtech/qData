@@ -24,19 +24,32 @@
 
 package tech.qiantong.qdata.api.ds.service.etl;
 
+import cn.hutool.http.Header;
+import cn.hutool.http.HttpRequest;
+import cn.hutool.http.HttpResponse;
+import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import tech.qiantong.qdata.api.ds.api.base.DsStatusRespDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsStartTaskReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveRespDTO;
+import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessInstance;
 import tech.qiantong.qdata.api.ds.api.service.etl.IDsEtlTaskService;
+import tech.qiantong.qdata.common.enums.CommandType;
+import tech.qiantong.qdata.common.enums.WorkflowExecutionStatus;
+import tech.qiantong.qdata.common.exception.ServiceException;
 import tech.qiantong.qdata.common.httpClient.DsRequestUtils;
 import tech.qiantong.qdata.common.httpClient.constants.QianTongDCApiType;
+import tech.qiantong.qdata.common.utils.StringUtils;
 
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.StringJoiner;
+import java.util.regex.Pattern;
 
 /**
  * <P>
@@ -49,6 +62,16 @@ import java.util.Map;
 @Slf4j
 @Service
 public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
+    // Worker 也会整行打印嵌套的 JSON / HOCON 配置，连同包含凭据的配置行一起屏蔽。
+    private static final Pattern WORKER_CREDENTIAL_LINE = Pattern.compile(
+            "(?im)^[^\\r\\n]*?(?:password|passwd|pwd|secret[._-]?key|access[._-]?key|token|client[._-]?secret)"
+                    + "[\\\\\"']*[ \\t]*[:=][^\\r\\n]*");
+
+    @Value("${ds.base_url}")
+    private String dsBaseUrl;
+
+    @Value("${ds.token}")
+    private String dsToken;
     @Override
     public DsTaskSaveRespDTO createTask(DsTaskSaveReqDTO dsTaskSaveReqDTO, Long projectCode) {
         QianTongDCApiType apiType = QianTongDCApiType.CREATE_PROCESS_DEFINITION;
@@ -65,6 +88,33 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
                 apiType.getMethod(),
                 JSONObject.parseObject(JSONObject.toJSONString(dsTaskSaveReqDTO)),
                 DsTaskSaveRespDTO.class);
+    }
+
+    @Override
+    public int getDatabaseSyncVersion(String projectCode, String taskCode, String nodeCode, int nodeVersion) {
+        String path = "/projects/" + projectCode + "/process-definition/" + taskCode;
+        try (HttpResponse response = schedulerGet(path).execute()) {
+            JSONObject result = response.isOk() ? JSONObject.parseObject(response.body()) : null;
+            JSONObject data = result != null && Integer.valueOf(0).equals(result.getInteger("code"))
+                    ? result.getJSONObject("data") : null;
+            JSONObject definition = data == null ? null : data.getJSONObject("processDefinition");
+            JSONArray relations = data == null ? null : data.getJSONArray("processTaskRelationList");
+            if (definition != null && taskCode.equals(definition.getString("code"))
+                    && projectCode.equals(definition.getString("projectCode")) && relations != null && relations.size() == 1) {
+                int version = definition.getIntValue("version");
+                JSONObject relation = relations.getJSONObject(0);
+                if (version > 0 && relation != null && version == relation.getIntValue("processDefinitionVersion")
+                        && nodeCode.equals(relation.getString("postTaskCode"))
+                        && nodeVersion == relation.getIntValue("postTaskVersion")) {
+                    return version;
+                }
+            }
+            throw new ServiceException("无法核对调度端整库任务版本，请刷新任务后重试");
+        }
+    }
+
+    private HttpRequest schedulerGet(String path) {
+        return HttpRequest.get(dsBaseUrl + path).header("token", dsToken).timeout(10000);
     }
 
     @Override
@@ -93,6 +143,172 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
         return DsRequestUtils.requestForm(DsRequestUtils.replaceProjectCode(apiType.getUrl(), projectCode),
                 apiType.getMethod(), JSONObject.parseObject(JSONObject.toJSONString(dsStartTaskReqDTO)),
                 DsStatusRespDTO.class);
+    }
+
+    @Override
+    public ProcessInstance getProcessInstanceById(String projectCode, Long processInstanceId) {
+        QianTongDCApiType apiType = QianTongDCApiType.GET_PROCESS_INSTANCE_BY_ID;
+        JSONObject response = DsRequestUtils.request(DsRequestUtils.replaceProjectCodeAndId(apiType.getUrl(), projectCode, processInstanceId),
+                apiType.getMethod(),
+                null, null,
+                JSONObject.class);
+        return convertToProcessInstance(response);
+    }
+
+    private ProcessInstance convertToProcessInstance(JSONObject response) {
+        JSONObject data = getResponseData(response);
+        if (data == null || data.isEmpty()) {
+            return null;
+        }
+        ProcessInstance processInstance = new ProcessInstance();
+        processInstance.setId(data.getLong("id"));
+        processInstance.setProcessDefinitionCode(data.getString("processDefinitionCode"));
+        Integer processDefinitionVersion = data.getInteger("processDefinitionVersion");
+        if (processDefinitionVersion != null) {
+            processInstance.setProcessDefinitionVersion(processDefinitionVersion);
+        }
+        processInstance.setProjectCode(data.getString("projectCode"));
+        // DS 返回的流程实例中包含本次执行人；这里必须显式转换到 qData DTO，
+        // 否则统计服务只能拿到 null，只能依赖手动执行缓存兜底。
+        processInstance.setExecutorId(data.getLong("executorId"));
+        processInstance.setExecutorName(data.getString("executorName"));
+        processInstance.setState(parseWorkflowExecutionStatus(data.get("state")));
+        processInstance.setStateHistory(data.getString("stateHistory"));
+        processInstance.setScheduleTime(data.getDate("scheduleTime"));
+        processInstance.setCommandStartTime(data.getDate("commandStartTime"));
+        processInstance.setStartTime(data.getDate("startTime"));
+        processInstance.setEndTime(data.getDate("endTime"));
+        processInstance.setRunTimes(data.getInteger("runTimes"));
+        processInstance.setName(data.getString("name"));
+        processInstance.setCommandType(parseCommandType(data.get("commandType")));
+        processInstance.setCommandParam(data.getString("commandParam"));
+        Integer maxTryTimes = data.getInteger("maxTryTimes");
+        if (maxTryTimes != null) {
+            processInstance.setMaxTryTimes(maxTryTimes);
+        }
+        processInstance.setDataSource(data.getString("dataSource"));
+        processInstance.setProcessInstanceId(data.getLong("processInstanceId"));
+        return processInstance;
+    }
+
+    private JSONObject getResponseData(JSONObject response) {
+        if (response == null) {
+            return null;
+        }
+        Object data = response.get("data");
+        if (data instanceof JSONObject) {
+            return (JSONObject) data;
+        }
+        return response;
+    }
+
+    private WorkflowExecutionStatus parseWorkflowExecutionStatus(Object state) {
+        String code = parseCode(state);
+        if (StringUtils.isNotBlank(code)) {
+            try {
+                return WorkflowExecutionStatus.of(Integer.parseInt(code));
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }
+        if (state == null) {
+            return null;
+        }
+        String stateText = String.valueOf(state);
+        for (WorkflowExecutionStatus workflowExecutionStatus : WorkflowExecutionStatus.values()) {
+            if (StringUtils.equalsIgnoreCase(workflowExecutionStatus.name(), stateText)) {
+                return workflowExecutionStatus;
+            }
+        }
+        return null;
+    }
+
+    private String parseCode(Object codeObj) {
+        if (codeObj == null) {
+            return null;
+        }
+        if (codeObj instanceof JSONObject) {
+            JSONObject jsonObject = (JSONObject) codeObj;
+            if (jsonObject.containsKey("code")) {
+                return jsonObject.getString("code");
+            }
+            if (jsonObject.containsKey("value")) {
+                return jsonObject.getString("value");
+            }
+            return null;
+        }
+        if (codeObj instanceof Number) {
+            return String.valueOf(((Number) codeObj).intValue());
+        }
+        String code = String.valueOf(codeObj);
+        return code.matches("\\d+") ? code : null;
+    }
+
+    private CommandType parseCommandType(Object commandType) {
+        String code = parseCode(commandType);
+        if (StringUtils.isNotBlank(code)) {
+            try {
+                return CommandType.of(Integer.parseInt(code));
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }
+        if (commandType == null) {
+            return null;
+        }
+        String commandTypeText = String.valueOf(commandType);
+        for (CommandType type : CommandType.values()) {
+            if (StringUtils.equalsIgnoreCase(type.name(), commandTypeText)) {
+                return type;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public String getSeaTunnelWorkerLog(String projectCode, Long processInstanceId) {
+        String processPath = DsRequestUtils.replaceProjectCodeAndId(
+                QianTongDCApiType.GET_PROCESS_INSTANCE_BY_ID.getUrl(), projectCode, processInstanceId);
+        JSONArray tasks;
+        try (HttpResponse response = schedulerGet(processPath + "/tasks").execute()) {
+            if (!response.isOk()) {
+                throw new ServiceException("查询 DolphinScheduler 节点实例失败");
+            }
+            JSONObject result = JSONObject.parseObject(response.body());
+            if (result == null || !Integer.valueOf(0).equals(result.getInteger("code"))
+                    || result.getJSONObject("data") == null) {
+                throw new ServiceException("查询 DolphinScheduler 节点实例失败");
+            }
+            tasks = result.getJSONObject("data").getJSONArray("taskList");
+        }
+
+        if (tasks == null) {
+            throw new ServiceException("调度器未返回节点实例列表");
+        }
+        StringJoiner logs = new StringJoiner("\n");
+        for (int i = 0; i < tasks.size(); i++) {
+            JSONObject task = tasks.getJSONObject(i);
+            if ("SEATUNNEL".equalsIgnoreCase(task.getString("taskType"))) {
+                String content = downloadWorkerLog(projectCode, task.getLong("id"));
+                if (StringUtils.isNotBlank(content)) {
+                    logs.add(content);
+                }
+            }
+        }
+        return logs.toString();
+    }
+
+    private String downloadWorkerLog(String projectCode, Long nodeId) {
+        String path = "/log/" + projectCode + "/download-log";
+        try (HttpResponse response = schedulerGet(path).form("taskInstanceId", nodeId).execute()) {
+            // DS 也可能以 HTTP 200 返回 JSON 错误，只有文件响应才是 Worker 日志。
+            if (!response.isOk() || (response.header(Header.CONTENT_DISPOSITION) == null
+                    && !StringUtils.startsWithIgnoreCase(response.header(Header.CONTENT_TYPE), "application/octet-stream"))) {
+                throw new ServiceException("下载 DolphinScheduler Worker 日志失败");
+            }
+            String content = new String(response.bodyBytes(), StandardCharsets.UTF_8);
+            return content;
+        }
     }
 
     @Override

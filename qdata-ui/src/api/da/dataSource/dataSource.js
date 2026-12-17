@@ -104,6 +104,15 @@ export function clientsTest(id, options = {}) {
     });
 }
 
+// 数据源连通性诊断
+export function diagnoseDatasource(data) {
+    return request({
+        url: '/da/dataSource/diagnose',
+        method: 'post',
+        data: data
+    });
+}
+
 // Add new data source
 export function addDaDatasource(data) {
     return request({
@@ -166,11 +175,12 @@ export function tableList(id) {
 }
 
 // table fields
-export function columnsList(data) {
+export function columnsList(data, options = {}) {
     return request({
         url: `/da/dataSource/columnsList`,
         method: 'post',
-        data: data
+        data,
+        ...(options.quiet ? { headers: { hideErrorMessage: true, repeatSubmit: false } } : {})
     });
 }
 

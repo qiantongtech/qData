@@ -37,14 +37,17 @@ import java.util.Date;
  * @author qdata
  * @date 2025-02-13
  */
-@Schema(description = "Data Integration Task Instance Request VO")
+@Schema(description = "数据集成任务实例 Request VO")
 @Data
 public class DppEtlTaskInstancePageReqVO extends PageParam {
 
     private static final long serialVersionUID = 1L;
 
-    @Schema(description = "任务类型", example = "1：离线任务 2：实时任务 3：数据开发任务 4：作业任务")
+    @Schema(description = "任务类型", example = "1：离线任务 2：实时任务 3：数据开发任务 4：作业任务 5：整库同步")
     private String taskType;
+
+    @Schema(description = "脚本处理类型：STREAM 实时，BATCH 离线；数据集成：1 实时，2 离线", example = "STREAM")
+    private String processType;
 
     @Schema(description = "ID", example = "")
     private Long id;
@@ -100,13 +103,13 @@ public class DppEtlTaskInstancePageReqVO extends PageParam {
     @Schema(description = "是否是子任务", example = "")
     private String subTaskFlag;
 
-    @Schema(description = "Status filter: running, success, failed, idle or a raw status code", example = "running")
+    @Schema(description = "状态筛选：waiting 等待；running 运行中；success 成功；failed 失败；stopped 停止；也兼容状态码", example = "running")
     private String status;
 
     @Schema(description = "DolphinScheduler的id", example = "")
     private Long dsId;
 
-    @Schema(description = "Category code; child categories are included by prefix matching", example = "001001")
+    /** 类目编码 */
     private String catCode;
 
 

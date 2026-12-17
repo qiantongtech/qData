@@ -1,0 +1,421 @@
+/*
+ * This file is part of qData.
+ *
+ * Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * Use, reproduction, modification, and distribution of this file are
+ * subject to the terms of the LICENSE file in the project root directory.
+ *
+ * For both commercial and non-commercial use, you must comply with the
+ * requirements in LICENSE to retain the qData logo, copyright notices,
+ * license notices, and attribution information. Any removal, concealment,
+ * obscuring, replacement, or modification of such marks or notices requires
+ * a separate commercial license obtained in advance from
+ * Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * When reproducing, modifying, or distributing this file or derivative
+ * source code, you must retain this file header notice in its entirety.
+ *
+ * This notice is a summary of the license terms. The LICENSE file governs
+ * the specific rights and obligations.
+ *
+ * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+ */
+
+/* Table style optimization - table-style-optimized.scss */
+
+// Task title row layout
+.task-title-row {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 6px;
+    justify-content: flex-start !important;
+    flex-wrap: nowrap;
+}
+
+// Task name omitted
+.task-name-ellipsis {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 160px;
+
+    .el-link__inner,
+    .task-name-ellipsis__inner {
+        display: inline-block;
+        max-width: 100%;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+}
+
+// Task classification label
+.task-cat-ellipsis {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: none;
+    padding: 0 var(--qt-space-1);
+    height: 20px;
+    line-height: 18px;
+
+    .el-tag__content {
+        display: inline-block;
+        max-width: 100%;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font-size: 12px !important;
+    }
+}
+
+// Name container as a whole
+.name-label.task-title {
+    width: 100%;
+}
+
+// description text
+.desc-text {
+    color: #999;
+    font-size: 12px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+// Cron expression container
+.cron-text {
+    display: inline-block;
+    max-width: 190px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+// Scheduler label remains intact; its value uses the remaining column width.
+.scheduler-info-row {
+    width: 100%;
+    min-width: 0;
+}
+
+.scheduler-info-label {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.scheduler-info-value {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+}
+
+// Responsible person information
+.person-charge-ellipsis {
+    display: inline-block;
+    max-width: 100px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+// Recently executed column
+.last-execute-col {
+    align-items: flex-start;
+}
+
+// Data source icon
+.datasource-icon {
+    width: 20px;
+    height: 20px;
+    margin-right: 5px;
+    flex-shrink: 0;
+}
+
+.black-label {
+    color: var(--qt-text-primary) !important;
+    font-weight: var(--qt-font-weight-regular);
+}
+
+// Action area - list of more drop-down buttons
+.butgdlist {
+    display: flex;
+    flex-direction: column;
+    gap: var(--qt-space-2);
+}
+
+.app-container .task-title .el-tag--default .el-tag__content {
+    font-size: 12px !important;
+}
+
+/* 多字段展示的纵向间距 */
+.flex-column-gap {
+    gap: var(--qt-space-1);
+}
+
+// 操作区域 - 更多下拉按钮列表
+.table-action-popover .task-action-list,
+.task-action-list {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: var(--qt-space-1);
+
+    .el-button {
+        width: 100%;
+        justify-content: center;
+        margin-left: 0 !important;
+        text-align: center;
+        margin-bottom: 0 !important;
+        height: 28px;
+    }
+}
+
+// 针对 2 个字的按钮偏移 14px，使其与 4 个字的按钮图标对齐
+.btn-icon-offset .el-icon,
+.btn-icon-offset span {
+    position: relative;
+    left: -14px;
+}
+
+// 执行策略标签样式
+.app-container {
+    .execution-tag {
+        display: inline-flex;
+        align-items: center;
+
+        .el-tag {
+            padding: 0 var(--qt-space-2) !important;
+            height: 20px !important;
+            line-height: 20px !important;
+
+            .el-tag__content {
+                font-size: 12px !important;
+                margin-left: 0 !important;
+                vertical-align: middle !important;
+            }
+        }
+    }
+}
+
+/* 表格空态: 全局定义, 挂在 body 上的弹窗也能取到 */
+.emptyBg {
+    display: flex;
+    align-content: center;
+    flex-direction: column;
+    align-items: center;
+
+    img {
+        width: 200px;
+        margin-top: 18px;
+    }
+
+    p {
+        color: var(--qt-text-secondary, #909399);
+    }
+}
+
+/* 数据源标签 */
+.datasource-tag {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 10px;
+    margin-bottom: var(--qt-space-1);
+    border-color: var(--qt-element-fixed-tag-border);
+    background-color: var(--qt-element-fixed-tag-background);
+    color: var(--qt-element-fixed-tag-text);
+    padding: 0 var(--qt-space-2);
+    height: 24px;
+    line-height: 22px;
+
+    .datasource-icon {
+        width: 14px;
+        height: 14px;
+        margin-right: var(--qt-space-1);
+        object-fit: contain;
+    }
+}
+
+/* Element Plus 原生链接省略: 与 QtTable 链接列同一口径, 供非 QtTable 表格复用 */
+.el-link.text-ellipsis {
+    max-width: 100%;
+    vertical-align: middle;
+
+    .el-link__inner {
+        display: inline-block !important;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+}
+
+/* 表格单元格校验错误态 */
+.el-select.qt-cell-error .el-select__wrapper {
+    box-shadow: 0 0 0 1px var(--qt-status-danger) inset;
+}
+
+/* ===== QtTable 基础样式 =====
+ * 维护约定:
+ *   1. 表格骨架、表头、信息列与省略规则统一收敛在全局, QtTable 组件内不再写样式;
+ *   2. BEM 修饰类使用 & 嵌套, 编译后的类名与模板保持一致;
+ *   3. 页面差异样式由业务页面 scoped 覆盖, 不在此处新增分支。
+ */
+.qt-table {
+
+    /* 表格基础变量与单元格内边距 */
+    .el-table {
+        --el-table-header-bg-color: var(--qt-element-fixed-qt-table-header-background);
+        --el-table-header-text-color: var(--qt-element-fixed-qt-table-header-text);
+
+        .el-table__cell {
+            padding: 7px 0;
+        }
+    }
+
+    /* 表头标题与提示图标横向布局 */
+    .tip-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    /* 表头必填标识: 列配置 required 为 true 时, 在列名前渲染红色星号 */
+    .tip-label.is-required::before {
+        content: "*";
+        margin-right: var(--qt-space-1);
+        color: var(--qt-status-danger);
+    }
+
+    /* 居中列的表头同步居中 */
+    .is-center.el-table__cell {
+        .tip-wrap {
+            justify-content: center;
+        }
+    }
+
+    /* 空表格: 去掉边框残留 */
+    &--main.is-empty {
+
+        .el-table--border .el-table__inner-wrapper::after,
+        .el-table--border::after,
+        .el-table--border::before,
+        .el-table__inner-wrapper::before {
+            background-color: transparent !important;
+        }
+    }
+
+    /* 分页区: 同时作为分页提示行的定位基准 */
+    &--pagination {
+        position: relative;
+        padding: var(--qt-space-5) 10px;
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    /* 分页提示行: 绝对定位, 不占用分页布局空间 */
+    &--tip {
+        position: absolute;
+        top: 7px;
+        left: 0;
+        display: flex;
+        align-items: center;
+        gap: var(--qt-space-1);
+        color: var(--qt-text-secondary);
+        font-size: 12px;
+        line-height: 17px;
+
+        .el-button {
+            height: auto;
+            padding: 0;
+            font-size: inherit;
+            line-height: 1;
+        }
+    }
+
+    /* 信息列 (图标 + 标题 + 标签 / 描述) */
+    .qt-table-info {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        text-align: left;
+
+        &__main {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: var(--qt-space-1);
+            min-width: 0;
+        }
+
+        .info-icon {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .info-title {
+            font-size: var(--qt-font-size-base);
+            line-height: 22px;
+            font-weight: var(--qt-font-weight-medium);
+            flex: 0 1 auto;
+            min-width: 0;
+            justify-content: flex-start;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .info-desc {
+            color: var(--qt-text-secondary);
+            font-size: 12px;
+            line-height: 18px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            white-space: normal !important;
+        }
+    }
+
+    /* 链接列省略 */
+    &-link-ellipsis {
+        display: inline-block;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+
+    /* 标签列省略: 标签文本超出列宽时在标签内部显示 ... */
+    &-tag-ellipsis {
+        display: inline-block;
+        max-width: 100%;
+        vertical-align: middle;
+
+        .el-tag {
+            max-width: 100%;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        // 关键: 内容容器是 flex 子项, 默认 min-width:auto 不会收缩, 省略号无法生效
+        .el-tag__content {
+            max-width: 100%;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .el-tag__content > span {
+            display: block;
+            max-width: 100%;
+            min-width: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+    }
+}

@@ -25,8 +25,6 @@
 package tech.qiantong.qdata.module.dm.service.businessCategory.impl;
 
 import com.alibaba.fastjson2.JSONObject;
-import tech.qiantong.qdata.common.exception.ServiceException;
-import tech.qiantong.qdata.common.utils.MessageUtils;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -37,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tech.qiantong.qdata.common.core.domain.TreeData;
 import tech.qiantong.qdata.common.core.domain.entity.SysUser;
 import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.common.exception.ServiceException;
 import tech.qiantong.qdata.common.utils.StringUtils;
 import tech.qiantong.qdata.common.utils.YouBianCodeUtil;
 import tech.qiantong.qdata.common.utils.object.BeanUtils;
@@ -62,7 +61,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Business Category Service - Business Layer Processing
+ * 业务分类Service业务层处理
  *
  * @author qdata
  * @date 2026-04-08
@@ -87,7 +86,7 @@ public class DmBusinessCategoryServiceImpl extends ServiceImpl<DmBusinessCategor
     @Override
     public PageResult<DmBusinessCategoryDO> getDmBusinessCategoryPage(DmBusinessCategoryPageReqVO pageReqVO) {
         PageResult<DmBusinessCategoryDO> pageResult = dmBusinessCategoryMapper.selectPage(pageReqVO);
-      /*  // Query data domain collection by business category ID and store in DmBusinessCategoryDO
+      /*  //根据业务分类id 查询数据域集合 存入DmBusinessCategoryDO
         pageResult.getRows().forEach(item -> {
             item.setDataDomainList(dmDataDomainMapper.selectlistBybusinessDomainId(item.getId()));
         });*/
@@ -99,7 +98,7 @@ public class DmBusinessCategoryServiceImpl extends ServiceImpl<DmBusinessCategor
         DmBusinessCategoryDO dictType = BeanUtils.toBean(createReqVO, DmBusinessCategoryDO.class);
         dictType.setCode(createCode(createReqVO.getParentId(), null));
         dmBusinessCategoryMapper.insert(dictType);
-        // Insert data domain relation
+        // 插入数据域关联关系
         if (dictType.getDomainList() != null && !dictType.getDomainList().isEmpty()) {
             dictType.getDomainList().forEach(domain -> {
                 domain.setBusinessCategoryId(dictType.getId());
@@ -116,9 +115,9 @@ public class DmBusinessCategoryServiceImpl extends ServiceImpl<DmBusinessCategor
         if (catDO == null) {
             return 0;
         }
-        // Check if the parent is set to itself
+        //判断是否选择了他自己
         if (catDO.getId().equals(updateReqVO.getParentId())) {
-            throw new tech.qiantong.qdata.common.exception.ServiceException("Cannot select itself as the parent category");
+            throw new ServiceException("切换上级不能选择自身作为上级类目");
         }
 
         if (Boolean.FALSE.equals(updateReqVO.getValidFlag())) {
@@ -126,21 +125,21 @@ public class DmBusinessCategoryServiceImpl extends ServiceImpl<DmBusinessCategor
         } else if (Boolean.TRUE.equals(updateReqVO.getValidFlag())) {
             DmBusinessCategoryDO parent = baseMapper.selectById(catDO.getParentId());
             if (parent != null && Boolean.FALSE.equals(parent.getValidFlag())) {
-                throw new tech.qiantong.qdata.common.exception.ServiceException("Parent must be enabled first");
+                throw new ServiceException("须先启用父级");
             }
         }
-        // Check if the parent relationship has changed
+        //修改上下级判断
         boolean flag = false;
         if (!catDO.getParentId().equals(updateReqVO.getParentId())) {
             updateReqVO.setCode(createCode(updateReqVO.getParentId(), null));
             flag = true;
         }
 
-        // Update business category
+        // 更新业务分类
         DmBusinessCategoryDO updateObj = BeanUtils.toBean(updateReqVO, DmBusinessCategoryDO.class);
-        // Insert new data domain relation
+        // 插入新的数据域关联关系
         if (updateObj.getDomainList() != null && !updateObj.getDomainList().isEmpty()) {
-            // First delete the old domain relations by business category ID
+            //先根据业务分类id 删除旧的关联域
             dmBusinessDomainRelMapper.delete(new LambdaQueryWrapper<DmBusinessDomainRelDO>().eq(DmBusinessDomainRelDO::getBusinessCategoryId, updateObj.getId()));
             updateObj.getDomainList().forEach(domain -> {
                 domain.setBusinessCategoryId(updateObj.getId());
@@ -150,9 +149,9 @@ public class DmBusinessCategoryServiceImpl extends ServiceImpl<DmBusinessCategor
         }
 
         int i = dmBusinessCategoryMapper.updateById(updateObj);
-        // If the parent relationship has changed
+        //判断上下级是否发生了改变
         if (flag) {
-            // Update all child codes
+            //更改所有下级
             changeCodeByPid(updateObj.getId(), updateObj.getCode());
         }
 
@@ -161,35 +160,35 @@ public class DmBusinessCategoryServiceImpl extends ServiceImpl<DmBusinessCategor
 
     @Override
     public int removeDmBusinessCategory(Collection<Long> idList) {
-        // First check if there are any child business categories. If so, prompt to delete child categories first.
+        //xxxi先查询是否包含子业务分类  如果包含 则提示删除子业务分类后在删除
         if (idList.stream()
                 .anyMatch(id -> dmBusinessCategoryMapper.selectCount(new LambdaQueryWrapper<DmBusinessCategoryDO>().eq(DmBusinessCategoryDO::getParentId, id)) > 0)) {
-            throw new IllegalArgumentException("Business category has child categories, cannot delete");
+            throw new IllegalArgumentException("业务分类下存在子业务分类，不能删除");
         }
-        // First delete the domain relations associated with the business category
+        // 先删除业务分类关联的域域关系业务分类
         dmBusinessDomainRelMapper.delete(new LambdaQueryWrapper<DmBusinessDomainRelDO>().in(DmBusinessDomainRelDO::getBusinessCategoryId, idList));
-        // Delete the business category relations
+        // 删除业务分类关联
         return dmBusinessCategoryMapper.deleteBatchIds(idList);
     }
 
     @Override
     public DmBusinessCategoryDO getDmBusinessCategoryById(Long id) {
         DmBusinessCategoryDO dmBusinessCategoryDO = dmBusinessCategoryMapper.selectById(id);
-        // Query user table, convert ownerId to ownerName
+        //查询用户表 将ownerId 转换为ownerName
         if (dmBusinessCategoryDO.getOwnerId() != null) {
             SysUser sysUser = dmUserMapper.selectUserById(dmBusinessCategoryDO.getOwnerId());
             if (sysUser != null) {
                 dmBusinessCategoryDO.setOwnerName(sysUser.getNickName());
             }
         }
-        // Query business category table, convert parentId to parentName
+        //查询业务分类表 将parentId 转换为parentName
         if (dmBusinessCategoryDO.getParentId() != null) {
             DmBusinessCategoryDO categoryDO = dmBusinessCategoryMapper.selectById(dmBusinessCategoryDO.getParentId());
             if (categoryDO != null) {
                 dmBusinessCategoryDO.setParentName(categoryDO.getName());
             }
         }
-        // Query data domain ID collection by business category ID and store in DmBusinessCategoryDO
+        //根据业务分类id 查询数据域ID集合 存入DmBusinessCategoryDO
         dmBusinessCategoryDO.setDomainIds(dmBusinessDomainRelMapper.selectList(new LambdaQueryWrapper<DmBusinessDomainRelDO>().eq(DmBusinessDomainRelDO::getBusinessCategoryId, id))
                 .stream()
                 .map(DmBusinessDomainRelDO::getDataDomainId)
@@ -204,7 +203,7 @@ public class DmBusinessCategoryServiceImpl extends ServiceImpl<DmBusinessCategor
     @Override
     public List<DmBusinessCategoryDO> getDmBusinessCategoryList(DmBusinessCategoryPageReqVO dmBusinessCategory) {
         List<DmBusinessCategoryDO> pageResult = dmBusinessCategoryMapper.selectAllList(dmBusinessCategory);
-        // Query data domain collection by business category ID and store in DmBusinessCategoryDO
+        //根据业务域id 查询数据域集合 存入DmBusinessCategoryDO
         pageResult.forEach(item -> {
             List<DmBusinessDomainRelDO> cc = dmBusinessDomainRelMapper.selectList(new LambdaQueryWrapper<DmBusinessDomainRelDO>().eq(DmBusinessDomainRelDO::getBusinessCategoryId, item.getId()));
             item.setDomainList(cc);
@@ -218,23 +217,23 @@ public class DmBusinessCategoryServiceImpl extends ServiceImpl<DmBusinessCategor
         List<DmBusinessCategoryDO> dmBusinessCategoryList = dmBusinessCategoryMapper.selectList();
         return dmBusinessCategoryList.stream()
                 .collect(Collectors.toMap(DmBusinessCategoryDO::getId, dmBusinessCategoryDO -> dmBusinessCategoryDO,
-                        // Keep existing value
+                        // 保留已存在的值
                         (existing, replacement) -> existing));
     }
 
 
     /**
-     * Import business category data
+     * 导入业务分类数据
      *
-     * @param importExcelList Business category data list
-     * @param isUpdateSupport Whether to support update, if exists, update the data
-     * @param operName        Operation user
-     * @return Result
+     * @param importExcelList 业务分类数据列表
+     * @param isUpdateSupport 是否更新支持，如果已存在，则进行更新数据
+     * @param operName        操作用户
+     * @return 结果
      */
     @Override
     public String importDmBusinessCategory(List<DmBusinessCategoryRespVO> importExcelList, boolean isUpdateSupport, String operName) {
         if (StringUtils.isNull(importExcelList) || importExcelList.size() == 0) {
-            throw new ServiceException("dm.error.import.empty", "Import data cannot be empty!");
+            throw new ServiceException("导入数据不能为空！");
         }
 
         int successNum = 0;
@@ -252,17 +251,14 @@ public class DmBusinessCategoryServiceImpl extends ServiceImpl<DmBusinessCategor
                         if (existingDmBusinessCategory != null) {
                             dmBusinessCategoryMapper.updateById(dmBusinessCategoryDO);
                             successNum++;
-                            successMessages.add(MessageUtils.messageWithFallback("dm.import.update.success",
-                                    "Data update successful, business category record with ID " + dmBusinessCategoryId + ".", dmBusinessCategoryId, "BusinessCategory"));
+                            successMessages.add("数据更新成功，ID为 " + dmBusinessCategoryId + " 的业务分类记录。");
                         } else {
                             failureNum++;
-                            failureMessages.add(MessageUtils.messageWithFallback("dm.import.update.fail",
-                                    "Data update failed, business category record with ID " + dmBusinessCategoryId + " does not exist.", dmBusinessCategoryId, "BusinessCategory"));
+                            failureMessages.add("数据更新失败，ID为 " + dmBusinessCategoryId + " 的业务分类记录不存在。");
                         }
                     } else {
                         failureNum++;
-                        failureMessages.add(MessageUtils.messageWithFallback("dm.import.update.id.missing",
-                                "Data update failed, a record has no ID."));
+                        failureMessages.add("数据更新失败，某条记录的ID不存在。");
                     }
                 } else {
                     QueryWrapper<DmBusinessCategoryDO> queryWrapper = new QueryWrapper<>();
@@ -271,32 +267,26 @@ public class DmBusinessCategoryServiceImpl extends ServiceImpl<DmBusinessCategor
                     if (existingDmBusinessCategory == null) {
                         dmBusinessCategoryMapper.insert(dmBusinessCategoryDO);
                         successNum++;
-                        successMessages.add(MessageUtils.messageWithFallback("dm.import.insert.success",
-                                "Data insert successful, business category record with ID " + dmBusinessCategoryId + ".", dmBusinessCategoryId, "BusinessCategory"));
+                        successMessages.add("数据插入成功，ID为 " + dmBusinessCategoryId + " 的业务分类记录。");
                     } else {
                         failureNum++;
-                        failureMessages.add(MessageUtils.messageWithFallback("dm.import.insert.fail",
-                                "Data insert failed, business category record with ID " + dmBusinessCategoryId + " already exists.", dmBusinessCategoryId, "BusinessCategory"));
+                        failureMessages.add("数据插入失败，ID为 " + dmBusinessCategoryId + " 的业务分类记录已存在。");
                     }
                 }
             } catch (Exception e) {
                 failureNum++;
-                String errorMsg = MessageUtils.messageWithFallback("dm.import.error.detail",
-                        "Data import failed, error: " + e.getMessage(), e.getMessage());
+                String errorMsg = "数据导入失败，错误信息：" + e.getMessage();
                 failureMessages.add(errorMsg);
                 log.error(errorMsg, e);
             }
         }
         StringBuilder resultMsg = new StringBuilder();
         if (failureNum > 0) {
-            String failureDetails = String.join("<br/>", failureMessages);
-            resultMsg.append(MessageUtils.messageWithFallback("dm.import.result.fail",
-                    "Import failed! " + failureNum + " records have incorrect format, errors below:<br/>" + failureDetails,
-                    failureNum, failureDetails));
-            throw new ServiceException("dm.error.import.fail", resultMsg.toString(), resultMsg.toString());
+            resultMsg.append("很抱歉，导入失败！共 ").append(failureNum).append(" 条数据格式不正确，错误如下：");
+            resultMsg.append("<br/>").append(String.join("<br/>", failureMessages));
+            throw new ServiceException(resultMsg.toString());
         } else {
-            resultMsg.append(MessageUtils.messageWithFallback("dm.import.result.success",
-                    "All data imported successfully! Total " + successNum + " records.", successNum));
+            resultMsg.append("恭喜您，数据已全部导入成功！共 ").append(successNum).append(" 条。");
         }
         return resultMsg.toString();
     }
@@ -305,12 +295,12 @@ public class DmBusinessCategoryServiceImpl extends ServiceImpl<DmBusinessCategor
     public String createCode(Long parentId, String parentCode) {
         String categoryCode = null;
         /*
-         * Divided into three scenarios:
-         * 1. No data in the database, call YouBianCodeUtil.getNextYouBianCode(null);
-         * 2. Adding child node, no sibling elements, call YouBianCodeUtil.getSubYouBianCode(parentCode,null);
-         * 3. Adding child node with sibling elements, call YouBianCodeUtil.getNextYouBianCode(lastCode);
+         * 分成三种情况
+         * 1.数据库无数据 调用YouBianCodeUtil.getNextYouBianCode(null);
+         * 2.添加子节点，无兄弟元素 YouBianCodeUtil.getSubYouBianCode(parentCode,null);
+         * 3.添加子节点有兄弟元素 YouBianCodeUtil.getNextYouBianCode(lastCode);
          * */
-        // Find siblings to determine the previous maximum code value
+        //找同类 确定上一个最大的code值
         LambdaQueryWrapper<DmBusinessCategoryDO> query = new LambdaQueryWrapper<DmBusinessCategoryDO>().eq(DmBusinessCategoryDO::getParentId, parentId)
                 .likeRight(StringUtils.isNotBlank(parentCode), DmBusinessCategoryDO::getCode, parentCode)
                 .isNotNull(DmBusinessCategoryDO::getCode)
@@ -318,15 +308,15 @@ public class DmBusinessCategoryServiceImpl extends ServiceImpl<DmBusinessCategor
         List<DmBusinessCategoryDO> list = baseMapper.selectList(query);
         if (list == null || list.size() == 0) {
             if (parentId == 0) {
-                // Scenario 1
+                //情况1
                 categoryCode = YouBianCodeUtil.getNextYouBianCode(null);
             } else {
-                // Scenario 2
+                //情况2
                 DmBusinessCategoryDO parent = baseMapper.selectById(parentId);
                 categoryCode = YouBianCodeUtil.getSubYouBianCode(parent.getCode(), null);
             }
         } else {
-            // Scenario 3
+            //情况3
             categoryCode = YouBianCodeUtil.getNextYouBianCode(list.get(0).getCode());
         }
         return categoryCode;
@@ -351,12 +341,12 @@ public class DmBusinessCategoryServiceImpl extends ServiceImpl<DmBusinessCategor
 
     @Override
     public List<TreeData> getTreeData(String type) {
-        // Get all enabled business categories
+        //获取所有开启的业务分类
         List<DmBusinessCategoryDO> dmBusinessCategoryDOList = baseMapper.selectList(Wrappers.lambdaQuery(DmBusinessCategoryDO.class)
                 .eq(DmBusinessCategoryDO::getValidFlag, true)
                 .orderByAsc(DmBusinessCategoryDO::getSortOrder));
 
-        // Build business category tree
+        //组装业务分类树
         List<TreeData> treeDataList = dmBusinessCategoryDOList.stream()
                 .map(v -> TreeData.builder()
                         .id(v.getId())
@@ -385,7 +375,7 @@ public class DmBusinessCategoryServiceImpl extends ServiceImpl<DmBusinessCategor
             }
         }
 
-        // Get data domains related to business categories
+        //获取跟业务分类有关联的数据域
         MPJLambdaWrapperX<DmDataDomainDO> lambdaWrapper = new MPJLambdaWrapperX<>();
         String statisticsSql = null;
         if (StringUtils.isNotBlank(type)) {
@@ -405,7 +395,7 @@ public class DmBusinessCategoryServiceImpl extends ServiceImpl<DmBusinessCategor
                 .eq(DmBusinessCategoryDO::getValidFlag, true);
         List<DmDataDomainDO> dataDomainDOList = dmDataDomainMapper.selectList(lambdaWrapper);
 
-        // Associate data domains with business categories
+        //将数据域和业务分类关联起来
         for (DmDataDomainDO dmDataDomainDO : dataDomainDOList) {
             TreeData parent = dmBusinessCategoryMap.get(dmDataDomainDO.getBusinessCategoryId());
             if (parent != null) {

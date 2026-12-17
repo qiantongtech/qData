@@ -29,46 +29,51 @@
       :style="{
       backgroundColor:
         sideTheme === 'theme-dark'
-          ? variables.menuBackground
-          : variables.menuLightBackground,
+          ? 'var(--qt-sidebar-menu-background)'
+          : 'var(--qt-sidebar-menu-light-background)',
     }"
   >
-    <transition name="sidebarLogoFade">
+    <transition name="sidebar-logo-fade">
       <router-link
         v-if="collapse"
         key="collapse"
-        class="sidebar-logo-link"
         to="/"
+        class="sidebar-logo-link"
       >
         <!--        <img v-if="logo" :src="simpLogo" class="sidebar-logo" />-->
         <img v-if="logo" :src="displaySimpLogo" class="sidebar-logo" />
         <h1
           v-else
           class="sidebar-title"
-          :style="{
-            color:
-              sideTheme === 'theme-dark'
-                ? variables.logoTitleColor
-                : variables.logoLightTitleColor,
-          }"
+          :style="{ color: 'var(--qt-text-inverse)' }"
         >
           {{ title }}
         </h1>
       </router-link>
-      <router-link v-else key="expand" class="sidebar-logo-link" to="/">
+      <router-link
+        v-else
+        key="expand"
+        to="/"
+        class="sidebar-logo-link"
+      >
         <!--        <img v-if="logo" :src="logo" class="sidebar-logo" /> -->
-        <img v-if="logo" :src="displayLogo" ref="logoRef" class="sidebar-logo"
-             :class="{ 'logo-intro': logoIntroActive }" @mouseenter="replayHover"/>
+        <img
+          v-if="logo"
+          :src="displayLogo"
+          ref="logoRef"
+          class="sidebar-logo"
+          :class="{ 'logo-intro': logoIntroActive }"
+          @mouseenter="replayHover"
+        />
       </router-link>
     </transition>
   </div>
 </template>
 
 <script setup>
-import variables from "@/assets/styles/system/variables.module.scss";
-import logo from "@/assets/images/system/logo/logo-qdata-white.png";
-import logo1 from "@/assets/images/system/logo/logo-qdata-grey.png";
-import simpLogo from "@/assets/images/system/logo/logo-qdata-sim.png"; //Thousands
+import logo from "@/assets/common/images/logo/logo-qdata-white.png";
+import logo1 from "@/assets/common/images/logo/logo-qdata-grey.png";
+import simpLogo from "@/assets/common/images/logo/logo-qdata-sim.png"; //Thousands
 
 import useSettingsStore from "@/store/system/settings";
 import defaultSettings from "@/settings";
@@ -140,12 +145,12 @@ const sideTheme = computed(() => settingsStore.sideTheme);
 </script>
 
 <style lang="scss" scoped>
-.sidebarLogoFade-enter-active {
+.sidebar-logo-fade-enter-active {
   transition: opacity 1.5s;
 }
 
-.sidebarLogoFade-enter,
-.sidebarLogoFade-leave-to {
+.sidebar-logo-fade-enter,
+.sidebar-logo-fade-leave-to {
   opacity: 0;
 }
 
@@ -164,7 +169,7 @@ const sideTheme = computed(() => settingsStore.sideTheme);
 
     & .sidebar-logo {
       height: 48px;
-      margin-top: 8px;
+      margin-top: var(--qt-space-2);
       vertical-align: middle;
       // margin-right: 12px;
       transform: scale(0.7);
@@ -179,10 +184,10 @@ const sideTheme = computed(() => settingsStore.sideTheme);
     & .sidebar-title {
       display: inline-block;
       margin: 0;
-      color: #fff;
+      color: var(--qt-text-inverse);
       font-weight: 600;
       line-height: 50px;
-      font-size: 14px;
+      font-size: var(--qt-font-size-base);
       font-family: Avenir, Helvetica Neue, Arial, Helvetica, sans-serif;
       vertical-align: middle;
     }

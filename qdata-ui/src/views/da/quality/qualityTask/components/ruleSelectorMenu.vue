@@ -26,7 +26,7 @@
   <!-- Inspection rule info - Step 1: cleansing rule cards  -->
   <el-row>
     <el-col :span="5">
-      <DeptTree
+      <qt-tree
         :deptOptions="processedData"
         :leftWidth="leftWidth"
         :placeholder="td('da.qualityTask.ruleBase.ruleTypePlaceholder')"
@@ -49,7 +49,7 @@
                 @click="cardClick(data)"
               >
                 <el-card
-                  class="box-card boxCard"
+                  class="box-card rule-selector-card"
                   shadow="never"
                   :body-style="{ padding: '15px' }"
                 >
@@ -68,7 +68,7 @@
             </template>
 
             <template v-else>
-              <div class="empty-wrapper">{{td('common.noData')}}</div>
+              <div class="empty-wrapper">{{ td("common.noData") }}</div>
             </template>
           </div>
         </el-row>
@@ -87,8 +87,9 @@ import {
   Files,
   Monitor,
 } from "@element-plus/icons-vue";
+
 import { listAttAuditRule } from "@/api/att/rule/auditRule.js";
-import DeptTree from "@/components/DeptTree/tree.vue";
+import QtTree from "@/components/QtTree/tree.vue";
 const { proxy } = getCurrentInstance();
 const { att_rule_audit_q_dimension } = proxy.useDict(
   "att_rule_audit_q_dimension"
@@ -97,7 +98,7 @@ const loading = ref(false);
 const contentWrapper = ref(null);
 const selectedCard = ref(null);
 const leftWidth = ref(250); // Initial left width
-const emit = defineEmits(["card-click"]);
+const emit = defineEmits(["cardClick"]);
 const props = defineProps({
   type: {
     type: String,
@@ -114,7 +115,7 @@ const processedData = ref([]);
 processedData.value = computed(() => {
   return [
     {
-      name: td('da.qualityTask.ruleBase.qualityDimension'),
+      name: td("da.qualityTask.ruleBase.qualityDimension"),
       children: Array.isArray(att_rule_audit_q_dimension.value)
         ? att_rule_audit_q_dimension.value.map((item) => ({
             name: item.label,
@@ -163,10 +164,10 @@ async function fetchRulesByDimension() {
 
 function cardClick(data) {
   if (data.validFlag == false) {
-    return ElMessage.info(td('da.qualityTask.ruleBase.developing'));
+    return ElMessage.info(td("da.qualityTask.ruleBase.developing"));
   }
   selectedCard.value = data;
-  emit("card-click", data);
+  emit("cardClick", data);
 }
 
 onMounted(() => {
@@ -187,7 +188,7 @@ onMounted(() => {
 .divider {
   width: 1px;
   height: 700px;
-  background-color: #dcdfe6;
+  background-color: var(--qt-border-color);
 }
 
 .content-col {
@@ -210,14 +211,14 @@ onMounted(() => {
 .content {
   height: 75vh;
   overflow-y: auto;
-  padding: 20px 10px;
+  padding: var(--qt-space-5) 10px;
 }
 
 .cards-wrapper {
   padding-left: 40px;
   display: flex;
   flex-wrap: wrap;
-  gap: 20px;
+  gap: var(--qt-space-5);
   justify-content: flex-start;
 }
 
@@ -240,7 +241,7 @@ onMounted(() => {
   }
 }
 
-.boxCard {
+.rule-selector-card {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -265,8 +266,7 @@ onMounted(() => {
   }
 
   .card-title {
-    font-weight: bold;
-    font-size: 14px;
+    font-size: var(--qt-font-size-base);
     margin-bottom: 5px;
     white-space: nowrap;
     overflow: hidden;
@@ -295,7 +295,7 @@ onMounted(() => {
   vertical-align: middle;
 }
 
-::v-deep .el-card__body {
+:deep(.el-card__body) {
   padding: 0 !important;
 }
 

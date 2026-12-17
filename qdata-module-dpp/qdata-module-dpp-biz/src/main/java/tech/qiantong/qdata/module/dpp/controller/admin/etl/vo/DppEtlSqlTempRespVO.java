@@ -25,12 +25,11 @@
 package tech.qiantong.qdata.module.dpp.controller.admin.etl.vo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.*;
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Data;
 import tech.qiantong.qdata.common.annotation.Excel;
-
-import java.io.Serializable;
 import java.util.Date;
+import java.io.Serializable;
 
 /**
  * Data Integration SQL Template Response VO Object DPP_ETL_SQL_TEMP
@@ -38,7 +37,7 @@ import java.util.Date;
  * @author FXB
  * @date 2025-06-25
  */
-@Schema(description = "Data Integration SQL Template Response VO")
+@Schema(description = "数据集成SQL模版 Response VO")
 @Data
 public class DppEtlSqlTempRespVO implements Serializable {
 

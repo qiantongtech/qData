@@ -26,8 +26,15 @@ import useTagsViewStore from '@/store/system/tagsView'
 import router from '@/router'
 
 export default {
+  // 清除指定路由的 keep-alive 缓存，下次进入时重新挂载并重新拉取数据
+  clearRouteCache(path) {
+    const { name } = router.resolve(path)
+    if (!name) return Promise.resolve()
+    return useTagsViewStore().delCachedView({ name })
+  },
   // Refresh the current tab page
-  refreshPage(obj) {
+  refreshPage(initialObj) {
+    let obj = initialObj;
     const { path, query, matched } = router.currentRoute.value;
     if (obj === undefined) {
       matched.forEach((m) => {

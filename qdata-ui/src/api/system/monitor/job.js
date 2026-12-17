@@ -80,7 +80,6 @@ export function changeJobStatus(jobId, status) {
   })
 }
 
-
 // Scheduled tasks are executed immediately
 export function runJob(jobId, jobGroup) {
   const data = {

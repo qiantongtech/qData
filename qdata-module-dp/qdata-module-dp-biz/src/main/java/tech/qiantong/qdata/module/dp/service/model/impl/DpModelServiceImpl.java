@@ -116,6 +116,7 @@ public class DpModelServiceImpl extends ServiceImpl<DpModelMapper, DpModelDO> im
         Set<Long> ids = new HashSet<>();
         List<DpDataElemAssetRelDO> list = iDpDataElemAssetRelService.lambdaQuery()
                 .eq(DpDataElemAssetRelDO::getAssetId, assetId)
+                .eq(DpDataElemAssetRelDO::getDataElemType, "1")
                 .list();
         if (CollectionUtils.isNotEmpty(list)) {
             for (DpDataElemAssetRelDO dpDataElemAssetRelDO : list) {
@@ -166,6 +167,7 @@ public class DpModelServiceImpl extends ServiceImpl<DpModelMapper, DpModelDO> im
         List<DpDataElemAssetRelDO> list = iDpDataElemAssetRelService.lambdaQuery()
                 .select(DpDataElemAssetRelDO::getDataElemId)
                 .eq(DpDataElemAssetRelDO::getColumnId, columnId)
+                .eq(DpDataElemAssetRelDO::getDataElemType, "1")
                 .eq(DpDataElemAssetRelDO::getDelFlag, "0")
                 .list();
         if (CollectionUtils.isNotEmpty(list)) {
@@ -181,6 +183,7 @@ public class DpModelServiceImpl extends ServiceImpl<DpModelMapper, DpModelDO> im
     public List<DpDataElemAssetRelRespDTO> getDpDataElemListByColumnIdInApi(Collection<Long> columnIds) {
         List<DpDataElemAssetRelDO> list = iDpDataElemAssetRelService.lambdaQuery()
                 .in(DpDataElemAssetRelDO::getColumnId, columnIds)
+                .eq(DpDataElemAssetRelDO::getDataElemType, "1")
                 .eq(DpDataElemAssetRelDO::getDelFlag, "0")
                 .list();
         return BeanUtils.toBean(list, DpDataElemAssetRelRespDTO.class);
@@ -193,6 +196,7 @@ public class DpModelServiceImpl extends ServiceImpl<DpModelMapper, DpModelDO> im
                 .select(DpDataElemAssetRelDO::getDataElemId)
                 .eq(DpDataElemAssetRelDO::getAssetId, assetId)
                 .eq(DpDataElemAssetRelDO::getColumnId, columnId)
+                .eq(DpDataElemAssetRelDO::getDataElemType, "1")
                 .list();
         if (CollectionUtils.isNotEmpty(list)) {
             for (DpDataElemAssetRelDO dpDataElemAssetRelDO : list) {
@@ -210,28 +214,41 @@ public class DpModelServiceImpl extends ServiceImpl<DpModelMapper, DpModelDO> im
      * @return
      */
     @Override
-    public boolean updateElementAssetRelation(DpDataElemAssetRelReqDTO dpDataElemAssetRel) {
-        boolean save = false;
-        Long assetId = dpDataElemAssetRel.getAssetId();
-        iDpDataElemAssetRelService.lambdaUpdate().eq(DpDataElemAssetRelDO::getAssetId, assetId).remove();
-        Set<Long> elementIds = dpDataElemAssetRel.getElementIds();
-        List<DpDataElemAssetRelDO> dpDataElemAssetRelDOList = new ArrayList<>();
-        if (CollectionUtils.isNotEmpty(elementIds)) {
-            dpDataElemAssetRelDOList = elementIds.stream().map(item -> {
-                DpDataElemAssetRelDO dpDataElemAssetRelDO = new DpDataElemAssetRelDO();
-                dpDataElemAssetRelDO.setAssetId(String.valueOf(assetId));// Asset ID
-                dpDataElemAssetRelDO.setDataElemId(String.valueOf(item));// Data Element ID
-                dpDataElemAssetRelDO.setDataElemType("1");// Is data element
-                dpDataElemAssetRelDO.setTableName(dpDataElemAssetRel.getTableName());
-                dpDataElemAssetRelDO.setColumnId(String.valueOf(dpDataElemAssetRel.getColumnId()));
-                dpDataElemAssetRelDO.setColumnName(dpDataElemAssetRel.getColumnName());
-                return dpDataElemAssetRelDO;
-            }).collect(Collectors.toList());
+    public boolean updateElementAssetRelation(DpDataElemAssetRelReqDTO request) {
+        if (request.getAssetId() == null || request.getColumnId() == null) {
+            throw new ServiceException("同步关系必须指定资产和字段");
         }
-        for (DpDataElemAssetRelDO dpDataElemAssetRelDO : dpDataElemAssetRelDOList) {
-            save = iDpDataElemAssetRelService.save(dpDataElemAssetRelDO);
+        // Replace the associations for this column while retaining other columns on the same asset.
+        iDpDataElemAssetRelService.lambdaUpdate()
+                .eq(DpDataElemAssetRelDO::getAssetId, request.getAssetId().toString())
+                .eq(DpDataElemAssetRelDO::getColumnId, request.getColumnId().toString())
+                .in(DpDataElemAssetRelDO::getDataElemType, "1", "2")
+                .remove();
+
+        List<DpDataElemAssetRelDO> relations = new ArrayList<>();
+        if (CollectionUtils.isNotEmpty(request.getElementIds())) {
+            request.getElementIds().stream().filter(Objects::nonNull)
+                    .map(id -> assetColumnRelation(request, id, "1"))
+                    .forEach(relations::add);
         }
-        return save;
+        if (request.getDataElemCodeId() != null) {
+            relations.add(assetColumnRelation(request, request.getDataElemCodeId(), "2"));
+        }
+        if (!relations.isEmpty() && !iDpDataElemAssetRelService.saveBatch(relations)) {
+            throw new ServiceException("数据元和代码表资产关系保存失败");
+        }
+        return true;
+    }
+
+    private DpDataElemAssetRelDO assetColumnRelation(DpDataElemAssetRelReqDTO request, Long dataElemId, String type) {
+        return DpDataElemAssetRelDO.builder()
+                .assetId(request.getAssetId().toString())
+                .columnId(request.getColumnId().toString())
+                .tableName(request.getTableName())
+                .columnName(request.getColumnName())
+                .dataElemId(dataElemId.toString())
+                .dataElemType(type)
+                .build();
     }
 
     /**

@@ -186,4 +186,9 @@ public class McTaskInstanceRespVO implements Serializable {
     @TableField(exist = false)
     private String datasourceType;
 
+    @Schema(description = "任务负责人姓名")
+    private String personChargeName;
+
+    @Schema(description = "任务负责人电话")
+    private String personChargePhone;
 }

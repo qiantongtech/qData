@@ -25,31 +25,87 @@
 /* Layout */
 import Layout from '@/layout/index.vue';
 
-// Data resource R&D module public routing
+// 数据资研发模块公共路由
 export default [
     {
-        path: '/dpp/task/integratioTask/edit',
+        path: '/dpp/integratioTask/fileImport/add',
+        component: Layout,
+        hidden: true,
+        children: [{ path: '', component: () => import('@/views/dpp/task/integratioTask/fileImport/add/index.vue'), name: 'integratioTaskFileImportAdd', meta: { title: '新增批量文件入库任务', activeMenu: '/dpp/integratioTask/fileImport' } }]
+    },
+    {
+        path: '/dpp/integratioTask/fileImport/edit',
+        component: Layout,
+        hidden: true,
+        children: [{ path: '', component: () => import('@/views/dpp/task/integratioTask/fileImport/add/index.vue'), name: 'integratioTaskFileImportEdit', meta: { title: '配置批量文件入库任务', activeMenu: '/dpp/integratioTask/fileImport' } }]
+    },
+    {
+        path: '/dpp/integratioTask/fileImport/detail',
+        component: Layout,
+        hidden: true,
+        children: [{ path: '', component: () => import('@/views/dpp/task/integratioTask/fileImport/detail/index.vue'), name: 'integratioTaskFileImportDetail', meta: { title: '批量文件入库任务详情', activeMenu: '/dpp/integratioTask/fileImport' } }]
+    },
+    {
+        path: '/dpp/integratioTask/fileImport/instances',
+        component: Layout,
+        hidden: true,
+        children: [{ path: '', component: () => import('@/views/dpp/task/integratioTask/fileImport/instances/index.vue'), name: 'integratioTaskFileImportInstances', meta: { title: '批量文件入库任务实例', activeMenu: '/dpp/integratioTask/fileImport' } }]
+    },
+    {
+        path: '/dpp/integratioTask/fileImport/instanceDetail',
+        component: Layout,
+        hidden: true,
+        children: [{ path: '', component: () => import('@/views/dpp/task/integratioTask/fileImport/instanceDetail/index.vue'), name: 'integratioTaskFileImportInstanceDetail', meta: { title: '批量文件入库任务实例详情', activeMenu: '/dpp/integratioTask/fileImport' } }]
+    },
+    {
+        path: '/dpp/integratioTask/batch/edit',
         component: Layout,
         hidden: true,
         children: [
             {
                 path: '',
                 component: () => import('@/views/dpp/task/integratioTask/edit/index.vue'),
-                name: 'integratioTaskEdit',
-                meta: { title: 'Configure Data Integration Task', activeMenu: '/dpp/task/integratioTask', lang: 'public.dataIntegrationTaskConfig' }
+                name: 'integratioTaskBatchEdit',
+                meta: { title: '离线集成任务配置', activeMenu: '/dpp/integratioTask/batchETL' }
             },
         ]
     },
     {
-        path: '/dpp/task/integratioTask/detail',
+        path: '/dpp/integratioTask/batch/detail',
         component: Layout,
         hidden: true,
         children: [
             {
                 path: '',
                 component: () => import('@/views/dpp/task/integratioTask/detail/index.vue'),
-                name: 'integratioTaskDetail',
-                meta: { title: 'Data Integration Task Details', activeMenu: '/dpp/task/integratioTask', lang: 'public.dataIntegrationTaskDetail' }
+                name: 'integratioTaskBatchDetail',
+                meta: { title: '离线集成任务详情', activeMenu: '/dpp/integratioTask/batchETL' }
+            }
+        ]
+    },
+    {
+        path: '/dpp/integratioTask/stream/edit',
+        component: Layout,
+        hidden: true,
+        children: [
+            {
+                path: '',
+                component: () => import('@/views/dpp/task/integratioTask/edit/index.vue'),
+                name: 'integratioTaskStreamEdit',
+                meta: { title: '实时集成任务配置', activeMenu: '/dpp/integratioTask/streamETL' }
+            },
+        ]
+    },
+    {
+        path: '/dpp/integratioTask/stream/detail',
+        component: Layout,
+        hidden: true,
+        children: [
+            {
+                path: '',
+                component: () => import('@/views/dpp/task/integratioTask/detail/index.vue'),
+                name: 'integratioTaskStreamDetail',
+                meta: { title: '实时集成任务详情', activeMenu: '/dpp/integratioTask/streamETL' }
             }
         ]
     },

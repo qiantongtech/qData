@@ -24,16 +24,16 @@
 
 package tech.qiantong.qdata.module.dpp.service.qa;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Collection;
+
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.extension.service.IService;
 import tech.qiantong.qdata.common.core.domain.AjaxResult;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.module.dpp.controller.admin.qa.vo.*;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.qa.DppQualityTaskDO;
-
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
 /**
  * Data Quality Task Service Interface
  *

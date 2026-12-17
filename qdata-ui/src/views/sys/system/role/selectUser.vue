@@ -24,43 +24,70 @@
 
 <template>
    <!-- authorized user -->
-   <el-dialog :title="td('sys.system.roleAuth.selectUser')" v-model="visible" width="830px" top="5vh" append-to-body>
-      <el-form :model="queryParams" ref="queryRef" :inline="true">
-         <el-form-item :label="td('sys.system.roleAuth.userName')" prop="userName">
-            <el-input v-model="queryParams.userName" :placeholder="td('sys.system.roleAuth.userNamePlaceholder')" clearable style="width: 180px"
-               @keyup.enter="handleQuery" />
-         </el-form-item>
-         <el-form-item :label="td('sys.system.roleAuth.phone')" prop="phonenumber">
-            <el-input v-model="queryParams.phonenumber" :placeholder="td('sys.system.roleAuth.phonePlaceholder')" clearable style="width: 180px"
-               @keyup.enter="handleQuery" />
-         </el-form-item>
-         <el-form-item>
-            <el-button type="primary" icon="Search" @click="handleQuery">{{ td('sys.system.roleAuth.searchBtn') }}</el-button>
-            <el-button icon="Refresh" @click="resetQuery">{{ td('common.button.reset') }}</el-button>
-         </el-form-item>
-      </el-form>
-      <el-row>
-         <el-table @row-click="clickRow" ref="refTable" :data="userList" @selection-change="handleSelectionChange"
-            height="260px">
-            <el-table-column type="selection" width="55"></el-table-column>
-            <el-table-column :label="td('sys.system.roleAuth.userName')" prop="userName" :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.system.roleAuth.userNickName')" prop="nickName" :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.system.roleAuth.email')" prop="email" :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.system.roleAuth.mobile')" prop="phonenumber" :show-overflow-tooltip="true" />
-            <el-table-column :label="td('common.texts.status')" align="center" prop="status">
-               <template #default="scope">
-                  <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('common.texts.createdTime')" align="center" prop="createTime" width="180">
-               <template #default="scope">
-                  <span>{{ parseTime(scope.row.createTime) }}</span>
-               </template>
-            </el-table-column>
-         </el-table>
-      </el-row>
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum"
-         v-model:limit="queryParams.pageSize" @pagination="getList" />
+   <el-dialog
+     :title="td('sys.system.roleAuth.selectUser')"
+     v-model="visible"
+     width="830px"
+     top="5vh"
+     append-to-body
+   >
+      <qt-wrap
+        :columns="tableColumns"
+        :table-ref="refTable"
+        :config="{ fullContent: false, search: true, actions: { table: { columns: false } } }"
+      >
+        <template #search>
+          <qt-search-bar
+            :params="queryParams"
+            ref="queryRef"
+          >
+            <template #fields>
+              <el-form-item :label="td('sys.system.roleAuth.userName')" prop="userName">
+                 <el-input
+                   v-model="queryParams.userName"
+                   :placeholder="td('sys.system.roleAuth.userNamePlaceholder')"
+                   clearable
+                   style="width: 180px"
+                   @keyup.enter="handleQuery"
+                 />
+              </el-form-item>
+              <el-form-item :label="td('sys.system.roleAuth.phone')" prop="phonenumber">
+                 <el-input
+                   v-model="queryParams.phonenumber"
+                   :placeholder="td('sys.system.roleAuth.phonePlaceholder')"
+                   clearable
+                   style="width: 180px"
+                   @keyup.enter="handleQuery"
+                 />
+              </el-form-item>
+            </template>
+            <template #actions>
+              <el-form-item>
+                 <el-button type="primary" icon="Search" @click="handleQuery">{{ td('sys.system.roleAuth.searchBtn') }}</el-button>
+                 <el-button icon="Refresh" @click="resetQuery">{{ td('common.button.reset') }}</el-button>
+              </el-form-item>
+            </template>
+          </qt-search-bar>
+        </template>
+        <qt-table
+          :columns="tableColumns"
+          @row-click="clickRow"
+          ref="refTable"
+          :data="userList"
+          @selection-change="handleSelectionChange"
+          height="260px"
+          :refresh="getList"
+          v-model:page="queryParams.pageNum"
+          v-model:limit="queryParams.pageSize"
+          :total="total"
+          @pagination="getList"
+        >
+          <template #dictStatus="{ row }">
+            <qt-dict-tag :options="sys_normal_disable" :value="row.status" />
+          </template>
+        </qt-table>
+      </qt-wrap>
+
       <template #footer>
          <div class="dialog-footer">
             <el-button type="primary" @click="handleSelectUser">{{ td('common.button.confirm') }}</el-button>
@@ -77,13 +104,12 @@ import { authUserSelectAll, unallocatedUserList } from "@/api/system/system/role
 const { td } = useDefaultLang();
 const props = defineProps({
    roleId: {
-      type: [Number, String]
+      type: [Number, String],
+      default: undefined
    }
 });
 
 const { proxy } = getCurrentInstance();
-const { sys_normal_disable } = proxy.useDict("sys_normal_disable");
-
 const userList = ref([]);
 const visible = ref(false);
 const total = ref(0);
@@ -106,7 +132,7 @@ function show() {
 
 /**Select row */
 function clickRow(row) {
-   proxy.$refs["refTable"].toggleRowSelection(row);
+   proxy.$refs["refTable"].elTableRef.toggleRowSelection(row);
 }
 
 // Multiple selection box selected data
@@ -153,4 +179,53 @@ function handleSelectUser() {
 defineExpose({
    show,
 });
+
+// Table instances and pagination state for the shared list components.
+const refTable = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableColumns = computed(() => reactive([
+  {
+    type: "selection",
+    width: 55,
+    minWidth: 55,
+  },
+  {
+    label: unref(td)('sys.system.roleAuth.userName'),
+    prop: "userName",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.system.roleAuth.userNickName'),
+    prop: "nickName",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.system.roleAuth.email'),
+    prop: "email",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.system.roleAuth.mobile'),
+    prop: "phonenumber",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('common.texts.status'),
+    align: "center",
+    columnKey: "status",
+    slot: "dictStatus",
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 180,
+    date: "{y}-{m}-{d} {h}:{i}:{s}",
+    minWidth: 180,
+  }
+]));
+
+// Keep dictionary refs in the page while using configured table columns.
+const { sys_normal_disable } = getCurrentInstance().proxy.useDict("sys_normal_disable");
 </script>

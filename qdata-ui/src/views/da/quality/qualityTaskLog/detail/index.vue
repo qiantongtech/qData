@@ -23,11 +23,16 @@
 -->
 
 <template>
-    <div class="app-container stagingIndex" v-loading="loading">
+    <div class="app-container staging-index" v-loading="loading">
         <!-- Top area: score + line chart -->
         <el-row gutter="20" class="top-section">
             <!-- Left score -->
-            <el-col :xs="24" :sm="24" :md="12" class="stats-panel">
+            <el-col
+              :xs="24"
+              :sm="24"
+              :md="12"
+              class="stats-panel"
+            >
                 <div class="module-8 border-item">
                     <div class="border-item-head">
                         <span class="head-title">{{ td('da.qualityTaskLog.detail.qualityDimensionStats') }}</span>
@@ -39,54 +44,69 @@
                                 {{ overallScore || '-' }}
                             </span>
                         </div>
-                        <el-table :data="summaryList" border size="small" style="margin-top: 12px" height="246">
-                            <el-table-column prop="dimensionType" :label="td('da.qualityTaskLog.detail.qualityDimension')" align="center">
-                                <template #default="scope">
-                                    <dict-tag :options="att_rule_audit_q_dimension" :value="scope.row.dimensionType" />
+                        <qt-wrap
+                          :columns="columns"
+                          :table-ref="sharedTableRef1"
+                          :config="{ fullContent: false, actions: { show: false } }"
+                        >
+                          <qt-table
+                            :columns="columns"
+                            ref="sharedTableRef1"
+                            :data="summaryList"
+                            border
+                            size="small"
+                            height="246"
+                            style="margin-top: var(--qt-space-3)"
+                            :refresh="() => (summaryList)"
+                          >
+                            <template #column4="{ row }">
+                                <template v-if="row.trendType == '-3'">
+                                    -
                                 </template>
-
-                            </el-table-column>
-                            <el-table-column prop="succesTotal" :label="td('da.qualityTaskLog.detail.ruleCount')" align="center">
-                                <template #default="scope">{{ scope.row.succesTotal || '-' }}</template>
-                            </el-table-column>
-                            <el-table-column prop="proportion" :label="td('da.qualityTaskLog.detail.problemRatio')" align="center">
-                                <template #default="scope">
-                                    {{ scope.row.proportion != null ? scope.row.proportion + '%' : '-' }}
+                                <template v-else-if="row.trendType == '1'">
+                                    <el-icon color="green">
+                                        <ArrowUp />
+                                    </el-icon>
                                 </template>
-
-                            </el-table-column>
-                            <el-table-column :label="td('da.qualityTaskLog.detail.trend')" align="center">
-                                <template #default="{ row }">
-                                    <template v-if="row.trendType == '-3'">
-                                        -
-                                    </template>
-                                    <template v-else-if="row.trendType == '1'">
-                                        <el-icon color="green">
-                                            <ArrowUp />
-                                        </el-icon>
-                                    </template>
-                                    <template v-else>
-                                        <el-icon color="red">
-                                            <ArrowDown />
-                                        </el-icon>
-                                    </template>
+                                <template v-else>
+                                    <el-icon color="red">
+                                        <ArrowDown />
+                                    </el-icon>
                                 </template>
-                            </el-table-column>
+                            </template>
 
-                        </el-table>
+                            <template #dictDimensionType="{ row }">
+                              <qt-dict-tag :options="att_rule_audit_q_dimension" :value="row.dimensionType" />
+                            </template>
+                          </qt-table>
+                        </qt-wrap>
                     </div>
                 </div>
             </el-col>
 
             <!-- Right line chart -->
-            <el-col :xs="24" :sm="24" :md="12" class="trend-chart-panel">
+            <el-col
+              :xs="24"
+              :sm="24"
+              :md="12"
+              class="trend-chart-panel"
+            >
                 <div class="module-8 border-item">
                     <div class="border-item-head">
                         <span class="head-title">{{ td('da.qualityTaskLog.detail.dataGovernanceTrend') }}</span>
-                        <el-select v-model="selectedRange" size="small" :placeholder="td('da.qualityTaskLog.detail.selectTimeRange')" style="width: 120px"
-                            @change="onRangeChange">
-                            <el-option v-for="item in rangeOptions" :key="item.value" :label="item.label"
-                                :value="item.value" />
+                        <el-select
+                          v-model="selectedRange"
+                          size="small"
+                          :placeholder="td('da.qualityTaskLog.detail.selectTimeRange')"
+                          style="width: 120px"
+                          @change="onRangeChange"
+                        >
+                            <el-option
+                              v-for="item in rangeOptions"
+                              :key="item.value"
+                              :label="item.label"
+                              :value="item.value"
+                            />
                         </el-select>
                     </div>
                     <div class="border-item-body">
@@ -103,52 +123,36 @@
                     <span class="head-title">{{ td('da.qualityTaskLog.detail.ruleList') }}</span>
                 </div>
                 <div class="border-item-body" style="height: 320px;">
-                    <el-table stripe height="300px" v-loading="loading" :data="ruleList" lazy :show-overflow-tooltip="{effect: 'light'}">
-                        <el-table-column v-if="getColumnVisibility(8)" :label="td('da.qualityTaskLog.detail.evaluationName')" align="center"
-                            :show-overflow-tooltip="{effect: 'light'}">
-                            <template #default="scope">
-                                {{ getEvaluateName(scope.row) }}
-                            </template>
-                        </el-table-column>
+                    <qt-wrap
+                      :columns="tableColumns2"
+                      :table-ref="sharedTableRef2"
+                      :config="{ fullContent: false, actions: { show: false } }"
+                    >
+                      <qt-table
+                        :columns="tableColumns2"
+                        ref="sharedTableRef2"
+                        stripe
+                        height="300px"
+                        :loading="loading"
+                        :data="ruleList"
+                        lazy
+                        :show-overflow-tooltip="{effect: 'light'}"
+                        :refresh="() => (ruleList)"
+                      >
+                        <template #actions="scope">
+                            <el-button
+                              link
+                              type="primary"
+                              icon="View"
+                              @click="openDialog(scope.row)"
+                            >{{ td('da.qualityTaskLog.detail.viewProblemData') }}</el-button>
+                        </template>
 
-                        <el-table-column v-if="getColumnVisibility(1)" :label="td('da.qualityTaskLog.detail.dbName')" align="center" prop="name"
-                            :show-overflow-tooltip="{effect: 'light'}">
-                            <template #default="scope">{{ scope.row.datasourceName || '-' }}</template>
-                        </el-table-column>
-                        <el-table-column v-if="getColumnVisibility(2)" :label="td('da.qualityTaskLog.detail.fieldInfo')" align="center" prop="name"
-                            :show-overflow-tooltip="{effect: 'light'}">
-                            <template #default="scope"> {{ scope.row.columnLabel || '-' }}</template>
-                        </el-table-column>
-                        <el-table-column v-if="getColumnVisibility(3)" :label="td('da.qualityTaskLog.detail.qualityDimension')" align="center" prop="dimensionType"
-                            :show-overflow-tooltip="{effect: 'light'}">
-                            <template #default="scope">
-                                <dict-tag :options="att_rule_audit_q_dimension" :value="scope.row.dimensionType" />
-
-                            </template>
-                        </el-table-column>
-                        <el-table-column v-if="getColumnVisibility(5)" :label="td('da.qualityTaskLog.detail.inspectionName')" align="center" prop="ruleName"
-                            :show-overflow-tooltip="{effect: 'light'}">
-                            <template #default="scope">{{ scope.row.ruleName || '-' }}</template>
-                        </el-table-column>
-
-                        <el-table-column v-if="getColumnVisibility(7)" :label="td('da.qualityTaskLog.detail.problemDataRatio')" align="center" prop="proportion"
-                            :show-overflow-tooltip="{effect: 'light'}">
-                            <template #default="scope">
-                                {{
-                                    (scope.row.problemTotal != -1 && scope.row.problemTotal != null)
-                                        ? `${scope.row.problemTotal} /${td('da.qualityTaskLog.detail.problemTotalUnit')} ${scope.row.proportion ?? '-'}%`
-                                        : '-'
-                                }}
-                            </template>
-
-                        </el-table-column>
-                        <el-table-column :label="td('common.texts.operation')" fixed="right" width="190" align="center">
-                            <template #default="scope">
-                                <el-button link type="primary" icon="View"
-                                    @click="openDialog(scope.row)">{{ td('da.qualityTaskLog.detail.viewProblemData') }}</el-button>
-                            </template>
-                        </el-table-column>
-                    </el-table>
+                        <template #dictDimensionType2="{ row }">
+                          <qt-dict-tag :options="att_rule_audit_q_dimension" :value="row.dimensionType" />
+                        </template>
+                      </qt-table>
+                    </qt-wrap>
                 </div>
             </div>
         </el-row>
@@ -161,10 +165,13 @@
 <script setup>
 import * as echarts from 'echarts';
 import { useRoute } from 'vue-router';
+
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
+
 import moment from 'moment';
 const { proxy } = getCurrentInstance();
 import { ArrowUp, ArrowDown } from '@element-plus/icons-vue';
+
 import ProblemDialog from '../components/problemData.vue';
 import useDefaultLang from "@/composables/useDefaultLang";
 const { td, locale } = useDefaultLang();
@@ -212,15 +219,31 @@ const overallScore = ref();
 const summaryList = ref([]);
 const loading = ref(false);
 
-const columns = ref([
-
-    { key: 8, label: td('da.qualityTaskLog.detail.columnLabels.ruleName'), visible: true },
-    { key: 1, label: td('da.qualityTaskLog.detail.columnLabels.dbName'), visible: true },
-    { key: 2, label: td('da.qualityTaskLog.detail.columnLabels.fieldInfo'), visible: true },
-    { key: 3, label: td('da.qualityTaskLog.detail.columnLabels.qualityDimension'), visible: true },
-    { key: 5, label: td('da.qualityTaskLog.detail.columnLabels.ruleName'), visible: true },
-    { key: 7, label: td('da.qualityTaskLog.detail.columnLabels.problemDataRatio'), visible: true },
-]);
+const columns = computed(() => reactive([
+  {
+    columnKey: "dimensionType",
+    label: unref(td)('da.qualityTaskLog.detail.qualityDimension'),
+    align: "center",
+    slot: "dictDimensionType",
+  },
+  {
+    prop: "succesTotal",
+    label: unref(td)('da.qualityTaskLog.detail.ruleCount'),
+    align: "center",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.detail.problemRatio'),
+    align: "center",
+    columnKey: "proportion",
+    formatter: (row) => (row.proportion != null ? row.proportion + '%' : '-'),
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.detail.trend'),
+    align: "center",
+    slot: "column4",
+  }
+]));
 function getLabelsByColumnName(row, columnName) {
     if (!row.rule || !columnName) return '-';
     let evaColumns = [];
@@ -244,11 +267,6 @@ function getLabelsByColumnName(row, columnName) {
 
     return labels.join(' , ');
 }
-
-const getColumnVisibility = (key) => {
-    const column = columns.value.find((col) => col.key === key);
-    return column ? column.visible : true;
-};
 
 const loadChartWithData = (data = []) => {
     let { title = [], value = [] } = data;
@@ -332,7 +350,6 @@ const loadChartWithData = (data = []) => {
     chartInstance.setOption(option);
 };
 
-
 // Score and quality dimension summary
 // Score and quality dimension summary
 const loadScoreAndSummary = async (id) => {
@@ -374,7 +391,6 @@ const loadRuleTable = async (id) => {
         }
     } catch (err) {
         console.warn('Rule list failed', err);
-    } finally {
     }
 };
 
@@ -434,11 +450,75 @@ onMounted(() => {
 onBeforeUnmount(() => {
     window.removeEventListener('resize', handleResize);
 });
+
+// Table instances and pagination state for the shared list components.
+const sharedTableRef1 = ref(null);
+const sharedTableRef2 = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
+
+const tableColumns2 = computed(() => reactive([
+  {
+    label: unref(td)('da.qualityTaskLog.detail.evaluationName'),
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+    formatter: (row) => (getEvaluateName(row)),
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.detail.dbName'),
+    align: "center",
+    prop: "datasourceName",
+    showOverflowTooltip: {effect: 'light'},
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.detail.fieldInfo'),
+    align: "center",
+    prop: "columnLabel",
+    showOverflowTooltip: {effect: 'light'},
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.detail.qualityDimension'),
+    align: "center",
+    columnKey: "dimensionType",
+    showOverflowTooltip: {effect: 'light'},
+    slot: "dictDimensionType2",
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.detail.inspectionName'),
+    align: "center",
+    prop: "ruleName",
+    showOverflowTooltip: {effect: 'light'},
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.detail.problemDataRatio'),
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+    columnKey: "proportion",
+    formatter: (row) => ((row.problemTotal != -1 && row.problemTotal != null)
+                                          ? `${row.problemTotal} /${unref(td)('da.qualityTaskLog.detail.problemTotalUnit')} ${row.proportion ?? '-'}%`
+                                          : '-'),
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    fixed: "right",
+    width: 190,
+    align: "center",
+    slot: "actions",
+    minWidth: 190,
+  }
+]));
 </script>
 
 <style lang="scss" scoped>
 .top-section {
-    margin-bottom: 20px;
+    margin-bottom: var(--qt-space-5);
 }
 
 .echart-container {
@@ -448,12 +528,12 @@ onBeforeUnmount(() => {
 
 .border-item {
     width: 100%;
-    background: #fff;
-    border-radius: 2px;
+    background: var(--qt-surface-background);
+    border-radius: var(--qt-radius-small);
 
     .border-item-head {
         height: 50px;
-        padding: 0 20px;
+        padding: 0 var(--qt-space-5);
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -461,7 +541,7 @@ onBeforeUnmount(() => {
 
         .head-title {
             font-size: 16px;
-            font-weight: 500;
+            font-weight: var(--qt-font-weight-medium);
             display: flex;
             align-items: center;
 
@@ -470,17 +550,17 @@ onBeforeUnmount(() => {
                 display: inline-block;
                 width: 3px;
                 height: 20px;
-                background: var(--el-color-primary);
+                background: var(--qt-primary);
                 margin-right: 10px;
-                border-radius: 2px;
+                border-radius: var(--qt-radius-small);
             }
         }
     }
 
     .border-item-body {
         height: 360px;
-        padding: 10px 20px;
-        background-color: #fff;
+        padding: 10px var(--qt-space-5);
+        background-color: var(--qt-surface-background);
     }
 }
 
@@ -493,8 +573,8 @@ onBeforeUnmount(() => {
 
     .score {
         font-size: 24px;
-        font-weight: 700;
-        margin-left: 8px;
+        font-weight: var(--qt-font-weight-bold);
+        margin-left: var(--qt-space-2);
     }
 }
 

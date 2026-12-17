@@ -48,6 +48,11 @@ public class DataQueryException extends RuntimeException {
     /**
      * Plain text constructor
      */
+    /** 包装数据库操作失败并保留原始异常。 */
+    public DataQueryException(String message, Throwable cause) {
+        super(message, cause);
+    }
+
     public DataQueryException(String message) {
         super(message);
     }

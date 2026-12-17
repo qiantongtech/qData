@@ -42,7 +42,8 @@
       :rules="rules"
       label-width="100px"
       @submit.prevent
-     :label-position="labelPosition">
+      :label-position="labelPosition"
+    >
       <el-row :gutter="20">
         <el-col :span="24">
           <el-form-item
@@ -55,7 +56,8 @@
                 trigger: 'change',
               },
             ]"
-           :label-position="labelPosition">
+            :label-position="labelPosition"
+          >
             <DatasourceList
               v-model="form.datasourceId"
               :placeholder="td('dp.materializedModel.selectDatabaseConnection')"
@@ -90,8 +92,8 @@
         <el-col :span="24">
           <el-form-item :label="td('dp.materializedModel.releaseMode')" prop="releaseMode" :label-position="labelPosition">
             <el-radio-group v-model="form.releaseMode">
-              <el-radio label="1">{{ td('dp.materializedModel.deleteAndRecreate') }}</el-radio>
-              <el-radio label="2">{{ td('dp.materializedModel.incrementalRelease') }}</el-radio>
+              <el-radio value="1">{{ td('dp.materializedModel.deleteAndRecreate') }}</el-radio>
+              <el-radio value="2">{{ td('dp.materializedModel.incrementalRelease') }}</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-col>
@@ -143,6 +145,8 @@ import {
   createMaterializedTable,
   getDaDatasourceList,
 } from "@/api/dp/model/model";
+import { batchPublish } from "@/api/dm/modelMaterialized";
+
 import {
   defineProps,
   defineEmits,
@@ -151,14 +155,25 @@ import {
   watch,
   getCurrentInstance,
 } from "vue";
-import DatasourceList from "@/components/Datasource/List.vue";
+
+import DatasourceList from "@/components/QtDatasource/List.vue";
 import {
   getDatasourceData,
   getAvailableDatasource,
-} from "@/components/Datasource/utils.js";
+} from "@/components/QtDataSourceSelect/utils.js";
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
+
+// 增量发布支持的数据库连接类型
+const INCREMENT_RELEASE_DATASOURCE_TYPES = new Set([
+  "oracle11",
+  "oracle",
+  "mysql",
+  "dm8",
+  "kingbase8",
+  "postgresql",
+]);
 const props = defineProps({
   visible: { type: Boolean, default: true },
   title: { type: String, default: "发布模型" },
@@ -266,8 +281,10 @@ const confirmDialog = async () => {
       });
 
       if (form.value.releaseMode === "2") {
-        const supportedTypes = ["oracle11", "mysql", "DM8"];
-        if (!supportedTypes.includes(form.value.datasourceType)) {
+        const datasourceType = String(form.value.datasourceType ?? "")
+          .trim()
+          .toLowerCase();
+        if (!INCREMENT_RELEASE_DATASOURCE_TYPES.has(datasourceType)) {
           proxy.$message.warning(
             td('dp.materializedModel.incrementalSupportedTypes')
           );
@@ -277,10 +294,16 @@ const confirmDialog = async () => {
       }
       loading.value = true;
       try {
+        const apiFunc =
+          props.ids?.length > 1 ? batchPublish : createMaterializedTable;
         // Create release form
-        const response = await createMaterializedTable({
+        const response = await apiFunc({
           modelId: props.ids,
           ...form.value,
+          datasourceConfig:
+            typeof form.value.datasourceConfig === "string"
+              ? form.value.datasourceConfig
+              : JSON.stringify(form.value.datasourceConfig ?? {}),
         });
         console.log(response);
 
@@ -297,7 +320,9 @@ const confirmDialog = async () => {
         loading.value = false;
       }
     }
-  } catch (error) {}
+  } catch (error) {
+    // Keep the existing record details on a failed request.
+  }
 };
 </script>
 
@@ -321,7 +346,7 @@ const confirmDialog = async () => {
   align-items: center;
   height: 10%;
   text-align: center;
-  font-size: 14px;
-  color: #333;
+  font-size: var(--qt-font-size-base);
+  color: var(--qt-text-primary);
 }
 </style>

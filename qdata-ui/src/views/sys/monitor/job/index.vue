@@ -24,168 +24,207 @@
 
 <template>
    <div class="app-container" ref="app-container">
-      <div class="pagecont-top" v-show="showSearch">
-         <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true">
-            <el-form-item :label="td('sys.monitor.job.taskName')" prop="jobName" :label-position="labelPosition">
-               <el-input
-                  v-model="queryParams.jobName"
-                  :placeholder="td('sys.monitor.job.taskNamePlaceholder')"
-                  clearable
-                  class="el-form-input-width"
-                  @keyup.enter="handleQuery"
-               />
-            </el-form-item>
-            <el-form-item :label="td('sys.monitor.job.taskGroup')" prop="jobGroup">
-               <el-select v-model="queryParams.jobGroup" :placeholder="td('sys.monitor.job.taskGroupPlaceholder')" clearable class="el-form-input-width">
-                  <el-option
-                     v-for="dict in sys_job_group"
-                     :key="dict.value"
-                     :label="dict.label"
-                     :value="dict.value"
-                  />
-               </el-select>
-            </el-form-item>
-            <el-form-item :label="td('sys.monitor.job.taskStatus')" prop="status">
-               <el-select v-model="queryParams.status" :placeholder="td('sys.monitor.job.taskStatusPlaceholder')" clearable class="el-form-input-width">
-                  <el-option
-                     v-for="dict in sys_job_status"
-                     :key="dict.value"
-                     :label="dict.label"
-                     :value="dict.value"
-                  />
-               </el-select>
-            </el-form-item>
-            <el-form-item>
-               <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-                  <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-               </el-button>
-               <el-button @click="resetQuery" @mousedown="e => e.preventDefault()">
-                  <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-               </el-button>
-            </el-form-item>
-         </el-form>
-      </div>
-      <div  class="pagecont-bottom">
+      <qt-wrap
+        :columns="tableColumns"
+        :table-ref="listTableRef"
+        v-model:show-search="showSearch"
+        :config="{ actions: { table: { columns: false } } }"
+      >
+        <template #search>
+          <qt-search-bar
+            :params="queryParams"
+            ref="queryRef"
+            :config="{ form: { class: 'btn-style' } }"
+            @query="handleQuery"
+            @reset="resetQuery"
+          >
+            <template #fields>
+              <el-form-item :label="td('sys.monitor.job.taskName')" prop="jobName" :label-position="labelPosition">
+                 <el-input
+                   v-model="queryParams.jobName"
+                   :placeholder="td('sys.monitor.job.taskNamePlaceholder')"
+                   clearable
+                   class="el-form-input-width"
+                   @keyup.enter="handleQuery"
+                 />
+              </el-form-item>
+              <el-form-item :label="td('sys.monitor.job.taskGroup')" prop="jobGroup">
+                 <el-select
+                   v-model="queryParams.jobGroup"
+                   :placeholder="td('sys.monitor.job.taskGroupPlaceholder')"
+                   clearable
+                   class="el-form-input-width"
+                 >
+                    <el-option
+                      v-for="dict in sys_job_group"
+                      :key="dict.value"
+                      :label="dict.label"
+                      :value="dict.value"
+                    />
+                 </el-select>
+              </el-form-item>
+              <el-form-item :label="td('sys.monitor.job.taskStatus')" prop="status">
+                 <el-select
+                   v-model="queryParams.status"
+                   :placeholder="td('sys.monitor.job.taskStatusPlaceholder')"
+                   clearable
+                   class="el-form-input-width"
+                 >
+                    <el-option
+                      v-for="dict in sys_job_status"
+                      :key="dict.value"
+                      :label="dict.label"
+                      :value="dict.value"
+                    />
+                 </el-select>
+              </el-form-item>
+            </template>
+          </qt-search-bar>
+        </template>
+        <template #actions-data>
+          <el-button
+            type="primary"
+            plain
+            icon="Plus"
+            @click="handleAdd"
+            v-hasPermi="['monitor:job:add']"
+          >{{ td('common.button.add') }}</el-button>
+          <el-button
+            type="primary"
+            plain
+            icon="Edit"
+            :disabled="single"
+            @click="handleUpdate"
+            v-hasPermi="['monitor:job:edit']"
+          >{{ td('common.button.update') }}</el-button>
+          <el-button
+            type="danger"
+            plain
+            icon="Delete"
+            :disabled="multiple"
+            @click="handleDelete"
+            v-hasPermi="['monitor:job:remove']"
+          >{{ td('common.button.delete') }}</el-button>
+          <el-button
+            type="warning"
+            plain
+            icon="Download"
+            @click="handleExport"
+            v-hasPermi="['monitor:job:export']"
+          >{{ td('common.button.export') }}</el-button>
+          <el-button
+            type="info"
+            plain
+            icon="Operation"
+            @click="handleJobLog"
+            v-hasPermi="['monitor:job:query']"
+          >{{ td('sys.monitor.job.log') }}</el-button>
+        </template>
+        <qt-table
+          :columns="tableColumns"
+          ref="listTableRef"
+          stripe
+          height="60vh"
+          :data="jobList"
+          @selection-change="handleSelectionChange"
+          :refresh="getList"
+          :loading="loading"
+          v-model:page="queryParams.pageNum"
+          v-model:limit="queryParams.pageSize"
+          :total="total"
+          @pagination="getList"
+        >
+          <template #column7="scope">
+             <el-switch
+               v-model="scope.row.status"
+               active-value="0"
+               inactive-value="1"
+               @change="handleStatusChange(scope.row)"
+             ></el-switch>
+          </template>
+          <template #actions="scope">
+             <!-- <el-tooltip :content="td('common.button.update')" placement="top">
+                <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['monitor:job:edit']"></el-button>
+             </el-tooltip>
+             <el-tooltip :content="td('common.button.delete')" placement="top">
+                <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['monitor:job:remove']"></el-button>
+             </el-tooltip>
+             <el-tooltip :content="td('sys.monitor.job.executeOnce')" placement="top">
+                <el-button link type="primary" icon="CaretRight" @click="handleRun(scope.row)" v-hasPermi="['monitor:job:changeStatus']"></el-button>
+             </el-tooltip>
+             <el-tooltip :content="td('sys.monitor.job.taskDetail')" placement="top">
+                <el-button link type="primary" icon="View" @click="handleView(scope.row)" v-hasPermi="['monitor:job:query']"></el-button>
+             </el-tooltip>
+             <el-tooltip :content="td('sys.monitor.job.scheduleLog')" placement="top">
+                <el-button link type="primary" icon="Operation" @click="handleJobLog(scope.row)" v-hasPermi="['monitor:job:query']"></el-button>
+             </el-tooltip> -->
+             <el-button
+               link
+               type="primary"
+               icon="Edit"
+               @click="handleUpdate(scope.row)"
+               v-hasPermi="['monitor:job:edit']"
+             >{{ td('common.button.update') }}</el-button>
+             <el-button
+               link
+               type="danger"
+               icon="Delete"
+               @click="handleDelete(scope.row)"
+               v-hasPermi="['monitor:job:remove']"
+             >{{ td('common.button.delete') }}</el-button>
+             <el-popover  placement="bottom" :width="150" trigger="click">
+                <template #reference>
+                   <el-button link type="primary"  icon="View">{{ td('common.button.more') }}</el-button>
+                </template>
+                <div style="width: 90px;" class="butgdlist">
+                   <el-button
+                     style="padding-left: 14px;"
+                     link
+                     type="primary"
+                     icon="CaretRight"
+                     @click="handleRun(scope.row)"
+                     v-hasPermi="['monitor:job:changeStatus']"
+                   >{{ td('sys.monitor.job.executeOnce') }}</el-button>
+                   <el-button
+                     link
+                     type="primary"
+                     icon="View"
+                     @click="handleView(scope.row)"
+                     v-hasPermi="['monitor:job:query']"
+                   >{{ td('sys.monitor.job.taskDetail') }}</el-button>
+                   <el-button
+                     link
+                     type="primary"
+                     icon="Operation"
+                     @click="handleJobLog(scope.row)"
+                     v-hasPermi="['monitor:job:query']"
+                   >{{ td('sys.monitor.job.scheduleLog') }}</el-button>
+                </div>
+             </el-popover>
+          </template>
 
-         <div class="justify-between mb15">
-         <el-row :gutter="10" class="btn-style">
-            <el-col :span="1.5">
-               <el-button
-                  type="primary"
-                  plain
-                  icon="Plus"
-                  @click="handleAdd"
-                  v-hasPermi="['monitor:job:add']"
-               >{{ td('common.button.add') }}</el-button>
-            </el-col>
-            <el-col :span="1.5">
-               <el-button
-                  type="primary"
-                  plain
-                  icon="Edit"
-                  :disabled="single"
-                  @click="handleUpdate"
-                  v-hasPermi="['monitor:job:edit']"
-               >{{ td('common.button.update') }}</el-button>
-            </el-col>
-            <el-col :span="1.5">
-               <el-button
-                  type="danger"
-                  plain
-                  icon="Delete"
-                  :disabled="multiple"
-                  @click="handleDelete"
-                  v-hasPermi="['monitor:job:remove']"
-               >{{ td('common.button.delete') }}</el-button>
-            </el-col>
-            <el-col :span="1.5">
-               <el-button
-                  type="warning"
-                  plain
-                  icon="Download"
-                  @click="handleExport"
-                  v-hasPermi="['monitor:job:export']"
-               >{{ td('common.button.export') }}</el-button>
-            </el-col>
-            <el-col :span="1.5">
-               <el-button
-                  type="info"
-                  plain
-                  icon="Operation"
-                  @click="handleJobLog"
-                  v-hasPermi="['monitor:job:query']"
-               >{{ td('sys.monitor.job.log') }}</el-button>
-            </el-col>
-         </el-row>
-         <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
-         </div>
-
-         <el-table stripe height="60vh" v-loading="loading" :data="jobList" @selection-change="handleSelectionChange">
-            <el-table-column type="selection" width="55" align="center" />
-            <el-table-column :label="td('sys.monitor.job.taskNo')" width="100" align="center" prop="jobId" />
-            <el-table-column :label="td('sys.monitor.job.taskName')" align="center" prop="jobName" :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.monitor.job.taskGroup')" align="center" prop="jobGroup">
-               <template #default="scope">
-                  <dict-tag :options="sys_job_group" :value="scope.row.jobGroup" />
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('sys.monitor.job.invokeTarget')" align="center" prop="invokeTarget" :show-overflow-tooltip="true" width="300px"/>
-            <el-table-column :label="td('sys.monitor.job.cronExpression')" align="center" prop="cronExpression" :show-overflow-tooltip="true" width="300px"/>
-            <el-table-column :label="td('common.display.status')" align="center">
-               <template #default="scope">
-                  <el-switch
-                     v-model="scope.row.status"
-                     active-value="0"
-                     inactive-value="1"
-                     @change="handleStatusChange(scope.row)"
-                  ></el-switch>
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width" fixed="right" width="240">
-               <template #default="scope">
-                  <!-- <el-tooltip :content="td('common.button.update')" placement="top">
-                     <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['monitor:job:edit']"></el-button>
-                  </el-tooltip>
-                  <el-tooltip :content="td('common.button.delete')" placement="top">
-                     <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['monitor:job:remove']"></el-button>
-                  </el-tooltip>
-                  <el-tooltip :content="td('sys.monitor.job.executeOnce')" placement="top">
-                     <el-button link type="primary" icon="CaretRight" @click="handleRun(scope.row)" v-hasPermi="['monitor:job:changeStatus']"></el-button>
-                  </el-tooltip>
-                  <el-tooltip :content="td('sys.monitor.job.taskDetail')" placement="top">
-                     <el-button link type="primary" icon="View" @click="handleView(scope.row)" v-hasPermi="['monitor:job:query']"></el-button>
-                  </el-tooltip>
-                  <el-tooltip :content="td('sys.monitor.job.scheduleLog')" placement="top">
-                     <el-button link type="primary" icon="Operation" @click="handleJobLog(scope.row)" v-hasPermi="['monitor:job:query']"></el-button>
-                  </el-tooltip> -->
-                  <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['monitor:job:edit']">{{ td('common.button.update') }}</el-button>
-                  <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['monitor:job:remove']">{{ td('common.button.delete') }}</el-button>
-                  <el-popover  placement="bottom" :width="150" trigger="click">
-                     <template #reference>
-                        <el-button link type="primary"  icon="View">{{ td('common.button.more') }}</el-button>
-                     </template>
-                     <div style="width: 90px;" class="butgdlist">
-                        <el-button style="padding-left: 14px;" link type="primary" icon="CaretRight" @click="handleRun(scope.row)" v-hasPermi="['monitor:job:changeStatus']">{{ td('sys.monitor.job.executeOnce') }}</el-button>
-                        <el-button link type="primary" icon="View" @click="handleView(scope.row)" v-hasPermi="['monitor:job:query']">{{ td('sys.monitor.job.taskDetail') }}</el-button>
-                        <el-button link type="primary" icon="Operation" @click="handleJobLog(scope.row)" v-hasPermi="['monitor:job:query']">{{ td('sys.monitor.job.scheduleLog') }}</el-button>
-                     </div>
-                  </el-popover>
-               </template>
-            </el-table-column>
-         </el-table>
-
-         <pagination
-            v-show="total > 0"
-            :total="total"
-            v-model:page="queryParams.pageNum"
-            v-model:limit="queryParams.pageSize"
-            @pagination="getList"
-         />
-      </div>
+          <template #dictJobGroup="{ row }">
+            <qt-dict-tag :options="sys_job_group" :value="row.jobGroup" />
+          </template>
+        </qt-table>
+      </qt-wrap>
 
       <!-- Add or modify scheduled task dialog box -->
-      <el-dialog :title="title" v-model="open" width="850px" :append-to="$refs['app-container']" draggable destroy-on-close>
-         <el-form ref="jobRef" :model="form" :rules="rules" label-width="100px" :label-position="labelPosition">
+      <el-dialog
+        :title="title"
+        v-model="open"
+        width="850px"
+        :append-to="$refs['app-container']"
+        draggable
+        destroy-on-close
+      >
+         <el-form
+           ref="jobRef"
+           :model="form"
+           :rules="rules"
+           label-width="100px"
+           :label-position="labelPosition"
+         >
             <el-row :gutter="20">
                <el-col :span="12">
                   <el-form-item :label="td('sys.monitor.job.taskName')" prop="jobName">
@@ -196,10 +235,10 @@
                   <el-form-item :label="td('sys.monitor.job.taskGroupLabel')" prop="jobGroup" :label-position="labelPosition">
                      <el-select v-model="form.jobGroup" :placeholder="td('sys.monitor.job.selectPlaceholder')">
                         <el-option
-                           v-for="dict in sys_job_group"
-                           :key="dict.value"
-                           :label="dict.label"
-                           :value="dict.value"
+                          v-for="dict in sys_job_group"
+                          :key="dict.value"
+                          :label="dict.label"
+                          :value="dict.value"
                         ></el-option>
                      </el-select>
                   </el-form-item>
@@ -217,7 +256,7 @@
                                     <br />{{ td('sys.monitor.job.paramDesc') }}
                                  </div>
                               </template>
-                              <el-icon style="color: #909399;"><InfoFilled /></el-icon>
+                              <el-icon style="color: var(--qt-text-secondary);"><InfoFilled /></el-icon>
                            </el-tooltip>
                         </span>
                      </template>
@@ -230,7 +269,7 @@
                         <template #append>
                            <el-button type="primary" @click="handleShowCron">
                               {{ td('sys.monitor.job.generate') }}
-                              <i class="el-icon-time el-icon--right"></i>
+                              <el-icon class="el-icon--right"><Clock /></el-icon>
                            </el-button>
                         </template>
                      </el-input>
@@ -274,12 +313,29 @@
          </template>
       </el-dialog>
 
-     <el-dialog :title="td('sys.monitor.job.cronGenerator')" v-model="openCron" :append-to="$refs['app-container']" destroy-on-close>
-       <crontab ref="crontabRef" @hide="openCron=false" @fill="crontabFill" :expression="expression"></crontab>
+     <el-dialog
+       :title="td('sys.monitor.job.cronGenerator')"
+       v-model="openCron"
+       :append-to="$refs['app-container']"
+       destroy-on-close
+     >
+       <qt-cron-editor
+         ref="crontabRef"
+         @hide="openCron=false"
+         @fill="crontabFill"
+         :expression="expression"
+       ></qt-cron-editor>
      </el-dialog>
 
       <!-- Task log details -->
-      <el-dialog :title="td('sys.monitor.job.taskDetail')" v-model="openView" width="800px" :append-to="$refs['app-container']" draggable destroy-on-close>
+      <el-dialog
+        :title="td('sys.monitor.job.taskDetail')"
+        v-model="openView"
+        width="800px"
+        :append-to="$refs['app-container']"
+        draggable
+        destroy-on-close
+      >
          <el-form :model="form" label-width="120px" :label-position="labelPosition">
             <el-row :gutter="20">
                <el-col :span="12">
@@ -351,7 +407,9 @@
 <script setup name="Job">
 import useDefaultLang from "@/composables/useDefaultLang";
 import { listJob, getJob, delJob, addJob, updateJob, runJob, changeJobStatus } from "@/api/system/monitor/job.js";
-import Crontab from '@/components/Crontab/index.vue'
+import QtCronEditor from '@/components/QtCronEditor/index.vue'
+
+const listTableRef = ref(null);
 
 const { td } = useDefaultLang();
 const router = useRouter();
@@ -465,7 +523,7 @@ function handleCommand(command, row) {
 // Task status modification
 function handleStatusChange(row) {
   let text = row.status === "0" ? td('sys.monitor.job.enable') : td('sys.monitor.job.disable');
-  proxy.$modal.confirm(td('sys.monitor.job.confirmStatusChange', { text: text, name: row.jobName })).then(function () {
+  proxy.$modal.confirm(td('sys.monitor.job.confirmStatusChange', '', { text: text, name: row.jobName })).then(function () {
     return changeJobStatus(row.jobId, row.status);
   }).then(() => {
     proxy.$modal.msgSuccess(text + td('common.message.success'));
@@ -476,7 +534,7 @@ function handleStatusChange(row) {
 
 /* Execute once immediately */
 function handleRun(row) {
-  proxy.$modal.confirm(td('sys.monitor.job.confirmImmediateExec', { name: row.jobName })).then(function () {
+  proxy.$modal.confirm(td('sys.monitor.job.confirmImmediateExec', '', { name: row.jobName })).then(function () {
     return runJob(row.jobId, row.jobGroup);
   }).then(() => {
     proxy.$modal.msgSuccess(td('sys.monitor.job.execSuccess'));})
@@ -505,7 +563,7 @@ function crontabFill(value) {
 /** Task log list query */
 function handleJobLog(row) {
   const jobId = row.jobId || 0;
-  router.push('/monitor/job-log/index/' + jobId)
+  router.push('/monitor/job/log/' + jobId)
 }
 
 /** Add button operation */
@@ -560,7 +618,7 @@ function submitForm() {
 /** Delete button action */
 function handleDelete(row) {
   const jobIds = row.jobId || ids.value;
-  proxy.$modal.confirm(td('sys.monitor.job.confirmDelete', { ids: jobIds })).then(function () {
+  proxy.$modal.confirm(td('sys.monitor.job.confirmDelete', '', { ids: jobIds })).then(function () {
     return delJob(jobIds);
   }).then(() => {
     getList();
@@ -576,4 +634,63 @@ function handleExport() {
 }
 
 getList();
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableColumns = computed(() => reactive([
+  {
+    type: "selection",
+    width: 55,
+    align: "center",
+    minWidth: 55,
+  },
+  {
+    label: unref(td)('sys.monitor.job.taskNo'),
+    width: 100,
+    align: "center",
+    prop: "jobId",
+    minWidth: 100,
+  },
+  {
+    label: unref(td)('sys.monitor.job.taskName'),
+    align: "center",
+    prop: "jobName",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.monitor.job.taskGroup'),
+    align: "center",
+    columnKey: "jobGroup",
+    slot: "dictJobGroup",
+  },
+  {
+    label: unref(td)('sys.monitor.job.invokeTarget'),
+    align: "center",
+    prop: "invokeTarget",
+    showOverflowTooltip: true,
+    width: "300px",
+    minWidth: "300px",
+  },
+  {
+    label: unref(td)('sys.monitor.job.cronExpression'),
+    align: "center",
+    prop: "cronExpression",
+    showOverflowTooltip: true,
+    width: "300px",
+    minWidth: "300px",
+  },
+  {
+    label: unref(td)('common.display.status'),
+    align: "center",
+    slot: "column7",
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 </script>

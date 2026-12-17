@@ -24,12 +24,12 @@
 
 <template>
   <el-dialog
-      :title="title"
-      v-model="visible"
-      width="920px"
-      :append-to="appendToTarget"
-      draggable
-      @closed="reset"
+    :title="title"
+    v-model="visible"
+    width="920px"
+    :append-to="appendToTarget"
+    draggable
+    @closed="reset"
   >
     <template #header>
       <span role="heading" aria-level="2" class="el-dialog__title">
@@ -37,37 +37,38 @@
       </span>
     </template>
     <el-form
-        ref="formRef"
-        :model="form"
-        :rules="rules"
-        label-width="110px"
-        :disabled="isReadonly"
-        @submit.prevent
-        class="column-form"
-     :label-position="labelPosition">
+      ref="formRef"
+      :model="form"
+      :rules="rules"
+      label-width="110px"
+      :disabled="isReadonly"
+      @submit.prevent
+      class="column-form"
+      :label-position="labelPosition"
+    >
       <el-form-item :label="td('dg.desensitizationRules.ruleName')" prop="name" :label-position="labelPosition">
         <el-input v-model="form.name" :placeholder="td('dg.desensitizationRules.ruleNamePlaceholder')" />
       </el-form-item>
       <el-form-item :label="td('dg.sensitiveList.dataCategory')" prop="dataCategoryId" :label-position="labelPosition">
         <el-tree-select
-            v-if="!form.id"
-            v-model="form.dataCategoryId"
-            :data="dataCategoryList"
-            :placeholder="td('dg.sensitiveList.dataCategoryPlaceholder')"
-            filterable
-            clearable
-            check-strictly
-            default-expand-all
-            :loading="dataCategoryLoading"
-            style="width: 100%"
-            :props="{ label: 'name', value: 'id', children: 'children' }"
-            :disabled="!!form.id || categoryFixed"
+          v-if="!form.id"
+          v-model="form.dataCategoryId"
+          :data="dataCategoryList"
+          :placeholder="td('dg.sensitiveList.dataCategoryPlaceholder')"
+          filterable
+          clearable
+          check-strictly
+          default-expand-all
+          :loading="dataCategoryLoading"
+          style="width: 100%"
+          :props="{ label: 'name', value: 'id', children: 'children' }"
+          :disabled="!!form.id || categoryFixed"
         />
         <el-input
-            v-else
-            v-model="form.dataCategoryName"
-            :placeholder="td('dg.sensitiveList.dataCategoryPlaceholder')"
-            disabled
+          v-else
+          v-model="form.dataCategoryName"
+          :placeholder="td('dg.sensitiveList.dataCategoryPlaceholder')"
+          disabled
         />
       </el-form-item>
 
@@ -79,10 +80,10 @@
       >
         <el-checkbox-group v-model="form.applicationScene">
           <el-checkbox
-              v-for="dict in dg_application_scene"
-              :key="dict.value"
-              :label="dict.value"
-              :disabled="dict.label == '数据服务'"
+            v-for="dict in dg_application_scene"
+            :key="dict.value"
+            :value="dict.value"
+            :disabled="dict.label == '数据服务'"
           >
             {{ dict.label }}
           </el-checkbox>
@@ -96,10 +97,10 @@
       >
         <el-radio-group v-model="form.maskType">
           <el-radio
-              v-for="dict in dg_mask_type"
-              :key="dict.value"
-              :label="dict.value"
-              :disabled="dict.label !== '展示脱敏'"
+            v-for="dict in dg_mask_type"
+            :key="dict.value"
+            :value="dict.value"
+            :disabled="dict.label !== '展示脱敏'"
           >
             {{ dict.label }}
           </el-radio>
@@ -108,10 +109,10 @@
       <el-form-item :label="td('dg.desensitizationRules.replaceRule')" prop="replaceRule" :label-position="labelPosition">
         <el-select v-model="form.replaceRule" :placeholder="td('dg.desensitizationRules.replaceRulePlaceholder')">
           <el-option
-              v-for="opt in maskRuleOptions"
-              :key="opt.value"
-              v-bind="opt"
-              :disabled="opt.label !== '自定义掩码'"
+            v-for="opt in maskRuleOptions"
+            :key="opt.value"
+            v-bind="opt"
+            :disabled="opt.label !== '自定义掩码'"
           />
         </el-select>
       </el-form-item>
@@ -119,12 +120,12 @@
         <el-input v-model="form.replaceContent" :placeholder="td('dg.desensitizationRules.replaceContentPlaceholder')" />
       </el-form-item>
       <qt-form-item
-          :label="td('dg.desensitizationRules.desensInterval')"
-          prop="intervalList"
-          :tip="{
+        :label="td('dg.desensitizationRules.desensInterval')"
+        prop="intervalList"
+        :tip="{
           content: td('dg.desensitizationRules.desensIntervalTip'),
         }"
-          class="row-full"
+        class="row-full"
       >
         <div class="range-panel">
           <div
@@ -134,72 +135,87 @@
           >
             <div class="range-label">{{ td('dg.desensitizationRules.intervalLabel', 'Interval {i}:', { i: idx + 1 }) }}</div>
             <el-input-number
-                v-model="it.startNum"
-                :min="1"
-                :controls="false"
-                :placeholder="td('dg.desensitizationRules.startPosition')"
-                class="range-input"
+              v-model="it.startNum"
+              :min="1"
+              :controls="false"
+              :placeholder="td('dg.desensitizationRules.startPosition')"
+              class="range-input"
             />
             <el-input-number
-                v-model="it.endNum"
-                :min="1"
-                :controls="false"
-                :placeholder="td('dg.desensitizationRules.endPosition')"
-                class="range-input"
+              v-model="it.endNum"
+              :min="1"
+              :controls="false"
+              :placeholder="td('dg.desensitizationRules.endPosition')"
+              class="range-input"
             />
             <el-button
-                link
-                type="danger"
-                icon="Delete"
-                :disabled="form.intervalList.length <= 1 || isReadonly"
-                @click="removeRange(idx)"
+              link
+              type="danger"
+              icon="Delete"
+              :disabled="form.intervalList.length <= 1 || isReadonly"
+              @click="removeRange(idx)"
             />
             <el-button
-                v-if="idx == form.intervalList.length - 1 && !isReadonly"
-                link
-                type="primary"
-                icon="Plus"
-                @click="addRange"
+              v-if="idx == form.intervalList.length - 1 && !isReadonly"
+              link
+              type="primary"
+              icon="Plus"
+              @click="addRange"
             >
               {{ td('dg.desensitizationRules.addInterval') }}
             </el-button>
           </div>
         </div>
       </qt-form-item>
-      <el-form-item :label="td('common.texts.status')" prop="validFlag" class="row-full" :label-position="labelPosition">
+      <el-form-item
+        :label="td('common.texts.status')"
+        prop="validFlag"
+        :label-position="labelPosition"
+        class="row-full"
+      >
         <el-radio-group v-model="form.validFlag">
-          <el-radio :label="false">{{ td('dg.desensitizationRules.detailStatusDisable') }}</el-radio>
-          <el-radio :label="true">{{ td('dg.desensitizationRules.detailStatusEnable') }}</el-radio>
+          <el-radio :value="false">{{ td('dg.desensitizationRules.detailStatusDisable') }}</el-radio>
+          <el-radio :value="true">{{ td('dg.desensitizationRules.detailStatusEnable') }}</el-radio>
         </el-radio-group>
       </el-form-item>
-      <el-form-item :label="td('common.texts.description')" prop="description" class="row-full" :label-position="labelPosition">
+      <el-form-item
+        :label="td('common.texts.description')"
+        prop="description"
+        :label-position="labelPosition"
+        class="row-full"
+      >
         <el-input
-            v-model="form.description"
-            type="textarea"
-            :placeholder="td('common.form.descriptionPlaceholder')"
-            maxlength="500"
-            show-word-limit
+          v-model="form.description"
+          type="textarea"
+          :placeholder="td('common.form.descriptionPlaceholder')"
+          maxlength="500"
+          show-word-limit
         />
       </el-form-item>
-      <el-form-item :label="td('common.texts.remark')" prop="remark" class="row-full" :label-position="labelPosition">
+      <el-form-item
+        :label="td('common.texts.remark')"
+        prop="remark"
+        :label-position="labelPosition"
+        class="row-full"
+      >
         <el-input
-            v-model="form.remark"
-            type="textarea"
-            maxlength="500"
-            show-word-limit
-            :placeholder="td('common.form.remarkPlaceholder')"
+          v-model="form.remark"
+          type="textarea"
+          maxlength="500"
+          show-word-limit
+          :placeholder="td('common.form.remarkPlaceholder')"
         />
       </el-form-item>
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button size="mini" @click="close">{{ isReadonly ? td('common.button.close') : td('common.button.cancel') }}</el-button>
+        <el-button size="default" @click="close">{{ isReadonly ? td('common.button.close') : td('common.button.cancel') }}</el-button>
         <el-button
-            v-if="!isReadonly"
-            type="primary"
-            size="mini"
-            :loading="loading"
-            @click="submit"
+          v-if="!isReadonly"
+          type="primary"
+          size="default"
+          :loading="loading"
+          @click="submit"
         >
           {{ td('common.button.confirm') }}
         </el-button>
@@ -210,7 +226,9 @@
 
 <script setup name="RuleFormDialog">
 import useDefaultLang from "@/composables/useDefaultLang"
+
 import { computed, getCurrentInstance, nextTick, onMounted, ref } from "vue";
+
 import { selectTreeDataCategory } from "@/api/dg/safety/dataCategory/dataCategory";
 
 const { td } = useDefaultLang();
@@ -468,10 +486,10 @@ defineExpose({
   flex-direction: column;
   gap: 10px;
   width: 100%;
-  padding: 10px 12px;
+  padding: 10px var(--qt-space-3);
   background: #f5f8ff;
   border: 1px solid #d9e2ff;
-  border-radius: 4px;
+  border-radius: var(--qt-radius-medium);
 }
 .range-row {
   display: flex;
@@ -481,7 +499,7 @@ defineExpose({
 }
 .range-label {
   width: 70px;
-  color: #606266;
+  color: var(--qt-text-regular);
 }
 .range-input {
   width: 240px;

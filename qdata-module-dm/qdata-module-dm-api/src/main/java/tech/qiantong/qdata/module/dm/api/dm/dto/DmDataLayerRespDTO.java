@@ -24,10 +24,10 @@
 
 package tech.qiantong.qdata.module.dm.api.dm.dto;
 
-import lombok.*;
+import lombok.Data;
 
 /**
- * Data Warehouse Layer DTO - DM_DATA_LAYER
+ * 数仓分层管理 DTO 对象 DM_DATA_LAYER
  *
  * @author FXB
  * @date 2026-03-24
@@ -40,25 +40,25 @@ public class DmDataLayerRespDTO {
     /** ID */
     private Long id;
 
-    /** Name */
+    /** 名称 */
     private String name;
 
-    /** English Abbreviation */
+    /** 英文缩写 */
     private String engName;
 
-    /** Owner User ID */
+    /** 负责人ID */
     private Long ownerUserId;
 
-    /** Category */
+    /** 分类 */
     private String category;
 
-    /** Description */
+    /** 描述 */
     private String description;
 
-    /** Valid Flag */
+    /** 是否有效 */
     private Boolean validFlag;
 
-    /** Delete Flag */
+    /** 删除标志 */
     private Boolean delFlag;
 
 

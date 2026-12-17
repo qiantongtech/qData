@@ -25,17 +25,28 @@
 package tech.qiantong.qdata.common.database.core;
 
 import lombok.Data;
+import tech.qiantong.qdata.common.database.constants.DbObjectType;
 
 @Data
 public class DbTable {
 
     /**
-     * Table name
+     * 表名
      */
     private String tableName;
 
     /**
-     * Table annotation
+     * 表注释
      */
     private String tableComment;
+
+    /**
+     * 字段数
+     */
+    private Integer columnCount;
+
+    /**
+     * 数据库对象类型：TABLE、VIEW
+     */
+    private String tableType = DbObjectType.TABLE;
 }

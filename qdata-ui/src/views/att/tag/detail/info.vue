@@ -23,8 +23,8 @@
 -->
 
 <template>
-  <div class="basicInfo">
-    <DescriptionsInfo
+  <div class="basic-info">
+    <qt-descriptions
       :column="2"
       :data="AttTagDetail"
       :items="items"
@@ -32,6 +32,7 @@
     />
   </div>
 </template>
+
 <script setup name="BasicInfo">
 import useDefaultLang from "@/composables/useDefaultLang.js";
 

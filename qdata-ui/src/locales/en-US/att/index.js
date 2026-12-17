@@ -173,6 +173,7 @@ export default {
     }
   },
   auditRule: {
+    listHint: 'Audit rules detect data quality issues such as missing required values, invalid date formats, and duplicate primary keys.',
     table: {
       code: 'Code',
       name: 'Rule Name',
@@ -223,6 +224,7 @@ export default {
     }
   },
   cleanRule: {
+    listHint: 'Cleaning rules correct and standardize data by filling missing values, unifying date formats, or removing duplicates by primary key.',
     table: {
       code: 'Code',
       name: 'Rule Name',

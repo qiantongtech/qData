@@ -40,13 +40,13 @@ import tech.qiantong.qdata.common.core.page.PageParam;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Schema(description = "Data Integration Task-Log Request VO")
+@Schema(description = "数据集成任务-日志 Request VO")
 @Data
 public class DppEtlTaskLogPageReqVO extends PageParam {
 
     private static final long serialVersionUID = 1L;
-    @Schema(description = "ID", example = "")
-    private Long id;
+        @Schema(description = "ID", example = "")
+        private Long id;
     @Schema(description = "任务类型", example = "")
     private String type;
 
@@ -89,8 +89,7 @@ public class DppEtlTaskLogPageReqVO extends PageParam {
     @Schema(description = "DolphinScheduler的id", example = "")
     private Long dsId;
 
-    @Schema(description = "quartz的id", example = "")
-    private Long quartzId;
+
 
 
 }

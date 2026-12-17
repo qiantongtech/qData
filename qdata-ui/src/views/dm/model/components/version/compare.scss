@@ -1,0 +1,478 @@
+/*
+ * This file is part of qData.
+ *
+ * Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * Use, reproduction, modification, and distribution of this file are
+ * subject to the terms of the LICENSE file in the project root directory.
+ *
+ * For both commercial and non-commercial use, you must comply with the
+ * requirements in LICENSE to retain the qData logo, copyright notices,
+ * license notices, and attribution information. Any removal, concealment,
+ * obscuring, replacement, or modification of such marks or notices requires
+ * a separate commercial license obtained in advance from
+ * Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * When reproducing, modifying, or distributing this file or derivative
+ * source code, you must retain this file header notice in its entirety.
+ *
+ * This notice is a summary of the license terms. The LICENSE file governs
+ * the specific rights and obligations.
+ *
+ * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+ */
+.app-container {
+  background-color: transparent;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  min-height: 0;
+}
+
+.separator {
+  color: var(--qt-text-secondary);
+}
+
+.version-info {
+  width: 100%;
+  display: flex;
+  gap: 15px;
+  margin-bottom: 15px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  /* 防止上半部分被挤压 */
+
+  :deep(.infotop) {
+    .desc-text {
+      display: inline-block;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      vertical-align: bottom;
+    }
+
+    .infotop-row-value {
+      // 外层容器限制溢出，确保 slot 内任何内容都不会撑开
+      overflow: hidden;
+      max-width: 100%;
+
+      .desc-text {
+        display: inline-block;
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        vertical-align: bottom;
+      }
+
+      >span,
+      >div,
+      >.text-ellipsis,
+      >.cell-changed-custom,
+      >.cell-added-custom,
+      >.cell-deleted-custom {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        // cell-*-custom 默认是 inline-flex / inline-block，需让它在父容器内正确收缩
+        &.cell-changed-custom,
+        &.cell-added-custom,
+        &.cell-deleted-custom {
+          display: inline-flex !important;
+          min-width: 0;
+        }
+      }
+
+      // slot 内层嵌套的 flex 容器（如 belongInfo / businessOrDimension）也限制单行
+      div.flex-center,
+      div[class*="flex-center"] {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+    }
+  }
+
+  .border-item {
+    flex: 1;
+    min-width: 450px;
+    background: var(--qt-surface-background);
+    border-radius: var(--qt-radius-small);
+    padding: 0 var(--qt-space-4) 0px;
+  }
+}
+
+.border-item {
+  width: 100%;
+  background: var(--qt-surface-background);
+  border-radius: var(--qt-radius-small);
+  padding: 0 var(--qt-space-4) 0px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  .border-item-head {
+    height: 50px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e0e3e8;
+    margin: 0 calc(0px - var(--qt-space-4));
+    padding: 0 var(--qt-space-4);
+
+    .head-left {
+      display: flex;
+      align-items: center;
+      gap: var(--qt-space-4);
+    }
+
+    .head-title {
+      font-size: 16px;
+      font-weight: var(--qt-font-weight-medium);
+      color: var(--qt-text-primary);
+      font-family: "PingFang SC";
+      display: flex;
+      align-items: center;
+
+      &::before {
+        content: "";
+        display: inline-block;
+        width: var(--qt-title-marker-width);
+        height: var(--qt-title-marker-height);
+        background: var(--qt-title-marker-color);
+        margin-right: var(--qt-title-marker-gap);
+        border-radius: var(--qt-title-marker-radius);
+      }
+    }
+
+    .legend-text {
+      font-size: 12px;
+      color: var(--qt-text-secondary);
+      margin-top: 5px;
+
+      &.legend-colors {
+        color: var(--qt-text-primary, #333);
+
+        .legend-danger {
+          color: var(--qt-status-danger);
+        }
+
+        .legend-success {
+          color: var(--qt-status-success);
+        }
+
+        .legend-warning {
+          color: var(--qt-status-warning);
+        }
+      }
+    }
+
+    .version {
+      display: flex;
+    }
+  }
+}
+
+.border-item-head {
+  height: 50px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #e0e3e8;
+  margin: 0 calc(0px - var(--qt-space-4));
+  padding: 0 var(--qt-space-4);
+}
+
+.head-title {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  font-weight: var(--qt-font-weight-medium);
+  color: var(--qt-text-primary);
+  font-family: "PingFang SC";
+
+  &::before {
+    content: '';
+    display: inline-block;
+    width: var(--qt-title-marker-width);
+    height: var(--qt-title-marker-height);
+    background: var(--qt-title-marker-color);
+    margin-right: var(--qt-title-marker-gap);
+    border-radius: var(--qt-title-marker-radius);
+  }
+}
+
+.table-search-bar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--qt-space-4);
+
+  .legend-text {
+    font-size: 12px;
+    color: var(--qt-text-secondary);
+  }
+}
+
+.version-select {
+  width: 200px;
+}
+
+.search-input {
+  width: 240px;
+}
+
+::v-deep(.el-table) {
+  .row-state-1 {
+    --el-table-tr-bg-color: var(--el-color-success-light-9);
+    background-color: var(--el-color-success-light-9) !important;
+  }
+
+  .row-state-1 td.el-table__cell {
+    background-color: var(--el-color-success-light-9) !important;
+  }
+
+  .row-state-1:hover>td.el-table__cell {
+    background-color: var(--el-color-success-light-8) !important;
+  }
+
+  .row-state-3 {
+    --el-table-tr-bg-color: var(--el-color-danger-light-9);
+    background-color: var(--el-color-danger-light-9) !important;
+  }
+
+  .row-state-3 td.el-table__cell {
+    background-color: var(--el-color-danger-light-9) !important;
+  }
+
+  .row-state-3:hover>td.el-table__cell {
+    background-color: var(--el-color-danger-light-8) !important;
+  }
+}
+
+.flex-1-hidden {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.version-body {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.version-compare {
+  margin-top: 15px;
+  padding-bottom: var(--qt-space-4);
+  width: 100%;
+  display: flex;
+  gap: 6px;
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex: 1;
+  min-height: 0;
+
+  .compare-divider {
+    width: 2px;
+    background: #f8f9f9;
+    flex-shrink: 0;
+    z-index: 1;
+  }
+
+  .table-wrap {
+    flex: 1;
+    flex-shrink: 1;
+    width: 0;
+    min-width: 480px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
+    &:first-child {
+      padding-right: var(--qt-space-4);
+    }
+
+    &:last-child {
+      padding-left: var(--qt-space-4);
+    }
+  }
+
+  ::v-deep(.qt-table) {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
+    .qt-table--main {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+  }
+}
+
+.version-field-wrapper {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.version-field-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.flex-center {
+  display: flex;
+  align-items: center;
+}
+
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:global(.cell-changed-custom) {
+  background-color: var(--el-color-warning-light-9) !important;
+  color: var(--qt-status-warning) !important;
+  padding: var(--qt-space-1) var(--qt-space-2);
+  border-radius: var(--qt-radius-small);
+  display: inline-flex;
+  max-width: 100%;
+  margin: calc(0px - var(--qt-space-1)) calc(0px - var(--qt-space-2));
+}
+
+:global(.cell-added-custom) {
+  background-color: var(--el-color-success-light-9) !important;
+  color: var(--qt-status-success) !important;
+  padding: var(--qt-space-1) var(--qt-space-2);
+  border-radius: var(--qt-radius-small);
+  display: inline-block;
+  margin: calc(0px - var(--qt-space-1)) calc(0px - var(--qt-space-2));
+}
+
+:global(.cell-deleted-custom) {
+  background-color: var(--el-color-danger-light-9) !important;
+  color: var(--qt-status-danger) !important;
+  padding: var(--qt-space-1) var(--qt-space-2);
+  border-radius: var(--qt-radius-small);
+  display: inline-block;
+  margin: calc(0px - var(--qt-space-1)) calc(0px - var(--qt-space-2));
+}
+
+:global(.tooltip-desc) {
+  padding: 10px 10px;
+  width: 400px;
+  font-size: var(--qt-font-size-base);
+}
+
+@media (max-width: 1200px) {
+  .version-info .border-item {
+    min-width: 400px;
+  }
+
+  .version-compare .table-wrap {
+    min-width: 400px;
+  }
+}
+
+@media (max-width: 992px) {
+  .app-container {
+    overflow-y: auto !important;
+    overflow-x: hidden;
+  }
+
+  .version-info {
+    :deep(.infotop) {
+      grid-template-columns: 1fr;
+    }
+
+    .border-item {
+      min-width: 100%;
+    }
+  }
+
+  .version-body {
+    flex: none !important;
+    height: auto !important;
+    overflow: visible !important;
+
+    .border-item {
+      flex: none !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
+
+    .border-item-body {
+      flex: none !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
+  }
+
+  .version-compare {
+    flex-direction: column;
+    height: auto !important;
+    overflow: visible !important;
+
+    .compare-divider {
+      display: none;
+    }
+
+    .table-wrap {
+      width: 100%;
+      height: auto;
+      flex: none;
+      display: block;
+      overflow: hidden;
+
+      &:first-child {
+        padding-right: 0;
+        padding-bottom: var(--qt-space-4);
+      }
+
+      &:last-child {
+        padding-left: 0;
+        padding-top: var(--qt-space-4);
+        border-top: 2px solid #e8e8e8;
+      }
+    }
+
+    ::v-deep(.qt-table) {
+      width: 100%;
+      height: auto !important;
+
+      .el-table,
+      .el-table__inner-wrapper,
+      .el-table__body-wrapper {
+        height: auto !important;
+        max-height: none !important;
+      }
+
+      .el-table__body-wrapper {
+        overflow-y: hidden !important;
+      }
+    }
+  }
+}

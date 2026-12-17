@@ -105,6 +105,7 @@ export default {
   },
   qtWrap: {
     hideSearch: '隐藏搜索',
+    showSearch: '显示搜索',
     showHideColumns: '显隐列'
   },
   qtSearchBar: {

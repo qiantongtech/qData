@@ -24,55 +24,58 @@
 
 package tech.qiantong.qdata.server;
 
+import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.runner.RunWith;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
-import tech.qiantong.qdata.common.httpClient.HeaderEntity;
 import tech.qiantong.qdata.common.httpClient.HttpUtils;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/**
- * HttpUtils test
- */
-@RunWith(SpringJUnit4ClassRunner.class)
-@SpringBootTest(classes = QDataApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public class HttpUtilsTest {
+    private static final String RESPONSE_BODY = "qData 测试";
+
+    private HttpServer server;
+    private String url;
+
+    @BeforeEach
+    void startServer() throws IOException {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            try {
+                byte[] body = RESPONSE_BODY.getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().set("Content-Type", "text/plain; charset=UTF-8");
+                exchange.sendResponseHeaders(200, body.length);
+                exchange.getResponseBody().write(body);
+            } finally {
+                exchange.close();
+            }
+        });
+        server.start();
+        url = "http://127.0.0.1:" + server.getAddress().getPort() + "/";
+    }
+
+    @AfterEach
+    void stopServer() {
+        if (server != null) {
+            server.stop(0);
+        }
+    }
 
     @Test
-    public void testSendGetComm() {
-        String url = "https://www.baidu.com";
-        List<HeaderEntity> headers = new ArrayList<>();
-        try {
-            HttpUtils.ResponseObject responseObject = HttpUtils.sendGet(url, headers);
-            System.out.println(responseObject.getBody().toString());
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-
-
+    public void testSendGetComm() throws IOException {
+        HttpUtils.ResponseObject response = HttpUtils.sendGet(url, Collections.emptyList());
+        assertEquals(200, response.getStatus());
+        assertEquals(RESPONSE_BODY, response.getBody());
     }
 
     @Test
     public void testSendGetUtils() {
-        String url = "https://www.baidu.com";
-        List<HeaderEntity> headers = new ArrayList<>();
-        Map<String, Object> map = new HashMap<>();
-        try {
-            String s = tech.qiantong.qdata.common.utils.http.HttpUtils.sendGet(url, "{}");
-            System.out.println(s);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-
-
+        assertEquals(RESPONSE_BODY, tech.qiantong.qdata.common.utils.http.HttpUtils.sendGet(url));
     }
-
-
 }

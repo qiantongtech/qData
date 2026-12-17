@@ -164,6 +164,18 @@ public class DaAssetColumnDO extends BaseEntity {
     @TableField(exist = false)
     private String sensitiveLevelName;
 
+    @TableField(exist = false)
+    private Long dataCategoryId;
+
+    @TableField(exist = false)
+    private String dataCategoryName;
+
+    @TableField(exist = false)
+    private List<String> termIds;
+
+    @TableField(exist = false)
+    private List<String> terms;
+
     @Excel(name = "代码表名称")
     @Schema(description = "代码表名称", example = "")
     @TableField(exist = false)
@@ -196,8 +208,8 @@ public class DaAssetColumnDO extends BaseEntity {
                 .dataLength(String.valueOf(this.columnLength))
                 .dataPrecision(String.valueOf(this.columnLength))
                 .dataScale(String.valueOf(this.columnScale))
-                .colKey(this.pkFlag.equals("1"))
-                .nullable(this.nullableFlag.equals("0"))
+                .colKey("1".equals(this.pkFlag))
+                .nullable("0".equals(this.nullableFlag))
                 .build();
     }
 }

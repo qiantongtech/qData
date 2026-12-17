@@ -24,112 +24,114 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <div class="pagecont-top" v-show="showSearch">
-      <el-form class="btn-style" :model="queryParams" ref="queryForm" :inline="true">
-        <el-form-item :label="td('common.texts.name')" prop="name" :label-position="labelPosition">
-          <el-input
-            v-model="queryParams.name"
-            :placeholder="td('common.form.namePlaceholder')"
-            clearable
-            class="el-form-input-width"
-            @keyup.enter.native="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item :label="td('sys.cert.issuer')" prop="issuer" :label-position="labelPosition">
-          <el-input
-            v-model="queryParams.issuer"
-            :placeholder="td('sys.cert.issuerPlaceholder')"
-            clearable
-            class="el-form-input-width"
-            @keyup.enter.native="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item :label="td('sys.cert.owner')" prop="possessor" :label-position="labelPosition">
-          <el-input
-            v-model="queryParams.possessor"
-            :placeholder="td('sys.cert.ownerPlaceholder')"
-            class="el-form-input-width"
-            clearable
-            @keyup.enter.native="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-            <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-          </el-button>
-          <el-button @click="resetQuery" @mousedown="e => e.preventDefault()">
-            <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-          </el-button>
-        </el-form-item>
-      </el-form>
-    </div>
-    <div  class="pagecont-bottom">
-      <div class="justify-between mb15">
-      <el-row :gutter="10" class="btn-style">
-        <el-col :span="1.5">
-          <el-button
-            type="primary"
-            plain
-            icon="plus"
-            size="mini"
-            @click="handleAdd"
-            v-hasPermi="['ca:cert:add']"
-          >{{ td('common.button.add') }}</el-button>
-        </el-col>
-      </el-row>
-      <right-toolbar :showSearch.sync="showSearch" @queryTable="getList"></right-toolbar>
-      </div>
-
-      <el-table  stripe height="60vh" v-loading="loading" :data="certList" @selection-change="handleSelectionChange">
-        <el-table-column label="ID" align="center" prop="id" />
-        <el-table-column :label="td('common.texts.name')" align="center" prop="name"  :show-overflow-tooltip="true" />
-        <el-table-column :label="td('sys.cert.subjectName')" align="center" prop="subjectName"  :show-overflow-tooltip="true" />
-        <el-table-column :label="td('sys.cert.issuer')" align="center" prop="issuer"  :show-overflow-tooltip="true" />
-        <el-table-column :label="td('sys.cert.owner')" align="center" prop="possessor" :show-overflow-tooltip="true"/>
-        <el-table-column :label="td('sys.cert.validPeriod')" align="center" prop="validTime">
-          <template #default="scope">
-            {{ scope.row.validTime }} {{ td('sys.cert.year') }}
+    <qt-wrap
+      :columns="tableColumns"
+      :table-ref="listTableRef"
+      v-model:show-search="showSearch"
+      :config="{ actions: { table: { columns: false } } }"
+    >
+      <template #search>
+        <qt-search-bar
+          :params="queryParams"
+          ref="queryForm"
+          :config="{ form: { class: 'btn-style' } }"
+          @query="handleQuery"
+          @reset="resetQuery"
+        >
+          <template #fields>
+            <el-form-item :label="td('common.texts.name')" prop="name" :label-position="labelPosition">
+              <el-input
+                v-model="queryParams.name"
+                :placeholder="td('common.form.namePlaceholder')"
+                clearable
+                class="el-form-input-width"
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('sys.cert.issuer')" prop="issuer" :label-position="labelPosition">
+              <el-input
+                v-model="queryParams.issuer"
+                :placeholder="td('sys.cert.issuerPlaceholder')"
+                clearable
+                class="el-form-input-width"
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('sys.cert.owner')" prop="possessor" :label-position="labelPosition">
+              <el-input
+                v-model="queryParams.possessor"
+                :placeholder="td('sys.cert.ownerPlaceholder')"
+                class="el-form-input-width"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
           </template>
-        </el-table-column>
-        <el-table-column :label="td('sys.cert.effectTime')" align="center" prop="createTime" :show-overflow-tooltip="true"/>
-        <el-table-column :label="td('common.texts.remark')" align="center" prop="remark"  :show-overflow-tooltip="true" >
-          <template #default="scope">
-            <span>{{ scope.row.remark || "-" }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('common.texts.operation')"  align="center" class-name="small-padding fixed-width" fixed="right" width="240">
-          <template #default="scope">
-            <el-button
-              link
-              type="primary"
-              icon="download"
-              @click="downloadFiles(scope.row)"
-              v-hasPermi="['ca:cert:edit']"
-            >{{ td('common.button.download') }}</el-button>
-            <el-button
-              link
-              type="danger"
-              style="color: red"
-              icon="Delete"
-              @click="handleDelete(scope.row)"
-              v-hasPermi="['ca:cert:remove']"
-            >{{ td('common.button.delete') }}</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <pagination
-        v-show="total>0"
+        </qt-search-bar>
+      </template>
+      <template #actions-data>
+        <el-button
+          type="primary"
+          plain
+          icon="plus"
+          size="small"
+          @click="handleAdd"
+          v-hasPermi="['ca:cert:add']"
+        >{{ td('common.button.add') }}</el-button>
+      </template>
+      <qt-table
+        :columns="tableColumns"
+        ref="listTableRef"
+        stripe
+        height="60vh"
+        :data="certList"
+        @selection-change="handleSelectionChange"
+        :refresh="getList"
+        :loading="loading"
+        v-model:page="queryParams.pageNum"
+        v-model:limit="queryParams.pageSize"
         :total="total"
-        :page.sync="queryParams.pageNum"
-        :limit.sync="queryParams.pageSize"
         @pagination="getList"
-      />
-    </div>
+      >
+        <template #validTime="scope">
+          {{ scope.row.validTime }} {{ td('sys.cert.year') }}
+        </template>
+        <template #actions="scope">
+          <el-button
+            link
+            type="primary"
+            icon="download"
+            @click="downloadFiles(scope.row)"
+            v-hasPermi="['ca:cert:edit']"
+          >{{ td('common.button.download') }}</el-button>
+          <el-button
+            link
+            type="danger"
+            style="color: red"
+            icon="Delete"
+            @click="handleDelete(scope.row)"
+            v-hasPermi="['ca:cert:remove']"
+          >{{ td('common.button.delete') }}</el-button>
+        </template>
+      </qt-table>
+    </qt-wrap>
 
     <!-- Add or modify the certificate dialogue -->
-    <el-dialog :title="title" v-model="open" width="800px" :append-to="$refs['app-container']" draggable destroy-on-close>
-      <el-form ref="form" :model="form" :rules="rules" label-width="80px" :label-position="labelPosition">
+    <el-dialog
+      :title="title"
+      v-model="open"
+      width="800px"
+      :append-to="$refs['app-container']"
+      draggable
+      destroy-on-close
+    >
+      <el-form
+        ref="form"
+        :model="form"
+        :rules="rules"
+        label-width="80px"
+        :label-position="labelPosition"
+      >
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('common.texts.name')" prop="name">
@@ -138,12 +140,18 @@
           </el-col>
           <el-col :span="12">
             <el-form-item :label="td('sys.cert.issueSubject')" prop="issuer" :label-position="labelPosition">
-              <el-select v-model="form.subjectId" :placeholder="td('sys.cert.selectIssueSubject')" @change="subjectChange" :style="'width:100%'">
+              <el-select
+                v-model="form.subjectId"
+                :placeholder="td('sys.cert.selectIssueSubject')"
+                @change="subjectChange"
+                :style="'width:100%'"
+              >
                 <el-option
                   v-for="item in subjectList"
                   :key="item.id"
                   :label="item.name"
-                  :value="item.id">
+                  :value="item.id"
+                >
                 </el-option>
               </el-select>
             </el-form-item>
@@ -160,8 +168,16 @@
           </el-col>
           <el-col :span="12">
             <el-form-item :label="td('sys.cert.validPeriod')" prop="validTime" :label-position="labelPosition">
-              <el-input v-model="form.validTime" type="number" :max="30" :min="1" :placeholder="td('sys.cert.validPeriodPlaceholder')">
-                <el-button slot="append">{{ td('sys.cert.year') }}</el-button>
+              <el-input
+                v-model="form.validTime"
+                type="number"
+                :max="30"
+                :min="1"
+                :placeholder="td('sys.cert.validPeriodPlaceholder')"
+              >
+                <template #append>
+                  <el-button>{{ td('sys.cert.year') }}</el-button>
+                </template>
               </el-input>
             </el-form-item>
           </el-col>
@@ -186,6 +202,7 @@
 import { listCert, getCert, delCert, addCert, updateCert } from "@/api/system/ca/cert.js";
 import useDefaultLang from "@/composables/useDefaultLang";
 import {listSubject} from "@/api/system/ca/subject.js";
+
 import JSZip from "jszip";
 
 const { td } = useDefaultLang();
@@ -415,4 +432,76 @@ export default {
     }
   }
 };
+</script>
+
+<script setup>
+import { ref } from "vue";
+
+const listTableRef = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
+
+const tableColumns = computed(() => reactive([
+  {
+    label: "ID",
+    align: "center",
+    prop: "id",
+  },
+  {
+    label: unref(td)('common.texts.name'),
+    align: "center",
+    prop: "name",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.cert.subjectName'),
+    align: "center",
+    prop: "subjectName",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.cert.issuer'),
+    align: "center",
+    prop: "issuer",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.cert.owner'),
+    align: "center",
+    prop: "possessor",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.cert.validPeriod'),
+    align: "center",
+    columnKey: "validTime",
+    slot: "validTime",
+  },
+  {
+    label: unref(td)('sys.cert.effectTime'),
+    align: "center",
+    prop: "createTime",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('common.texts.remark'),
+    align: "center",
+    prop: "remark",
+    showOverflowTooltip: true,
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 </script>

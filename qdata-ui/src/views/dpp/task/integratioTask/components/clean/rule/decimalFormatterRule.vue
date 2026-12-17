@@ -24,63 +24,34 @@
 
 <template>
   <!-- Uniform decimal places -->
-  <el-form ref="formRef" :model="form" label-width="130px" :disabled="false">
-    <el-row>
-      <el-col :span="12" class="hasMsg">
-        <el-form-item
-          :label="td('dpp.cleanRule.decimalPlaces', 'Decimal Places')"
-          prop="stringValue"
-          :rules="
-            !falg
-              ? [
-                  {
-                    required: true,
-                    message: td('dpp.cleanRule.inputDecimalPlaces', 'Please enter decimal places'),
-                    trigger: 'change',
-                  },
-                  {
-                    validator: (_rule, value, callback) => {
-                      const number = Number(value);
-                      if (!Number.isInteger(number) || number < 0 || number > 18) {
-                        callback(new Error('小数位数必须为 0-18 的整数'));
-                      } else {
-                        callback();
-                      }
-                    },
-                    trigger: 'blur',
-                  },
-                ]
-              : []
-          "
-        >
-          <el-input
-            v-if="!falg"
-            v-model="form.stringValue"
-            :placeholder="td('dpp.cleanRule.inputDecimalPlaces', 'Please enter decimal places')"
-            type="number"
-            min="0"
-            max="18"
-            class="rule-half"
-          />
-          <div v-else class="form-readonly">{{ form.stringValue ?? "-" }}</div>
-          <span class=”msg”
-            ><el-icon>
-              <InfoFilled /> </el-icon
-            >{{ td('dpp.cleanRule.decimalHint', 'e.g. "2" means keep two decimal places') }}</span
-          >
-        </el-form-item>
-      </el-col>
-    </el-row>
-    <el-row> </el-row>
+  <el-form ref="formRef" :model="form" label-width="130px" class="column-form" :disabled="false">
+    <qt-form-item
+      label="小数位数"
+      prop="stringValue"
+      class="row-full"
+      tip="如“2”表示保留两位小数；金额字段修改小数位会产生四舍五入精度丢失风险"
+      :rules="!falg? [
+    { required: true, message: '请输入小数位数', trigger: 'change' },
+                  { pattern: /^(?!\s*$).+/, message: '小数位数不能为空格', trigger: 'change' },
+    { validator: validateDecimal, trigger: ['blur','change'] }
+  ]: []"
+    >
+      <el-input
+        v-if="!falg"
+        v-model="form.stringValue"
+        placeholder="请输入小数位数"
+        type="number"
+        min="0"
+      />
+      <div v-else class="form-readonly">{{ form.stringValue ?? "-" }}</div>
+    </qt-form-item>
   </el-form>
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
 import { reactive, ref, watch } from "vue";
 import { getColumnByAssetId } from "@/api/dpp/task/index.js";
-const { td } = useDefaultLang();
-
+const { proxy } = getCurrentInstance();
 const props = defineProps({
   form: Object,
   inputFields: Array,
@@ -96,28 +67,71 @@ const form = reactive({ ...props.form });
 const exposedFields = ["stringValue"];
 
 function validate() {
-  return new Promise((resolve) => {
-    formRef.value.validate((valid) => {
-      if (valid) {
-        const result = Object.fromEntries(
-          exposedFields.map((key) => [key, form[key]])
-        );
-        resolve({ valid: true, data: result });
-      } else {
-        resolve({ valid: false });
-      }
+  return new Promise(async (resolve) => {
+    const valid = await formRef.value.validate();
+    if (!valid) {
+      resolve({ valid: false });
+      return;
+    }
+    // 判断是否修改
+    const isChange = String(form.stringValue) !== String(originDecimal.value);
+    if (!isChange) {
+      const result = Object.fromEntries(exposedFields.map(k => [k, form[k]]));
+      resolve({ valid: true, data: result });
+      return;
+    }
+    // 有修改弹出确认框
+    ElMessageBox.confirm("调整小数位可能造成精度变化，请确认是否继续？", "提示", {
+      confirmButtonText: "确认",
+      cancelButtonText: "取消",
+      type: "warning"
+    }).then(() => {
+      const result = Object.fromEntries(exposedFields.map(k => [k, form[k]]));
+      resolve({ valid: true, data: result });
+    }).catch(() => {
+      resolve({ valid: false });
     });
   });
 }
 
+// 缓存原始小数位数，用于对比是否修改
+const originDecimal = ref(props.form?.stringValue ?? "");
+
+// 新增弹窗锁，防止重复弹窗
+let isDecimalModalOpen = false;
+// 自定义校验函数
+const validateDecimal = async (rule, value, callback) => {
+  const num = Number(value);
+  if (value === "" || value == null) return callback();
+  if (num < 0) {
+    return callback(new Error("小数位数不能为负数"));
+  }
+  // 超过10位且弹窗未打开才执行弹窗逻辑
+  if (num > 10 && !isDecimalModalOpen) {
+    isDecimalModalOpen = true;
+    try {
+      await proxy.$modal.confirm(
+          "小数位数超过10位，过长小数会占用大量存储，并且查询、计算时会严重影响性能，是否确定使用该位数？",
+          "风险提示",
+          {
+            confirmButtonText: "确定使用",
+            cancelButtonText: "重新修改",
+            type: "warning"
+          }
+      );
+      // 用户确认，校验放行
+      callback();
+    } catch (err) {
+      // // 用户取消，抛出校验失败
+      // callback(new Error("请重新设置10以内小数位数"));
+    } finally {
+      // 无论确认/取消，都释放锁
+      isDecimalModalOpen = false;
+    }
+    return;
+  }
+  callback();
+};
+
 defineExpose({ validate });
 </script>
-<style scoped>
-.form-readonly {
-  min-height: 32px;
-  line-height: 32px;
-}
-.rule-half {
-  width: 100%;
-}
-</style>

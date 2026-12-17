@@ -30,49 +30,31 @@
           <template #header>
             <Collection style="width: 1em; height: 1em; vertical-align: middle;" /> <span style="vertical-align: middle;">{{ td('sys.monitor.cacheList.title') }}</span>
             <el-button
-              style="float: right; padding: 3px 0"
               link
               type="primary"
               icon="Refresh"
               @click="refreshCacheNames()"
+              style="float: right; padding: 3px 0"
             ></el-button>
           </template>
-          <el-table
-            stripe
-            v-loading="loading"
-            :data="cacheNames"
-            :height="tableHeight"
-            highlight-current-row
-            @row-click="getCacheKeys"
-            style="width: 100%"
+          <qt-wrap
+            :columns="tableColumns"
+            :table-ref="sharedTableRef1"
+            :config="{ fullContent: false, actions: { show: false } }"
           >
-            <el-table-column
-              :label="td('common.display.index')"
-              width="80"
-              type="index"
-            ></el-table-column>
-
-            <el-table-column
-              :label="td('sys.monitor.cacheList.cacheName')"
-              align="center"
-              prop="cacheName"
-              :show-overflow-tooltip="true"
-              :formatter="nameFormatter"
-            ></el-table-column>
-
-            <el-table-column
-              :label="td('common.texts.remark')"
-              align="center"
-              prop="remark"
-              :show-overflow-tooltip="true"
-            />
-            <el-table-column
-              :label="td('common.texts.operation')"
-              width="60"
-              align="center"
-              class-name="small-padding fixed-width"
+            <qt-table
+              :columns="tableColumns"
+              ref="sharedTableRef1"
+              stripe
+              :loading="loading"
+              :data="cacheNames"
+              :height="tableHeight"
+              highlight-current-row
+              @row-click="getCacheKeys"
+              style="width: 100%"
+              :refresh="() => (cacheNames)"
             >
-              <template #default="scope">
+              <template #actions="scope">
                 <el-button
                   link
                   type="danger"
@@ -80,8 +62,8 @@
                   @click="handleClearCacheName(scope.row)"
                 ></el-button>
               </template>
-            </el-table-column>
-          </el-table>
+            </qt-table>
+          </qt-wrap>
         </el-card>
       </el-col>
 
@@ -90,41 +72,31 @@
           <template #header>
             <Key style="width: 1em; height: 1em; vertical-align: middle;" /> <span style="vertical-align: middle;">{{ td('sys.monitor.cacheList.keyList') }}</span>
             <el-button
-              style="float: right; padding: 3px 0"
               link
               type="primary"
               icon="Refresh"
               @click="refreshCacheKeys()"
+              style="float: right; padding: 3px 0"
             ></el-button>
           </template>
-          <el-table
-            stripe
-            v-loading="subLoading"
-            :data="cacheKeys"
-            :height="tableHeight"
-            highlight-current-row
-            @row-click="handleCacheValue"
-            style="width: 100%"
+          <qt-wrap
+            :columns="tableColumns2"
+            :table-ref="sharedTableRef2"
+            :config="{ fullContent: false, actions: { show: false } }"
           >
-            <el-table-column
-              :label="td('common.display.index')"
-              width="80"
-              type="index"
-            ></el-table-column>
-            <el-table-column
-              :label="td('sys.monitor.cacheList.cacheKeyName')"
-              align="center"
-              :show-overflow-tooltip="true"
-              :formatter="keyFormatter"
+            <qt-table
+              :columns="tableColumns2"
+              ref="sharedTableRef2"
+              stripe
+              :loading="subLoading"
+              :data="cacheKeys"
+              :height="tableHeight"
+              highlight-current-row
+              @row-click="handleCacheValue"
+              style="width: 100%"
+              :refresh="() => (cacheKeys)"
             >
-            </el-table-column>
-            <el-table-column
-              :label="td('common.texts.operation')"
-              width="60"
-              align="center"
-              class-name="small-padding fixed-width"
-            >
-              <template #default="scope">
+              <template #actions="scope">
                 <el-button
                   link
                   type="danger"
@@ -132,8 +104,8 @@
                   @click="handleClearCacheKey(scope.row)"
                 ></el-button>
               </template>
-            </el-table-column>
-          </el-table>
+            </qt-table>
+          </qt-wrap>
         </el-card>
       </el-col>
 
@@ -142,13 +114,12 @@
           <template #header>
             <Document style="width: 1em; height: 1em; vertical-align: middle;" /> <span style="vertical-align: middle;">{{ td('sys.monitor.cacheList.cacheContent') }}</span>
             <el-button
-              style="float: right; padding: 3px 0"
               link
               type="primary"
               icon="Refresh"
               @click="handleClearCacheAll()"
-              >{{ td('sys.monitor.cacheList.clearAll') }}</el-button
-            >
+              style="float: right; padding: 3px 0"
+            >{{ td('sys.monitor.cacheList.clearAll') }}</el-button>
           </template>
           <el-form :model="cacheForm">
             <el-row :gutter="32">
@@ -213,7 +184,7 @@ function refreshCacheNames() {
 /** Clear cache of specified name */
 function handleClearCacheName(row) {
   clearCacheName(row.cacheName).then(response => {
-    proxy.$modal.msgSuccess(td('sys.monitor.cacheList.clearNameSuccess', { name: row.cacheName }));
+    proxy.$modal.msgSuccess(td('sys.monitor.cacheList.clearNameSuccess', '', { name: row.cacheName }));
     getCacheKeys();
   });
 }
@@ -241,7 +212,7 @@ function refreshCacheKeys() {
 /** Clear cache of specified key name */
 function handleClearCacheKey(cacheKey) {
   clearCacheKey(cacheKey).then(response => {
-    proxy.$modal.msgSuccess(td('sys.monitor.cacheList.clearKeySuccess', { key: cacheKey }));
+    proxy.$modal.msgSuccess(td('sys.monitor.cacheList.clearKeySuccess', '', { key: cacheKey }));
     getCacheKeys();
   });
 }
@@ -271,4 +242,62 @@ function handleClearCacheAll() {
 }
 
 getCacheNames();
+
+// Table instances and pagination state for the shared list components.
+const sharedTableRef1 = ref(null);
+const sharedTableRef2 = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableColumns = computed(() => reactive([
+  {
+    label: unref(td)('common.display.index'),
+    width: 80,
+    type: "index",
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('sys.monitor.cacheList.cacheName'),
+    align: "center",
+    prop: "cacheName",
+    showOverflowTooltip: true,
+    formatter: nameFormatter,
+  },
+  {
+    label: unref(td)('common.texts.remark'),
+    align: "center",
+    prop: "remark",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    width: 60,
+    align: "center",
+    className: "small-padding fixed-width",
+    slot: "actions",
+    minWidth: 60,
+  }
+]));
+
+const tableColumns2 = computed(() => reactive([
+  {
+    label: unref(td)('common.display.index'),
+    width: 80,
+    type: "index",
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('sys.monitor.cacheList.cacheKeyName'),
+    align: "center",
+    showOverflowTooltip: true,
+    formatter: keyFormatter,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    width: 60,
+    align: "center",
+    className: "small-padding fixed-width",
+    slot: "actions",
+    minWidth: 60,
+  }
+]));
 </script>

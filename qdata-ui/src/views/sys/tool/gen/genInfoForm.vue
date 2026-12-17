@@ -23,7 +23,12 @@
 -->
 
 <template>
-  <el-form ref="genInfoForm" :model="info" :rules="rules" label-width="150px">
+  <el-form
+    ref="genInfoForm"
+    :model="info"
+    :rules="rules"
+    label-width="150px"
+  >
     <el-row>
       <el-col :span="12">
         <el-form-item prop="tplCategory">
@@ -51,7 +56,7 @@
           <template #label>
             {{ td('sys.tool.genInfo.genPackagePath') }}
             <el-tooltip :content="td('sys.tool.genInfo.genPackagePathTooltip')" placement="top">
-              <el-icon style="color: #909399;margin-top:9px"><InfoFilled /></el-icon>
+              <el-icon style="color: var(--qt-text-secondary);margin-top:9px"><InfoFilled /></el-icon>
             </el-tooltip>
           </template>
           <el-input v-model="info.packageName" />
@@ -63,7 +68,7 @@
           <template #label>
             {{ td('sys.tool.genInfo.moduleName') }}
             <el-tooltip :content="td('sys.tool.genInfo.moduleNameTooltip')" placement="top">
-              <el-icon style="color: #909399;margin-top:9px"><InfoFilled /></el-icon>
+              <el-icon style="color: var(--qt-text-secondary);margin-top:9px"><InfoFilled /></el-icon>
             </el-tooltip>
           </template>
           <el-input v-model="info.moduleName" />
@@ -75,7 +80,7 @@
           <template #label>
             {{ td('sys.tool.genInfo.genBusinessName') }}
             <el-tooltip :content="td('sys.tool.genInfo.genBusinessNameTooltip')" placement="top">
-              <el-icon style="color: #909399;margin-top:9px"><InfoFilled /></el-icon>
+              <el-icon style="color: var(--qt-text-secondary);margin-top:9px"><InfoFilled /></el-icon>
             </el-tooltip>
           </template>
           <el-input v-model="info.businessName" />
@@ -87,7 +92,7 @@
           <template #label>
             {{ td('sys.tool.genInfo.genFunctionName') }}
             <el-tooltip :content="td('sys.tool.genInfo.genFunctionNameTooltip')" placement="top">
-              <el-icon style="color: #909399;margin-top:9px"><InfoFilled /></el-icon>
+              <el-icon style="color: var(--qt-text-secondary);margin-top:9px"><InfoFilled /></el-icon>
             </el-tooltip>
           </template>
           <el-input v-model="info.functionName" />
@@ -99,7 +104,7 @@
           <template #label>
             {{ td('sys.tool.genInfo.genCodeMethod') }}
             <el-tooltip :content="td('sys.tool.genInfo.genCodeMethodTooltip')" placement="top">
-              <el-icon style="color: #909399;margin-top:9px"><InfoFilled /></el-icon>
+              <el-icon style="color: var(--qt-text-secondary);margin-top:9px"><InfoFilled /></el-icon>
             </el-tooltip>
           </template>
           <el-radio v-model="info.genType" value="0">{{ td('sys.tool.genInfo.zipPackage') }}</el-radio>
@@ -112,11 +117,11 @@
           <template #label>
             {{ td('sys.tool.genInfo.parentMenu') }}
             <el-tooltip :content="td('sys.tool.genInfo.parentMenuTooltip')" placement="top">
-              <el-icon style="color: #909399;margin-top:9px"><InfoFilled /></el-icon>
+              <el-icon style="color: var(--qt-text-secondary);margin-top:9px"><InfoFilled /></el-icon>
             </el-tooltip>
           </template>
-          <tree-select
-           style="width:100%"
+          <qt-tree-select
+            style="width:100%"
             v-model:value="info.parentMenuId"
             :options="menuOptions"
             :objMap="{ value: 'menuId', label: 'menuName', children: 'children' }"
@@ -130,7 +135,7 @@
           <template #label>
             {{ td('sys.tool.genInfo.customPathLabel') }}
             <el-tooltip :content="td('sys.tool.genInfo.customPathTooltip')" placement="top">
-              <el-icon style="color: #909399;margin-top:9px"><InfoFilled /></el-icon>
+              <el-icon style="color: var(--qt-text-secondary);margin-top:9px"><InfoFilled /></el-icon>
             </el-tooltip>
           </template>
           <el-input v-model="info.genPath">
@@ -138,7 +143,7 @@
               <el-dropdown>
                 <el-button type="primary">
                   {{ td('sys.tool.genInfo.quickPathSelect') }}
-                  <i class="el-icon-arrow-down el-icon--right"></i>
+                  <el-icon class="el-icon--right"><ArrowDown /></el-icon>
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
@@ -160,7 +165,7 @@
             <template #label>
               {{ td('sys.tool.genInfo.treeCode') }}
               <el-tooltip :content="td('sys.tool.genInfo.treeCodeTooltip')" placement="top">
-                <el-icon style="color: #909399;margin-top:9px"><InfoFilled /></el-icon>
+                <el-icon style="color: var(--qt-text-secondary);margin-top:9px"><InfoFilled /></el-icon>
               </el-tooltip>
             </template>
             <el-select v-model="info.treeCode" :placeholder="td('sys.tool.genInfo.selectPlaceholder')">
@@ -178,7 +183,7 @@
             <template #label>
               {{ td('sys.tool.genInfo.treeParentCode') }}
               <el-tooltip :content="td('sys.tool.genInfo.treeParentCodeTooltip')" placement="top">
-                <el-icon style="color: #909399;margin-top:9px"><InfoFilled /></el-icon>
+                <el-icon style="color: var(--qt-text-secondary);margin-top:9px"><InfoFilled /></el-icon>
               </el-tooltip>
             </template>
             <el-select v-model="info.treeParentCode" :placeholder="td('sys.tool.genInfo.selectPlaceholder')">
@@ -196,7 +201,7 @@
             <template #label>
               {{ td('sys.tool.genInfo.treeName') }}
               <el-tooltip :content="td('sys.tool.genInfo.treeNameTooltip')" placement="top">
-                <el-icon style="color: #909399;margin-top:9px"><InfoFilled /></el-icon>
+                <el-icon style="color: var(--qt-text-secondary);margin-top:9px"><InfoFilled /></el-icon>
               </el-tooltip>
             </template>
             <el-select v-model="info.treeName" :placeholder="td('sys.tool.genInfo.selectPlaceholder')">
@@ -220,7 +225,7 @@
             <template #label>
               {{ td('sys.tool.genInfo.subTableName') }}
               <el-tooltip :content="td('sys.tool.genInfo.subTableNameTooltip')" placement="top">
-                <el-icon style="color: #909399;margin-top:9px"><InfoFilled /></el-icon>
+                <el-icon style="color: var(--qt-text-secondary);margin-top:9px"><InfoFilled /></el-icon>
               </el-tooltip>
             </template>
             <el-select v-model="info.subTableName" :placeholder="td('sys.tool.genInfo.selectPlaceholder')" @change="subSelectChange">
@@ -238,7 +243,7 @@
             <template #label>
               {{ td('sys.tool.genInfo.subTableFkName') }}
               <el-tooltip :content="td('sys.tool.genInfo.subTableFkNameTooltip')" placement="top">
-                <el-icon style="color: #909399;margin-top:9px"><InfoFilled /></el-icon>
+                <el-icon style="color: var(--qt-text-secondary);margin-top:9px"><InfoFilled /></el-icon>
               </el-tooltip>
             </template>
             <el-select v-model="info.subTableFkName" :placeholder="td('sys.tool.genInfo.selectPlaceholder')">
@@ -266,15 +271,16 @@ const menuOptions = ref([]);
 const { proxy } = getCurrentInstance();
 
 const props = defineProps({
-  info: {
-    type: Object,
-    default: null
-  },
   tables: {
     type: Array,
     default: null
   }
 });
+
+const info = defineModel("info", {
+    type: Object,
+    default: null
+  });
 
 // form validation
 const rules = ref({
@@ -286,18 +292,18 @@ const rules = ref({
 });
 
 function subSelectChange(value) {
-  props.info.subTableFkName = "";
+  info.value.subTableFkName = "";
 }
 
 function tplSelectChange(value) {
   if (value !== "sub") {
-    props.info.subTableName = "";
-    props.info.subTableFkName = "";
+    info.value.subTableName = "";
+    info.value.subTableFkName = "";
   }
 }
 
 function setSubTableColumns(value) {
-  for (var item in props.tables) {
+  for (let item in props.tables) {
     const name = props.tables[item].tableName;
     if (value === name) {
       subColumns.value = props.tables[item].columns;
@@ -313,13 +319,13 @@ function getMenuTreeselect() {
   });
 }
 
-watch(() => props.info.subTableName, val => {
+watch(() => info.value.subTableName, val => {
   setSubTableColumns(val);
 });
 
-watch(() => props.info.tplWebType, val => {
+watch(() => info.value.tplWebType, val => {
   if (val === '') {
-    props.info.tplWebType = "element-plus";
+    info.value.tplWebType = "element-plus";
   }
 });
 

@@ -1,0 +1,13 @@
+<svg viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="18.000000" height="18.000000" fill="none" customFrame="#000000">
+	<defs>
+		<linearGradient id="paint_linear_4" x1="9" x2="9" y1="1.5" y2="16.5" gradientUnits="userSpaceOnUse">
+			<stop stop-color="rgb(141,203,253)" offset="0.00085107761" stop-opacity="1" />
+			<stop stop-color="rgb(5,120,255)" offset="1" stop-opacity="1" />
+		</linearGradient>
+	</defs>
+	<g id="编组备份">
+		<path id="路径" d="M0 0L18 0L18 18L0 18L0 0Z" fill-rule="evenodd" />
+		<path id="形状" d="M6.75 1.50238L6.75 1.5L14.9984 1.5C15.4135 1.5 15.75 1.84148 15.75 2.24386L15.75 15.7562C15.75 16.167 15.4163 16.5 15.005 16.5L2.99506 16.5C2.58358 16.5 2.25 16.1626 2.25 15.7449L2.25 6L6.75 1.50238ZM8.25 6.75L8.25 3L14.25 3L14.25 15L3.75 15L3.75 7.5L7.5 7.5C7.91422 7.5 8.25 7.16422 8.25 6.75ZM4.37188 6L6.75 6L6.75 3.62314L4.37188 6Z" fill="rgb(0,0,0)" fill-rule="evenodd" />
+		<path id="形状" d="M6.75 1.50238L6.75 1.5L14.9984 1.5C15.4135 1.5 15.75 1.84148 15.75 2.24386L15.75 15.7562C15.75 16.167 15.4163 16.5 15.005 16.5L2.99506 16.5C2.58358 16.5 2.25 16.1626 2.25 15.7449L2.25 6L6.75 1.50238ZM8.25 6.75L8.25 3L14.25 3L14.25 15L3.75 15L3.75 7.5L7.5 7.5C7.91422 7.5 8.25 7.16422 8.25 6.75ZM4.37188 6L6.75 6L6.75 3.62314L4.37188 6Z" fill="url(#paint_linear_4)" fill-rule="evenodd" />
+	</g>
+</svg>

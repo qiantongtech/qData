@@ -24,14 +24,7 @@
 
 package tech.qiantong.qdata.module.dm.controller.admin.dm;
 
-import javax.annotation.Resource;
-import javax.validation.Valid;
-import java.util.Arrays;
-
 import cn.hutool.core.date.DateUtil;
-
-import java.util.List;
-
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -49,8 +42,12 @@ import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataLayerSpecifica
 import tech.qiantong.qdata.module.dm.dal.dataobject.dm.DmDataLayerSpecificationDO;
 import tech.qiantong.qdata.module.dm.service.dm.IDmDataLayerSpecificationService;
 
+import javax.annotation.Resource;
+import javax.validation.Valid;
+import java.util.Arrays;
+
 /**
- * Data Warehouse Layer Specification Controller
+ * 数仓分层-规范管理Controller
  *
  * @author FXB
  * @date 2026-03-24
@@ -81,7 +78,7 @@ public class DmDataLayerSpecificationController extends BaseController {
 
     @Operation(summary = "新增数仓分层-规范管理")
     @PreAuthorize("@ss.hasPermi('dm:dataLayer:add')")
-    @Log(title = "log.op.title.dm.data.layer.spec", businessType = BusinessType.INSERT)
+    @Log(title = "数仓分层-规范管理", businessType = BusinessType.INSERT)
     @PostMapping
     public CommonResult<Long> add(@Valid @RequestBody DmDataLayerSpecificationSaveReqVO dmDataLayerSpecification) {
         dmDataLayerSpecification.setCreatorId(getUserId());
@@ -92,7 +89,7 @@ public class DmDataLayerSpecificationController extends BaseController {
 
     @Operation(summary = "修改数仓分层-规范管理")
     @PreAuthorize("@ss.hasPermi('dm:dataLayer:edit')")
-    @Log(title = "log.op.title.dm.data.layer.spec", businessType = BusinessType.UPDATE)
+    @Log(title = "数仓分层-规范管理", businessType = BusinessType.UPDATE)
     @PutMapping
     public CommonResult<Integer> edit(@Valid @RequestBody DmDataLayerSpecificationSaveReqVO dmDataLayerSpecification) {
         dmDataLayerSpecification.setUpdatorId(getUserId());
@@ -103,7 +100,7 @@ public class DmDataLayerSpecificationController extends BaseController {
 
     @Operation(summary = "删除数仓分层-规范管理")
     @PreAuthorize("@ss.hasPermi('dm:dataLayer:remove')")
-    @Log(title = "log.op.title.dm.data.layer.spec", businessType = BusinessType.DELETE)
+    @Log(title = "数仓分层-规范管理", businessType = BusinessType.DELETE)
     @DeleteMapping("/{ids}")
     public CommonResult<Integer> remove(@PathVariable Long[] ids) {
         return CommonResult.toAjax(dmDataLayerSpecificationService.removeDmDataLayerSpecification(Arrays.asList(ids)));

@@ -21,14 +21,21 @@
  *
  * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
  */
-
 package tech.qiantong.qdata.common.database.dialect;
 
 /**
- * MariaDB database dialect
+ * MariaDB 数据库方言
  *
  * @author QianTongDC
  * @date 2022-11-14
  */
 public class MariaDBDialect extends MySqlDialect {
+
+    /**
+     * 返回当前数据库使用的 JDBC 驱动类名。
+     */
+    @Override
+    public String getDriver() {
+        return "org.mariadb.jdbc.Driver";
+    }
 }

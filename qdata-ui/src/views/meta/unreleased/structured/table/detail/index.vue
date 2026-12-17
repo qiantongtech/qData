@@ -35,7 +35,7 @@
               {{ getFormatValue(form.tableName) }}
             </div>
             <div>
-              <dict-tag
+              <qt-dict-tag
                 :options="toValue(dicts.meta_task_status)"
                 :value="form.status"
               />
@@ -45,11 +45,11 @@
             <el-button
               type="primary"
               plain
-              class="fh_btn"
               @mousedown="(e) => e.preventDefault()"
               @click="router.back"
+              class="back-button"
             >
-              <svg-icon iconClass="fhs" />{{ td("common.button.return") }}
+              <qt-svg-icon iconClass="fhs" />{{ td("common.button.return") }}
             </el-button>
           </div>
         </div>
@@ -71,7 +71,7 @@
                 {{ td("meta.unreleased.structured.table.detail.dbType") }}
               </div>
               <div class="infotop-row-value">
-                <dict-tag
+                <qt-dict-tag
                   :options="toValue(dicts.datasource_type)"
                   :value="form.dbRespVO?.dbType"
                 />
@@ -134,8 +134,10 @@
     </div>
   </div>
 </template>
+
 <script setup name="DatabaseDetail">
 import useDefaultLang from "@/composables/useDefaultLang";
+
 import {
   computed,
   getCurrentInstance,
@@ -144,7 +146,9 @@ import {
   toValue,
   defineAsyncComponent,
 } from "vue";
+
 import { useRouter, useRoute } from "vue-router";
+
 import { getTable } from "@/api/mc/unreleased/table";
 import { listDomain } from "@/api/att/domain/domain.js";
 import { getParentLabelPath } from "@/utils/anivia.js";
@@ -152,35 +156,23 @@ import { getParentLabelPath } from "@/utils/anivia.js";
 const { td } = useDefaultLang();
 const tabData = [
   {
-    key: "BaseInfo",
-    label: td("meta.unreleased.structured.table.detail.baseInfo"),
-  },
-  {
     key: "ColumnList",
     label: td("meta.unreleased.structured.table.detail.columnList"),
   },
-  // {
-  //   key: "DataGovern",
-  //   label: "data governance",
-  // },
-  // {
-  //   key: "LineageAnalysis",
-  //   label: "ancestry analysis",
-  // },
-  // {
-  //   key: "ImpactAnalysis",
-  //   label: "Impact Analysis",
-  // },
   {
     key: "VersionManagement",
     label: td("meta.unreleased.structured.table.detail.versionManagement"),
   },
+  {
+    key: "BaseInfo",
+    label: td("meta.unreleased.structured.table.detail.baseInfo"),
+  },
 ];
 const tabComponent = {
-  BaseInfo: defineAsyncComponent(() => import("./BaseInfo.vue")),
-  ColumnList: defineAsyncComponent(() => import("./ColumnList.vue")),
+  BaseInfo: defineAsyncComponent(() => import("./baseInfo.vue")),
+  ColumnList: defineAsyncComponent(() => import("./columnList.vue")),
   VersionManagement: defineAsyncComponent(() =>
-    import("./VersionManagement.vue")
+    import("./versionManagement.vue")
   ),
 };
 
@@ -201,7 +193,7 @@ const store = reactive({
   form: {},
   treeDomains: [],
   domains: [],
-  tab: route.query.tab || "BaseInfo",
+  tab: route.query.tab || "ColumnList",
   datasources: [],
 });
 

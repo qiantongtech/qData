@@ -54,7 +54,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Business Category Domain Relation Controller
+ * 业务分类数据域关联关系Controller
  *
  * @author qdata
  * @date 2026-04-12
@@ -77,18 +77,18 @@ public class DmBusinessDomainRelController extends BaseController {
 
     @Operation(summary = "导出业务分类数据域关联关系列表")
     @PreAuthorize("@ss.hasPermi('dm:businessdomainrel:export')")
-    @Log(title = "log.op.title.dm.business.domain.rel", businessType = BusinessType.EXPORT)
+    @Log(title = "业务分类数据域关联关系", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
     public void export(HttpServletResponse response, DmBusinessDomainRelPageReqVO exportReqVO) {
         exportReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<DmBusinessDomainRelDO> list = (List<DmBusinessDomainRelDO>) dmBusinessDomainRelService.getDmBusinessDomainRelPage(exportReqVO).getRows();
         ExcelUtil<DmBusinessDomainRelRespVO> util = new ExcelUtil<>(DmBusinessDomainRelRespVO.class);
-        util.exportExcel(response, DmBusinessDomainRelConvert.INSTANCE.convertToRespVOList(list), "Application Management Data");
+        util.exportExcel(response, DmBusinessDomainRelConvert.INSTANCE.convertToRespVOList(list), "应用管理数据");
     }
 
     @Operation(summary = "导入业务分类数据域关联关系列表")
     @PreAuthorize("@ss.hasPermi('dm:businessdomainrel:import')")
-    @Log(title = "log.op.title.dm.business.domain.rel", businessType = BusinessType.IMPORT)
+    @Log(title = "业务分类数据域关联关系", businessType = BusinessType.IMPORT)
     @PostMapping("/importData")
     public AjaxResult importData(MultipartFile file, boolean updateSupport) throws Exception {
         ExcelUtil<DmBusinessDomainRelRespVO> util = new ExcelUtil<>(DmBusinessDomainRelRespVO.class);
@@ -108,7 +108,7 @@ public class DmBusinessDomainRelController extends BaseController {
 
     @Operation(summary = "新增业务分类数据域关联关系")
     @PreAuthorize("@ss.hasPermi('dm:businessdomainrel:add')")
-    @Log(title = "log.op.title.dm.business.domain.rel", businessType = BusinessType.INSERT)
+    @Log(title = "业务分类数据域关联关系", businessType = BusinessType.INSERT)
     @PostMapping
     public CommonResult<Long> add(@Valid @RequestBody DmBusinessDomainRelSaveReqVO dmBusinessDomainRel) {
         dmBusinessDomainRel.setCreatorId(getUserId());
@@ -119,7 +119,7 @@ public class DmBusinessDomainRelController extends BaseController {
 
     @Operation(summary = "修改业务分类数据域关联关系")
     @PreAuthorize("@ss.hasPermi('dm:businessdomainrel:edit')")
-    @Log(title = "log.op.title.dm.business.domain.rel", businessType = BusinessType.UPDATE)
+    @Log(title = "业务分类数据域关联关系", businessType = BusinessType.UPDATE)
     @PutMapping
     public CommonResult<Integer> edit(@Valid @RequestBody DmBusinessDomainRelSaveReqVO dmBusinessDomainRel) {
         dmBusinessDomainRel.setUpdatorId(getUserId());
@@ -130,7 +130,7 @@ public class DmBusinessDomainRelController extends BaseController {
 
     @Operation(summary = "删除业务分类数据域关联关系")
     @PreAuthorize("@ss.hasPermi('dm:businessdomainrel:remove')")
-    @Log(title = "log.op.title.dm.business.domain.rel", businessType = BusinessType.DELETE)
+    @Log(title = "业务分类数据域关联关系", businessType = BusinessType.DELETE)
     @DeleteMapping("/{ids}")
     public CommonResult<Integer> remove(@PathVariable Long[] ids) {
         return CommonResult.toAjax(dmBusinessDomainRelService.removeDmBusinessDomainRel(Arrays.asList(ids)));
@@ -138,7 +138,7 @@ public class DmBusinessDomainRelController extends BaseController {
 
     @Operation(summary = "删除业务分类数据域关联关系")
     @PreAuthorize("@ss.hasPermi('dm:businessdomainrel:remove')")
-    @Log(title = "log.op.title.dm.business.domain.rel", businessType = BusinessType.DELETE)
+    @Log(title = "业务分类数据域关联关系", businessType = BusinessType.DELETE)
     @DeleteMapping("/deletebyDomainId/{domainId}/{businessCategoryId}")
     public CommonResult<Integer> deletebyDomainId(@PathVariable Long domainId, @PathVariable Long businessCategoryId) {
         return CommonResult.toAjax(dmBusinessDomainRelService.removeDmBusinessDomainRelByDomainId(domainId, businessCategoryId));

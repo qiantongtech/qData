@@ -24,14 +24,13 @@
 
 package tech.qiantong.qdata.module.dpp.convert.etl;
 
+import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskLogPageReqVO;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskLogRespVO;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskLogSaveReqVO;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskLogDO;
-
-import java.util.List;
 
 /**
  * Data Integration Task Log Convert

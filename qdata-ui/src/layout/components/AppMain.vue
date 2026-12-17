@@ -29,7 +29,7 @@
       <transition name="fade-transform" mode="out-in">
         <div class="app-main-inner">
           <keep-alive :include="tagsViewStore.cachedViews">
-            <component v-if="!route.meta.link" :is="Component" :key="route.path"/>
+            <component v-if="!route.meta.link" :is="Component" :key="route.path" />
           </keep-alive>
         </div>
       </transition>
@@ -52,7 +52,7 @@ const tagsViewStore = useTagsViewStore()
   //width: 100%;
   //position: relative;
   //overflow: hidden;
-  background-color: #F0F2F5;
+  background-color: var(--qt-page-background);
   min-height: calc(100vh) !important;
   width: 100%;
   position: relative;
@@ -68,7 +68,7 @@ const tagsViewStore = useTagsViewStore()
   padding-top: 60px;
 }
 
-.hasTagsView {
+.has-tags-view {
   .app-main {
     /* 84 = navbar + tags-view = 60 + 34 */
     min-height: calc(100vh - 94px);

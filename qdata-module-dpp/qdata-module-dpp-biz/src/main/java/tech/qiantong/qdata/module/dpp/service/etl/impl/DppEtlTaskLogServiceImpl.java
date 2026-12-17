@@ -24,30 +24,31 @@
 
 package tech.qiantong.qdata.module.dpp.service.etl.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.github.yulichang.wrapper.MPJLambdaWrapper;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import tech.qiantong.qdata.common.core.page.PageResult;
-import tech.qiantong.qdata.common.exception.ServiceException;
-import tech.qiantong.qdata.common.utils.MessageUtils;
-import tech.qiantong.qdata.common.utils.StringUtils;
-import tech.qiantong.qdata.common.utils.object.BeanUtils;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskLogPageReqVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskLogRespVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskLogSaveReqVO;
-import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskLogDO;
-import tech.qiantong.qdata.module.dpp.dal.mapper.etl.DppEtlTaskLogMapper;
-import tech.qiantong.qdata.module.dpp.service.etl.IDppEtlTaskLogService;
-
-import javax.annotation.Resource;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import com.github.yulichang.wrapper.MPJLambdaWrapper;
+import lombok.extern.slf4j.Slf4j;
+import javax.annotation.Resource;
+import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.common.utils.object.BeanUtils;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import tech.qiantong.qdata.common.exception.ServiceException;
+import java.util.ArrayList;
+import tech.qiantong.qdata.common.utils.StringUtils;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeRespVO;
+import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskLogPageReqVO;
+import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskLogRespVO;
+import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskLogSaveReqVO;
+import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlNodeDO;
+import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskLogDO;
+import tech.qiantong.qdata.module.dpp.dal.mapper.etl.DppEtlTaskLogMapper;
+import tech.qiantong.qdata.module.dpp.service.etl.IDppEtlTaskLogService;
 /**
  * Data Integration Task - Log Service business layer processing
  *
@@ -72,8 +73,8 @@ public class DppEtlTaskLogServiceImpl  extends ServiceImpl<DppEtlTaskLogMapper,D
         wrapper.selectAll(DppEtlTaskLogDO.class)
                 .eq(StringUtils.isNotEmpty(reqVO.getCode()) , DppEtlTaskLogDO::getCode, reqVO.getCode())
                 .eq(reqVO.getVersion() != null, DppEtlTaskLogDO::getVersion, reqVO.getVersion());
-        DppEtlTaskLogDO dppEtlNodeLogDO = dppEtlTaskLogMapper.selectOne(wrapper);
-        return BeanUtils.toBean(dppEtlNodeLogDO, DppEtlTaskLogRespVO.class);
+        DppEtlTaskLogDO dppEtlTaskLogDO = dppEtlTaskLogMapper.selectOne(wrapper);
+        return BeanUtils.toBean(dppEtlTaskLogDO, DppEtlTaskLogRespVO.class);
     }
 
     @Override
@@ -131,7 +132,7 @@ public class DppEtlTaskLogServiceImpl  extends ServiceImpl<DppEtlTaskLogMapper,D
         @Override
         public String importDppEtlTaskLog(List<DppEtlTaskLogRespVO> importExcelList, boolean isUpdateSupport, String operName) {
             if (StringUtils.isNull(importExcelList) || importExcelList.size() == 0) {
-                throw new ServiceException("dpp.error.import.empty", "Import data cannot be empty!");
+                throw new ServiceException("导入数据不能为空！");
             }
 
             int successNum = 0;
@@ -149,17 +150,14 @@ public class DppEtlTaskLogServiceImpl  extends ServiceImpl<DppEtlTaskLogMapper,D
                             if (existingDppEtlTaskLog != null) {
                                 dppEtlTaskLogMapper.updateById(dppEtlTaskLogDO);
                                 successNum++;
-                                successMessages.add(MessageUtils.messageWithFallback("dpp.import.update.success",
-                                        "Data update successful, ID {0} {1} record.", dppEtlTaskLogId, MessageUtils.messageWithFallback("dpp.entity.etl.task.log", "Data integration task log")));
+                                successMessages.add("数据更新成功，ID为 " + dppEtlTaskLogId + " 的数据集成任务-日志记录。");
                             } else {
                                 failureNum++;
-                                failureMessages.add(MessageUtils.messageWithFallback("dpp.import.update.fail",
-                                        "Data update failed, ID {0} {1} record does not exist.", dppEtlTaskLogId, MessageUtils.messageWithFallback("dpp.entity.etl.task.log", "Data integration task log")));
+                                failureMessages.add("数据更新失败，ID为 " + dppEtlTaskLogId + " 的数据集成任务-日志记录不存在。");
                             }
                         } else {
                             failureNum++;
-                            failureMessages.add(MessageUtils.messageWithFallback("dpp.import.update.id.missing",
-                                    "Data update failed, record ID does not exist."));
+                            failureMessages.add("数据更新失败，某条记录的ID不存在。");
                         }
                     } else {
                         QueryWrapper<DppEtlTaskLogDO> queryWrapper = new QueryWrapper<>();
@@ -168,32 +166,26 @@ public class DppEtlTaskLogServiceImpl  extends ServiceImpl<DppEtlTaskLogMapper,D
                         if (existingDppEtlTaskLog == null) {
                             dppEtlTaskLogMapper.insert(dppEtlTaskLogDO);
                             successNum++;
-                            successMessages.add(MessageUtils.messageWithFallback("dpp.import.insert.success",
-                                    "Data insert successful, ID {0} {1} record.", dppEtlTaskLogId, MessageUtils.messageWithFallback("dpp.entity.etl.task.log", "Data integration task log")));
+                            successMessages.add("数据插入成功，ID为 " + dppEtlTaskLogId + " 的数据集成任务-日志记录。");
                         } else {
                             failureNum++;
-                            failureMessages.add(MessageUtils.messageWithFallback("dpp.import.insert.fail",
-                                    "Data insert failed, ID {0} {1} record already exists.", dppEtlTaskLogId, MessageUtils.messageWithFallback("dpp.entity.etl.task.log", "Data integration task log")));
+                            failureMessages.add("数据插入失败，ID为 " + dppEtlTaskLogId + " 的数据集成任务-日志记录已存在。");
                         }
                     }
                 } catch (Exception e) {
                     failureNum++;
-                    String errorMsg = MessageUtils.messageWithFallback("dpp.import.error.detail",
-                "Data import failed, error: {0}", e.getMessage());
+                    String errorMsg = "数据导入失败，错误信息：" + e.getMessage();
                     failureMessages.add(errorMsg);
                     log.error(errorMsg, e);
                 }
             }
             StringBuilder resultMsg = new StringBuilder();
             if (failureNum > 0) {
-                String failureDetails = String.join("<br/>", failureMessages);
-                resultMsg.append(MessageUtils.messageWithFallback("dpp.import.result.fail",
-                        "Import failed! {0} records have incorrect format, errors:<br/>{1}",
-                        failureNum, failureDetails));
-                throw new ServiceException("dpp.error.import.fail", resultMsg.toString(), resultMsg.toString());
+                resultMsg.append("很抱歉，导入失败！共 ").append(failureNum).append(" 条数据格式不正确，错误如下：");
+                resultMsg.append("<br/>").append(String.join("<br/>", failureMessages));
+                throw new ServiceException(resultMsg.toString());
             } else {
-                resultMsg.append(MessageUtils.messageWithFallback("dpp.import.result.success",
-                        "Congratulations! All data imported! Total: {0} records.", successNum));
+                resultMsg.append("恭喜您，数据已全部导入成功！共 ").append(successNum).append(" 条。");
             }
             return resultMsg.toString();
         }

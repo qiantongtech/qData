@@ -24,66 +24,93 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <div class="pagecont-top" v-show="showSearch">
-      <el-form class="btn-style" :model="queryParams" ref="queryRef" v-show="showSearch" :inline="true">
-        <el-form-item :label="td('sys.system.roleAuth.userName')" prop="userName">
-          <el-input v-model="queryParams.userName" :placeholder="td('sys.system.roleAuth.userNamePlaceholder')" clearable @keyup.enter="handleQuery" />
-        </el-form-item>
-        <el-form-item :label="td('sys.system.roleAuth.phone')" prop="phonenumber">
-          <el-input v-model="queryParams.phonenumber" :placeholder="td('sys.system.roleAuth.phonePlaceholder')" clearable @keyup.enter="handleQuery" />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" icon="Search" @click="handleQuery">{{ td('common.button.query') }}</el-button>
-          <el-button icon="Refresh" @click="resetQuery">{{ td('common.button.reset') }}</el-button>
-        </el-form-item>
-      </el-form>
-    </div>
-
-    <div class="pagecont-bottom">
-      <div class="justify-between mb15">
-        <el-row :gutter="10" class="btn-style">
-          <el-col :span="1.5">
-            <el-button type="primary" plain icon="Plus" @click="openSelectUser"
-              v-hasPermi="['system:role:add']">{{ td('sys.system.roleAuth.addUser') }}</el-button>
-          </el-col>
-          <el-col :span="1.5">
-            <el-button type="danger" plain icon="CircleClose" :disabled="multiple" @click="cancelAuthUserAll"
-              v-hasPermi="['system:role:remove']">{{ td('sys.system.roleAuth.batchCancelAuth') }}</el-button>
-          </el-col>
-          <el-col :span="1.5">
-            <el-button type="warning" plain icon="Close" @click="handleClose">{{ td('common.button.close') }}</el-button>
-          </el-col>
-        </el-row>
-        <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
-      </div>
-
-      <el-table stripe height="60vh" v-loading="loading" :data="userList" @selection-change="handleSelectionChange">
-        <el-table-column type="selection" width="55" align="center" />
-        <el-table-column :label="td('sys.system.roleAuth.userName')" prop="userName" :show-overflow-tooltip="true" />
-        <el-table-column :label="td('sys.system.roleAuth.userNickName')" prop="nickName" :show-overflow-tooltip="true" />
-        <el-table-column :label="td('sys.system.roleAuth.email')" prop="email" :show-overflow-tooltip="true" />
-        <el-table-column :label="td('sys.system.roleAuth.mobile')" prop="phonenumber" :show-overflow-tooltip="true" />
-        <el-table-column :label="td('common.texts.status')" align="center" prop="status">
-          <template #default="scope">
-            <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
+    <qt-wrap
+      :columns="tableColumns"
+      :table-ref="listTableRef"
+      v-model:show-search="showSearch"
+      :config="{ actions: { table: { columns: false } } }"
+    >
+      <template #search>
+        <qt-search-bar
+          :params="queryParams"
+          ref="queryRef"
+          :config="{ form: { class: 'btn-style' } }"
+          @query="handleQuery"
+          @reset="resetQuery"
+        >
+          <template #fields>
+            <el-form-item :label="td('sys.system.roleAuth.userName')" prop="userName">
+              <el-input
+                v-model="queryParams.userName"
+                :placeholder="td('sys.system.roleAuth.userNamePlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('sys.system.roleAuth.phone')" prop="phonenumber">
+              <el-input
+                v-model="queryParams.phonenumber"
+                :placeholder="td('sys.system.roleAuth.phonePlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
           </template>
-        </el-table-column>
-        <el-table-column :label="td('common.texts.createdTime')" align="center" prop="createTime" width="180">
-          <template #default="scope">
-            <span>{{ parseTime(scope.row.createTime) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width">
-          <template #default="scope">
-            <el-button link type="primary" icon="CircleClose" @click="cancelAuthUser(scope.row)"
-              v-hasPermi="['system:role:remove']">{{ td('sys.system.roleAuth.cancelAuth') }}</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+        </qt-search-bar>
+      </template>
+      <template #actions-data>
+        <el-button
+          type="primary"
+          plain
+          icon="Plus"
+          @click="openSelectUser"
+          v-hasPermi="['system:role:add']"
+        >{{ td('sys.system.roleAuth.addUser') }}</el-button>
+        <el-button
+          type="danger"
+          plain
+          icon="CircleClose"
+          :disabled="multiple"
+          @click="cancelAuthUserAll"
+          v-hasPermi="['system:role:remove']"
+        >{{ td('sys.system.roleAuth.batchCancelAuth') }}</el-button>
+        <el-button
+          type="warning"
+          plain
+          icon="Close"
+          @click="handleClose"
+        >{{ td('common.button.close') }}</el-button>
+      </template>
+      <qt-table
+        :columns="tableColumns"
+        ref="listTableRef"
+        stripe
+        height="60vh"
+        :data="userList"
+        @selection-change="handleSelectionChange"
+        :refresh="getList"
+        :loading="loading"
+        v-model:page="queryParams.pageNum"
+        v-model:limit="queryParams.pageSize"
+        :total="total"
+        @pagination="getList"
+        :hide-empty-pagination="false"
+      >
+        <template #actions="scope">
+          <el-button
+            link
+            type="primary"
+            icon="CircleClose"
+            @click="cancelAuthUser(scope.row)"
+            v-hasPermi="['system:role:remove']"
+          >{{ td('sys.system.roleAuth.cancelAuth') }}</el-button>
+        </template>
 
-      <pagination :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize"
-        @pagination="getList" />
-    </div>
+        <template #dictStatus="{ row }">
+          <qt-dict-tag :options="sys_normal_disable" :value="row.status" />
+        </template>
+      </qt-table>
+    </qt-wrap>
     <select-user ref="selectRef" :roleId="queryParams.roleId" @ok="handleQuery" />
   </div>
 </template>
@@ -93,11 +120,11 @@ import useDefaultLang from "@/composables/useDefaultLang";
 import selectUser from "./selectUser.vue";
 import { allocatedUserList, authUserCancel, authUserCancelAll } from "@/api/system/system/role.js";
 
+const listTableRef = ref(null);
+
 const { td } = useDefaultLang();
 const route = useRoute();
 const { proxy } = getCurrentInstance();
-const { sys_normal_disable } = proxy.useDict("sys_normal_disable");
-
 const userList = ref([]);
 const loading = ref(true);
 const showSearch = ref(true);
@@ -125,7 +152,7 @@ function getList() {
 
 /** back button */
 function handleClose() {
-  const obj = { path: "/system/role" };
+  const obj = { path: "/sys/role" };
   proxy.$tab.closeOpenPage(obj);
 }
 
@@ -155,7 +182,7 @@ function openSelectUser() {
 /** Cancel authorization button operation */
 function cancelAuthUser(row) {
   proxy.$modal
-    .confirm(td('sys.system.roleAuth.confirmCancelAuth', { name: row.userName }))
+    .confirm(td('sys.system.roleAuth.confirmCancelAuth', '', { name: row.userName }))
     .then(function () {
       return authUserCancel({ userId: row.userId, roleId: queryParams.roleId });
     })
@@ -183,4 +210,57 @@ function cancelAuthUserAll(row) {
 }
 
 getList();
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableColumns = computed(() => reactive([
+  {
+    type: "selection",
+    width: 55,
+    align: "center",
+    minWidth: 55,
+  },
+  {
+    label: unref(td)('sys.system.roleAuth.userName'),
+    prop: "userName",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.system.roleAuth.userNickName'),
+    prop: "nickName",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.system.roleAuth.email'),
+    prop: "email",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.system.roleAuth.mobile'),
+    prop: "phonenumber",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('common.texts.status'),
+    align: "center",
+    columnKey: "status",
+    slot: "dictStatus",
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 180,
+    date: "{y}-{m}-{d} {h}:{i}:{s}",
+    minWidth: 180,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    slot: "actions",
+  }
+]));
+
+// Keep dictionary refs in the page while using configured table columns.
+const { sys_normal_disable } = getCurrentInstance().proxy.useDict("sys_normal_disable");
 </script>

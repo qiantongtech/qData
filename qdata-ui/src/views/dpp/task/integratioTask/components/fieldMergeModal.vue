@@ -27,7 +27,7 @@
     v-model="dialogVisible"
     draggable
     class="medium-dialog"
-    :title="dialogTitle"
+    :title="title"
       destroy-on-close
   >
     <el-form
@@ -35,17 +35,17 @@
       :model="form.ruleConfig.fieldMerge"
       :rules="formRules"
       label-width="150px"
-     :label-position="labelPosition">
+    >
       <el-row :gutter="20">
         <!-- Select field (single choice) -->
         <el-col :span="12">
           <el-form-item
-            :label="td('dpp.integration.selectField', 'Select Field')"
+            label="选择字段"
             prop="sourceField"
-           :label-position="labelPosition">
+          >
             <el-select
               v-model="form.ruleConfig.fieldMerge.sourceField"
-              :placeholder="td('dpp.integration.selectFieldPlaceholder', 'Please select field name')"
+              placeholder="请选择字段名称"
               filterable
               :disabled="row.columnName"
             >
@@ -63,14 +63,15 @@
         <!-- Merge fields (multiple selection) -->
         <el-col :span="12">
           <el-form-item
-            :label="td('dpp.integration.mergeFields', 'Merge Fields')"
+            label="合并字段"
             prop="sourceFields"
-           :label-position="labelPosition">
-            <el-select
+          >
+            <qt-select
               v-model="form.ruleConfig.fieldMerge.sourceFields"
-              :placeholder="td('dpp.integration.selectFieldPlaceholder', 'Please select field name')"
+              placeholder="请选择字段名称"
               filterable
-             collapse-tags multiple
+              collapse-tags
+              multiple
             >
               <el-option
                 v-for="dict in tableFields"
@@ -78,19 +79,19 @@
                 :label="dict.columnName"
                 :value="dict.columnName"
               />
-            </el-select>
+            </qt-select>
           </el-form-item>
         </el-col>
 
         <!-- delimiter -->
         <el-col :span="12">
           <el-form-item
-            :label="td('dpp.integration.separator', 'Separator')"
+            label="分隔符"
             prop="separator"
-           :label-position="labelPosition">
+          >
             <el-input
               v-model="form.ruleConfig.fieldMerge.separator"
-              :placeholder="td('dpp.integration.separatorPlaceholder', 'Please enter separator (cannot contain Chinese)')"
+              placeholder="请输入分隔符（不能包含中文）"
             />
           </el-form-item>
         </el-col>
@@ -98,17 +99,17 @@
         <!-- Null value handling -->
         <el-col :span="12">
           <el-form-item
-            :label="td('dpp.integration.nullHandling', 'Null Handling')"
+            label="空值处理"
             prop="handleNull"
-           :label-position="labelPosition">
+          >
             <el-select
               v-model="form.ruleConfig.fieldMerge.handleNull"
-              :placeholder="td('dpp.integration.nullHandlingPlaceholder', 'Please select null handling method')"
+              placeholder="请选择空值处理方式"
               filterable
             >
-              <el-option :label="td('dpp.integration.keepAsNull', 'Keep as Null')" value="keep" />
-              <el-option :label="td('dpp.integration.replaceWithDefault', 'Replace with Default Value')" value="default" />
-              <el-option :label="td('dpp.integration.deleteRecord', 'Delete Record')" value="remove" />
+              <el-option label="保留为空" value="keep" />
+              <el-option label="替换为默认值" value="default" />
+              <el-option label="删除该条记录" value="remove" />
             </el-select>
           </el-form-item>
         </el-col>
@@ -116,12 +117,12 @@
         <!-- Default value (only shown when default is selected) -->
         <el-col :span="12" v-if="form.ruleConfig.fieldMerge.handleNull === 'default'">
           <el-form-item
-            :label="td('dpp.integration.defaultValueLabel', 'Default Value')"
+            label="默认值"
             prop="defaultValue"
-           :label-position="labelPosition">
+          >
             <el-input
               v-model="form.ruleConfig.fieldMerge.defaultValue"
-              :placeholder="td('dpp.integration.defaultValuePlaceholder', 'Please enter default value')"
+              placeholder="请输入默认值"
             />
           </el-form-item>
         </el-col>
@@ -129,12 +130,12 @@
         <!-- Whether to remove spaces -->
         <el-col :span="12">
           <el-form-item
-            :label="td('dpp.integration.trimLeadingTrailingSpace', 'Trim Leading/Trailing Spaces')"
+            label="是否去除首尾空格"
             prop="trimSpace"
-           :label-position="labelPosition">
+          >
             <el-radio-group v-model="form.ruleConfig.fieldMerge.trimSpace">
-              <el-radio :label="true">{{ td('dpp.integration.yes', 'Yes') }}</el-radio>
-              <el-radio :label="false">{{ td('dpp.integration.no', 'No') }}</el-radio>
+              <el-radio :label="true">是</el-radio>
+              <el-radio :label="false">否</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-col>
@@ -143,32 +144,31 @@
 
     <template #footer>
       <div style="text-align: right">
-        <el-button @click="closeDialog">{{ td('common.button.close') }}</el-button>
-        <el-button type="primary" @click="submitForm">{{ td('common.button.save') }}</el-button>
+        <el-button @click="closeDialog">关闭</el-button>
+        <el-button type="primary" @click="submitForm">保存</el-button>
       </div>
     </template>
   </el-dialog>
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
 import { ref, watch, computed } from "vue";
 
-const { td } = useDefaultLang();// props
+// props
 const props = defineProps({
   visibleDialogs: { type: Boolean, default: true },
-  title: { type: String, default: '' },
+  title: { type: String, default: "字段合并规则配置" },
   row: { type: Object, default: () => ({}) },
   tableFields: { type: Array, default: () => [] },
   fieldFields: { type: Array, default: () => [] },
   id: { type: String, default: "" },
 });
-const dialogTitle = computed(() => props.title || td("dpp.integration.fieldMergeConfig", "Field Merge Rule Config"));
 const usedFields = computed(() => {
   return props.fieldFields
     ?.map(f => f?.columnName)
-    .filter(Boolean);
+    .filter(Boolean); 
 });
+
 
 
 // emits
@@ -200,22 +200,22 @@ const formRef = ref(null);
 
 // Form validation rules
 const formRules = {
-  sourceField: [{ required: true, message: td("dpp.integration.selectFieldRequired", "Please select field"), trigger: "change" }],
-  sourceFields: [{ required: true, message: td("dpp.integration.selectFieldRequired", "Please select field"), trigger: "change" }],
+  sourceField: [{ required: true, message: "请选择字段", trigger: "change" }],
+  sourceFields: [{ required: true, message: "请选择字段", trigger: "change" }],
   separator: [
-    { required: true, message: td("dpp.integration.separatorRequired", "Please enter separator"), trigger: "blur" },
+    { required: true, message: "请输入分隔符", trigger: "blur" },
     {
       pattern: /^[^\u4e00-\u9fa5]+$/,
-      message: td("dpp.integration.separatorNoChinese", "Separator cannot contain Chinese"),
+      message: "分隔符不能包含中文",
       trigger: "blur",
     },
   ],
-  handleNull: [{ required: true, message: td("dpp.integration.nullHandlingRequired", "Please select null handling method"), trigger: "change" }],
+  handleNull: [{ required: true, message: "请选择空值处理方式", trigger: "change" }],
   defaultValue: [
     {
       validator: (rule, value, callback) => {
         if (form.value.ruleConfig.fieldMerge.handleNull === "default" && !value) {
-          callback(new Error(td("dpp.integration.defaultValueRequired", "Please enter default value")));
+          callback(new Error("请输入默认值"));
         } else {
           callback();
         }
@@ -223,7 +223,7 @@ const formRules = {
       trigger: "blur",
     },
   ],
-  trimSpace: [{ required: true, message: td("dpp.integration.trimSpaceRequired", "Please select whether to trim spaces"), trigger: "change" }],
+  trimSpace: [{ required: true, message: "请选择是否去除空格", trigger: "change" }],
 };
 
 // Monitor the pop-up window display and initialize the data when it pops up
@@ -242,7 +242,7 @@ watch(
               ruleConfig: parsed,
             };
           } catch (err) {
-            console.error("Failed to parse ruleConfig JSON:", err);
+            console.error("ruleConfig JSON 解析失败:", err);
           }
         }
       } else {
@@ -314,7 +314,7 @@ function submitForm() {
 <style scoped lang="scss">
 .medium-dialog {
   .el-form-item {
-    margin-bottom: 16px;
+    margin-bottom: var(--qt-space-4);
   }
 }
 </style>

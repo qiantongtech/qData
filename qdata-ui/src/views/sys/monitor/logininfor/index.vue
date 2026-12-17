@@ -24,143 +24,128 @@
 
 <template>
    <div class="app-container" ref="app-container">
-      <div class="pagecont-top" v-show="showSearch">
-         <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true">
-            <el-form-item :label="td('sys.monitor.logininfor.loginAddr')" prop="ipaddr">
-               <el-input
-                  v-model="queryParams.ipaddr"
-                  :placeholder="td('sys.monitor.logininfor.loginAddrPlaceholder')"
-                  clearable
-                  class="el-form-input-width"
-                  @keyup.enter="handleQuery"
-               />
-            </el-form-item>
-            <el-form-item :label="td('sys.monitor.logininfor.userName')" prop="userName">
-               <el-input
-                  v-model="queryParams.userName"
-                  :placeholder="td('sys.monitor.logininfor.userNamePlaceholder')"
-                  clearable
-                  class="el-form-input-width"
-                  @keyup.enter="handleQuery"
-               />
-            </el-form-item>
-            <el-form-item :label="td('common.texts.status')" prop="status">
-               <el-select
-                  v-model="queryParams.status"
-                  :placeholder="td('sys.monitor.logininfor.loginStatus')"
-                  clearable
-                  class="el-form-input-width"
-               >
-                  <el-option
-                     v-for="dict in sys_common_status"
-                     :key="dict.value"
-                     :label="dict.label"
-                     :value="dict.value"
-                  />
-               </el-select>
-            </el-form-item>
-            <el-form-item :label="td('sys.monitor.logininfor.loginTime')">
-               <el-date-picker
-                  class="el-form-input-width"
-                  v-model="dateRange"
-                  value-format="YYYY-MM-DD HH:mm:ss"
-                  type="daterange"
-                  range-separator="-"
-                  :start-placeholder="td('common.form.startDatePlaceholder')"
-                  :end-placeholder="td('common.form.endDatePlaceholder')"
-                  :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]"
-               ></el-date-picker>
-            </el-form-item>
-            <el-form-item>
-               <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-                  <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-               </el-button>
-               <el-button @click="resetQuery" @mousedown="e => e.preventDefault()">
-                  <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-               </el-button>
-            </el-form-item>
-         </el-form>
-      </div>
-      <div  class="pagecont-bottom">
-         <div class="justify-between mb15">
-         <el-row :gutter="10" class="btn-style">
-            <el-col :span="1.5">
-               <el-button
-                  type="danger"
-                  plain
-                  icon="Delete"
-                  :disabled="multiple"
-                  @click="handleDelete"
-                  v-hasPermi="['monitor:logininfor:remove']"
-               >{{ td('common.button.delete') }}</el-button>
-            </el-col>
-            <el-col :span="1.5">
-               <el-button
-                  type="danger"
-                  plain
-                  icon="Delete"
-                  @click="handleClean"
-                  v-hasPermi="['monitor:logininfor:remove']"
-               >{{ td('sys.monitor.logininfor.clearAll') }}</el-button>
-            </el-col>
-            <el-col :span="1.5">
-               <el-button
-                  type="primary"
-                  plain
-                  icon="Unlock"
-                  :disabled="single"
-                  @click="handleUnlock"
-                  v-hasPermi="['monitor:logininfor:unlock']"
-               >{{ td('sys.monitor.logininfor.unlock') }}</el-button>
-            </el-col>
-            <el-col :span="1.5">
-               <el-button
-                  type="warning"
-                  plain
-                  icon="Download"
-                  @click="handleExport"
-                  v-hasPermi="['monitor:logininfor:export']"
-               >{{ td('common.button.export') }}</el-button>
-            </el-col>
-         </el-row>
-         <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
-         </div>
-
-         <el-table stripe height="60vh" ref="logininforRef" v-loading="loading" :data="logininforList" @selection-change="handleSelectionChange" :default-sort="defaultSort" @sort-change="handleSortChange">
-            <el-table-column type="selection" width="55" align="center" />
-            <el-table-column :label="td('sys.monitor.logininfor.accessNo')" align="center" prop="infoId" />
-            <el-table-column :label="td('sys.monitor.logininfor.userName')" width="120" align="center" prop="userName" :show-overflow-tooltip="true" sortable="custom" :sort-orders="['descending', 'ascending']" />
-            <el-table-column :label="td('sys.monitor.logininfor.address')" align="center" prop="ipaddr" :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.monitor.logininfor.loginLocation')" align="center" prop="loginLocation" :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.monitor.logininfor.os')" align="center" prop="os" :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.monitor.logininfor.browser')" align="center" prop="browser" :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.monitor.logininfor.loginStatus')" align="center" prop="status">
-               <template #default="scope">
-                  <dict-tag :options="enSysCommonStatus" :value="scope.row.status" />
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('common.texts.description')" align="center" prop="msg" :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.monitor.logininfor.accessTime')" align="center" prop="loginTime" sortable="custom" :sort-orders="['descending', 'ascending']" width="180">
-               <template #default="scope">
-                  <span>{{ parseTime(scope.row.loginTime) }}</span>
-               </template>
-            </el-table-column>
-            <template #empty>
-               <div class="emptyBg">
-                  <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
-                  <p>{{ td('common.noData') }}</p>
-               </div>
+      <qt-wrap
+        :columns="tableColumns"
+        :table-ref="logininforRef"
+        v-model:show-search="showSearch"
+        :config="{ actions: { table: { columns: false } } }"
+      >
+        <template #search>
+          <qt-search-bar
+            :params="queryParams"
+            ref="queryRef"
+            :config="{ form: { class: 'btn-style' } }"
+            @query="handleQuery"
+            @reset="resetQuery"
+          >
+            <template #fields>
+              <el-form-item :label="td('sys.monitor.logininfor.loginAddr')" prop="ipaddr">
+                 <el-input
+                   v-model="queryParams.ipaddr"
+                   :placeholder="td('sys.monitor.logininfor.loginAddrPlaceholder')"
+                   clearable
+                   class="el-form-input-width"
+                   @keyup.enter="handleQuery"
+                 />
+              </el-form-item>
+              <el-form-item :label="td('sys.monitor.logininfor.userName')" prop="userName">
+                 <el-input
+                   v-model="queryParams.userName"
+                   :placeholder="td('sys.monitor.logininfor.userNamePlaceholder')"
+                   clearable
+                   class="el-form-input-width"
+                   @keyup.enter="handleQuery"
+                 />
+              </el-form-item>
+              <el-form-item :label="td('common.texts.status')" prop="status">
+                 <el-select
+                   v-model="queryParams.status"
+                   :placeholder="td('sys.monitor.logininfor.loginStatus')"
+                   clearable
+                   class="el-form-input-width"
+                 >
+                    <el-option
+                      v-for="dict in sys_common_status"
+                      :key="dict.value"
+                      :label="dict.label"
+                      :value="dict.value"
+                    />
+                 </el-select>
+              </el-form-item>
+              <el-form-item :label="td('sys.monitor.logininfor.loginTime')">
+                 <el-date-picker
+                   class="el-form-input-width"
+                   v-model="dateRange"
+                   value-format="YYYY-MM-DD HH:mm:ss"
+                   type="daterange"
+                   range-separator="-"
+                   :start-placeholder="td('common.form.startDatePlaceholder')"
+                   :end-placeholder="td('common.form.endDatePlaceholder')"
+                   :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]"
+                 ></el-date-picker>
+              </el-form-item>
             </template>
-         </el-table>
-
-         <pagination
-            v-show="total > 0"
-            :total="total"
-            v-model:page="queryParams.pageNum"
-            v-model:limit="queryParams.pageSize"
-            @pagination="getList"
-         />
-      </div>
+          </qt-search-bar>
+        </template>
+        <template #actions-data>
+          <el-button
+            type="danger"
+            plain
+            icon="Delete"
+            :disabled="multiple"
+            @click="handleDelete"
+            v-hasPermi="['monitor:logininfor:remove']"
+          >{{ td('common.button.delete') }}</el-button>
+          <el-button
+            type="danger"
+            plain
+            icon="Delete"
+            @click="handleClean"
+            v-hasPermi="['monitor:logininfor:remove']"
+          >{{ td('sys.monitor.logininfor.clearAll') }}</el-button>
+          <el-button
+            type="primary"
+            plain
+            icon="Unlock"
+            :disabled="single"
+            @click="handleUnlock"
+            v-hasPermi="['monitor:logininfor:unlock']"
+          >{{ td('sys.monitor.logininfor.unlock') }}</el-button>
+          <el-button
+            type="warning"
+            plain
+            icon="Download"
+            @click="handleExport"
+            v-hasPermi="['monitor:logininfor:export']"
+          >{{ td('common.button.export') }}</el-button>
+        </template>
+        <qt-table
+          :columns="tableColumns"
+          ref="logininforRef"
+          stripe
+          height="60vh"
+          :data="logininforList"
+          @selection-change="handleSelectionChange"
+          :default-sort="defaultSort"
+          @sort-change="handleSortChange"
+          :refresh="getList"
+          :loading="loading"
+          v-model:page="queryParams.pageNum"
+          v-model:limit="queryParams.pageSize"
+          :total="total"
+          @pagination="getList"
+        >
+          <template #status="scope">
+             <qt-dict-tag :options="enSysCommonStatus" :value="scope.row.status" />
+          </template>
+          <template #empty>
+            <div class="empty-bg">
+              <span class="empty-bg-image" aria-hidden="true"></span>
+              <p>{{ td('common.noData') }}</p>
+            </div>
+          </template>
+        </qt-table>
+      </qt-wrap>
    </div>
 </template>
 
@@ -168,6 +153,8 @@
 import { list, delLogininfor, cleanLogininfor, unlockLogininfor } from "@/api/system/monitor/logininfor.js";
 import useDefaultLang from "@/composables/useDefaultLang";
 import enDict from "@/locales/en-US/dict/index.js";
+
+const logininforRef = ref(null);
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
@@ -223,7 +210,7 @@ function resetQuery() {
   dateRange.value = [];
   proxy.resetForm("queryRef");
   queryParams.value.pageNum = 1;
-  proxy.$refs["logininforRef"].sort(defaultSort.value.prop, defaultSort.value.order);
+  logininforRef.value?.elTableRef.sort(defaultSort.value.prop, defaultSort.value.order);
 }
 
 /** Multiple selection box selected data */
@@ -244,7 +231,7 @@ function handleSortChange(column, prop, order) {
 /** Delete button action */
 function handleDelete(row) {
   const infoIds = row.infoId || ids.value;
-  proxy.$modal.confirm(td('logininfor.confirmDelete', { ids: infoIds })).then(function () {
+  proxy.$modal.confirm(td('logininfor.confirmDelete', '', { ids: infoIds })).then(function () {
     return delLogininfor(infoIds);
   }).then(() => {
     getList();
@@ -265,10 +252,10 @@ function handleClean() {
 /** Unlock button operation */
 function handleUnlock() {
   const username = selectName.value;
-  proxy.$modal.confirm(td('logininfor.confirmUnlock', { name: username })).then(function () {
+  proxy.$modal.confirm(td('logininfor.confirmUnlock', '', { name: username })).then(function () {
     return unlockLogininfor(username);
   }).then(() => {
-    proxy.$modal.msgSuccess(td('logininfor.unlockSuccess', { name: username }));
+    proxy.$modal.msgSuccess(td('logininfor.unlockSuccess', '', { name: username }));
   }).catch(() => {});
 }
 
@@ -280,4 +267,75 @@ function handleExport() {
 }
 
 getList();
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableColumns = computed(() => reactive([
+  {
+    type: "selection",
+    width: 55,
+    align: "center",
+    minWidth: 55,
+  },
+  {
+    label: unref(td)('sys.monitor.logininfor.accessNo'),
+    align: "center",
+    prop: "infoId",
+  },
+  {
+    label: unref(td)('sys.monitor.logininfor.userName'),
+    width: 120,
+    align: "center",
+    prop: "userName",
+    showOverflowTooltip: true,
+    sortable: "custom",
+    sortOrders: ['descending', 'ascending'],
+    minWidth: 120,
+  },
+  {
+    label: unref(td)('sys.monitor.logininfor.address'),
+    align: "center",
+    prop: "ipaddr",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.monitor.logininfor.loginLocation'),
+    align: "center",
+    prop: "loginLocation",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.monitor.logininfor.os'),
+    align: "center",
+    prop: "os",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.monitor.logininfor.browser'),
+    align: "center",
+    prop: "browser",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.monitor.logininfor.loginStatus'),
+    align: "center",
+    columnKey: "status",
+    slot: "status",
+  },
+  {
+    label: unref(td)('common.texts.description'),
+    align: "center",
+    prop: "msg",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.monitor.logininfor.accessTime'),
+    align: "center",
+    prop: "loginTime",
+    sortable: "custom",
+    sortOrders: ['descending', 'ascending'],
+    width: 180,
+    date: "{y}-{m}-{d} {h}:{i}:{s}",
+    minWidth: 180,
+  }
+]));
 </script>

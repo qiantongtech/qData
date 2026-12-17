@@ -24,7 +24,7 @@ version: "3.8"
 
 services:
   redis:
-    image: ${QDATA_HUB}/redis:6-alpine
+    image: ${HUB}/redis:6-alpine
     profiles: ["all", "light", "local"]
     env_file: .env
     restart: always
@@ -42,32 +42,8 @@ services:
     networks:
       - qdatanet
 
-  rabbitmq:
-    image: ${QDATA_HUB}/rabbitmq:3.12-management
-    restart: always
-    ports:
-      - 5672:5672
-      - 15672:15672
-    healthcheck:
-      test: [ "CMD-SHELL", "rabbitmq-diagnostics -q ping" ]
-      interval: 20s      # Check every 20 seconds
-      timeout: 5s        # Fail after 5 seconds
-      retries: 10        # Mark unhealthy after 10 consecutive failures
-      start_period: 1200s # Allow failures during the first 20 minutes
-    profiles: ["all", "light", "local"]
-    env_file: .env
-    environment:
-#      - RABBITMQ_DEFAULT_USER=${RABBITMQ_DEFAULT_USER}
-#      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_DEFAULT_PASS}
-      - WORKER_GROUPS=default
-    volumes:
-      - ./rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
-      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
-    networks:
-      - qdatanet
-
   nginx:
-    image: ${QDATA_HUB}/nginx:1.24.0
+    image: ${HUB}/nginx:1.24.0
     restart: always
     profiles: [ "all", "light" ]
     env_file: .env
@@ -83,7 +59,7 @@ services:
 
   mysql:
     privileged: true
-    image: ${QDATA_HUB}/mysql:8.0
+    image: ${HUB}/mysql:8.0
     restart: always
     profiles: [ "all", "light", "schema", "local", "qdata-mysql" ]
     env_file: .env
@@ -112,31 +88,10 @@ services:
     networks:
       - qdatanet
 
-  mongodb:
-    restart: always
-    profiles: [ "all", "light", "schema", "local"  ]
-    env_file: .env
-    image: ${QDATA_HUB}/mongo:4.4
-    ports:
-      - 27017:27017
-#    volumes:
-#      - ./database/mongoDB:/data/db
-    environment:
-#      MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE}
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
-    healthcheck:
-      test: ["CMD", "mongo", "--eval", "db.adminCommand('ping')"]
-      interval: 30s
-      retries: 3
-      start_period: 30s
-      timeout: 10s
-    networks:
-      - qdatanet
   neo4j:
     privileged: true
-    image: ${QDATA_HUB}/neo4j:4.4.40
-    profiles: [ "all", "light", "neo4j" ]
+    image: ${HUB}/neo4j:4.4.40
+    profiles: [ "all", "light", "local", "neo4j" ]
     restart: always
     ports:
       - "7474:7474"
@@ -156,7 +111,7 @@ services:
     networks:
       - qdatanet
   kkfileview:
-    image: ${QDATA_HUB}/kkfileview:latest
+    image: ${HUB}/kkfileview:latest
     profiles: ["all", "light","base"]
     restart: always
     ports:

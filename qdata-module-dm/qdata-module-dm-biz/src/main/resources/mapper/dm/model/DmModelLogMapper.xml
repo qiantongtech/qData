@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  This file is part of qData.
+
+  Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+
+  Use, reproduction, modification, and distribution of this file are
+  subject to the terms of the LICENSE file in the project root directory.
+
+  For both commercial and non-commercial use, you must comply with the
+  requirements in LICENSE to retain the qData logo, copyright notices,
+  license notices, and attribution information. Any removal, concealment,
+  obscuring, replacement, or modification of such marks or notices requires
+  a separate commercial license obtained in advance from
+  Jiangsu Qiantong Technology Co., Ltd.
+
+  When reproducing, modifying, or distributing this file or derivative
+  source code, you must retain this file header notice in its entirety.
+
+  This notice is a summary of the license terms. The LICENSE file governs
+  the specific rights and obligations.
+
+  Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+-->
+
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tech.qiantong.qdata.module.dm.dal.mapper.model.DmModelLogMapper">
+
+    <resultMap type="DmModelLogDO" id="DmModelLogResult">
+        <result property="id"    column="ID"    />
+        <result property="modelId"    column="MODEL_ID"    />
+        <result property="version"    column="VERSION"    />
+        <result property="modelName"    column="MODEL_NAME"    />
+        <result property="modelComment"    column="MODEL_COMMENT"    />
+        <result property="datasourceId"    column="DATASOURCE_ID"    />
+        <result property="dbType"    column="DB_TYPE"    />
+        <result property="dbName"    column="DB_NAME"    />
+        <result property="schemaName"    column="SCHEMA_NAME"    />
+        <result property="tableType"    column="TABLE_TYPE"    />
+        <result property="sourceSystemId"    column="SOURCE_SYSTEM_ID"    />
+        <result property="dataSectionId"    column="DATA_SECTION_ID"    />
+        <result property="themeDomainId"    column="THEME_DOMAIN_ID"    />
+        <result property="themeDomainCode"    column="THEME_DOMAIN_CODE"    />
+        <result property="entityType"    column="ENTITY_TYPE"    />
+        <result property="objType"    column="OBJ_TYPE"    />
+        <result property="businessType"    column="BUSINESS_TYPE"    />
+        <result property="entityId"    column="ENTITY_ID"    />
+        <result property="dataTimeliness"    column="DATA_TIMELINESS"    />
+        <result property="tableCase"    column="TABLE_CASE"    />
+        <result property="contact"    column="CONTACT"    />
+        <result property="contactNumber"    column="CONTACT_NUMBER"    />
+        <result property="tableNameNotation"    column="TABLE_NAME_NOTATION"    />
+        <result property="status"    column="STATUS"    />
+        <result property="documentId"    column="DOCUMENT_ID"    />
+        <result property="columnCount"    column="COLUMN_COUNT"    />
+        <result property="updateType"    column="UPDATE_TYPE"    />
+        <result property="updateMsg"    column="UPDATE_MSG"    />
+        <result property="validFlag"    column="VALID_FLAG"    />
+        <result property="delFlag"    column="DEL_FLAG"    />
+        <result property="createBy"    column="CREATE_BY"    />
+        <result property="creatorId"    column="CREATOR_ID"    />
+        <result property="createTime"    column="CREATE_TIME"    />
+        <result property="updateBy"    column="UPDATE_BY"    />
+        <result property="updaterId"    column="UPDATER_ID"    />
+        <result property="updateTime"    column="UPDATE_TIME"    />
+        <result property="description"    column="DESCRIPTION"    />
+        <result property="remark"    column="REMARK"    />
+    </resultMap>
+
+    <sql id="selectDmModelLogVo">
+        select ID, MODEL_ID, VERSION, MODEL_NAME, MODEL_COMMENT, DATASOURCE_ID, DB_TYPE, DB_NAME, SCHEMA_NAME, TABLE_TYPE, SOURCE_SYSTEM_ID, DATA_SECTION_ID, THEME_DOMAIN_ID, THEME_DOMAIN_CODE, ENTITY_TYPE, OBJ_TYPE, BUSINESS_TYPE, ENTITY_ID, DATA_TIMELINESS, TABLE_CASE, CONTACT, CONTACT_NUMBER, TABLE_NAME_NOTATION, STATUS, DOCUMENT_ID, COLUMN_COUNT, UPDATE_TYPE, UPDATE_MSG, VALID_FLAG, DEL_FLAG, CREATE_BY, CREATOR_ID, CREATE_TIME, UPDATE_BY, UPDATER_ID, UPDATE_TIME, DESCRIPTION, REMARK from DM_MODEL_LOG
+    </sql>
+
+    <select id="selectDmModelLogList" parameterType="DmModelLogDO" resultMap="DmModelLogResult">
+        <include refid="selectDmModelLogVo"/>
+        <where>
+            <if test="modelId != null "> and MODEL_ID = #{modelId}</if>
+            <if test="version != null "> and VERSION = #{version}</if>
+            <if test="modelName != null  and modelName != ''"> and MODEL_NAME like concat(concat('%', #{modelName}), '%')</if>
+            <if test="modelComment != null  and modelComment != ''"> and MODEL_COMMENT = #{modelComment}</if>
+            <if test="datasourceId != null "> and DATASOURCE_ID = #{datasourceId}</if>
+            <if test="dbType != null  and dbType != ''"> and DB_TYPE = #{dbType}</if>
+            <if test="dbName != null  and dbName != ''"> and DB_NAME like concat(concat('%', #{dbName}), '%')</if>
+            <if test="schemaName != null  and schemaName != ''"> and SCHEMA_NAME like concat(concat('%', #{schemaName}), '%')</if>
+            <if test="tableType != null  and tableType != ''"> and TABLE_TYPE = #{tableType}</if>
+            <if test="sourceSystemId != null "> and SOURCE_SYSTEM_ID = #{sourceSystemId}</if>
+            <if test="dataSectionId != null "> and DATA_SECTION_ID = #{dataSectionId}</if>
+            <if test="themeDomainId != null "> and THEME_DOMAIN_ID = #{themeDomainId}</if>
+            <if test="themeDomainCode != null  and themeDomainCode != ''"> and THEME_DOMAIN_CODE = #{themeDomainCode}</if>
+            <if test="entityType != null  and entityType != ''"> and ENTITY_TYPE = #{entityType}</if>
+            <if test="objType != null  and objType != ''"> and OBJ_TYPE = #{objType}</if>
+            <if test="businessType != null  and businessType != ''"> and BUSINESS_TYPE = #{businessType}</if>
+            <if test="entityId != null "> and ENTITY_ID = #{entityId}</if>
+            <if test="dataTimeliness != null  and dataTimeliness != ''"> and DATA_TIMELINESS = #{dataTimeliness}</if>
+            <if test="tableCase != null  and tableCase != ''"> and TABLE_CASE = #{tableCase}</if>
+            <if test="contact != null  and contact != ''"> and CONTACT = #{contact}</if>
+            <if test="contactNumber != null  and contactNumber != ''"> and CONTACT_NUMBER = #{contactNumber}</if>
+            <if test="tableNameNotation != null  and tableNameNotation != ''"> and TABLE_NAME_NOTATION = #{tableNameNotation}</if>
+            <if test="status != null  and status != ''"> and STATUS = #{status}</if>
+            <if test="documentId != null "> and DOCUMENT_ID = #{documentId}</if>
+            <if test="columnCount != null "> and COLUMN_COUNT = #{columnCount}</if>
+            <if test="updateType != null  and updateType != ''"> and UPDATE_TYPE = #{updateType}</if>
+            <if test="updateMsg != null  and updateMsg != ''"> and UPDATE_MSG = #{updateMsg}</if>
+            <if test="createTime != null "> and CREATE_TIME = #{createTime}</if>
+            <if test="description != null  and description != ''"> and DESCRIPTION = #{description}</if>
+        </where>
+    </select>
+
+    <select id="selectDmModelLogById" parameterType="Long" resultMap="DmModelLogResult">
+        <include refid="selectDmModelLogVo"/>
+        where ID = #{id}
+    </select>
+
+    <insert id="insertDmModelLog" parameterType="DmModelLogDO">
+        insert into DM_MODEL_LOG
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">ID,</if>
+            <if test="modelId != null">MODEL_ID,</if>
+            <if test="version != null">VERSION,</if>
+            <if test="modelName != null">MODEL_NAME,</if>
+            <if test="modelComment != null">MODEL_COMMENT,</if>
+            <if test="datasourceId != null">DATASOURCE_ID,</if>
+            <if test="dbType != null">DB_TYPE,</if>
+            <if test="dbName != null">DB_NAME,</if>
+            <if test="schemaName != null">SCHEMA_NAME,</if>
+            <if test="tableType != null">TABLE_TYPE,</if>
+            <if test="sourceSystemId != null">SOURCE_SYSTEM_ID,</if>
+            <if test="dataSectionId != null">DATA_SECTION_ID,</if>
+            <if test="themeDomainId != null">THEME_DOMAIN_ID,</if>
+            <if test="themeDomainCode != null">THEME_DOMAIN_CODE,</if>
+            <if test="entityType != null">ENTITY_TYPE,</if>
+            <if test="objType != null">OBJ_TYPE,</if>
+            <if test="businessType != null">BUSINESS_TYPE,</if>
+            <if test="entityId != null">ENTITY_ID,</if>
+            <if test="dataTimeliness != null">DATA_TIMELINESS,</if>
+            <if test="tableCase != null">TABLE_CASE,</if>
+            <if test="contact != null">CONTACT,</if>
+            <if test="contactNumber != null">CONTACT_NUMBER,</if>
+            <if test="tableNameNotation != null">TABLE_NAME_NOTATION,</if>
+            <if test="status != null">STATUS,</if>
+            <if test="documentId != null">DOCUMENT_ID,</if>
+            <if test="columnCount != null">COLUMN_COUNT,</if>
+            <if test="updateType != null">UPDATE_TYPE,</if>
+            <if test="updateMsg != null">UPDATE_MSG,</if>
+            <if test="validFlag != null">VALID_FLAG,</if>
+            <if test="delFlag != null">DEL_FLAG,</if>
+            <if test="createBy != null">CREATE_BY,</if>
+            <if test="creatorId != null">CREATOR_ID,</if>
+            <if test="createTime != null">CREATE_TIME,</if>
+            <if test="updateBy != null">UPDATE_BY,</if>
+            <if test="updaterId != null">UPDATER_ID,</if>
+            <if test="updateTime != null">UPDATE_TIME,</if>
+            <if test="description != null">DESCRIPTION,</if>
+            <if test="remark != null">REMARK,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="modelId != null">#{modelId},</if>
+            <if test="version != null">#{version},</if>
+            <if test="modelName != null">#{modelName},</if>
+            <if test="modelComment != null">#{modelComment},</if>
+            <if test="datasourceId != null">#{datasourceId},</if>
+            <if test="dbType != null">#{dbType},</if>
+            <if test="dbName != null">#{dbName},</if>
+            <if test="schemaName != null">#{schemaName},</if>
+            <if test="tableType != null">#{tableType},</if>
+            <if test="sourceSystemId != null">#{sourceSystemId},</if>
+            <if test="dataSectionId != null">#{dataSectionId},</if>
+            <if test="themeDomainId != null">#{themeDomainId},</if>
+            <if test="themeDomainCode != null">#{themeDomainCode},</if>
+            <if test="entityType != null">#{entityType},</if>
+            <if test="objType != null">#{objType},</if>
+            <if test="businessType != null">#{businessType},</if>
+            <if test="entityId != null">#{entityId},</if>
+            <if test="dataTimeliness != null">#{dataTimeliness},</if>
+            <if test="tableCase != null">#{tableCase},</if>
+            <if test="contact != null">#{contact},</if>
+            <if test="contactNumber != null">#{contactNumber},</if>
+            <if test="tableNameNotation != null">#{tableNameNotation},</if>
+            <if test="status != null">#{status},</if>
+            <if test="documentId != null">#{documentId},</if>
+            <if test="columnCount != null">#{columnCount},</if>
+            <if test="updateType != null">#{updateType},</if>
+            <if test="updateMsg != null">#{updateMsg},</if>
+            <if test="validFlag != null">#{validFlag},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="creatorId != null">#{creatorId},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updaterId != null">#{updaterId},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="description != null">#{description},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateDmModelLog" parameterType="DmModelLogDO">
+        update DM_MODEL_LOG
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="modelId != null">MODEL_ID = #{modelId},</if>
+            <if test="version != null">VERSION = #{version},</if>
+            <if test="modelName != null">MODEL_NAME = #{modelName},</if>
+            <if test="modelComment != null">MODEL_COMMENT = #{modelComment},</if>
+            <if test="datasourceId != null">DATASOURCE_ID = #{datasourceId},</if>
+            <if test="dbType != null">DB_TYPE = #{dbType},</if>
+            <if test="dbName != null">DB_NAME = #{dbName},</if>
+            <if test="schemaName != null">SCHEMA_NAME = #{schemaName},</if>
+            <if test="tableType != null">TABLE_TYPE = #{tableType},</if>
+            <if test="sourceSystemId != null">SOURCE_SYSTEM_ID = #{sourceSystemId},</if>
+            <if test="dataSectionId != null">DATA_SECTION_ID = #{dataSectionId},</if>
+            <if test="themeDomainId != null">THEME_DOMAIN_ID = #{themeDomainId},</if>
+            <if test="themeDomainCode != null">THEME_DOMAIN_CODE = #{themeDomainCode},</if>
+            <if test="entityType != null">ENTITY_TYPE = #{entityType},</if>
+            <if test="objType != null">OBJ_TYPE = #{objType},</if>
+            <if test="businessType != null">BUSINESS_TYPE = #{businessType},</if>
+            <if test="entityId != null">ENTITY_ID = #{entityId},</if>
+            <if test="dataTimeliness != null">DATA_TIMELINESS = #{dataTimeliness},</if>
+            <if test="tableCase != null">TABLE_CASE = #{tableCase},</if>
+            <if test="contact != null">CONTACT = #{contact},</if>
+            <if test="contactNumber != null">CONTACT_NUMBER = #{contactNumber},</if>
+            <if test="tableNameNotation != null">TABLE_NAME_NOTATION = #{tableNameNotation},</if>
+            <if test="status != null">STATUS = #{status},</if>
+            <if test="documentId != null">DOCUMENT_ID = #{documentId},</if>
+            <if test="columnCount != null">COLUMN_COUNT = #{columnCount},</if>
+            <if test="updateType != null">UPDATE_TYPE = #{updateType},</if>
+            <if test="updateMsg != null">UPDATE_MSG = #{updateMsg},</if>
+            <if test="validFlag != null">VALID_FLAG = #{validFlag},</if>
+            <if test="delFlag != null">DEL_FLAG = #{delFlag},</if>
+            <if test="createBy != null">CREATE_BY = #{createBy},</if>
+            <if test="creatorId != null">CREATOR_ID = #{creatorId},</if>
+            <if test="createTime != null">CREATE_TIME = #{createTime},</if>
+            <if test="updateBy != null">UPDATE_BY = #{updateBy},</if>
+            <if test="updaterId != null">UPDATER_ID = #{updaterId},</if>
+            <if test="updateTime != null">UPDATE_TIME = #{updateTime},</if>
+            <if test="description != null">DESCRIPTION = #{description},</if>
+            <if test="remark != null">REMARK = #{remark},</if>
+        </trim>
+        where ID = #{id}
+    </update>
+
+    <delete id="deleteDmModelLogById" parameterType="Long">
+        delete from DM_MODEL_LOG where ID = #{id}
+    </delete>
+
+    <delete id="deleteDmModelLogByIds" parameterType="String">
+        delete from DM_MODEL_LOG where ID in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

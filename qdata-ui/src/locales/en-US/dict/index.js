@@ -347,7 +347,7 @@ export default {
   'dpp_etl_sql_temp_type': {
     '2': 'DM',
     '3': 'ORACLE',
-    '4': 'MYSQL',
+    '4': 'MySQL',
     '5': 'KINGBASE',
     '6': 'Sqlerver',
     '7': 'PostgreSql',
@@ -413,7 +413,7 @@ export default {
     'Fink': 'Fink',
     'Hive': 'Hive',
     'Kingbase8': 'Kingbase8',
-    'Mysql': 'Mysql',
+    'Mysql': 'MySQL',
     'Oracle': 'Oracle',
     'Spark': 'Spark',
   },
@@ -470,6 +470,10 @@ export default {
   'mc_collect_scope': {
     '1': 'Custom Database',
     '2': 'Entire Data Source',
+  },
+  'mc_task_status': {
+    '0': 'Offline',
+    '1': 'Online',
   },
   'mc_task_instance_status': {
     '1': 'Executing',

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="48px" height="48px" viewBox="0 0 48 48" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>主题域</title>
+    <defs>
+        <linearGradient x1="82.0815781%" y1="88.8219418%" x2="22.4693793%" y2="0%" id="linearGradient-1">
+            <stop stop-color="#73DCDD" offset="0%"></stop>
+            <stop stop-color="#2EC6C8" offset="100%"></stop>
+        </linearGradient>
+    </defs>
+    <g id="后台管理系统" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="qDate-建模预览" transform="translate(-570, -287)">
+            <g id="主题域" transform="translate(570, 287)">
+                <g id="供应协同-copy" fill="url(#linearGradient-1)">
+                    <rect id="Rectangle-25-Copy" x="0" y="0" width="48" height="48" rx="6"></rect>
+                </g>
+                <g id="寻源-copy" transform="translate(15, 11.2463)" fill="#FFFFFF" opacity="0.8">
+                    <g id="Group-11" transform="translate(0, -0)">
+                        <g transform="translate(0, -0)">
+                            <path d="M1.44088323,9.75332873 L7.44088323,12.7005258 C7.78314112,12.8686427 8,13.2167719 8,13.5980903 L8,20.8551374 C8,21.4074221 7.55228475,21.8551374 7,21.8551374 C6.82555485,21.8551374 6.65414432,21.8095036 6.5027904,21.7227678 L0.502790396,18.2843712 C0.191817839,18.1061634 3.33066907e-16,17.7751566 2.22044605e-16,17.4167407 L0,10.6508932 C0,10.0986084 0.44771525,9.6508932 1,9.6508932 C1.15285861,9.6508932 1.30368278,9.68593593 1.44088323,9.75332873 Z" id="Path-38-Copy-2" opacity="0.800000012"></path>
+                            <path d="M6.15403974,5.19228465 L13.5591699,2.40962678 C13.8176642,2.31249125 14.1059591,2.44329838 14.2030947,2.70179268 C14.2457009,2.81517517 14.2457009,2.94016904 14.2030947,3.05355153 L11.4204368,10.4586817 C11.3190111,10.7285928 11.106016,10.9415879 10.836105,11.0430135 L3.4309748,13.8256714 C3.1724805,13.9228069 2.88418557,13.7919998 2.78705005,13.5335055 C2.74444382,13.420123 2.74444382,13.2951291 2.78705005,13.1817466 L5.56970793,5.77661646 C5.67113358,5.50670539 5.88412867,5.29371031 6.15403974,5.19228465 Z" id="Rectangle-30" opacity="0.5" transform="translate(8.4951, 8.1176) rotate(45) translate(-8.4951, -8.1176)"></path>
+                            <path d="M10.4408832,9.75332873 L16.4408832,12.7005258 C16.7831411,12.8686427 17,13.2167719 17,13.5980903 L17,20.8551374 C17,21.4074221 16.5522847,21.8551374 16,21.8551374 C15.8255548,21.8551374 15.6541443,21.8095036 15.5027904,21.7227678 L9.5027904,18.2843712 C9.19181784,18.1061634 9,17.7751566 9,17.4167407 L9,10.6508932 C9,10.0986084 9.44771525,9.6508932 10,9.6508932 C10.1528586,9.6508932 10.3036828,9.68593593 10.4408832,9.75332873 Z" id="Path-38-Copy-2" transform="translate(13, 15.753) scale(-1, 1) translate(-13, -15.753)"></path>
+                        </g>
+                    </g>
+                </g>
+                <circle id="Oval-2" stroke="#FFFFFF" stroke-width="2" fill-rule="nonzero" cx="24" cy="25" r="15"></circle>
+                <circle id="Oval-3" stroke="#51D1D2" stroke-width="2" fill="#FFFFFF" fill-rule="nonzero" cx="24" cy="10" r="4"></circle>
+                <circle id="Oval-3-Copy" stroke="#51D1D2" stroke-width="2" fill="#FFFFFF" fill-rule="nonzero" cx="9" cy="33" r="4"></circle>
+                <circle id="Oval-3-Copy-2" stroke="#6EDBDC" stroke-width="2" fill="#FFFFFF" fill-rule="nonzero" cx="38" cy="33" r="4"></circle>
+            </g>
+        </g>
+    </g>
+</svg>

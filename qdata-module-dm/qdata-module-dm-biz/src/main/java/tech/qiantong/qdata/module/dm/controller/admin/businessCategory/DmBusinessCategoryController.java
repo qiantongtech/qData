@@ -54,7 +54,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Business Category Controller
+ * 业务分类Controller
  *
  * @author qdata
  * @date 2026-04-08
@@ -86,18 +86,18 @@ public class DmBusinessCategoryController extends BaseController {
 
     @Operation(summary = "导出业务分类列表")
     @PreAuthorize("@ss.hasPermi('dm:businesscategory:export')")
-    @Log(title = "log.op.title.dm.business.category", businessType = BusinessType.EXPORT)
+    @Log(title = "业务分类", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
     public void export(HttpServletResponse response, DmBusinessCategoryPageReqVO exportReqVO) {
         exportReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<DmBusinessCategoryDO> list = (List<DmBusinessCategoryDO>) dmBusinessCategoryService.getDmBusinessCategoryPage(exportReqVO).getRows();
         ExcelUtil<DmBusinessCategoryRespVO> util = new ExcelUtil<>(DmBusinessCategoryRespVO.class);
-        util.exportExcel(response, DmBusinessCategoryConvert.INSTANCE.convertToRespVOList(list), "Application Management Data");
+        util.exportExcel(response, DmBusinessCategoryConvert.INSTANCE.convertToRespVOList(list), "应用管理数据");
     }
 
     @Operation(summary = "导入业务分类列表")
     @PreAuthorize("@ss.hasPermi('dm:businesscategory:import')")
-    @Log(title = "log.op.title.dm.business.category", businessType = BusinessType.IMPORT)
+    @Log(title = "业务分类", businessType = BusinessType.IMPORT)
     @PostMapping("/importData")
     public AjaxResult importData(MultipartFile file, boolean updateSupport) throws Exception {
         ExcelUtil<DmBusinessCategoryRespVO> util = new ExcelUtil<>(DmBusinessCategoryRespVO.class);
@@ -117,7 +117,7 @@ public class DmBusinessCategoryController extends BaseController {
 
     @Operation(summary = "新增业务分类")
     @PreAuthorize("@ss.hasPermi('dm:businesscategory:add')")
-    @Log(title = "log.op.title.dm.business.category", businessType = BusinessType.INSERT)
+    @Log(title = "业务分类", businessType = BusinessType.INSERT)
     @PostMapping
     public CommonResult<Long> add(@Valid @RequestBody DmBusinessCategorySaveReqVO dmBusinessCategory) {
         dmBusinessCategory.setCreatorId(getUserId());
@@ -128,7 +128,7 @@ public class DmBusinessCategoryController extends BaseController {
 
     @Operation(summary = "修改业务分类")
     @PreAuthorize("@ss.hasPermi('dm:businesscategory:edit')")
-    @Log(title = "log.op.title.dm.business.category", businessType = BusinessType.UPDATE)
+    @Log(title = "业务分类", businessType = BusinessType.UPDATE)
     @PutMapping
     public CommonResult<Integer> edit(@Valid @RequestBody DmBusinessCategorySaveReqVO dmBusinessCategory) {
         dmBusinessCategory.setUpdatorId(getUserId());
@@ -139,7 +139,7 @@ public class DmBusinessCategoryController extends BaseController {
 
     @Operation(summary = "删除业务分类")
     @PreAuthorize("@ss.hasPermi('dm:businesscategory:remove')")
-    @Log(title = "log.op.title.dm.business.category", businessType = BusinessType.DELETE)
+    @Log(title = "业务分类", businessType = BusinessType.DELETE)
     @DeleteMapping("/{ids}")
     public CommonResult<Integer> remove(@PathVariable Long[] ids) {
         return CommonResult.toAjax(dmBusinessCategoryService.removeDmBusinessCategory(Arrays.asList(ids)));

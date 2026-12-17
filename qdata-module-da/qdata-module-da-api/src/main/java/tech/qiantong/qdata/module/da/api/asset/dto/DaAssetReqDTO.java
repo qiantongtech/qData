@@ -27,67 +27,117 @@ package tech.qiantong.qdata.module.da.api.asset.dto;
 import com.baomidou.mybatisplus.annotation.TableField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
+import tech.qiantong.qdata.common.core.page.PageParam;
 
 /**
- * Data Asset DTO DA_ASSET
+ * 数据资产 DTO 对象 DA_ASSET
  *
  * @author lhs
  * @date 2025-01-21
  */
 @Data
-public class DaAssetReqDTO {
+public class DaAssetReqDTO extends PageParam {
 
     private static final long serialVersionUID = 1L;
 
     /** ID */
     private Long id;
 
-    /** Asset Name */
+    /** 资产名称 */
     private String name;
 
     @Schema(description = "资产类型", example = "")
     private String type;
 
-    /** Category Code */
+    /** 类目编码 */
     private String catCode;
 
-    /** Datasource ID */
+    /**
+     * 表类型;1:明细表 2:汇总表 3:维度表 4:应用表
+     */
+    private String tableType;
+    /**
+     * 数仓分层id
+     */
+    private Long dataLayerId;
+    /** 数据板块 ID */
+    private Long dataSectionId;
+    /**
+     * 业务分类id;只有表类型为非应用表是才有值
+     */
+    private Long businessCategoryId;
+    /**
+     * 业务分类层级编码
+     */
+    private String businessCategoryCode;
+    /**
+     * 数据分域id;只有表类型为非应用表是才有值
+     */
+    private Long dataDomainId;
+    /**
+     * 所属主题id（主题规划）;只有表类型为应用表是才有值
+     */
+    private Long themeDomainId;
+    /**
+     * 所属主题层级编码
+     */
+    private String themeDomainCode;
+    /**
+     * 表名大小写;1：大写 2：小写
+     */
+    private String tableCase;
+
+    /**
+     * 元数据表id
+     */
+    private Long tableId;
+
+    /**
+     * 元数据文件id
+     */
+    private Long fileId;
+
+    /** 数据连接id */
     private Long datasourceId;
 
-    /** Table Name */
+    /** 表名称 */
     private String tableName;
 
-    /** Table Description */
+    /** 表描述 */
     private String tableComment;
 
-    /** Data Count */
+    /** 数据量 */
     private Long dataCount;
 
-    /** Field Count */
+    /** 字段量 */
     private Long fieldCount;
 
-    /** Source; 1: Data Discovery; 2: Data Model; */
+    /** 数据时效（字典 dm_model_data_timeliness） */
+    private String dataTimeliness;
+
+    /** 统计粒度（逗号分隔的实体ID） */
+    private String statisticsGranularity;
+
+    /** 来源;1:数据发现；2:数据模型； */
     private String source;
 
-    /** Status */
+    /** 状态 */
     private String status;
 
-    /** Description */
+    /** 描述 */
     private String description;
 
-    /** Valid Flag */
+    /** 是否有效 */
     private Boolean validFlag;
 
-    /** Delete Flag */
+    /** 删除标志 */
     private Boolean delFlag;
 
     @TableField(exist = false)
-    /** Model ID */
+    /** 模型ID */
     private Long modelId;
 
 
-    @Schema(description = "创建类型", example = "")
-    private String createType;
 
 
 }

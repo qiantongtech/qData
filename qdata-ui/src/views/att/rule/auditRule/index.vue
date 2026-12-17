@@ -24,10 +24,10 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <GuideTip tip-id="att/attAuditRule.list" />
+    <qt-guide-tip tip-id="att/attAuditRule.list" />
 
-    <el-container style="90%">
-      <DeptTree
+    <el-container>
+      <qt-tree
         :deptOptions="processedData"
         :leftWidth="leftWidth"
         :placeholder="td('att.common.ruleCategoryPlaceholder')"
@@ -37,197 +37,66 @@
       />
 
       <el-main>
-        <div class="pagecont-top" v-show="showSearch">
-          <el-form
-            class="btn-style"
-            :model="queryParams"
-            ref="queryRef"
-            :inline="true"
-            v-show="showSearch"
-            @submit.prevent
-          >
-            <el-form-item :label="td('att.common.ruleName')" prop="name" :label-position="labelPosition">
-              <el-input
-                class="el-form-input-width"
-                v-model="queryParams.name"
-                :placeholder="td('att.common.ruleNamePlaceholder')"
-                clearable
-                @keyup.enter="handleQuery"
-              />
-            </el-form-item>
-
-            <el-form-item>
-              <el-button
-                plain
-                type="primary"
-                @click="handleQuery"
-                @mousedown="(e) => e.preventDefault()"
-              >
-                <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-              </el-button>
-              <el-button
-                @click="resetQuery"
-                @mousedown="(e) => e.preventDefault()"
-              >
-                <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-              </el-button>
-            </el-form-item>
-          </el-form>
-        </div>
-
-        <div class="pagecont-bottom">
-          <div class="justify-between mb15">
-            <el-row :gutter="15" class="btn-style">
-              <el-col :span="1.5">
-                <!-- <el-button type="primary" plain @click="handleAdd"
-                                    v-hasPermi="['att:rule:auditrule:add']" @mousedown="(e) => e.preventDefault()">
-                                    <i class="iconfont-mini icon-xincheng mr5"></i>New
-                                </el-button> -->
-              </el-col>
-              <!--                            <el-col :span="1.5">-->
-              <!--                                <el-button type="primary" plain :disabled="single" @click="handleUpdate"-->
-              <!--                                    v-hasPermi="['att:rule:auditrule:edit']" @mousedown="(e) => e.preventDefault()">-->
-              <!--                                    <i class="iconfont-mini icon-xiugai--copy mr5"></i>Modify-->
-              <!--                                </el-button>-->
-              <!--                            </el-col>-->
-              <!--                            <el-col :span="1.5">-->
-              <!--                                <el-button type="danger" plain :disabled="multiple" @click="handleDelete"-->
-              <!--                                    v-hasPermi="['att:rule:auditrule:remove']" @mousedown="(e) => e.preventDefault()">-->
-              <!--                                    <i class="iconfont-mini icon-shanchu-huise mr5"></i>Delete-->
-              <!--                                </el-button>-->
-              <!--                            </el-col>-->
-            </el-row>
-            <div class="justify-end top-right-btn">
-              <right-toolbar
-                v-model:showSearch="showSearch"
-                @queryTable="getList"
-                :columns="columns"
-              ></right-toolbar>
-            </div>
-          </div>
-          <el-table
+        <qt-wrap
+          :table-ref="listTableRef"
+          :columns="columns"
+          v-model:show-search="showSearch"
+        >
+          <template #search>
+            <qt-search-bar class="rule-search" :params="queryParams" @query="handleQuery" @reset="resetQuery">
+              <template #fields>
+                <el-form-item prop="name" :label="td('att.common.ruleName')" :label-position="labelPosition">
+                  <el-input
+                    v-model.trim="queryParams.name"
+                    :placeholder="td('att.common.ruleNamePlaceholder')"
+                    clearable
+                    @keyup.enter="handleQuery"
+                  />
+                </el-form-item>
+                <el-form-item :label="td('att.auditRule.table.qualityDim')" :label-position="labelPosition">
+                  <el-select
+                    :model-value="queryParams.qualityDim"
+                    :placeholder="td('att.common.qualityDimPlaceholder')"
+                    clearable
+                    @change="handleDimensionChange"
+                  >
+                    <el-option v-for="item in dimensions" :key="item.id" :label="item.name" :value="item.id" />
+                  </el-select>
+                </el-form-item>
+              </template>
+            </qt-search-bar>
+          </template>
+          <template #actions-data>
+            <span class="rule-hint">{{ td('att.auditRule.listHint') }}</span>
+          </template>
+          <qt-table
+            :columns="columns"
+            ref="listTableRef"
             stripe
-            v-loading="loading"
             :data="attAuditRuleList"
             @selection-change="handleSelectionChange"
             :default-sort="defaultSort"
             @sort-change="handleSortChange"
+            :refresh="getList"
+            :loading="loading"
+            v-model:page="queryParams.pageNum"
+            v-model:limit="queryParams.pageSize"
+            :total="total"
+            @pagination="getList"
           >
-            <el-table-column
-              v-if="getColumnVisibility(6)"
-              :label="td('common.texts.number')"
-              align="left"
-              prop="code"
-              width="80"
-            >
-              <template #default="scope">
-                {{ scope.row.code || "-" }}
-              </template>
-            </el-table-column>
-            <el-table-column
-              v-if="getColumnVisibility(1)"
-              :label="td('att.auditRule.table.name')"
-              align="left"
-              prop="name"
-              :show-overflow-tooltip="{ effect: 'light' }"
-              width="200"
-            >
-              <template #default="scope">
-                {{ scope.row.name || "-" }}
-              </template>
-            </el-table-column>
-            <el-table-column
-              v-if="getColumnVisibility(2)"
-              :label="td('att.auditRule.table.qualityDim')"
-              align="left"
-              prop="qualityDim"
-              :show-overflow-tooltip="{ effect: 'light' }"
-              width="160"
-            >
-              <template #default="scope">
-                <dict-tag
-                  :options="att_rule_audit_q_dimension"
-                  :value="scope.row.qualityDim"
-                />
-              </template>
-            </el-table-column>
-            <el-table-column
-              :show-overflow-tooltip="{ effect: 'light' }"
-              v-if="getColumnVisibility(5)"
-              :label="td('common.texts.description')"
-              width="400"
-              align="left"
-              prop="description"
-            >
-              <template #default="scope">
-                {{ scope.row.description || "-" }}
-              </template>
-            </el-table-column>
-            <el-table-column
-              v-if="getColumnVisibility(3)"
-              :label="td('att.auditRule.table.useCase')"
-              width="500"
-              align="left"
-              prop="level"
-              :show-overflow-tooltip="{ effect: 'light' }"
-            >
-              <template #default="scope">
-                {{ scope.row.useCase || "-" }}
-              </template>
-            </el-table-column>
-            <el-table-column
-              v-if="getColumnVisibility(4)"
-              :label="td('att.auditRule.table.example')"
-              width="700"
-              align="left"
-              prop="type"
-              :show-overflow-tooltip="{ effect: 'light' }"
-            >
-              <template #default="scope">
-                {{ scope.row.example || "-" }}
-              </template>
-            </el-table-column>
-
-            <!-- <el-table-column
-                            :show-overflow-tooltip="{effect: 'light'}"
-                            v-if="getColumnVisibility(14)"
-                            :label="td('common.texts.remark')"
-                            align="left"
-                            prop="remark"
-                        >
-                            <template #default="scope">
-                                {{ scope.row.remark || '-' }}
-                            </template>
-                        </el-table-column> -->
-            <!-- <el-table-column label="Operation" align="left" class-name="small-padding fixed-width" fixed="right"
-                            width="120">
-                            <template #default="scope">
-                                <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)"
-                                    v-hasPermi="['att:rule:auditrule:edit']">Edit</el-button>
-                                <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)"
-                                    v-hasPermi="['att:rule:auditrule:remove']">Delete</el-button>
-                            </template>
-                        </el-table-column> -->
 
             <template #empty>
-              <div class="emptyBg">
-                <img
-                  src="../../../../assets/images/system/no_data/empty-nodata.png"
-                  alt=""
-                />
+              <div class="empty-bg">
+                <span class="empty-bg-image" aria-hidden="true"></span>
                 <p>{{td('common.noData')}}</p>
               </div>
             </template>
-          </el-table>
 
-          <pagination
-            v-show="total > 0"
-            :total="total"
-            v-model:page="queryParams.pageNum"
-            v-model:limit="queryParams.pageSize"
-            @pagination="getList"
-          />
-        </div>
+            <template #dictQualityDim="{ row }">
+              <qt-dict-tag :options="att_rule_audit_q_dimension" :value="row.qualityDim" />
+            </template>
+          </qt-table>
+        </qt-wrap>
       </el-main>
     </el-container>
     <!-- Add or modify audit rule dialog box -->
@@ -249,7 +118,8 @@
         :rules="rules"
         label-width="80px"
         @submit.prevent
-       :label-position="labelPosition">
+        :label-position="labelPosition"
+      >
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('att.common.ruleName')" prop="name">
@@ -310,10 +180,13 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button size="mini" @click="cancel">{{ td('common.button.cancel') }}</el-button>
-          <el-button type="primary" size="mini" :loading="submitLoading" @click="submitForm"
-            >{{ td('common.button.confirm') }}</el-button
-          >
+          <el-button size="default" @click="cancel">{{ td('common.button.cancel') }}</el-button>
+          <el-button
+            type="primary"
+            size="default"
+            :loading="submitLoading"
+            @click="submitForm"
+          >{{ td('common.button.confirm') }}</el-button>
         </div>
       </template>
     </el-dialog>
@@ -329,9 +202,13 @@ import {
   updateAttAuditRule,
 } from "@/api/att/rule/auditRule";
 import { getToken } from "@/utils/auth.js";
+
 import { computed } from "vue";
-import DeptTree from "@/components/DeptTree";
+
+import QtTree from "@/components/QtTree";
 import useDefaultLang from "@/composables/useDefaultLang";
+
+const listTableRef = ref(null);
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
@@ -342,7 +219,7 @@ const { att_rule_audit_type, att_rule_level, att_rule_audit_q_dimension } =
     "att_rule_level",
     "att_rule_audit_q_dimension"
   );
-const leftWidth = ref(300); // Initial left width
+const leftWidth = ref(220); // Initial left width
 const isResizing = ref(false); // Determine whether dragging is in progress
 let startX = 0; // Initial position when mouse is pressed // Initial left width
 let Materialization = ref(false);
@@ -382,28 +259,71 @@ const processedData = computed(() => {
   ];
 });
 const attAuditRuleList = ref([]);
+const dimensions = computed(() => processedData.value[0].children);
+
+function handleDimensionChange(id) {
+  DeptTreeRef.value?.setCurrentKey(id || null);
+  handleNodeClick({ id: id || "" });
+}
+
 function handleNodeClick(data) {
   queryParams.value.qualityDim = data.id;
   queryParams.value.pageNum = 1;
   handleQuery();
 }
 // Show hidden information
-const columns = ref([
-  { key: 6, label: td('common.texts.number'), visible: true },
-  { key: 1, label: td('att.auditRule.texts.name'), visible: true },
-  { key: 2, label: td('att.auditRule.texts.qualityDim'), visible: true },
-  { key: 5, label: td('common.texts.description'), visible: true },
-  { key: 3, label: td('att.auditRule.texts.scenario'), visible: true },
-  { key: 4, label: td('att.auditRule.texts.example'), visible: true },
-]);
-
-const getColumnVisibility = (key) => {
-  const column = columns.value.find((col) => col.key === key);
-  // If the corresponding column configuration is not found, it will be displayed by default.
-  if (!column) return true;
-  // If the corresponding column configuration is found, the display is controlled based on the visible attribute.
-  return column.visible;
-};
+const columns = computed(() => reactive([
+  {
+    label: unref(td)('common.texts.number'),
+    align: "left",
+    prop: "code",
+    width: 80,
+    formatter: formatTableCell,
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('att.auditRule.table.name'),
+    align: "left",
+    prop: "name",
+    showOverflowTooltip: { effect: 'light' },
+    width: 170,
+    formatter: formatTableCell,
+    minWidth: 170,
+  },
+  {
+    label: unref(td)('att.auditRule.table.qualityDim'),
+    align: "left",
+    columnKey: "qualityDim",
+    showOverflowTooltip: { effect: 'light' },
+    width: 120,
+    slot: "dictQualityDim",
+    minWidth: 120,
+  },
+  {
+    showOverflowTooltip: { effect: 'light' },
+    label: unref(td)('common.texts.description'),
+    align: "left",
+    prop: "description",
+    formatter: formatTableCell,
+    minWidth: 190,
+  },
+  {
+    label: unref(td)('att.auditRule.table.useCase'),
+    align: "left",
+    prop: "useCase",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+    minWidth: 190,
+  },
+  {
+    label: unref(td)('att.auditRule.table.example'),
+    align: "left",
+    prop: "example",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+    minWidth: 190,
+  }
+]));
 
 const open = ref(false);
 const openDetail = ref(false);
@@ -440,8 +360,6 @@ const data = reactive({
     pageSize: 10,
     name: null,
     qualityDim: "",
-    type: "",
-    code: "",
   },
   rules: {
     name: [{ required: true, message: td('att.common.ruleNameRequired'), trigger: "blur" }],
@@ -508,7 +426,6 @@ function resetQuery() {
   }
   queryParams.value.qualityDim = "";
   queryParams.value.pageNum = 1;
-  proxy.resetForm("queryRef");
   handleQuery();
 }
 
@@ -684,14 +601,53 @@ function routeTo(link, row) {
 }
 
 getList();
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
 </script>
+
 <style scoped lang="scss">
 .app-container {
-  margin: 13px 15px;
+  margin: 8px 10px;
 }
 
 .el-main {
-  padding: 2px 0px;
-  // box-shadow: 1px 1px 3px rgba(0, 0, 0, .2);
+  padding: 0;
+}
+
+:deep(.qt-wrap--search) {
+  padding: 10px 12px 0;
+  margin-bottom: 8px;
+}
+
+:deep(.qt-wrap--content.full) {
+  padding: 8px 12px;
+}
+
+:deep(.qt-wrap--actions) {
+  margin-bottom: 8px;
+}
+
+.rule-hint {
+  margin-right: 12px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rule-search {
+  .el-input,
+  .el-select {
+    width: 200px;
+  }
+  :deep(.el-form-item) {
+    margin: 0 14px 10px 0;
+  }
+  :deep(.search-btns) {
+    margin-right: 0;
+  }
 }
 </style>

@@ -1,0 +1,8 @@
+<svg viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="18.000000" height="18.000000" fill="none" customFrame="#000000">
+	<g id="code-line">
+		<g id="编组">
+			<path id="路径" d="M0 0L18 0L18 18L0 18L0 0Z" fill-rule="evenodd" />
+			<path id="形状" d="M11.9467 14.3029L17.25 8.99957L11.9467 3.69629L10.886 4.75695L15.1287 8.99957L10.886 13.2422L11.9467 14.3029ZM7.11396 13.2422L2.87132 8.99957L7.11396 4.75695L6.0533 3.69629L0.75 8.99957L6.0533 14.3029L7.11396 13.2422Z" fill="rgb(38,102,251)" fill-rule="evenodd" />
+		</g>
+	</g>
+</svg>

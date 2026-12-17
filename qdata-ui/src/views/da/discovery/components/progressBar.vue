@@ -45,6 +45,7 @@
 
 <script setup>
 import { computed } from 'vue';
+
 import useDefaultLang from "@/composables/useDefaultLang";
 
 const { td } = useDefaultLang();
@@ -125,7 +126,7 @@ const notStartedWidth = computed(() => {
 }
 
 .label {
-    font-size: 14px;
+    font-size: var(--qt-font-size-base);
 }
 
 .dot {

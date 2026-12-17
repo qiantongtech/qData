@@ -69,4 +69,7 @@ public class DpDataElemAssetRelReqDTO {
     /** Data Element ID Set */
     private Set<Long> elementIds;
 
+    /** Code table bound to this asset column. */
+    private Long dataElemCodeId;
+
 }

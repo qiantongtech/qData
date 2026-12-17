@@ -23,9 +23,12 @@
  */
 
 import router, { resetRouter } from "./router";
+
 import { ElMessage } from "element-plus";
 import NProgress from "nprogress";
+
 import "nprogress/nprogress.css";
+
 import { getToken } from "@/utils/auth";
 import { isHttp } from "@/utils/validate";
 import { isRelogin } from "@/utils/request";
@@ -112,7 +115,6 @@ router.beforeEach((to, from, next) => {
     }
   }
 });
-
 
 router.afterEach(() => {
   NProgress.done();

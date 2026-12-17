@@ -49,4 +49,3 @@ public class DppEtlTaskInstanceLogLineRespVO {
     @Schema(description = "日志详情内容，错误日志保留完整堆栈信息", example = "任务启动，节点初始化完成，准备开始数据处理")
     private String detailContent;
 }
-

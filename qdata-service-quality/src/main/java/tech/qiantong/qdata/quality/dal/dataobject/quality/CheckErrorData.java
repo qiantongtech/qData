@@ -25,14 +25,16 @@
 package tech.qiantong.qdata.quality.dal.dataobject.quality;
 
 import com.alibaba.fastjson2.JSONObject;
-import io.swagger.v3.oas.annotations.media.Schema;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
-import org.springframework.data.mongodb.core.mapping.Field;
 
 import java.io.Serializable;
 import java.util.Date;
@@ -41,71 +43,36 @@ import java.util.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 @Data
-@Document("quality_error_data")
+@TableName("DPP_QUALITY_ERROR_DATA")
 public class CheckErrorData implements Serializable {
-    @Id
-    private String id;
+    @TableId(type = IdType.ASSIGN_ID)
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long id;
 
-    /**
-     * Report id
-     */
-    private String reportId;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long reportId;
 
-
-    /**
-     * Number of erroneous data
-     */
-    @Field("count")
+    @TableField("TOTAL_COUNT")
     private Integer count;
 
-
-    /**
-     * Number of erroneous data
-     */
-    @Field("error_count")
     private Integer errorCount;
 
-
-    /**
-     * Error data json list
-     */
-    @Field("data_json")
+    @TableField("DATA_JSON")
     private String dataJsonStr;
 
-    /**
-     * Check time
-     */
-    @Field("time")
+    @TableField("CHECK_TIME")
     private Date time;
 
-    /**
-     * Error data json list
-     */
-    @Field("json_data")
+    @TableField(exist = false)
     private JSONObject jsonData;
 
-    /**
-     * Error data json list
-     */
-    @Field("json_data_old")
+    @TableField(exist = false)
     private JSONObject jsonDataOld;
-    /**
-     * Error data json list
-     */
-    @Field("data_json_old")
+
+    @TableField("DATA_JSON_OLD")
     private String dataJsonStrOLd;
 
-    /**
-     * Has it been fixed? 0: No 1: Yes 2: Ignore
-     */
-    @Field("repair")
     private Integer repair;
 
-
-    /**
-     * Remarks
-     */
-    @Field("remark")
     private String remark;
-
 }

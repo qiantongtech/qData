@@ -26,9 +26,12 @@ package tech.qiantong.qdata.module.dpp.controller.admin.etl.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Size;
+import java.util.Date;
+import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 /**
  * Data Integration SQL Template Create/Update Request VO DPP_ETL_SQL_TEMP
@@ -36,7 +39,7 @@ import javax.validation.constraints.Size;
  * @author FXB
  * @date 2025-06-25
  */
-@Schema(description = "Data Integration SQL Template Create/Update Request VO")
+@Schema(description = "数据集成SQL模版 Response VO")
 @Data
 public class DppEtlSqlTempSaveReqVO extends BaseEntity {
 

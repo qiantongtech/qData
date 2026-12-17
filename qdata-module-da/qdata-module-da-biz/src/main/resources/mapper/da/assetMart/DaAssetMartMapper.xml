@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  This file is part of qData.
+
+  Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+
+  Use, reproduction, modification, and distribution of this file are
+  subject to the terms of the LICENSE file in the project root directory.
+
+  For both commercial and non-commercial use, you must comply with the
+  requirements in LICENSE to retain the qData logo, copyright notices,
+  license notices, and attribution information. Any removal, concealment,
+  obscuring, replacement, or modification of such marks or notices requires
+  a separate commercial license obtained in advance from
+  Jiangsu Qiantong Technology Co., Ltd.
+
+  When reproducing, modifying, or distributing this file or derivative
+  source code, you must retain this file header notice in its entirety.
+
+  This notice is a summary of the license terms. The LICENSE file governs
+  the specific rights and obligations.
+
+  Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+-->
+
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tech.qiantong.qdata.module.da.dal.mapper.assetMart.DaAssetMartMapper">
+
+    <resultMap type="DaAssetMartDO" id="DaAssetMartResult">
+        <result property="id"    column="ID"    />
+        <result property="name"    column="NAME"    />
+        <result property="catCode"    column="CAT_CODE"    />
+        <result property="assetId"    column="ASSET_ID"    />
+        <result property="martType"    column="MART_TYPE"    />
+        <result property="contactId"    column="CONTACT_ID"    />
+        <result property="contactNumber"    column="CONTACT_NUMBER"    />
+        <result property="status"    column="STATUS"    />
+        <result property="sortOrder"    column="SORT_ORDER"    />
+        <result property="favorite"    column="FAVORITE"    />
+        <result property="frequency"    column="FREQUENCY"    />
+        <result property="relatedApi"    column="RELATED_API"    />
+        <result property="description"    column="DESCRIPTION"    />
+        <result property="validFlag"    column="VALID_FLAG"    />
+        <result property="delFlag"    column="DEL_FLAG"    />
+        <result property="createBy"    column="CREATE_BY"    />
+        <result property="creatorId"    column="CREATOR_ID"    />
+        <result property="createTime"    column="CREATE_TIME"    />
+        <result property="updateBy"    column="UPDATE_BY"    />
+        <result property="updaterId"    column="UPDATER_ID"    />
+        <result property="updateTime"    column="UPDATE_TIME"    />
+        <result property="remark"    column="REMARK"    />
+    </resultMap>
+
+    <sql id="selectDaAssetMartVo">
+        select ID, NAME, CAT_CODE, ASSET_ID, MART_TYPE, CONTACT_ID, CONTACT_NUMBER, STATUS, SORT_ORDER, FAVORITE, FREQUENCY, RELATED_API, DESCRIPTION, VALID_FLAG, DEL_FLAG, CREATE_BY, CREATOR_ID, CREATE_TIME, UPDATE_BY, UPDATER_ID, UPDATE_TIME, REMARK from DA_ASSET_MART
+    </sql>
+
+    <select id="selectDaAssetMartList" parameterType="DaAssetMartDO" resultMap="DaAssetMartResult">
+        <include refid="selectDaAssetMartVo"/>
+        <where>
+            <if test="name != null  and name != ''"> and NAME like concat(concat('%', #{name}), '%')</if>
+            <if test="catCode != null  and catCode != ''"> and CAT_CODE = #{catCode}</if>
+            <if test="assetId != null "> and ASSET_ID = #{assetId}</if>
+            <if test="martType != null  and martType != ''"> and MART_TYPE = #{martType}</if>
+            <if test="contactId != null "> and CONTACT_ID = #{contactId}</if>
+            <if test="contactNumber != null  and contactNumber != ''"> and CONTACT_NUMBER = #{contactNumber}</if>
+            <if test="status != null  and status != ''"> and STATUS = #{status}</if>
+            <if test="sortOrder != null "> and SORT_ORDER = #{sortOrder}</if>
+            <if test="favorite != null "> and FAVORITE = #{favorite}</if>
+            <if test="frequency != null  and frequency != ''"> and FREQUENCY = #{frequency}</if>
+            <if test="relatedApi != null  and relatedApi != ''"> and RELATED_API = #{relatedApi}</if>
+            <if test="description != null  and description != ''"> and DESCRIPTION = #{description}</if>
+            <if test="validFlag != null "> and VALID_FLAG = #{validFlag}</if>
+            <if test="createTime != null "> and CREATE_TIME = #{createTime}</if>
+            <if test="updateTime != null "> and UPDATE_TIME = #{updateTime}</if>
+        </where>
+    </select>
+
+    <select id="selectDaAssetMartById" parameterType="Long" resultMap="DaAssetMartResult">
+        <include refid="selectDaAssetMartVo"/>
+        where ID = #{id}
+    </select>
+
+    <insert id="insertDaAssetMart" parameterType="DaAssetMartDO">
+        insert into DA_ASSET_MART
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">ID,</if>
+            <if test="name != null">NAME,</if>
+            <if test="catCode != null">CAT_CODE,</if>
+            <if test="assetId != null">ASSET_ID,</if>
+            <if test="martType != null">MART_TYPE,</if>
+            <if test="contactId != null">CONTACT_ID,</if>
+            <if test="contactNumber != null">CONTACT_NUMBER,</if>
+            <if test="status != null">STATUS,</if>
+            <if test="sortOrder != null">SORT_ORDER,</if>
+            <if test="favorite != null">FAVORITE,</if>
+            <if test="frequency != null">FREQUENCY,</if>
+            <if test="relatedApi != null">RELATED_API,</if>
+            <if test="description != null">DESCRIPTION,</if>
+            <if test="validFlag != null">VALID_FLAG,</if>
+            <if test="delFlag != null">DEL_FLAG,</if>
+            <if test="createBy != null">CREATE_BY,</if>
+            <if test="creatorId != null">CREATOR_ID,</if>
+            <if test="createTime != null">CREATE_TIME,</if>
+            <if test="updateBy != null">UPDATE_BY,</if>
+            <if test="updaterId != null">UPDATER_ID,</if>
+            <if test="updateTime != null">UPDATE_TIME,</if>
+            <if test="remark != null">REMARK,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="name != null">#{name},</if>
+            <if test="catCode != null">#{catCode},</if>
+            <if test="assetId != null">#{assetId},</if>
+            <if test="martType != null">#{martType},</if>
+            <if test="contactId != null">#{contactId},</if>
+            <if test="contactNumber != null">#{contactNumber},</if>
+            <if test="status != null">#{status},</if>
+            <if test="sortOrder != null">#{sortOrder},</if>
+            <if test="favorite != null">#{favorite},</if>
+            <if test="frequency != null">#{frequency},</if>
+            <if test="relatedApi != null">#{relatedApi},</if>
+            <if test="description != null">#{description},</if>
+            <if test="validFlag != null">#{validFlag},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="creatorId != null">#{creatorId},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updaterId != null">#{updaterId},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateDaAssetMart" parameterType="DaAssetMartDO">
+        update DA_ASSET_MART
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="name != null">NAME = #{name},</if>
+            <if test="catCode != null">CAT_CODE = #{catCode},</if>
+            <if test="assetId != null">ASSET_ID = #{assetId},</if>
+            <if test="martType != null">MART_TYPE = #{martType},</if>
+            <if test="contactId != null">CONTACT_ID = #{contactId},</if>
+            <if test="contactNumber != null">CONTACT_NUMBER = #{contactNumber},</if>
+            <if test="status != null">STATUS = #{status},</if>
+            <if test="sortOrder != null">SORT_ORDER = #{sortOrder},</if>
+            <if test="favorite != null">FAVORITE = #{favorite},</if>
+            <if test="frequency != null">FREQUENCY = #{frequency},</if>
+            <if test="relatedApi != null">RELATED_API = #{relatedApi},</if>
+            <if test="description != null">DESCRIPTION = #{description},</if>
+            <if test="validFlag != null">VALID_FLAG = #{validFlag},</if>
+            <if test="delFlag != null">DEL_FLAG = #{delFlag},</if>
+            <if test="createBy != null">CREATE_BY = #{createBy},</if>
+            <if test="creatorId != null">CREATOR_ID = #{creatorId},</if>
+            <if test="createTime != null">CREATE_TIME = #{createTime},</if>
+            <if test="updateBy != null">UPDATE_BY = #{updateBy},</if>
+            <if test="updaterId != null">UPDATER_ID = #{updaterId},</if>
+            <if test="updateTime != null">UPDATE_TIME = #{updateTime},</if>
+            <if test="remark != null">REMARK = #{remark},</if>
+        </trim>
+        where ID = #{id}
+    </update>
+
+    <delete id="deleteDaAssetMartById" parameterType="Long">
+        delete from DA_ASSET_MART where ID = #{id}
+    </delete>
+
+    <delete id="deleteDaAssetMartByIds" parameterType="String">
+        delete from DA_ASSET_MART where ID in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

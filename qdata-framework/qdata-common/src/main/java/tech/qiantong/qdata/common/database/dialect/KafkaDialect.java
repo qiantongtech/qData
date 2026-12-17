@@ -38,6 +38,7 @@ import tech.qiantong.qdata.common.database.exception.DataQueryException;
 import javax.sql.DataSource;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 
 /**
@@ -109,7 +110,7 @@ public class KafkaDialect extends AbstractDbDialect {
     }
 
     @Override
-    public Boolean validConnection(DataSource dataSource, DbQueryProperty dbQueryProperty) {
+    public Object createClient(DbQueryProperty dbQueryProperty, Map<String, Object> clientData) {
         Properties props = new Properties();
         props.put("bootstrap.servers", dbQueryProperty.getHost() + ":" + dbQueryProperty.getPort()); // Kafka cluster address
         props.put("default.api.timeout.ms", 10000); // api request timeout
@@ -118,8 +119,26 @@ public class KafkaDialect extends AbstractDbDialect {
         if (dbQueryProperty.getConfig() != null && !dbQueryProperty.getConfig().isEmpty()) {
             dbQueryProperty.getConfig().forEach((k, v) -> props.put(k, v));
         }
-        String topic = TEST_TOPIC + "-" + UUID.randomUUID().toString();
-        AdminClient admin = AdminClient.create(props);
+        return AdminClient.create(props);
+    }
+
+    @Override
+    public void closeClient(DbQueryProperty property, Object client, Map<String, Object> clientData) {
+        ((AdminClient) client).close();
+    }
+
+    @Override
+    public Boolean validConnection(DataSource dataSource, DbQueryProperty dbQueryProperty) {
+        // 直接调用方言时，由方言负责临时客户端的生命周期。
+        try (AdminClient admin = (AdminClient) createClient(dbQueryProperty, Collections.emptyMap())) {
+            return validClient(dbQueryProperty, admin, Collections.emptyMap());
+        }
+    }
+
+    @Override
+    public Boolean validClient(DbQueryProperty property, Object client, Map<String, Object> clientData) {
+        String topic = TEST_TOPIC + "-" + UUID.randomUUID();
+        AdminClient admin = (AdminClient) client;
         try {
             NewTopic newTopic = new NewTopic(topic, 1, (short) 1);
             //Create topic
@@ -129,12 +148,6 @@ public class KafkaDialect extends AbstractDbDialect {
             return true;
         } catch (Exception e) {
             throw new DataQueryException("db.error.connection.retry", "Database connection failed, please try again later");
-        } finally {
-            try {
-                admin.close();
-            } catch (Exception e) {
-                throw new DataQueryException("db.error.close.kafka", "Failed to close Kafka connection");
-            }
         }
     }
 

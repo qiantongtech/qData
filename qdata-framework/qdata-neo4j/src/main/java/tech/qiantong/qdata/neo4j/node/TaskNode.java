@@ -25,8 +25,11 @@
 package tech.qiantong.qdata.neo4j.node;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.springframework.data.annotation.Transient;
 import org.springframework.data.neo4j.core.schema.GeneratedValue;
 import org.springframework.data.neo4j.core.schema.Id;
 import org.springframework.data.neo4j.core.schema.Node;
@@ -39,7 +42,7 @@ import java.util.List;
 
 /**
  * <P>
- * Purpose:
+ * 用途:
  * </p>
  *
  * @author: FXB
@@ -48,30 +51,32 @@ import java.util.List;
 @Node("Task")
 @Data
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class TaskNode {
     @Id
     @GeneratedValue
     private Long id;
     /**
-     * Task name
+     * 任务名称
      */
     private String name;
     /**
-     * Task id
+     * 任务id
      */
     private Long taskId;
     /**
-     * Task coding
+     * 任务编码
      */
     private String taskCode;
 
     /**
-     * Task type; 1: Offline task (data integration) 2: Real-time task 3: Data development task 4: Job task
+     * 任务类型;1：离线任务(数据集成) 2：实时任务 3：数据开发任务 4：作业任务  5:整库同步 6:数据服务
      */
     private String type;
 
     /**
-     * Execute SPARK or FLINK
+     * 执行 SPARK或FLINK
      */
     private String taskType;
 
@@ -84,18 +89,27 @@ public class TaskNode {
     private List<TableToTaskRel> tableToTaskRels;
 
     /**
-     * Below are the extended fields, which will not be stored in neo4j
+     * 下方为扩展字段，不会在neo4j中存储
      */
 
     /**
-     * Last execution time
+     * 上一次执行时间
      */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date taskTime;
 
     /**
-     * Last execution status
+     * 上一次执行状态
      */
     private String taskStatus;
+
+    @Transient
+    private String personChargeId;
+
+    @Transient
+    private String personChargeName;
+
+    @Transient
+    private String lastExecuteStatus;
 
 }

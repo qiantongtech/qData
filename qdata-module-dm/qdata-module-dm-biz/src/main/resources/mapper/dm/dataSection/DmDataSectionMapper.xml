@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  This file is part of qData.
+
+  Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+
+  Use, reproduction, modification, and distribution of this file are
+  subject to the terms of the LICENSE file in the project root directory.
+
+  For both commercial and non-commercial use, you must comply with the
+  requirements in LICENSE to retain the qData logo, copyright notices,
+  license notices, and attribution information. Any removal, concealment,
+  obscuring, replacement, or modification of such marks or notices requires
+  a separate commercial license obtained in advance from
+  Jiangsu Qiantong Technology Co., Ltd.
+
+  When reproducing, modifying, or distributing this file or derivative
+  source code, you must retain this file header notice in its entirety.
+
+  This notice is a summary of the license terms. The LICENSE file governs
+  the specific rights and obligations.
+
+  Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+-->
+
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tech.qiantong.qdata.module.dm.dal.mapper.dataSection.DmDataSectionMapper">
+
+    <resultMap type="DmDataSectionDO" id="DmDataSectionResult">
+        <result property="id"    column="ID"    />
+        <result property="name"    column="NAME"    />
+        <result property="engName"    column="ENG_NAME"    />
+        <result property="icon"    column="ICON"    />
+        <result property="architectUserId"    column="ARCHITECT_USER_ID"    />
+        <result property="architectUserContactNumber"    column="ARCHITECT_USER_CONTACT_NUMBER"    />
+        <result property="businessOwnerUserIds"    column="BUSINESS_OWNER_USER_IDS"    />
+        <result property="dataOwnerUserIds"    column="DATA_OWNER_USER_IDS"    />
+        <result property="validFlag"    column="VALID_FLAG"    />
+        <result property="delFlag"    column="DEL_FLAG"    />
+        <result property="createBy"    column="CREATE_BY"    />
+        <result property="creatorId"    column="CREATOR_ID"    />
+        <result property="createTime"    column="CREATE_TIME"    />
+        <result property="updateBy"    column="UPDATE_BY"    />
+        <result property="updatorId"    column="UPDATER_ID"    />
+        <result property="updateTime"    column="UPDATE_TIME"    />
+        <result property="description"    column="DESCRIPTION"    />
+        <result property="remark"    column="REMARK"    />
+    </resultMap>
+
+    <sql id="selectDmDataSectionVo">
+        select ID, NAME, ENG_NAME, ICON, ARCHITECT_USER_ID, ARCHITECT_USER_CONTACT_NUMBER, BUSINESS_OWNER_USER_IDS, DATA_OWNER_USER_IDS, VALID_FLAG, DEL_FLAG, CREATE_BY, CREATOR_ID, CREATE_TIME, UPDATE_BY, UPDATER_ID, UPDATE_TIME, DESCRIPTION, REMARK from DM_DATA_SECTION
+    </sql>
+
+    <select id="selectDmDataSectionList" parameterType="DmDataSectionDO" resultMap="DmDataSectionResult">
+        <include refid="selectDmDataSectionVo"/>
+        <where>
+            <if test="name != null  and name != ''"> and NAME like concat(concat('%', #{name}), '%')</if>
+            <if test="engName != null  and engName != ''"> and ENG_NAME like concat(concat('%', #{engName}), '%')</if>
+            <if test="icon != null  and icon != ''"> and ICON = #{icon}</if>
+            <if test="architectUserId != null "> and ARCHITECT_USER_ID = #{architectUserId}</if>
+            <if test="architectUserContactNumber != null  and architectUserContactNumber != ''"> and ARCHITECT_USER_CONTACT_NUMBER = #{architectUserContactNumber}</if>
+            <if test="businessOwnerUserIds != null  and businessOwnerUserIds != ''"> and BUSINESS_OWNER_USER_IDS = #{businessOwnerUserIds}</if>
+            <if test="dataOwnerUserIds != null  and dataOwnerUserIds != ''"> and DATA_OWNER_USER_IDS = #{dataOwnerUserIds}</if>
+            <if test="createTime != null "> and CREATE_TIME = #{createTime}</if>
+            <if test="description != null  and description != ''"> and DESCRIPTION = #{description}</if>
+        </where>
+    </select>
+
+    <select id="selectDmDataSectionById" parameterType="Long" resultMap="DmDataSectionResult">
+        <include refid="selectDmDataSectionVo"/>
+        where ID = #{id}
+    </select>
+
+    <select id="selectStatistics" resultType="tech.qiantong.qdata.module.dm.controller.admin.dataSection.vo.DmDataSectionRespVO">
+        select DATA_SECTION_ID as id,
+               sum(THEME_DOMAIN_COUNT) as themeDomainCount,
+               sum(BUSINESS_OBJECT_COUNT) as businessObjectCount,
+               sum(BUSINESS_ACTIVITY_COUNT) as businessActivityCount
+        from (
+            select DATA_SECTION_ID,
+                   count(1) as THEME_DOMAIN_COUNT,
+                   0 as BUSINESS_OBJECT_COUNT,
+                   0 as BUSINESS_ACTIVITY_COUNT
+            from DM_THEME_DOMAIN
+            where DEL_FLAG = '0'
+              and DATA_SECTION_ID in
+            <foreach collection="dataSectionIds" item="dataSectionId" open="(" separator="," close=")">
+                #{dataSectionId}
+            </foreach>
+            group by DATA_SECTION_ID
+            union all
+            select DATA_SECTION_ID,
+                   0 as THEME_DOMAIN_COUNT,
+                   sum(case when ENTITY_TYPE = '1' then 1 else 0 end) as BUSINESS_OBJECT_COUNT,
+                   sum(case when ENTITY_TYPE = '2' then 1 else 0 end) as BUSINESS_ACTIVITY_COUNT
+            from DM_ENTITY
+            where DEL_FLAG = '0'
+              and DATA_SECTION_ID in
+            <foreach collection="dataSectionIds" item="dataSectionId" open="(" separator="," close=")">
+                #{dataSectionId}
+            </foreach>
+            group by DATA_SECTION_ID
+        ) statistics
+        group by DATA_SECTION_ID
+    </select>
+
+    <select id="countThemeDomainReferences" resultType="java.lang.Long">
+        select count(1)
+        from DM_THEME_DOMAIN
+        where DEL_FLAG = '0'
+          and DATA_SECTION_ID in
+        <foreach collection="dataSectionIds" item="dataSectionId" open="(" separator="," close=")">
+            #{dataSectionId}
+        </foreach>
+    </select>
+
+    <insert id="insertDmDataSection" parameterType="DmDataSectionDO">
+        insert into DM_DATA_SECTION
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">ID,</if>
+            <if test="name != null">NAME,</if>
+            <if test="engName != null">ENG_NAME,</if>
+            <if test="icon != null">ICON,</if>
+            <if test="architectUserId != null">ARCHITECT_USER_ID,</if>
+            <if test="architectUserContactNumber != null">ARCHITECT_USER_CONTACT_NUMBER,</if>
+            <if test="businessOwnerUserIds != null">BUSINESS_OWNER_USER_IDS,</if>
+            <if test="dataOwnerUserIds != null">DATA_OWNER_USER_IDS,</if>
+            <if test="validFlag != null">VALID_FLAG,</if>
+            <if test="delFlag != null">DEL_FLAG,</if>
+            <if test="createBy != null">CREATE_BY,</if>
+            <if test="creatorId != null">CREATOR_ID,</if>
+            <if test="createTime != null">CREATE_TIME,</if>
+            <if test="updateBy != null">UPDATE_BY,</if>
+            <if test="updatorId != null">UPDATER_ID,</if>
+            <if test="updateTime != null">UPDATE_TIME,</if>
+            <if test="description != null">DESCRIPTION,</if>
+            <if test="remark != null">REMARK,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="name != null">#{name},</if>
+            <if test="engName != null">#{engName},</if>
+            <if test="icon != null">#{icon},</if>
+            <if test="architectUserId != null">#{architectUserId},</if>
+            <if test="architectUserContactNumber != null">#{architectUserContactNumber},</if>
+            <if test="businessOwnerUserIds != null">#{businessOwnerUserIds},</if>
+            <if test="dataOwnerUserIds != null">#{dataOwnerUserIds},</if>
+            <if test="validFlag != null">#{validFlag},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="creatorId != null">#{creatorId},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updatorId != null">#{updatorId},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="description != null">#{description},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateDmDataSection" parameterType="DmDataSectionDO">
+        update DM_DATA_SECTION
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="name != null">NAME = #{name},</if>
+            <if test="engName != null">ENG_NAME = #{engName},</if>
+            <if test="icon != null">ICON = #{icon},</if>
+            <if test="architectUserId != null">ARCHITECT_USER_ID = #{architectUserId},</if>
+            <if test="architectUserContactNumber != null">ARCHITECT_USER_CONTACT_NUMBER = #{architectUserContactNumber},</if>
+            <if test="businessOwnerUserIds != null">BUSINESS_OWNER_USER_IDS = #{businessOwnerUserIds},</if>
+            <if test="dataOwnerUserIds != null">DATA_OWNER_USER_IDS = #{dataOwnerUserIds},</if>
+            <if test="validFlag != null">VALID_FLAG = #{validFlag},</if>
+            <if test="delFlag != null">DEL_FLAG = #{delFlag},</if>
+            <if test="createBy != null">CREATE_BY = #{createBy},</if>
+            <if test="creatorId != null">CREATOR_ID = #{creatorId},</if>
+            <if test="createTime != null">CREATE_TIME = #{createTime},</if>
+            <if test="updateBy != null">UPDATE_BY = #{updateBy},</if>
+            <if test="updatorId != null">UPDATER_ID = #{updatorId},</if>
+            <if test="updateTime != null">UPDATE_TIME = #{updateTime},</if>
+            <if test="description != null">DESCRIPTION = #{description},</if>
+            <if test="remark != null">REMARK = #{remark},</if>
+        </trim>
+        where ID = #{id}
+    </update>
+
+    <delete id="deleteDmDataSectionById" parameterType="Long">
+        delete from DM_DATA_SECTION where ID = #{id}
+    </delete>
+
+    <delete id="deleteDmDataSectionByIds" parameterType="String">
+        delete from DM_DATA_SECTION where ID in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

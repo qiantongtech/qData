@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none">
+  <circle cx="12" cy="12" r="8.5" stroke="#2666FB" stroke-width="2"/>
+  <path d="M5 12h3l2-4 4 8 2-4h3"
+    stroke="#2666FB" stroke-width="2" stroke-linecap="round"
+    stroke-linejoin="round" opacity="0.2"/>
+  <path d="M5 12h3l2-4 4 8 2-4h3"
+    stroke="#2666FB" stroke-width="2.2" stroke-linecap="round"
+    stroke-linejoin="round" stroke-dasharray="7 17">
+    <animate attributeName="stroke-dashoffset" from="24" to="0"
+      dur="1s" repeatCount="indefinite"/>
+  </path>
+</svg>

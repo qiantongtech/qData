@@ -37,7 +37,7 @@
         <span class="el-dialog__title">{{ currentNode?.data?.name }}</span>
         <el-tooltip
           effect="light"
-          :content="td('dpp.integration.dedupFilterTooltip', 'Determines if data is duplicated based on specified fields, keeping the first occurrence (i.e., when duplicates are encountered, keeps the first one in the dataset), use with sort node')"
+          content="根据指定字段判断数据是否重复，并保留第一条出现的记录（即遇到重复时，保留数据集中第一次出现的那条），结合排序节点使用"
           placement="top"
         >
           <el-icon class="tip-icon">
@@ -53,30 +53,33 @@
       @submit.prevent
       v-loading="loading"
       :disabled="info"
-     :label-position="labelPosition">
+    >
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item
-            :label="td('dpp.integration.nodeName', 'Node Name')"
+            label="节点名称"
             prop="name"
             :rules="[
-              { required: true, message: td('dpp.integration.nodeNameRequired', 'Please enter node name'), trigger: 'change' },
+              { required: true, message: '请输入节点名称', trigger: 'change' },
+              { pattern: /^(?!\s+$)/, message: '节点名称不能为空格', trigger: 'change' }
             ]"
-           :label-position="labelPosition">
+          >
+
             <el-input
               v-if="!info"
               v-model="form.name"
-              :placeholder="td('dpp.integration.nodeNamePlaceholder', 'Please enter node name')"
+              placeholder="请输入节点名称"
+              maxlength="50个字符"
             />
             <div v-else class="form-readonly">{{ form.name }}</div>
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="td('dpp.integration.type', 'Type')" prop="typeName" :label-position="labelPosition">
+          <el-form-item label="类型" prop="typeName">
             <el-select
               v-if="!info"
               v-model="form.taskParams.typeName"
-              :placeholder="td('dpp.integration.typePlaceholder', 'Please enter type')"
+              placeholder="请输入类型"
               filterable
               disabled
             >
@@ -95,14 +98,14 @@
       </el-row>
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="td('common.texts.description')" prop="description" :label-position="labelPosition">
+          <el-form-item label="描述" prop="description">
             <el-input
               v-if="!info"
               v-model="form.description"
               type="textarea"
-              maxlength="500"
+              maxlength="256个字符"
               show-word-limit
-              :placeholder="td('common.form.descriptionPlaceholder')"
+              placeholder="请输入描述"
             />
             <div v-else class="form-readonly textarea">
               {{ form.description || "-" }}
@@ -110,14 +113,12 @@
           </el-form-item>
         </el-col>
       </el-row>
-      <el-divider content-position="center">
-        <span class="blue-text">{{ td('dpp.column.fieldTerm', 'Field Term') }}</span>
-      </el-divider>
+       <div class="h2-title mb15">字段</div>
       <div class="justify-between mb15" v-if="!info">
         <el-row :gutter="15" class="btn-style">
           <el-col :span="1.5">
             <el-button type="primary" plain @click="handleAddField">
-              <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
+              <i class="iconfont-mini icon-xinzeng mr5"></i>新增
             </el-button>
           </el-col>
         </el-row>
@@ -130,7 +131,7 @@
         ref="dragTable"
         row-key="columnName"
       >
-        <el-table-column :label="td('common.display.index', 'Index')" width="80" align="left">
+        <el-table-column label="序号" width="80" align="left">
           <template #default="{ $index }">
             <div
               class="allowDrag"
@@ -144,17 +145,17 @@
               <el-icon>
                 <Operation />
               </el-icon>
-              <span style="margin-left: 4px">{{ $index + 1 }}</span>
+              <span style="margin-left: var(--qt-space-1)">{{ $index + 1 }}</span>
             </div>
           </template>
         </el-table-column>
-        <el-table-column :label="td('dpp.integration.fieldName', 'Field Name')" align="left" prop="columnName">
+        <el-table-column label="字段名称" align="left" prop="columnName">
           <template #default="scope">
             <el-select
               v-model="scope.row.columnName"
-              :placeholder="td('dpp.integration.selectFieldPlaceholder', 'Please select field name')"
+              placeholder="请选择字段"
               style="flex: 1"
-              @change="handleColumnChange($event, scope.row)"
+              @change="(val) => handleColumnChange(val, scope.row)"
             >
               <el-option
                 v-for="item in inputFields"
@@ -167,20 +168,19 @@
           </template>
         </el-table-column>
         <el-table-column
-          :label="td('dpp.integration.ignoreCase', 'Ignore Case')"
+          label="忽略大小写"
           align="left"
           prop="ignoreCase"
-          :show-overflow-tooltip="{ effect: 'light' }"
-        >
+          :show-overflow-tooltip="{ effect: 'light' }">
           <template #default="scope">
-            <el-select v-model="scope.row.ignoreCase" :placeholder="td('common.form.statusPlaceholder', 'Please select status')">
-              <el-option :label="td('dpp.integration.yes', 'Yes')" :value="0" />
-              <el-option :label="td('dpp.integration.no', 'No')" :value="1" />
+            <el-select v-model="scope.row.ignoreCase" placeholder="请选择">
+              <el-option label="是" :value="0" />
+              <el-option label="否" :value="1" />
             </el-select>
           </template>
         </el-table-column>
         <el-table-column
-          :label="td('common.texts.operation')"
+          label="操作"
           align="center"
           class-name="small-padding fixed-width"
           fixed="right"
@@ -194,21 +194,27 @@
               icon="Delete"
               @click="handleDelete(scope.row)"
             >
-              {{ td('common.button.delete') }}
+              删除
             </el-button>
           </template>
         </el-table-column>
+        <template #empty>
+          <div class="emptyBg">
+            <img src="@/assets/common/images/empty-state/empty-nodata.png" alt="" />
+            <p>暂无记录</p>
+          </div>
+        </template>
       </el-table>
     </el-form>
 
     <template #footer>
       <div style="text-align: right">
-        <el-button @click="closeDialog">{{ td('common.button.close') }}</el-button>
-        <el-button type="primary" @click="saveData" v-if="!info"
-          >{{ td('common.button.save') }}</el-button
+        <el-button @click="closeDialog">关闭</el-button>
+        <el-button type="primary" @click="saveData" v-if="!info" :loading="loading"
+          >保存</el-button
         >
         <el-button type="warning" @click="handleFetchFields" v-if="!info"
-          >{{ td('dpp.integration.fetchFields', 'Fetch Fields') }}</el-button
+          >获取字段</el-button
         >
       </div>
     </template>
@@ -231,7 +237,6 @@
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
 import CreateEditModal from "../fieldMergeModal.vue";
 import FieldConflictDialog from "../fieldDetection.vue";
 import {
@@ -244,23 +249,20 @@ import {
 } from "vue";
 
 import { getNodeUniqueKey } from "@/api/dpp/task/index.js";
-import { typeList } from "@/utils/graph.js";
 import useUserStore from "@/store/system/user.js";
-import { createNodeSelect, getParentNode } from "@/views/dpp/utils/opBase.js";
+import { createNodeSelect, getParentNode } from "@/utils/dpp/opBase.js";
 import draggable from "vuedraggable";
 import Sortable from "sortablejs";
-
-const { td } = useDefaultLang();
+import {verifyEtlComponent} from "../../../../../../api/dpp/componentVerify/componentVerify.js";
 const { proxy } = getCurrentInstance();
 const userStore = useUserStore();
 
 const props = defineProps({
   visible: { type: Boolean, default: true },
-  title: { type: String, default: '' },
+  title: { type: String, default: "表单标题" },
   currentNode: { type: Object, default: () => ({}) },
   info: { type: Boolean, default: false },
   graph: { type: Object, default: () => ({}) },
-  taskType: { type: String, default: "" },
 });
 
 let dragTable = ref(null);
@@ -271,7 +273,7 @@ function setSort() {
       ".el-table__body-wrapper tbody"
     );
     if (!tbody) {
-      console.warn("tbody not found; drag initialization failed");
+      console.warn("tbody 找不到，拖拽初始化失败");
       return;
     }
 
@@ -286,7 +288,7 @@ function setSort() {
         const movedItem = tableFields.value.splice(evt.oldIndex, 1)[0];
         tableFields.value.splice(evt.newIndex, 0, movedItem);
         console.log(
-          "Order after drag:",
+          "拖拽后顺序:",
           tableFields.value.map((f) => f.columnName)
         );
       },
@@ -296,7 +298,7 @@ function setSort() {
 
 function handleAddField() {
   if (!Array.isArray(inputFields.value) || inputFields.value.length === 0) {
-    proxy.$message.warning(td("dpp.integration.inputFieldEmptyCannotAdd", "Input field is empty, cannot add fields"));
+    proxy.$message.warning("输入字段为空，无法添加字段");
     return;
   }
   // Added field name
@@ -308,7 +310,7 @@ function handleAddField() {
   );
 
   if (!nextField) {
-    proxy.$message.warning(td("dpp.integration.noMoreFieldsToAdd", "Add failed, no more fields to add"));
+    proxy.$message.warning("新增失败，已无可添加的字段");
     return;
   }
 
@@ -334,7 +336,7 @@ function onResolveFields(payload) {
     tableNames.every((name, idx) => name === inputNames[idx]);
   switch (payload.action) {
     case "addNewOnly": {
-      console.log("Parent component: add new fields only");
+      console.log("父组件：只增加新字段");
 
       // Calculate existing field names
       const existingNames = tableFields.value.map((f) => f.columnName);
@@ -353,9 +355,9 @@ function onResolveFields(payload) {
         tableFields.value
       );
       if (isEqual) {
-        proxy.$message.warning(td("dpp.integration.alreadyLatestFields", "Add failed, already at latest fields"));
+        proxy.$message.warning("新增失败，当前已是最新字段");
       }
-      console.log("Parent component: add all fields");
+      console.log("父组件：增加所有字段");
       tableFields.value = [];
       // Clear it here first and then add all the fields to avoid duplication.
       tableFields.value = deepCopy(inputFields.value);
@@ -364,7 +366,7 @@ function onResolveFields(payload) {
     }
 
     case "clearAndAddAll": {
-      console.log("Parent component: clear and add all fields");
+      console.log("父组件：清空并增加所有字段");
 
       // Restore original backup fields
       tableFields.value = deepCopy(inputFields.value);
@@ -373,7 +375,7 @@ function onResolveFields(payload) {
     }
 
     case "cancel": {
-      console.log("Parent component: cancel operation");
+      console.log("父组件：取消操作");
       break;
     }
   }
@@ -385,13 +387,12 @@ const isOptionDisabled = (optionValue, currentRow) => {
   );
 };
 
-const handleColumnChange = (columnName, currentRow) => {
-  const selectedField = inputFields.value.find(
-    (field) => field.columnName === columnName
-  );
-  if (!selectedField) return;
-
-  currentRow.columnType = selectedField.columnType;
+const handleColumnChange = (val, row) => {
+  const selectedField = inputFields.value.find((item) => item.columnName === val);
+  if (selectedField) {
+    row.columnType = selectedField.columnType;
+  }
+  row.ignoreCase = null;
 };
 
 const emit = defineEmits(["update", "confirm"]);
@@ -474,7 +475,7 @@ const submitForm = (value) => {
     try {
       parsedConfig = JSON.parse(ruleItem.ruleConfig);
     } catch (e) {
-      console.warn("Unable to parse ruleConfig:", ruleItem.ruleConfig);
+      console.warn("无法解析 ruleConfig:", ruleItem.ruleConfig);
       return;
     }
     const sourceField = parsedConfig?.fieldMerge?.sourceField;
@@ -512,30 +513,19 @@ const off = () => {
 };
 
 const saveData = async () => {
+  // 进入直接开启loading转圈
+  loading.value = true;
   try {
     const valid = await dpModelRefs.value.validate();
     if (!valid) return;
     // Determine whether the table is empty
     if (!tableFields.value || tableFields.value.length === 0) {
-      proxy.$message.warning(td("dpp.integration.validateFailedAddAtLeastOne", "Validation failed, please add at least one field"));
+      proxy.$message.warning("校验未通过，请至少添加一个字段");
       return;
     }
-    const sensitiveFields = tableFields.value.filter(
-      (item) => item.ignoreCase === 0 && /(id|code|key|token)/i.test(String(item.columnName || ""))
-    );
-    if (sensitiveFields.length > 0) {
-      const fieldNames = sensitiveFields.map((item) => item.columnName).join(", ");
-      try {
-        await proxy.$modal.confirm(
-          `${td(
-            "dpp.integration.ignoreCaseSensitiveFieldWarning",
-            "This field may be case-sensitive. Ignoring case may delete records by mistake."
-          )} (${fieldNames})`
-        );
-      } catch (error) {
-        return;
-      }
-    }
+    // 组件校验
+    const verifyPassed = await verifyEtlComponent(form.value);
+    if (!verifyPassed) return;
     if (!form.value.code) {
       loading.value = true;
       const response = await getNodeUniqueKey({
@@ -557,10 +547,12 @@ const saveData = async () => {
       return matched ? { ...input, ...matched } : { ...input };
     });
 
-    console.log("Save data - outputFields:", taskParams.outputFields);
+    console.log("保存数据 - outputFields:", taskParams.outputFields);
     emit("confirm", form.value);
   } catch (error) {
-    console.error("Failed to save data:", error);
+    console.error("保存数据失败:", error);
+    loading.value = false;
+  } finally {
     loading.value = false;
   }
 };
@@ -601,6 +593,6 @@ watchEffect(() => {
 
 <style scoped lang="less">
 .blue-text {
-  color: #2666fb;
+  color: var(--qt-primary);
 }
 </style>

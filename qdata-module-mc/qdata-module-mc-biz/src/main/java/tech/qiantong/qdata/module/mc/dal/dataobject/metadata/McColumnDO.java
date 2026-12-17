@@ -74,6 +74,17 @@ public class McColumnDO extends BaseEntity {
     /** Data element id */
     private Long dataElemId;
 
+    /** 是否关联代码表（0 否，1 是） */
+    private String dataElemCodeFlag;
+
+    private Long dataElemCodeId;
+
+    /** 是否关联数据元（0 否，1 是） */
+    private String relDataElmeFlag;
+
+    /** 逗号分隔的数据元 ID */
+    private String dataElemIds;
+
     /** Field name */
     private String columnName;
 

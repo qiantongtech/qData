@@ -30,9 +30,9 @@ export default {
     title: '重要提醒：本系统为演示站点，<u>每日凌晨 02:30 清除所有用户数据</u>，以保障系统整洁与稳定运行。',
     content: `如需体验完整功能，请下载开源代码自行部署。如需 <u>开源版品牌授权</u> 或 <u>咨询商业版</u>，请点击查看详情： 👉  <a href="${QDATA_COMMUNITY_URL}/business/policy.html" target="_blank">了解授权详情</a>`,
     extensionLabel: '公告',
-    extensionContent: '<span class="guide-tip-announcement-brand">DataX来袭</span>，qData开源版 <span class="guide-tip-announcement-dict-tag">v1.6.0</span> 轻量发布！本次版本全新集成 DataX 数据同步能力，进一步<span class="guide-tip-announcement-keyword">精简部署架构与运行依赖</span>，<span class="guide-tip-announcement-keyword">降低资源占用和运维成本</span>，让数据接入、同步与任务管理更加简单、高效。',
+    extensionContent: '<span class="guide-tip-announcement-brand">qData 开源版</span> <span class="guide-tip-announcement-dict-tag">v2.0.0</span> 正式发布！重构<span class="guide-tip-announcement-keyword">数据同步与作业调度</span>，完善数仓建模、指标管理和质量治理，新增<span class="guide-tip-announcement-keyword">主数据管理与数据集市</span>。',
     type: 'danger',
-    version: '1.0'
+    version: '2.0.0'
   },
   attAuditRule: {
     title: '稽查规则 —— 是保障数据质量的核心手段，基于 <u>标准数据元</u> 的定义（如字段类型、值域等）制定具体的检查逻辑，用于评估数据的质量表现。',
@@ -96,7 +96,7 @@ export default {
   },
   daAsset: {
     title: '资产地图 — 全域数据资产的统一管理与全景洞察',
-    content: `集中管理结构化数据表和非结构化文件等各类数据资产，提供资产概览、血缘关系、质量与清洗信息的全景视图。支持自动发现、手动接入与全生命周期治理，实现数据资产的可视、可管、可控，支撑数据高效发现与协同使用。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-assets/asset-map.html" target="_blank">查看帮助文档</a>`,
+    content: `集中管理结构化数据表等各类数据资产，提供资产概览、质量与清洗信息的全景视图。支持自动发现、手动接入与全生命周期治理，实现数据资产的可视、可管、可控，支撑数据高效发现与协同使用。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-assets/asset-map.html" target="_blank">查看帮助文档</a>`,
     type: 'remind',
     version: '1.0'
   },

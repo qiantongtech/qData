@@ -25,32 +25,58 @@
 /* Layout */
 import Layout from '@/layout/index.vue';
 
-// Data resource R&D module public routing
+// 数据资研发模块公共路由
 export default [
 
     {
-        path: '/dpp/task/developTask/edit',
+        path: '/dpp/developTask/batch/edit',
         component: Layout,
         hidden: true,
         children: [
             {
                 path: '',
-                component: () => import('@/views/dpp/task/developTask/detail/index.vue'),
+                component: () => import('@/views/dpp/task/developTask/edit/index.vue'),
                 name: 'developTaskEdit',
-                meta: { title: 'Data Development Configuration Conversion', activeMenu: '/dpp/task/developTask', lang: 'public.dataDevelopmentConfigTransform' }
+                meta: { title: '离线任务配置转换', activeMenu: '/dpp/developTask/batch' }
             },
         ]
     },
     {
-        path: '/dpp/task/developTask/detail',
+        path: '/dpp/developTask/batch/detail',
         component: Layout,
         hidden: true,
         children: [
             {
                 path: '',
-                component: () => import('@/views/dpp/task/developTask/detail/index.vue'),
+                component: () => import('@/views/dpp/task/developTask/edit/index.vue'),
+                name: 'developTaskBatchDetail',
+                meta: { title: '离线任务详情', activeMenu: '/dpp/developTask/batch' }
+            }
+        ]
+    },
+    {
+        path: '/dpp/developTask/stream/edit',
+        component: Layout,
+        hidden: true,
+        children: [
+            {
+                path: '',
+                component: () => import('@/views/dpp/task/developTask/edit/index.vue'),
+                name: 'developTaskBatchEdit',
+                meta: { title: '实时任务配置转换', activeMenu: '/dpp/developTask/realTimeScript' }
+            },
+        ]
+    },
+    {
+        path: '/dpp/developTask/stream/detail',
+        component: Layout,
+        hidden: true,
+        children: [
+            {
+                path: '',
+                component: () => import('@/views/dpp/task/developTask/edit/index.vue'),
                 name: 'developTaskDetail',
-                meta: { title: 'Data Development Details', activeMenu: '/dpp/task/developTask', lang: 'public.dataDevelopmentDetail' }
+                meta: { title: '实时任务详情', activeMenu: '/dpp/developTask/realTimeScript' }
             }
         ]
     },

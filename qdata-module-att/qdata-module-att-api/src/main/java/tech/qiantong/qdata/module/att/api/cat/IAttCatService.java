@@ -42,4 +42,5 @@ public interface IAttCatService {
      * @return
      */
     Long getCatIdByTableNameAndCatCode(String tableName, String catCode);
+    String getCatNameByTableNameAndCatCode(String tableName, String catCode);
 }

@@ -161,6 +161,7 @@ export default {
   },
   message: {
     addSuccess: '追加成功',
+    copyFailed: 'コピーに失敗しました',
     deleteSuccess: '削除成功',
     downloadingData: 'データダウンロード中、お待ちください...',
     editSuccess: '更新成功',

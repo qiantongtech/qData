@@ -37,7 +37,7 @@ import java.util.Date;
 import java.util.List;
 
 /**
- * Data Warehouse Layer Tree Response VO - DM_DATA_LAYER
+ * 数仓分层管理 Response VO 对象 DM_DATA_LAYER
  *
  * @author FXB
  * @date 2026-03-24
@@ -70,6 +70,12 @@ public class DmDataLayerTreeRespVO implements Serializable {
     @Schema(description = "负责人ID", example = "")
     private Long ownerUserId;
 
+    @Schema(description = "负责人名称", example = "张三")
+    private String ownerUserName;
+
+    @Schema(description = "负责人联系方式", example = "13800000000")
+    private String ownerPhone;
+
     @Excel(name = "分类")
     @Schema(description = "分类", example = "")
     private String category;
@@ -77,6 +83,38 @@ public class DmDataLayerTreeRespVO implements Serializable {
     @Excel(name = "描述")
     @Schema(description = "描述", example = "")
     private String description;
+
+    @Schema(description = "逻辑模型数量", example = "8")
+    private Long modelCount;
+
+    @Schema(description = "表前缀", example = "dim_")
+    private String prefixName;
+
+    @Schema(description = "是否有效")
+    private Boolean validFlag;
+
+    @Schema(description = "创建人")
+    private String createBy;
+
+    @Schema(description = "创建人ID")
+    private Long creatorId;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    @Schema(description = "创建时间")
+    private Date createTime;
+
+    @Schema(description = "更新人")
+    private String updateBy;
+
+    @Schema(description = "更新人ID")
+    private Long updaterId;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    @Schema(description = "更新时间")
+    private Date updateTime;
+
+    @Schema(description = "备注")
+    private String remark;
 
     @Schema(description = "子列表", example = "")
     private List<DmDataLayerTreeRespVO> children;

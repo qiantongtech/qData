@@ -28,7 +28,9 @@ import com.alibaba.fastjson2.JSONObject;
 import org.springframework.web.multipart.MultipartFile;
 import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
 import tech.qiantong.qdata.common.database.core.*;
+import tech.qiantong.qdata.common.exception.ServiceException;
 
+import java.io.OutputStream;
 import java.sql.Connection;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +53,8 @@ public interface DbQuery {
      */
     boolean valid();
 
+    String quoteIdentifier(String identifier);
+
     /**
      * Close data source
      */
@@ -67,12 +71,20 @@ public interface DbQuery {
 
     List<DbColumn> getTableColumns(DbQueryProperty dbQueryProperty, String tableName);
 
+    default WarehouseTableMetadata getWarehouseTableMetadata(DbQueryProperty dbQueryProperty, String tableName) {
+        throw new UnsupportedOperationException("当前数据源不支持读取表模型");
+    }
+
     /**
      * Get all column information under the database
      * @param dbQueryProperty
      * @return
      */
     List<DbColumn> getDbColumns(DbQueryProperty dbQueryProperty);
+
+    default Map<String, List<String>> getPrimaryKeys(DbQueryProperty dbQueryProperty, List<String> tableNameList) {
+        throw new ServiceException("当前数据源不支持批量查询主键");
+    }
 
     int generateCheckTableExistsSQL(DbQueryProperty dbQueryProperty, String tableName);
 
@@ -110,9 +122,33 @@ public interface DbQuery {
 
     List<DbTable> getTables(DbQueryProperty dbQueryProperty);
 
+    /** 根据视图开关读取表列表；默认沿用基础表列表实现。 */
+    default List<DbTable> getTables(DbQueryProperty dbQueryProperty, boolean includeView) {
+        return getTables(dbQueryProperty);
+    }
+
+    /** 根据视图和字段数选项读取表列表。 */
+    default List<DbTable> getTables(DbQueryProperty dbQueryProperty, boolean includeView,
+                                    boolean includeColumnCount) {
+        return getTables(dbQueryProperty, includeView);
+    }
+
     List<DbName> getDbNames(DbName dbName);
 
     List<FileInfo> getFiles(String path);
+
+    List<FileInfo> getFiles(String var1, Boolean var2);
+
+    /**
+     * 流式获取文件列表
+     *
+     * @param path
+     * @param directory 是否包含目录
+     * @return
+     */
+    List<FileInfo> getStreamFiles(String path, Boolean directory);
+
+    FileStatistics getFileStatistics(String rootPath);
 
     /**
      * Get total count
@@ -289,51 +325,25 @@ public interface DbQuery {
 
     void uploadFile(String path, MultipartFile file);
 
-    /**
-     * Get Flink fields
-     *
-     * @param dbQueryProperty Database connection information
-     * @param config          Additional extension parameters
-     * @param tableName
-     * @param column
-     * @param querySql        When this parameter is not empty, tableName is ignored
-     * @return
-     */
-    String generateFlinkFields(DbQueryProperty dbQueryProperty, JSONObject config, String tableName, List<String> column, String querySql);
+    default void downloadFile(String path, OutputStream outputStream) {
+        throw new ServiceException("当前数据源不支持下载文件");
+    }
 
-    /**
-     * Get Flink SQL
-     *
-     * @param taskExecuteType Execution type: STREAM streaming mode, BATCH batch processing
-     * @param flinkTableName  Flink table name
-     * @param tableName       Real table name
-     * @param column          Columns
-     * @param querySql
-     * @return
-     */
-    String getFlinkSQL(JSONObject config, String taskExecuteType, String flinkTableName, String tableName, List<String> column, String querySql);
+    default void deleteFile(String path, Boolean directory) {
+        throw new ServiceException("当前数据源不支持删除文件");
+    }
 
-    /**
-     * Get Flink CDC SQL
-     *
-     * @param flinkTableName Flink table name
-     * @param tableName      Real table name
-     * @param column         Columns
-     * @param querySql
-     * @return
-     */
-    String getFlinkCDCSQL(JSONObject config, String flinkTableName, String tableName, List<String> column, String querySql);
+    default void renameFile(String oldPath, String newPath) {
+        throw new ServiceException("当前数据源不支持重命名文件");
+    }
 
-    /**
-     * Get Flink sink SQL
-     *
-     * @param taskExecuteType Execution type: STREAM streaming mode, BATCH batch processing
-     * @param flinkTableName  Flink table name
-     * @param tableName       Real table name
-     * @param column          Columns
-     * @return
-     */
-    String getFlinkSinkSQL(JSONObject config, String taskExecuteType, String flinkTableName, String tableName, List<String> column);
+    default void createDirectory(String path) {
+        throw new ServiceException("当前数据源不支持新建文件夹");
+    }
+
+    default Long getRemainingStorage() {
+        return null;
+    }
 
     /**
      * Delete table

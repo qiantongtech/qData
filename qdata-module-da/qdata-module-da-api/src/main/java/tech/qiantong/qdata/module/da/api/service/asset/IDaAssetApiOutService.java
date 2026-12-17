@@ -27,6 +27,7 @@ package tech.qiantong.qdata.module.da.api.service.asset;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.module.da.api.asset.dto.DaAssetReqDTO;
 import tech.qiantong.qdata.module.da.api.asset.dto.DaAssetRespDTO;
+import tech.qiantong.qdata.module.da.api.assetColumn.dto.DaAssetColumnReqDTO;
 import tech.qiantong.qdata.module.mc.api.column.dto.McColumnRespDTO;
 
 import java.util.List;
@@ -41,6 +42,9 @@ import java.util.Map;
 public interface IDaAssetApiOutService {
 
     public DaAssetRespDTO insertDaAsset(DaAssetReqDTO daAssetReqDTO);
+
+    /** 根据 DM 模型提供的物理表和字段信息登记资产。 */
+    DaAssetRespDTO insertDmModelAsset(DaAssetReqDTO asset, List<DaAssetColumnReqDTO> columns, boolean replaceColumns);
 
     /**
      * Query count by category code

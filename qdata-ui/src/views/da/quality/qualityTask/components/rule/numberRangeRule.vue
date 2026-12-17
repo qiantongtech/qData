@@ -24,9 +24,9 @@
 
 <template>
   <!-- Numeric field range validation -->
-  <el-form ref="formRef" :model="form" :disabled="false">
-    <el-row :gutter="20">
-      <el-col :span="12">
+  <el-form ref="formRef" :model="form" label-width="130px" :label-position="labelPosition" :disabled="false">
+    <el-row :gutter="16">
+      <el-col :span="24" :sm="12">
         <el-form-item :label="td('da.qualityTaskRules.ruleCommon.minValue')" prop="minValue">
           <el-input
             v-if="!falg"
@@ -38,7 +38,7 @@
           <div v-else class="form-readonly">{{ form.minValue ?? "-" }}</div>
         </el-form-item>
       </el-col>
-      <el-col :span="12">
+      <el-col :span="24" :sm="12">
         <el-form-item :label="td('da.qualityTaskRules.ruleCommon.maxValue')" prop="maxValue">
           <el-input
             v-if="!falg"
@@ -52,8 +52,8 @@
       </el-col>
     </el-row>
 
-    <el-row :gutter="20">
-      <el-col :span="12">
+    <el-row :gutter="16">
+      <el-col :span="24" :sm="12">
         <el-form-item :label="td('da.qualityTaskRules.ruleCommon.includeBoundary')" prop="includeBoundary">
           <el-radio-group v-if="!falg" v-model="form.includeBoundary">
             <el-radio :value="'1'">{{ td('da.qualityTaskRules.ruleCommon.include') }}</el-radio>
@@ -68,14 +68,15 @@
 
 <script setup>
 import { reactive, ref, watch } from "vue";
+
 import { getColumnByAssetId } from "@/api/dpp/task/index.js";
 import useDefaultLang from "@/composables/useDefaultLang";
 
 const { td } = useDefaultLang();
 
 const props = defineProps({
-  form: Object,
-  dppQualityTaskObjSaveReqVO: Array,
+  form: { type: Object, default: undefined },
+  dppQualityTaskObjSaveReqVO: { type: Array, default: undefined },
   falg: Boolean,
 });
 
@@ -172,12 +173,13 @@ onMounted(() => {
 
 defineExpose({ validate });
 </script>
+
 <style scoped>
 .rule-half {
   width: 100%;
 }
 .form-readonly {
-  min-height: 32px;
-  line-height: 32px;
+  min-height: var(--qt-control-height);
+  line-height: var(--qt-control-height);
 }
 </style>

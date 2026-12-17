@@ -23,33 +23,30 @@
 -->
 
 <template>
-  <div ref="appContainerRef" class="app-container">
+  <div class="app-container" ref="app-container">
     <el-container>
-      <DeptTree
-        ref="deptTreeRef"
-        :dept-options="deptOptions"
-        :left-width="leftWidth"
-        :placeholder="
-          td(
-            'dpp.instance.developTask.inputCategoryName',
-            'Please enter data development category name'
-          )
-        "
+      <QtTree
+        ref="DeptTreeRef"
+        :deptOptions="deptOptions"
+        :leftWidth="leftWidth"
+        :placeholder="'请输入任务类目名称'"
         @node-click="handleNodeClick"
+        wrapHeightClass=".main-content"
       />
 
-      <el-main class="main-content">
+      <el-main class="main-content" ref="mainContentRef">
         <StatsCardContainer
           :cards="statsCards"
-          :selected-index="selectedStatsIndex"
-          :show-panel="false"
-          :stats-time="statsTime"
-          :loading="statisticsLoading"
-          @card-click="handleStatsCardClick"
+          :selectedIndex="selectedStatsIndex"
+          :showPanel="false"
+          :statsTime="statsTime"
+          :loading="statsLoading"
+          :processType="tableStore.params.processType"
+          @cardClick="handleStatsCardClick"
           @refresh="loadStatistics"
         />
 
-        <qt-wrap :columns="tableStore.columns" :table-ref="tableRef">
+        <qt-wrap :columns="tableStore.columns" :tableRef="tableRef">
           <template #search>
             <qt-search-bar
               v-bind="searchStore"
@@ -59,221 +56,138 @@
             />
           </template>
 
+          <template #actions-data>
+            <el-button
+              type="danger"
+              plain
+              icon="CircleClose"
+              :loading="batchRunning"
+              :disabled="!canBatchStop || batchRunning"
+              @click="handleBatchStop"
+            >
+              批量停止
+            </el-button>
+            <el-button
+              type="primary"
+              plain
+              icon="RefreshRight"
+              :loading="batchRunning"
+              :disabled="!canBatchRerun || batchRunning"
+              @click="handleBatchRerun"
+            >
+              批量重跑
+            </el-button>
+          </template>
+
           <qt-table v-bind="tableStore" ref="tableRef">
             <template #status="{ row }">
               <StatusTag
-                class="log-status"
                 :status="row.currentStatus"
-                @click="openTaskLog(row)"
+                class="clickable-status"
+                @click="logDetailCatList(row)"
               />
             </template>
-
             <template #executeTime="{ row }">
-              <div class="execute-time-range">
-                <span>{{ formatDateTime(row.startTime) }}</span>
-                <span class="execute-time-range__separator">-</span>
-                <span>{{ formatDateTime(row.endTime) }}</span>
+              <div class="execute-time">
+                <span>{{
+                  row.startTime ? proxy.parseTime(row.startTime) : "-"
+                }}</span>
+                <span> - </span>
+                <span>{{
+                  row.endTime ? proxy.parseTime(row.endTime) : "-"
+                }}</span>
               </div>
             </template>
-
-            <template #duration="{ row }">
-              <span>{{ row.duration || "-" }}</span>
-            </template>
-
+            <template #duration="{ row }">{{ row.duration || "-" }}</template>
             <template #action="{ row }">
-              <!-- Keep the log button available for later enablement. -->
               <el-button
-                v-show="showLogButton"
                 link
                 type="primary"
                 icon="View"
-                @click="openTaskLog(row)"
+                @click="logDetailCatList(row)"
+                >查看日志</el-button
               >
-                {{ td("dpp.instance.developTask.viewLog", "View Log") }}
-              </el-button>
               <el-button
                 link
                 type="warning"
                 icon="Download"
-                @click="downloadLog(row)"
-                @mousedown="(event) => event.preventDefault()"
+                @click="handleExport(row)"
+                @mousedown="(e) => e.preventDefault()"
               >
-                {{ td("dpp.instance.developTask.downloadLog", "Download Log") }}
+                下载日志
               </el-button>
             </template>
           </qt-table>
         </qt-wrap>
       </el-main>
     </el-container>
-
-    <TaskLogDialog ref="logDialogRef" instance-type="node" />
+    <TaskLogDialog ref="logDialogRef" />
   </div>
 </template>
 
 <script setup name="Develop">
 import { computed, getCurrentInstance, reactive, ref, watch } from "vue";
-import useDefaultLang from "@/composables/useDefaultLang";
-import useUserStore from "@/store/system/user";
-import { listAttDataDevCat } from "@/api/att/cat/dataDevCat/dataDevCat";
+import { listAttTaskCat } from "@/api/att/cat/taskCat/taskCat";
 import {
-  getEtlNodeInstanceStatistics,
-  listDppEtlNodeInstance,
-} from "@/api/dpp/instance/integratio";
-import DeptTree from "@/components/DeptTree/index.vue";
-import StatsCardContainer from "@/views/dpp/components/logs/StatsCardContainer.vue";
-import StatusTag from "@/views/dpp/components/logs/StatusTag.vue";
+  getEtlTaskInstanceStatistics,
+  listDppEtlTaskInstance,
+} from "@/api/dpp/instance/job";
+import useUserStore from "@/store/system/user";
 import TaskLogDialog from "@/views/dpp/components/logs/taskLog.vue";
-import runningTaskIcon from "@/assets/dpp/etl/instance/running-task.svg";
-import todayErrorTaskIcon from "@/assets/dpp/etl/instance/today-error-task.svg";
-import todayExecutionIcon from "@/assets/dpp/etl/instance/today-execution.svg";
-import todaySuccessRateIcon from "@/assets/dpp/etl/instance/today-success-rate.svg";
+import StatsCardContainer from "@/views/dpp/components/logs/statsCardContainer.vue";
+import StatusTag from "@/views/dpp/components/logs/statusTag.vue";
+import { execute } from "@/api/dpp/task/index.js";
+import { batchAction } from "@/utils/batchAction";
+import runningTaskIcon from "@/assets/modules/dpp/icons/etl/instance/running-task.svg";
+import todayErrorTaskIcon from "@/assets/modules/dpp/icons/etl/instance/today-error-task.svg";
+import todayExecutionIcon from "@/assets/modules/dpp/icons/etl/instance/today-execution.svg";
+import todaySuccessRateIcon from "@/assets/modules/dpp/icons/etl/instance/today-success-rate.svg";
 
-const { proxy } = getCurrentInstance();
-const { td, locale } = useDefaultLang();
-const userStore = useUserStore();
-const { dpp_task_current_status } = proxy.useDict("dpp_task_current_status");
-
-const appContainerRef = ref(null);
-const deptTreeRef = ref(null);
-const tableRef = ref(null);
-const logDialogRef = ref(null);
-const deptOptions = ref([]);
-const leftWidth = ref(300);
-const selectedStatsIndex = ref(-1);
-const statsTime = ref("");
-const statisticsLoading = ref(false);
-const showLogButton = ref(false);
-
-const statistics = reactive({
-  runningCount: 0,
-  todayErrorCount: 0,
-  todayExecuteCount: 0,
-  todaySuccessRate: 0,
+const props = defineProps({
+  fixedProcessType: { type: String, default: null },
 });
 
-const statsCards = computed(() => [
+const { proxy } = getCurrentInstance();
+proxy.useDict("dpp_etl_task_instance_command_type");
+const userStore = useUserStore();
+const tableRef = ref(null);
+const logDialogRef = ref(null);
+const statsTime = ref("");
+const statsLoading = ref(false);
+const selectedStatsIndex = ref(-1);
+
+const statsCards = ref([
   {
-    name: td("dpp.instance.developTask.runningNodes", "Running Nodes"),
-    value: statistics.runningCount,
-    unit: td("dpp.instance.developTask.nodeUnit", "times"),
+    name: "运行中任务",
+    value: 0,
+    unit: "次",
     iconSrc: runningTaskIcon,
-    status: "running",
-    todayOnly: false,
-    tip: td(
-      "dpp.instance.developTask.runningNodesTip",
-      "Number of node instances currently running"
-    ),
+    type: "running",
+    tip: "当前正在运行的数据开发任务数，按任务去重",
   },
   {
-    name: td("dpp.instance.developTask.todayErrorNodes", "Today's Failed Nodes"),
-    value: statistics.todayErrorCount,
-    unit: td("dpp.instance.developTask.nodeUnit", "times"),
+    name: "今日异常",
+    value: 0,
+    unit: "次",
     iconSrc: todayErrorTaskIcon,
-    status: "failed",
-    todayOnly: true,
-    tip: td(
-      "dpp.instance.developTask.todayErrorNodesTip",
-      "Number of node instances that failed today"
-    ),
+    type: "failed",
+    tip: "今日执行失败的数据开发实例数",
   },
   {
-    name: td("dpp.instance.developTask.todayExecutions", "Today's Executions"),
-    value: statistics.todayExecuteCount,
-    unit: td("dpp.instance.developTask.nodeUnit", "times"),
+    name: "今日执行",
+    value: 0,
+    unit: "次",
     iconSrc: todayExecutionIcon,
-    status: null,
-    todayOnly: true,
-    tip: td(
-      "dpp.instance.developTask.todayExecutionsTip",
-      "Number of node instances started today"
-    ),
+    type: "",
+    tip: "今日产生的数据开发实例数",
   },
   {
-    name: td("dpp.instance.developTask.todaySuccessRate", "Today's Success Rate"),
-    value: statistics.todaySuccessRate,
+    name: "今日成功率",
+    value: 0,
     unit: "%",
     iconSrc: todaySuccessRateIcon,
-    status: "success",
-    todayOnly: true,
-    tip: td(
-      "dpp.instance.developTask.todaySuccessRateTip",
-      "Successful completed node instances divided by all completed node instances today"
-    ),
-  },
-]);
-
-const tableColumns = computed(() => [
-  {
-    label: td("dpp.instance.developTask.id", "No."),
-    prop: "id",
-    sortable: true,
-    width: 150,
-  },
-  {
-    label: td("dpp.instance.developTask.nodeInstanceName", "Node Instance Name"),
-    prop: "name",
-    align: "left",
-    minWidth: 260,
-    showOverflowTooltip: { effect: "light" },
-  },
-  {
-    label: td("dpp.instance.developTask.taskName", "Task Name"),
-    prop: "taskInstanceName",
-    align: "left",
-    minWidth: 280,
-    showOverflowTooltip: { effect: "light" },
-  },
-  {
-    label: td("dpp.instance.developTask.executionType", "Execution Type"),
-    prop: "commandType",
-    width: 130,
-    dict: "dpp_etl_task_instance_command_type",
-  },
-  {
-    label: td("dpp.instance.developTask.executionStatus", "Execution Status"),
-    prop: "currentStatus",
-    width: 120,
-    slot: "status",
-  },
-  {
-    label: td("dpp.instance.developTask.recentExecutionTime", "Recent Execution Time"),
-    prop: "startTime",
-    width: 330,
-    sortable: true,
-    sortableKey: "start_time",
-    slot: "executeTime",
-  },
-  {
-    label: td("dpp.instance.developTask.runDuration", "Duration"),
-    prop: "duration",
-    width: 130,
-    slot: "duration",
-  },
-  {
-    label: td("dpp.instance.developTask.responsiblePerson", "Responsible Person"),
-    prop: "personChargeName",
-    width: 130,
-  },
-  {
-    label: td("dpp.instance.developTask.createBy", "Created By"),
-    prop: "createBy",
-    width: 120,
-    showOverflowTooltip: true,
-  },
-  {
-    label: td("dpp.instance.developTask.createTime", "Created Time"),
-    prop: "createTime",
-    sortable: true,
-    sortableKey: "create_time",
-    date: true,
-    width: 160,
-  },
-  {
-    label: td("dpp.instance.developTask.operation", "Operation"),
-    width: 150,
-    align: "center",
-    fixed: "right",
-    slot: "action",
+    type: "success",
+    tip: "今日成功数 ÷（成功数 + 失败数）",
   },
 ]);
 
@@ -282,229 +196,345 @@ const tableStore = reactive({
     sort: true,
     table: {
       stripe: true,
+      onSelectionChange: (rows) => {
+        selectedRows.value = rows;
+      },
       rowKey: "id",
       defaultSort: { prop: "start_time", order: "descending" },
     },
   },
-  columns: tableColumns,
-  func: listDppEtlNodeInstance,
-  params: {
-    projectId: userStore.projectId,
-    projectCode: userStore.projectCode,
-    catCode: null,
-    taskType: "3",
-    name: null,
-    taskInstanceName: null,
-    status: null,
-    time: [],
-  },
+  columns: [
+    { type: "selection", width: 55 },
+    {
+      label: "编号",
+      prop: "id",
+      sortable: true,
+      width: 150,
+    },
+    {
+      label: "任务实例名称",
+      prop: "name",
+      align: "left",
+      width: 400,
+      showOverflowTooltip: { effect: "light" },
+    },
+    {
+      label: "执行类型",
+      prop: "commandType",
+      minWidth: 120,
+      dict: "dpp_etl_task_instance_command_type",
+    },
+    {
+      label: "执行状态",
+      prop: "status",
+      width: 130,
+      slot: "status",
+    },
+    {
+      label: "执行时间",
+      prop: "startTime",
+      width: 320,
+      sortable: true,
+      slot: "executeTime",
+    },
+    {
+      label: "运行时长",
+      prop: "duration",
+      width: 140,
+      slot: "duration",
+    },
+    {
+      label: "责任人",
+      prop: "personChargeName",
+      width: 100,
+    },
+    {
+      label: "创建人",
+      prop: "createBy",
+      width: 100,
+
+      showOverflowTooltip: true,
+    },
+    {
+      label: "创建时间",
+      prop: "createTime",
+      sortable: true,
+      sortableKey: "create_time",
+      date: true,
+      width: 160,
+    },
+    {
+      label: "操作",
+      width: 200,
+      align: "center",
+      fixed: "right",
+      slot: "action",
+    },
+  ],
+  func: listDppEtlTaskInstance,
   events: {
-    formatParams(params) {
-      const { time, ...query } = { ...params };
-      if (Array.isArray(time) && time.length === 2) {
-        query.startTime = `${time[0]} 00:00:00`;
-        query.endTime = `${time[1]} 23:59:59`;
+    formatParams({ time, ...params }) {
+      if (props.fixedProcessType) {
+        params.processType = props.fixedProcessType;
       }
-      return query;
+      if (time?.length) {
+        params.startTime = `${time[0]} 00:00:00`;
+        params.endTime = `${time[1]} 23:59:59`;
+      }
+      return params;
     },
   },
+  params: {
+    catCode: null,
+    taskType: "3",
+    processType: props.fixedProcessType,
+  },
 });
+
+function handleTimeClear() {
+  tableStore.params.startTime = null;
+  tableStore.params.endTime = null;
+}
+
+async function loadStatistics() {
+  statsLoading.value = true;
+  try {
+    const response = await getEtlTaskInstanceStatistics({
+      projectId: userStore.projectId,
+      projectCode: userStore.projectCode,
+      taskType: "3",
+      processType: tableStore.params.processType || undefined,
+      catCode: tableStore.params.catCode || undefined,
+    });
+    if (Number(response?.code) === 200) {
+      const data = response.data || {};
+      statsCards.value[0].value = data.runningCount || 0;
+      statsCards.value[1].value = data.todayErrorCount || 0;
+      statsCards.value[2].value = data.todayExecuteCount || 0;
+      statsCards.value[3].value = data.todaySuccessRate || 0;
+      statsTime.value =
+        data.statisticsTime ||
+        proxy.parseTime(new Date(), "{y}-{m}-{d} {h}:{i}:{s}");
+    }
+  } finally {
+    statsLoading.value = false;
+  }
+}
+
+function handleStatsCardClick(index) {
+  selectedStatsIndex.value = index;
+  tableStore.params.status = statsCards.value[index]?.type || null;
+  if (index === 0) {
+    tableStore.params.time = [];
+  } else {
+    const today = proxy.parseTime(new Date(), "{y}-{m}-{d}");
+    tableStore.params.time = [today, today];
+  }
+  handleQuery();
+}
 
 const searchStore = reactive({
   items: [
     {
-      label: computed(() =>
-        td("dpp.instance.developTask.nodeInstanceName", "Node Instance Name")
-      ),
+      label: "任务实例名称",
       prop: "name",
+      align: "left",
       component: {
         is: "input",
-        placeholder: computed(() =>
-          td(
-            "dpp.instance.developTask.inputNodeInstanceName",
-            "Please enter node instance name"
-          )
-        ),
       },
     },
     {
-      label: computed(() => td("dpp.instance.developTask.taskName", "Task Name")),
-      prop: "taskInstanceName",
-      component: {
-        is: "input",
-        placeholder: computed(() =>
-          td("dpp.instance.developTask.inputTaskName", "Please enter task name")
-        ),
-      },
-    },
-    {
-      label: computed(() =>
-        td("dpp.instance.developTask.executionStatus", "Execution Status")
-      ),
-      prop: "status",
+      label: "任务类型",
+      prop: "processType",
+      type: "select",
       component: {
         is: "select",
-        options: dpp_task_current_status,
-        placeholder: computed(() =>
-          td(
-            "dpp.instance.developTask.selectExecutionStatus",
-            "Please select execution status"
-          )
-        ),
+        placeholder: "请选择任务类型",
+        options: [
+          { label: "实时任务", value: "STREAM" },
+          { label: "离线任务", value: "BATCH" },
+        ],
       },
     },
     {
-      label: computed(() =>
-        td("dpp.instance.developTask.executionTime", "Execution Time")
-      ),
+      label: "执行状态",
+      prop: "status",
+      type: "select",
+      component: {
+        is: "select",
+        options: [
+          { label: "等待", value: "waiting" },
+          { label: "运行中", value: "running" },
+          { label: "成功", value: "success" },
+          { label: "失败", value: "failed" },
+          { label: "停止", value: "stopped" },
+        ],
+      },
+    },
+    {
+      label: "执行时间",
       prop: "time",
       style: { width: "320px" },
       component: {
         is: "date-picker",
         type: "daterange",
-        startPlaceholder: computed(() =>
-          td("common.form.startDatePlaceholder", "Start date")
-        ),
-        endPlaceholder: computed(() =>
-          td("common.form.endDatePlaceholder", "End date")
-        ),
+        startPlaceholder: "开始日期",
+        endPlaceholder: "结束日期",
       },
     },
-  ],
+  ].filter((item) => !props.fixedProcessType || item.prop !== "processType"),
 });
 
-function formatDateTime(value) {
-  return value ? proxy.parseTime(value, "{y}-{m}-{d} {h}:{i}:{s}") : "-";
+function logDetailCatList(row) {
+  logDialogRef.value?.open(row.id);
+}
+/** 导出按钮操作 */
+async function handleExport(row) {
+  proxy.download(
+    "/dpp/etlTaskInstance/downloadLog",
+    {
+      taskInstanceId: row.id,
+    },
+    `${row.name}.log`
+  );
 }
 
-function handleQuery() {
-  tableRef.value?.getList();
+let deptOptions = ref([]);
+/** 下拉树结构 */
+function getDeptTree() {
+  listAttTaskCat({
+    projectId: userStore.projectId,
+    projectCode: userStore.projectCode,
+    validFlag: true,
+  }).then((response) => {
+    deptOptions.value = proxy.handleTree(response.data, "id", "parentId");
+    deptOptions.value = [
+      {
+        name: "任务类目",
+        value: "",
+        id: 0,
+        children: deptOptions.value,
+      },
+    ];
+  });
 }
 
+const DeptTreeRef = ref(null); /** 重置按钮操作 */
 function resetQuery() {
-  deptTreeRef.value?.resetTree?.();
+  if (DeptTreeRef.value?.resetTree) {
+    DeptTreeRef.value.resetTree();
+  }
+  handleTimeClear();
   tableStore.params.catCode = null;
-  tableStore.params.name = null;
-  tableStore.params.taskInstanceName = null;
-  tableStore.params.status = null;
   tableStore.params.time = [];
+  tableStore.params.processType = props.fixedProcessType;
+  tableStore.params.status = null;
   selectedStatsIndex.value = -1;
   handleQuery();
 }
+// ---------------- 批量停止 / 批量重跑 ----------------
+// 状态码口径与后端 DppEtlTaskInstanceServiceImpl.execute 一致:
+// 停止: 0 提交成功 / 1 运行中 / 2 准备暂停 / 3 暂停 / 12 延时执行 / 14 串行等待; 重跑: 3 暂停 / 5 停止 / 6 失败 / 7 成功
+const STOPPABLE_STATUS = ["0", "1", "2", "3", "12", "14"];
+const RERUNNABLE_STATUS = ["3", "5", "6", "7"];
+const selectedRows = ref([]);
+const batchRunning = ref(false);
+const canStopRow = (row) => STOPPABLE_STATUS.includes(String(row.status));
+const canRerunRow = (row) => RERUNNABLE_STATUS.includes(String(row.status));
+const canBatchStop = computed(() => selectedRows.value.some(canStopRow));
+const canBatchRerun = computed(() => selectedRows.value.some(canRerunRow));
 
+function handleBatchStop() {
+  return batchAction({
+    rows: selectedRows.value,
+    action: "停止",
+    entityName: "实例",
+    canRun: canStopRow,
+    skipReason: "已结束",
+    warning: "停止后本次运行将终止，已写入的数据不会自动回滚（不影响任务配置及后续调度）。",
+    run: (row) => execute(row.id, "STOP"),
+    loading: batchRunning,
+    onDone: () => tableRef.value?.getList(),
+  });
+}
+
+function handleBatchRerun() {
+  return batchAction({
+    rows: selectedRows.value,
+    action: "重跑",
+    entityName: "实例",
+    canRun: canRerunRow,
+    skipReason: "未结束",
+    warning: "重跑将按原实例重新执行一次，请确认不会造成数据重复写入。",
+    run: (row) => execute(row.id, "REPEAT_RUNNING"),
+    loading: batchRunning,
+    onDone: () => tableRef.value?.getList(),
+  });
+}
+
+function handleQuery() {
+  tableRef.value && tableRef.value.getList();
+  loadStatistics();
+}
 function handleNodeClick(data) {
   tableStore.params.catCode = data.code;
   handleQuery();
 }
 
-function handleStatsCardClick(index) {
-  selectedStatsIndex.value = index;
-  const card = statsCards.value[index];
-  tableStore.params.status = card.status;
-  if (card.todayOnly) {
-    const today = proxy.parseTime(new Date(), "{y}-{m}-{d}");
-    tableStore.params.time = [today, today];
-  } else {
-    tableStore.params.time = [];
-  }
-  handleQuery();
-}
-
-async function loadStatistics() {
-  statisticsLoading.value = true;
-  try {
-    const response = await getEtlNodeInstanceStatistics({
-      projectId: userStore.projectId,
-      projectCode: userStore.projectCode,
-      taskType: "3",
-    });
-    if (Number(response?.code) === 200) {
-      const data = response.data || {};
-      statistics.runningCount = data.runningCount || 0;
-      statistics.todayErrorCount = data.todayErrorCount || 0;
-      statistics.todayExecuteCount = data.todayExecuteCount || 0;
-      statistics.todaySuccessRate = data.todaySuccessRate || 0;
-      statsTime.value = proxy.parseTime(
-        data.refreshTime || new Date(),
-        "{y}-{m}-{d} {h}:{i}:{s}"
-      );
-    }
-  } finally {
-    statisticsLoading.value = false;
-  }
-}
-
-async function loadCategoryTree() {
-  const response = await listAttDataDevCat({
-    projectId: userStore.projectId,
-    projectCode: userStore.projectCode,
-    validFlag: true,
-  });
-  const children = proxy.handleTree(response.data || [], "id", "parentId");
-  deptOptions.value = [
-    {
-      name: td("dpp.instance.developTask.dataDevCategory", "Data Development Category"),
-      value: "",
-      id: 0,
-      children,
-    },
-  ];
-}
-
-function openTaskLog(row) {
-  logDialogRef.value?.open(row.id);
-}
-
-function downloadLog(row) {
-  proxy.download(
-    "/dpp/etlNodeInstance/downloadLog",
-    { nodeInstanceId: row.id },
-    `${row.name || "node"}.log`
-  );
-}
-
+// 监听projectCode数据变化
 watch(
-  () => [userStore.projectId, userStore.projectCode],
-  ([projectId, projectCode]) => {
-    tableStore.params.projectId = projectId;
-    tableStore.params.projectCode = projectCode;
-    if (!projectCode) return;
-    loadCategoryTree();
-    loadStatistics();
-    tableRef.value?.getList();
+  () => userStore.projectCode,
+  (projectCode) => {
+    if (projectCode) {
+      tableStore.params.projectCode = projectCode;
+      tableStore.params.projectId = userStore.projectId;
+      tableStore.params.taskType = "3";
+      handleQuery();
+      getDeptTree();
+    }
   },
   { immediate: true }
 );
-
-watch(locale, () => {
-  if (deptOptions.value[0]) {
-    deptOptions.value[0].name = td(
-      "dpp.instance.developTask.dataDevCategory",
-      "Data Development Category"
-    );
-  }
-});
 </script>
-
 <style scoped lang="scss">
-.main-content {
-  min-width: 0;
-  padding: 0 0 0 12px;
+::v-deep {
+  .selectlist .el-tag.el-tag--info {
+    background: #f3f8ff !important;
+    border: 0px solid #6ba7ff !important;
+    color: var(--qt-primary) !important;
+  }
 }
 
-.log-status {
+.app-container {
+  // margin: 13px 15px;
+}
+
+.pagecont-bottom {
+  min-height: auto;
+}
+
+.el-main {
+  padding: 0px 0px;
+  // box-shadow: 1px 1px 3px rgba(0, 0, 0, .2);
+}
+
+.ellipsis-container {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clickable-status {
   cursor: pointer;
 }
 
-.execute-time-range {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  white-space: nowrap;
+.stats-scope {
+  margin-bottom: 6px;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
 
-  &__separator {
-    color: var(--el-text-color-secondary);
-  }
+.execute-time {
+  white-space: nowrap;
 }
 </style>

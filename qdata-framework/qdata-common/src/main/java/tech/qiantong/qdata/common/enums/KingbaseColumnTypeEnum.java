@@ -32,6 +32,9 @@ import tech.qiantong.qdata.common.database.utils.MD5Util;
  */
 @Getter
 public enum KingbaseColumnTypeEnum {
+    // 兼容金仓返回的布尔类型别名。
+    BOOL("BOOL", DmColumnTypeEnum.VARCHAR),
+
     TINYINT("TINYINT", DmColumnTypeEnum.TINYINT),
     SMALLINT("SMALLINT", DmColumnTypeEnum.TINYINT),
     INTEGER("INTEGER", DmColumnTypeEnum.INTEGER),

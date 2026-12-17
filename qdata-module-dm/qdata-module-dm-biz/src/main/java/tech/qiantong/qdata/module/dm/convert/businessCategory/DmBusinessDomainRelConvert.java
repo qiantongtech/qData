@@ -34,7 +34,7 @@ import tech.qiantong.qdata.module.dm.dal.dataobject.businessCategory.DmBusinessD
 import java.util.List;
 
 /**
- * Business Category Domain Relation Convert
+ * 业务分类数据域关联关系 Convert
  *
  * @author qdata
  * @date 2026-04-12
@@ -44,29 +44,29 @@ public interface DmBusinessDomainRelConvert {
     DmBusinessDomainRelConvert INSTANCE = Mappers.getMapper(DmBusinessDomainRelConvert.class);
 
     /**
-     * Convert PageReqVO to DO
-     * @param dmBusinessDomainRelPageReqVO Request params
+     * PageReqVO 转换为 DO
+     * @param dmBusinessDomainRelPageReqVO 请求参数
      * @return DmBusinessDomainRelDO
      */
      DmBusinessDomainRelDO convertToDO(DmBusinessDomainRelPageReqVO dmBusinessDomainRelPageReqVO);
 
     /**
-     * Convert SaveReqVO to DO
-     * @param dmBusinessDomainRelSaveReqVO Save request params
+     * SaveReqVO 转换为 DO
+     * @param dmBusinessDomainRelSaveReqVO 保存请求参数
      * @return DmBusinessDomainRelDO
      */
      DmBusinessDomainRelDO convertToDO(DmBusinessDomainRelSaveReqVO dmBusinessDomainRelSaveReqVO);
 
     /**
-     * Convert DO to RespVO
-     * @param dmBusinessDomainRelDO Entity object
+     * DO 转换为 RespVO
+     * @param dmBusinessDomainRelDO 实体对象
      * @return DmBusinessDomainRelRespVO
      */
      DmBusinessDomainRelRespVO convertToRespVO(DmBusinessDomainRelDO dmBusinessDomainRelDO);
 
     /**
-     * Convert DO List to RespVO List
-     * @param dmBusinessDomainRelDOList Entity object list
+     * DOList 转换为 RespVOList
+     * @param dmBusinessDomainRelDOList 实体对象列表
      * @return List<DmBusinessDomainRelRespVO>
      */
      List<DmBusinessDomainRelRespVO> convertToRespVOList(List<DmBusinessDomainRelDO> dmBusinessDomainRelDOList);

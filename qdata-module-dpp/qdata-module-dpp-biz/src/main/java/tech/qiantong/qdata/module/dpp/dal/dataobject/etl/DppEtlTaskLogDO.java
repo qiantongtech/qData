@@ -24,9 +24,13 @@
 
 package tech.qiantong.qdata.module.dpp.dal.dataobject.etl;
 
-import com.baomidou.mybatisplus.annotation.*;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableLogic;
+import com.baomidou.mybatisplus.annotation.TableName;
 import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 /**
@@ -51,7 +55,7 @@ public class DppEtlTaskLogDO extends BaseEntity {
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** 1: Offline task 2: Real-time task 3: Data development task 4: Job task */
+    /** 1: Offline task 2: Real-time task 3: Data development task 4: Job task 5：整库同步 */
     private String type;
 
     /** Task name */
@@ -75,7 +79,7 @@ public class DppEtlTaskLogDO extends BaseEntity {
     /** Node location info */
     private String locations;
 
-    @Schema(description = "Task execution strategy", example = "")
+    @Schema(description = "任务的执行策略", example = "")
     private String executionType;
 
     /** Description */

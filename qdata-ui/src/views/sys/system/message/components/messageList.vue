@@ -26,7 +26,7 @@
   <div class="message-list">
     <div class="msg-item" v-for="(msg, index) in messages" :key="index">
       <div class="icon">
-        <img src="@/assets/images/system/layout/msg/toolbar-icon1.png" alt="" />
+        <img src="@/assets/common/images/layout/msg/toolbar-icon1.png" alt="" />
       </div>
       <div class="content">
         <div class="title">{{ msg.title }}</div>
@@ -42,6 +42,7 @@ import useDefaultLang from "@/composables/useDefaultLang";
 const { td } = useDefaultLang();
 // import Item from "@/views/sys/system/message/components/item.vue";
 import { ref, nextTick, onMounted, onBeforeUnmount, watch } from 'vue';
+
 import WebSocketService from '@/api/system/system/message/websocketService'; // Import services
 import { getToken } from '../../../../../utils/auth'; // Introduce token acquisition tool
 
@@ -76,8 +77,6 @@ onMounted(() => {
 // Message type
 // const props = defineProps(['msgCategory'])
 // console.log('---------Message list----------',props.msgCategory)
-
-
 
 const webSocketService = ref(null); // WebSocket service instance
 
@@ -119,7 +118,6 @@ const initWebSocket = () => {
   }
 };
 
-
 // messageData.time = messageData.createTime;
 // Replace the original array with the new array to trigger Vue's view update
 // messages.value = [...messages.value, {
@@ -145,16 +143,16 @@ const initWebSocket = () => {
   display: flex;
   align-items: center;
   width: 100%;
-  padding: 10px 16px;
+  padding: 10px var(--qt-space-4);
   margin-bottom: 10px;
   background: #f9f9f9;
-  border-radius: 4px;
+  border-radius: var(--qt-radius-medium);
 }
 
 .icon {
   width: 34px;
   height: 34px;
-  margin-right: 12px;
+  margin-right: var(--qt-space-3);
 
   img {
     width: 100%;
@@ -164,8 +162,8 @@ const initWebSocket = () => {
 
 .content {
   .title {
-    font-size: 14px;
-    font-weight: 500;
+    font-size: var(--qt-font-size-base);
+    font-weight: var(--qt-font-weight-medium);
     color: rgba(0, 0, 0, 0.85);
     margin-bottom: 6px;
   }

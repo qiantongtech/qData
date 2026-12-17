@@ -161,6 +161,7 @@ export default {
   },
   message: {
     addSuccess: 'Added successfully',
+    copyFailed: 'Copy failed',
     deleteSuccess: 'Deleted successfully',
     downloadingData: 'Downloading data, please wait...',
     editSuccess: 'Updated successfully',

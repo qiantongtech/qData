@@ -25,18 +25,13 @@
 <template>
   <div :class="['app-container', { 'is-tab': type === 'tab' }]">
     <div class="developing-wrapper">
-      <img
-        src="@/assets/images/system/error/illust-building.png"
-        :alt="td('sys.developing.underDevelopment')"
-        class="developing-img"
-      />
+      <BuildingScene class="developing-scene" />
     </div>
   </div>
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang";
-const { td } = useDefaultLang();
+import BuildingScene from "./BuildingScene.vue";
 
 defineProps({
   type: {
@@ -50,20 +45,17 @@ defineProps({
 .developing-wrapper {
   width: 100%;
   height: calc(100vh - 125px);
-  background-color: #fff;
+  background-color: var(--qt-surface-background);
   display: flex;
   justify-content: center;
   align-items: center;
-  border-radius: 4px;
+  border-radius: var(--qt-radius-medium);
   overflow: hidden;
 }
 
-.developing-img {
+.developing-scene {
   width: 100%;
   max-width: 500px;
-  height: auto;
-  object-fit: contain;
-  display: block;
   margin-top: -46px;
 }
 
@@ -75,7 +67,7 @@ defineProps({
   height: 500px;
 }
 
-.is-tab .developing-img {
+.is-tab .developing-scene {
   max-width: 400px;
   margin-top: 0;
 }

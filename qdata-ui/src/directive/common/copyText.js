@@ -45,6 +45,17 @@ export default {
   }
 }
 
+export async function writeClipboardText(text, target) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+
+  if (!copyTextToClipboard(String(text), { target })) {
+    throw new Error("Could not write to the clipboard");
+  }
+}
+
 function copyTextToClipboard(input, { target = document.body } = {}) {
   const element = document.createElement('textarea');
   const previouslyFocusedElement = document.activeElement;
@@ -72,7 +83,9 @@ function copyTextToClipboard(input, { target = document.body } = {}) {
   let isSuccess = false;
   try {
     isSuccess = document.execCommand('copy');
-  } catch { }
+  } catch {
+    // Keep the failure result if the browser blocks the legacy copy command.
+  }
 
   element.remove();
 

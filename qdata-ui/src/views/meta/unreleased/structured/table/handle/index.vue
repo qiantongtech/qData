@@ -24,7 +24,12 @@
 
 <template>
   <div class="app-container">
-    <el-form :model="store.form" :rules="rules" ref="formRef" label-width="110">
+    <el-form
+      :model="store.form"
+      :rules="rules"
+      ref="formRef"
+      label-width="110"
+    >
       <div class="module-head">
         {{ td("meta.unreleased.structured.table.detail.basicInfo") }}
       </div>
@@ -170,23 +175,15 @@
           :label="td('meta.unreleased.structured.table.handle.datasourceName')"
           prop="datasourceId"
         >
-          <el-select
-            clearable
+          <DatasourceList
             v-model="store.form.datasourceId"
             :placeholder="
               td('meta.unreleased.structured.table.handle.selectDatasourceName')
             "
             @change="handleDatasourceChange"
+            :data="store.datasources"
             disabled
-          >
-            <el-option
-              v-for="item in store.datasources"
-              :key="item.id"
-              :label="item.datasourceName"
-              :value="item.id"
-            >
-            </el-option>
-          </el-select>
+          />
         </el-form-item>
 
         <el-form-item
@@ -409,11 +406,11 @@
       <el-button
         type="primary"
         plain
-        class="fh_btn"
         @mousedown="(e) => e.preventDefault()"
         @click="router.back"
+        class="back-button"
       >
-        <svg-icon iconClass="fhs" />{{
+        <qt-svg-icon iconClass="fhs" />{{
           td("meta.unreleased.structured.table.handle.backToList")
         }}
       </el-button>
@@ -426,10 +423,13 @@
 
 <script setup name="TableHandle">
 import useDefaultLang from "@/composables/useDefaultLang";
+
 import { reactive, getCurrentInstance, toValue, ref } from "vue";
+
 import { listDb, getDb } from "@/api/mc/unreleased/db";
 import { deptUserTree } from "@/api/system/system/user.js";
 import { listDaDatasource } from "@/api/mc/dataSource/dataSource";
+import DatasourceList from "@/components/QtDatasource/List.vue";
 import { listDgSensitiveLevel } from "@/api/dg/compliance/sensitiveLevel";
 import {
   getTable,
@@ -437,6 +437,7 @@ import {
   addTable,
   draftTable,
 } from "@/api/mc/unreleased/table";
+
 import { useRoute, useRouter } from "vue-router";
 
 const { td } = useDefaultLang();
@@ -489,7 +490,6 @@ const rules = {
     { required: true, message: td('meta.unreleased.structured.table.handle.inputUpdateMsg'), trigger: ["change", "blur"] },
   ],
 };
-
 
 const dicts = proxy.useDict(
   "meta_task_status",
@@ -640,7 +640,7 @@ getDetail();
 
 <style lang="scss" scoped>
 .app-container {
-  background-color: #fff;
+  background-color: var(--qt-surface-background);
   padding: 15px 30px 30px;
 
   .module-body {

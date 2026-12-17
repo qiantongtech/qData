@@ -24,7 +24,7 @@
 
 <template>
   <div class="app-container">
-    <guide-tip tip-id="meta/unreleased/structured/column" />
+    <qt-guide-tip tip-id="meta/unreleased/structured/column" />
     <qt-wrap :columns="tableStroe.columns" :tableRef="tableRef">
       <template #search>
         <qt-search-bar
@@ -55,7 +55,7 @@
             @click="handleDetailClick(row, 'LineageAnalysis')"
             v-hasPermi="['md:released:structured:column:detail']"
           >
-            <svg-icon icon-class="meta-lineage" class="handle-svg-icon" />
+            <qt-svg-icon icon-class="meta-lineage" class="handle-svg-icon" />
             {{ td('meta.released.structured.column.lineageAnalysis') }}
           </el-button> -->
           <el-popover
@@ -70,8 +70,7 @@
                 type="primary"
                 icon="ArrowDown"
                 v-hasPermi="['md:released:structured:column:detail']"
-                >{{ td("common.button.more") }}</el-button
-              >
+              >{{ td("common.button.more") }}</el-button>
             </template>
 
             <el-button
@@ -80,7 +79,7 @@
               @click="handleDetailClick(row, 'ImpactAnalysis')"
               v-hasPermi="['md:released:structured:column:detail']"
             >
-              <svg-icon icon-class="meta-impact" class="handle-svg-icon" />
+              <qt-svg-icon icon-class="meta-impact" class="handle-svg-icon" />
               {{ td("meta.released.structured.column.impactAnalysis") }}
             </el-button>
             <el-button
@@ -89,7 +88,7 @@
               @click="handleDetailClick(row, 'VersionManagement')"
               v-hasPermi="['md:released:structured:column:detail']"
             >
-              <svg-icon icon-class="meta-version" class="handle-svg-icon" />
+              <qt-svg-icon icon-class="meta-version" class="handle-svg-icon" />
               {{ td("meta.released.structured.column.versionManagement") }}
             </el-button>
           </el-popover>
@@ -101,12 +100,15 @@
 
 <script setup name="UnreleasedStructuredColumn">
 import useDefaultLang from "@/composables/useDefaultLang";
+
 import { getCurrentInstance, reactive, ref, computed } from "vue";
+
 import { listDomain } from "@/api/att/domain/domain.js";
 import { getParentLabelPath } from "@/utils/anivia.js";
 import { listColumn } from "@/api/mc/unreleased/column.js";
 import { listDb } from "@/api/mc/unreleased/db";
 import { listTable } from "@/api/mc/unreleased/table";
+
 import { useRouter } from "vue-router";
 
 const { td } = useDefaultLang();
@@ -165,7 +167,6 @@ const tableStroe = reactive({
     },
     {
       label: td("meta.released.structured.column.columnName"),
-      align: "left",
       prop: "columnName",
       showOverflowTooltip: {
         effect: "light",

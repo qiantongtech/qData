@@ -23,308 +23,356 @@
 -->
 
 <template>
-    <div class="justify-between mb15">
-        <el-row :gutter="15" class="btn-style">
-            <el-col :span="1.5">
-                <el-button type="primary" plain @click="handleAdd" @mousedown="(e) => e.preventDefault()">
-                    <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
-                </el-button>
-            </el-col>
-        </el-row>
-        <div class="justify-end top-right-btn">
-            <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
-        </div>
-    </div>
-    <el-table stripe height="360" v-loading="loading" :data="dpDataElemCodeList"
-        @selection-change="handleSelectionChange" :default-sort="defaultSort" @sort-change="handleSortChange">
-        <el-table-column :label="td('dp.dataElem.codeDict.serialNumber')" align="left" prop="id" width="50" />
-        <el-table-column :label="td('dp.dataElem.codeValue')" align="left" prop="codeValue" width="160">
-            <template #default="scope">
-                {{ scope.row.codeValue || '-' }}
-            </template>
-        </el-table-column>
-        <el-table-column :label="td('dp.dataElem.codeName')" align="left" prop="codeName" width="220">
-            <template #default="scope">
-                {{ scope.row.codeName || '-' }}
-            </template>
-        </el-table-column>
-        <el-table-column :label="td('dp.dataElem.codeDict.createBy')" align="left" prop="createBy" width="160">
-            <template #default="scope">
-                {{ scope.row.createBy || '-' }}
-            </template>
-        </el-table-column>
-        <el-table-column :label="td('dp.dataElem.codeDict.createTime')" align="left" prop="createTime" width="220">
-            <template #default="scope">
-                <span>{{ parseTime(scope.row.createTime, '{y}-{m}-{d} {h}:{i}') }}</span>
-            </template>
-        </el-table-column>
-        <el-table-column :label="td('dp.dataElem.codeDict.remark')" align="left" prop="remark" :show-overflow-tooltip="{ effect: 'light' }">
-            <template #default="scope">
-                {{ scope.row.remark || '-' }}
-            </template>
-        </el-table-column>
-        <el-table-column :label="td('dp.dataElem.codeDict.operation')" align="center" class-name="small-padding fixed-width" fixed="right" width="300">
-            <template #default="scope">
-                <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)">{{ td('dp.dataElem.codeDict.modify') }}</el-button>
-                <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)">{{ td('dp.dataElem.codeDict.delete') }}</el-button>
-            </template>
-        </el-table-column>
+  <qt-wrap
+    :columns="tableStore.columns"
+    :tableRef="tableRef"
+    :config="{ fullContent: false, actions: { table: { search: false } } }"
+  >
+    <template #actions-data>
+      <el-button
+        type="primary"
+        plain
+        @click="handleAdd"
+        @mousedown="(e) => e.preventDefault()"
+      >
+        <i class="iconfont-mini icon-xinzeng mr5"></i>新增
+      </el-button>
+    </template>
+    <qt-table v-bind="tableStore" ref="tableRef">
+      <template #action="{ row }">
+        <el-button link type="primary" icon="View" @click="handleDetail(row)"
+          >详情</el-button
+        >
+        <el-button link type="primary" icon="Edit" @click="handleUpdate(row)"
+          >修改</el-button
+        >
+        <el-button link type="danger" icon="Delete" @click="handleDelete(row)"
+          >删除</el-button
+        >
+      </template>
+    </qt-table>
+  </qt-wrap>
 
-        <template #empty>
-            <div class="emptyBg">
-                <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
-                <p>{{td('common.noData')}}</p>
+  <!-- 新增或修改数据元代码对话框 -->
+  <el-dialog
+    :title="title"
+    v-model="open"
+    width="800px"
+    :append-to="$refs['app-container']"
+    draggable
+  >
+    <el-form
+      ref="dpDataElemCodeRef"
+      :model="form"
+      :rules="rules"
+      label-width="80px"
+    >
+      <el-row :gutter="20">
+        <el-col :span="24">
+          <el-form-item label="代码值" prop="codeValue">
+            <el-input v-model="form.codeValue" placeholder="请输入代码值" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="24">
+          <el-form-item
+            label="代码名称"
+            :show-overflow-tooltip="{ effect: 'light' }"
+            prop="codeName"
+          >
+            <el-input v-model="form.codeName" placeholder="请输入代码名称" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-row :gutter="20">
+        <el-col :span="24">
+          <el-form-item
+            label="备注"
+            :show-overflow-tooltip="{ effect: 'light' }"
+            prop="remark"
+          >
+            <el-input
+              v-model="form.remark"
+              type="textarea"
+              maxlength="256"
+              show-word-limit
+              placeholder="请输入备注"
+            />
+          </el-form-item>
+        </el-col>
+      </el-row>
+    </el-form>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="cancel">取 消</el-button>
+        <el-button type="primary" @click="submitForm"
+          >确 定</el-button
+        >
+      </div>
+    </template>
+  </el-dialog>
+
+  <!-- 详情对话框 -->
+  <el-dialog
+    :title="title"
+    v-model="openDetail"
+    width="800px"
+    :append-to="$refs['app-container']"
+    draggable
+  >
+    <el-form :model="form" label-width="100px">
+      <el-row :gutter="20">
+        <el-col :span="24">
+          <el-form-item label="编号">
+            <div class="form-readonly">{{ form.id || "-" }}</div>
+          </el-form-item>
+        </el-col>
+        <el-col :span="24">
+          <el-form-item label="代码值">
+            <div class="form-readonly">{{ form.codeValue || "-" }}</div>
+          </el-form-item>
+        </el-col>
+        <el-col :span="24">
+          <el-form-item label="代码名称">
+            <div class="form-readonly">{{ form.codeName || "-" }}</div>
+          </el-form-item>
+        </el-col>
+        <el-col :span="24">
+          <el-form-item label="创建人">
+            <div class="form-readonly">{{ form.createBy || "-" }}</div>
+          </el-form-item>
+        </el-col>
+        <el-col :span="24">
+          <el-form-item label="创建时间">
+            <div class="form-readonly">
+              {{ parseTime(form.createTime, "{y}-{m}-{d} {h}:{i}") || "-" }}
             </div>
-        </template>
-    </el-table>
-
-    <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum"
-        v-model:limit="queryParams.pageSize" @pagination="getList" />
-
-    <!-- Add or modify data element code dialog box -->
-    <el-dialog :title="title" v-model="open" width="800px" :append-to="$refs['app-container']" draggable>
-        <el-form ref="dpDataElemCodeRef" :model="form" :rules="rules" label-width="80px" :label-position="labelPosition">
-            <el-row :gutter="20">
-                <el-col :span="12">
-                    <el-form-item :label="td('dp.dataElem.codeValue')" prop="codeValue" :label-position="labelPosition">
-                        <el-input v-model="form.codeValue" :placeholder="td('dp.dataElem.codeValuePlaceholder')" />
-                    </el-form-item>
-                </el-col>
-                <el-col :span="12">
-                    <el-form-item :label="td('dp.dataElem.codeName')" :show-overflow-tooltip="{ effect: 'light' }" prop="codeName" :label-position="labelPosition">
-                        <el-input v-model="form.codeName" :placeholder="td('dp.dataElem.codeNamePlaceholder')" />
-                    </el-form-item>
-                </el-col>
-            </el-row>
-            <el-row :gutter="20">
-                <el-col :span="24">
-                    <el-form-item :label="td('dp.dataElem.codeDict.remark')" :show-overflow-tooltip="{ effect: 'light' }" prop="remark" :label-position="labelPosition">
-                        <el-input v-model="form.remark" type="textarea" :placeholder="td('common.form.remarkPlaceholder')" />
-                    </el-form-item>
-                </el-col>
-            </el-row>
-        </el-form>
-        <template #footer>
-            <div class="dialog-footer">
-                <el-button size="mini" @click="cancel">{{ td('common.button.cancel') }}</el-button>
-                <el-button type="primary" size="mini" @click="submitForm">{{ td('common.button.confirm') }}</el-button>
+          </el-form-item>
+        </el-col>
+        <el-col :span="24">
+          <el-form-item label="更新人">
+            <div class="form-readonly">{{ form.updateBy || "-" }}</div>
+          </el-form-item>
+        </el-col>
+        <el-col :span="24">
+          <el-form-item label="更新时间">
+            <div class="form-readonly">
+              {{ parseTime(form.updateTime, "{y}-{m}-{d} {h}:{i}") || "-" }}
             </div>
-        </template>
-    </el-dialog>
+          </el-form-item>
+        </el-col>
+      </el-row>
+    </el-form>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="openDetail = false">关 闭</el-button>
+      </div>
+    </template>
+  </el-dialog>
 </template>
 
-<script setup name="ComponentOne">
+<script setup name="DataElemCodeDict">
 import {
-    listDpDataElemCode,
-    getDpDataElemCode,
-    delDpDataElemCode,
-    addDpDataElemCode,
-    updateDpDataElemCode,
-    validateCodeValue
-} from '@/api/dp/dataElem/dataElem';
-import useDefaultLang from "@/composables/useDefaultLang";
-
+  listDpDataElemCode,
+  getDpDataElemCode,
+  delDpDataElemCode,
+  addDpDataElemCode,
+  updateDpDataElemCode,
+  validateCodeValue,
+} from "@/api/dp/dataElem/dataElem";
+import { parseTime } from "@/utils/anivia";
 const route = useRoute();
-const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
-
-const dpDataElemCodeList = ref([]);
 
 const open = ref(false);
 const openDetail = ref(false);
-const loading = ref(true);
-const showSearch = ref(true);
 const ids = ref([]);
 const single = ref(true);
 const multiple = ref(true);
-const total = ref(0);
-const title = ref('');
-const defaultSort = ref({ prop: 'createTime', order: 'desc' });
+const title = ref("");
 
 const data = reactive({
-    dpDataElemCodeDetail: {},
-    form: {},
-    queryParams: {
-        pageNum: 1,
-        pageSize: 10,
-        dataElemId: null,
-        codeValue: null,
-        codeName: null,
-        createTime: null
-    },
-    rules: {
-        codeValue: [
-            { required: true, message: td('dp.dataElem.codeValueRequired'), trigger: 'blur' },
-            { validator: validatorCodeValue, trigger: 'blur' }
-        ],
-        codeName: [{ required: true, message: td('dp.dataElem.codeNameRequired'), trigger: 'blur' }]
-    }
+  dpDataElemCodeDetail: {},
+  form: {},
+  queryParams: {
+    pageNum: 1,
+    pageSize: 10,
+    dataElemId: null,
+    codeValue: null,
+    codeName: null,
+    createTime: null,
+  },
+  rules: {
+    codeValue: [
+      { required: true, message: "代码值不能为空", trigger: "blur" },
+      { validator: validatorCodeValue, trigger: "blur" },
+    ],
+    codeName: [
+      { required: true, message: "代码名称不能为空", trigger: "blur" },
+    ],
+  },
 });
 
 let id = route.query.id;
 
 const { queryParams, form, dpDataElemCodeDetail, rules } = toRefs(data);
-// Monitor id changes
-watch(
-    () => route.query.id,
-    (newId) => {
-        id = newId || -1; // If id is empty, the default value 1 is used
-        getList();
-    },
-    { immediate: true } // `immediate` is true, which means that a watch will be executed immediately when the page is loaded.
-);
+
 function validatorCodeValue(rule, value, callback) {
-    if (value !== null && value !== undefined) {
-        //Call the interface to determine whether there are duplicate values
-        var params = {
-            id: form.value.id || null,
-            dataElemId: id,
-            codeValue: value
-        };
-        validateCodeValue(params).then((res) => {
-            if (res.data == 0) {
-                callback(new Error(td('dp.dataElem.codeValueDuplicate')));
-            } else {
-                callback();
-            }
-        });
-    } else {
-        callback();
-    }
-}
-
-/** Query the data element code list */
-function getList() {
-    if (id == -1) {
-        return;
-    }
-    loading.value = true;
-    queryParams.value.dataElemId = id;
-    listDpDataElemCode(queryParams.value).then((response) => {
-        dpDataElemCodeList.value = response.data.rows;
-        total.value = response.data.total;
-        loading.value = false;
-    });
-}
-
-// Cancel button
-function cancel() {
-    open.value = false;
-    openDetail.value = false;
-    reset();
-}
-
-// form reset
-function reset() {
-    form.value = {
-        id: null,
-        dataElemId: null,
-        codeValue: null,
-        codeName: null,
-        validFlag: null,
-        delFlag: null,
-        createBy: null,
-        creatorId: null,
-        createTime: null,
-        updateBy: null,
-        updaterId: null,
-        updateTime: null,
-        remark: null
+  if (value !== null && value !== undefined) {
+    //调用接口判断是否存在重复的值
+    var params = {
+      id: form.value.id || null,
+      dataElemId: id,
+      codeValue: value,
     };
-    proxy.resetForm('dpDataElemCodeRef');
+    validateCodeValue(params).then((res) => {
+      if (res.data == 0) {
+        callback(new Error("代码值已存在"));
+      } else {
+        callback();
+      }
+    });
+  } else {
+    callback();
+  }
 }
 
-/** Search button action */
-function handleQuery() {
-    queryParams.value.pageNum = 1;
-    getList();
-}
+const tableRef = ref(null);
 
-/** reset button action */
-function resetQuery() {
-    proxy.resetForm('queryRef');
-    handleQuery();
+function handleQueryClick() {
+  if (id == -1) return;
+  queryParams.value.dataElemId = id;
+  tableRef.value && tableRef.value.getList();
 }
+const tableStore = reactive({
+  config: {
+    sort: true,
+    table: {
+      stripe: true,
+      rowKey: "id",
+      height: 360,
+      defaultSort: { prop: "create_time", order: "descending" },
+    },
+  },
+  columns: [
+    { label: "编号", prop: "id", width: 60, minWidth: 60, sortable: true },
+    { label: "代码值", prop: "codeValue", minWidth: 140 },
+    { label: "代码名称", prop: "codeName", minWidth: 180 },
+    { label: "创建人", prop: "createBy", minWidth: 120 },
+    {
+      label: "创建时间",
+      prop: "createTime",
+      sortable: true,
+      sortableKey: "create_time",
+      width: 160,
+      minWidth: 160,
+      date: true,
+    },
 
-// Multiple selection box selected data
-function handleSelectionChange(selection) {
-    ids.value = selection.map((item) => item.id);
-    single.value = selection.length != 1;
-    multiple.value = !selection.length;
-}
-
-/** Sorting trigger events */
-function handleSortChange(column, prop, order) {
-    queryParams.value.orderByColumn = column.prop;
-    queryParams.value.isAsc = column.order;
-    getList();
-}
-
-/** Add button operation */
+    { label: "操作", width: 300, minWidth: 300, fixed: "right", slot: "action" },
+  ],
+  func: listDpDataElemCode,
+  params: {
+    dataElemId: route.query.id,
+  },
+});
 function handleAdd() {
-    reset();
-    open.value = true;
-    title.value = td('dp.dataElem.addCodeTitle');
+  reset();
+  open.value = true;
+  title.value = "新增数据元代码";
+}
+// 取消按钮
+function cancel() {
+  open.value = false;
+  openDetail.value = false;
+  reset();
 }
 
-/** Modify button actions */
+// 表单重置
+function reset() {
+  form.value = {
+    id: null,
+    dataElemId: null,
+    codeValue: null,
+    codeName: null,
+    validFlag: null,
+    delFlag: null,
+    createBy: null,
+    creatorId: null,
+    createTime: null,
+    updateBy: null,
+    updaterId: null,
+    updateTime: null,
+    remark: null,
+  };
+  proxy.resetForm("dpDataElemCodeRef");
+}
+/** 详情按钮操作 */
+function handleDetail(row) {
+  reset();
+  const _id = row.id || ids.value;
+  getDpDataElemCode(_id).then((response) => {
+    form.value = response.data;
+    openDetail.value = true;
+    title.value = "数据元代码详情";
+  });
+}
+
+/** 修改按钮操作 */
 function handleUpdate(row) {
-    reset();
-    const _id = row.id || ids.value;
-    getDpDataElemCode(_id).then((response) => {
-        form.value = response.data;
-        open.value = true;
-        title.value = td('dp.dataElem.editCodeTitle');
-    });
+  reset();
+  const _id = row.id || ids.value;
+  getDpDataElemCode(_id).then((response) => {
+    form.value = response.data;
+    open.value = true;
+    title.value = "修改数据元代码";
+  });
 }
 
-/** submit button */
+/** 提交按钮 */
 function submitForm() {
-    proxy.$refs['dpDataElemCodeRef'].validate((valid) => {
-        console.log(dpDataElemCodeDetail.value);
-        form.value.dataElemId = id;
-        if (valid) {
-            if (form.value.id != null) {
-                updateDpDataElemCode(form.value)
-                    .then((response) => {
-                        proxy.$modal.msgSuccess(td('dp.dataElem.codeDict.updateSuccess'));
-                        open.value = false;
-                        getList();
-                        //event push
-                        proxy.$bus.emit('data_elem_code_change');
-                    })
-                    .catch((error) => { });
-            } else {
-                addDpDataElemCode(form.value)
-                    .then((response) => {
-                        proxy.$modal.msgSuccess(td('dp.dataElem.codeDict.addSuccess'));
-                        open.value = false;
-                        getList();
-                        //event push
-                        proxy.$bus.emit('data_elem_code_change');
-                    })
-                    .catch((error) => { });
-            }
-        }
-    });
+  proxy.$refs["dpDataElemCodeRef"].validate((valid) => {
+    console.log(dpDataElemCodeDetail.value);
+    form.value.dataElemId = id;
+    if (valid) {
+      if (form.value.id != null) {
+        updateDpDataElemCode(form.value)
+          .then((response) => {
+            proxy.$modal.msgSuccess("修改成功");
+            open.value = false;
+            handleQueryClick();
+            //事件推送
+            proxy.$bus.emit("data_elem_code_change");
+          })
+          .catch((error) => {});
+      } else {
+        addDpDataElemCode(form.value)
+          .then((response) => {
+            proxy.$modal.msgSuccess("新增成功");
+            open.value = false;
+            handleQueryClick();
+            //事件推送
+            proxy.$bus.emit("data_elem_code_change");
+          })
+          .catch((error) => {});
+      }
+    }
+  });
 }
 
-/** Delete button action */
+/** 删除按钮操作 */
 function handleDelete(row) {
-    const _ids = row.id || ids.value;
-    proxy.$modal
-        .confirm(td('dp.dataElem.confirmDeleteCode', '', { id: _ids }))
-        .then(function () {
-            return delDpDataElemCode(_ids);
-        })
-        .then(() => {
-            getList();
-            //event push
-            proxy.$bus.emit('data_elem_code_change');
-            proxy.$modal.msgSuccess(td('dp.dataElem.codeDict.deleteSuccess'));
-        })
-        .catch(() => { });
+  const _ids = row.id || ids.value;
+  proxy.$modal
+    .confirm('是否确认删除数据元代码编号为"' + _ids + '"的数据项？')
+    .then(function () {
+      return delDpDataElemCode(_ids);
+    })
+    .then(() => {
+      handleQueryClick();
+      //事件推送
+      proxy.$bus.emit("data_elem_code_change");
+      proxy.$modal.msgSuccess("删除成功");
+    })
+    .catch(() => {});
 }
-
-// getList();
 </script>

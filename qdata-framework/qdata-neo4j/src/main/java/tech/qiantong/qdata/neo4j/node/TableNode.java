@@ -24,9 +24,13 @@
 
 package tech.qiantong.qdata.neo4j.node;
 
-import org.springframework.data.neo4j.core.schema.*;
 import lombok.Builder;
 import lombok.Data;
+import org.springframework.data.neo4j.core.schema.GeneratedValue;
+import org.springframework.data.neo4j.core.schema.Id;
+import org.springframework.data.neo4j.core.schema.Node;
+import org.springframework.data.neo4j.core.schema.Relationship;
+import tech.qiantong.qdata.neo4j.rel.TableToColumnRel;
 import tech.qiantong.qdata.neo4j.rel.TableToTaskRel;
 import tech.qiantong.qdata.neo4j.rel.TaskToTableRel;
 
@@ -35,7 +39,7 @@ import java.util.Objects;
 
 /**
  * <P>
- * Purpose:
+ * 用途:
  * </p>
  *
  * @author: FXB
@@ -50,41 +54,47 @@ public class TableNode {
     private Long id;
 
 //    /**
-// * Node encoding
+//     * 节点编码
 //     */
 //    @Transient
 //    private transient String nodeCode;
 
     /**
-     * Table name
+     * 表名
      */
     private String name;
     /**
-     * Fully qualified table name For example: sales_db.dwh.orders
+     * 全限定表名 例如：sales_db.dwh.orders
      */
     private String tableName;
+
     /**
-     * Data source id
+     * 表注释
+     */
+    private String tableComment;
+    /**
+     * 数据源 id
      */
 //    private Long datasourceId;
     /**
-     * Data source ip:port
+     * 数据源ip:port
      */
     private String datasourceHostPort;
     /**
-     * Data source name
+     * 数据源 名称
      */
     private String datasourceName;
+
     /**
-     * Data source type
+     * 数据源类型
      */
     private String datasourceType;
     /**
-     * Database name, redundant fields can be empty
+     * 数据库名，冗余字段可空
      */
     private String dbName;
     /**
-     * Schema name, redundant fields can be empty
+     * 模式名，冗余字段可空
      */
     private String sid;
 
@@ -96,6 +106,10 @@ public class TableNode {
     /** task -> orders */
     @Relationship(type = "TASK_TO_TABLE", direction = Relationship.Direction.INCOMING)
     private List<TaskToTableRel> taskToTableRels;
+
+    /** 当前表包含的字段节点。 */
+    @Relationship(type = "HAS_COLUMN", direction = Relationship.Direction.OUTGOING)
+    private List<TableToColumnRel> columnRels;
 
     @Override
     public boolean equals(Object o) {

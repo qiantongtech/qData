@@ -43,12 +43,17 @@
 
   4. Force data source style:
      <QtTagGroup :items="['MySQL', 'Oracle']" is-datasource />
+
+  5. Horizontal alignment (left / center / right, default left):
+     <QtTagGroup :items="['MySQL', 'Oracle']" align="center" />
 -->
 
 <template>
   <div
+    ref="rootRef"
     class="qt-tag-group"
     :class="[{ 'is-block': type !== 'none' }]"
+    :style="rootStyle"
     v-if="items && items.length"
   >
     <el-tooltip
@@ -59,7 +64,7 @@
     >
       <template #content>
         <div class="tooltip-content">
-          <DictTag
+          <qt-dict-tag
             v-for="(item, idx) in items"
             :key="'full-' + idx"
             :options="[getItemProps(item)]"
@@ -70,10 +75,10 @@
       <div
         class="tag-container"
         :class="[size, { 'is-clamped': type !== 'none' }]"
-        :style="containerStyle"
+        :style="[containerStyle, alignStyle]"
         ref="containerRef"
       >
-        <DictTag
+        <qt-dict-tag
           v-for="(item, idx) in displayItems"
           :key="idx"
           :options="[item]"
@@ -84,15 +89,21 @@
         <el-tag
           v-if="overflow > 0"
           :size="size"
-          :type="isDatasourceGroup ? 'primary' : 'info'"
+          :type="moreTagType"
           class="more"
         >
           +{{ overflow }}
         </el-tag>
       </div>
     </el-tooltip>
-    <div v-else class="tag-container" :class="[size]" ref="containerRef">
-      <DictTag
+    <div
+      v-else
+      class="tag-container"
+      :class="[size]"
+      :style="alignStyle"
+      ref="containerRef"
+    >
+      <qt-dict-tag
         v-for="(item, idx) in displayItems"
         :key="idx"
         :options="[item]"
@@ -101,6 +112,11 @@
         class="qt-tag-item"
       />
     </div>
+
+    <!-- 隐藏的 +N 宽度测量元素, 保证折叠时 +N 不会换行 -->
+    <span ref="moreMeasureRef" class="more-measure" aria-hidden="true">
+      <el-tag :size="size" :type="moreTagType">+{{ items.length }}</el-tag>
+    </span>
   </div>
   <span v-else class="empty-placeholder">-</span>
 </template>
@@ -129,11 +145,15 @@ const props = defineProps({
   type: { type: String, default: "single" },
   /** Whether to force data source mode */
   isDatasource: { type: Boolean, default: false },
-  /** Label size: large / default / small */
+  /** Tag size: large / default / small */
   size: { type: String, default: "default" },
+  /** Tag alignment: left / center / right */
+  align: { type: String, default: "left" },
 });
 
 const containerRef = ref(null);
+const rootRef = ref(null);
+const moreMeasureRef = ref(null);
 const visibleCount = ref(props.items.length);
 
 // Determine whether the entire group is in data source mode
@@ -164,6 +184,13 @@ const overflow = computed(() => {
   return Math.max(0, props.items.length - visibleCount.value);
 });
 
+// +N 标签类型与前面的标签保持一致
+const moreTagType = computed(() => {
+  const tagType = displayItems.value[0]?.elTagType;
+  if (tagType && tagType !== "default") return tagType;
+  return isDatasourceGroup.value ? "primary" : "info";
+});
+
 // Container style, used to control the number of rows
 const containerStyle = computed(() => {
   if (props.type === "none") return {};
@@ -175,6 +202,49 @@ const containerStyle = computed(() => {
     overflow: "hidden",
   };
 });
+
+// Horizontal alignment of tags inside the container
+const alignStyle = computed(() => {
+  const justifyContent =
+    props.align === "center"
+      ? "center"
+      : props.align === "right"
+        ? "flex-end"
+        : "flex-start";
+  return { justifyContent };
+});
+
+// Fill the cell width when alignment is not left (e.g. type="none" keeps inline-block)
+const rootStyle = computed(() =>
+  props.align === "left" ? {} : { display: "block", width: "100%" }
+);
+
+/**
+ * 计算可见数量时的标签间距, 对应 .tag-container 的 gap
+ */
+const TAG_GAP = 6;
+
+/**
+ * 按宽度模拟换行, 返回占用的行数
+ */
+const countLines = (widths, containerWidth, extraWidth = 0) => {
+  const allWidths = extraWidth > 0 ? [...widths, extraWidth] : widths;
+  let lines = 1;
+  let used = 0;
+  allWidths.forEach((width) => {
+    if (used === 0) {
+      used = width;
+      return;
+    }
+    if (used + TAG_GAP + width <= containerWidth) {
+      used += TAG_GAP + width;
+      return;
+    }
+    lines += 1;
+    used = width;
+  });
+  return lines;
+};
 
 /**
  * Calculate visible quantity under auto-collapse
@@ -188,63 +258,79 @@ const calculateVisibleCount = () => {
   nextTick(() => {
     if (!containerRef.value) return;
     const container = containerRef.value;
-    const tags = container.querySelectorAll(".qt-tag-item");
+    const tags = Array.from(container.querySelectorAll(".qt-tag-item"));
     if (tags.length === 0 || tags[0].offsetHeight === 0) return;
 
-    const firstTop = tags[0].offsetTop;
+    const total = tags.length;
+    const containerWidth = container.getBoundingClientRect().width;
+    if (!containerWidth) return;
+
+    const widths = tags.map((tag) => tag.getBoundingClientRect().width);
     const maxRows = props.type === "double" ? 2 : 1;
+    // +N 标签实际渲染带有 margin-left: 2px
+    const moreWidth = moreMeasureRef.value
+      ? moreMeasureRef.value.getBoundingClientRect().width + 2
+      : 40;
+    // 容器宽度与标签宽度来自同一次布局, 相加存在亚像素误差, 用 0.5px 容差避免"刚好放得下"被误判为放不下
+    const availableWidth = containerWidth + 0.5;
 
-    // Dynamically obtain the height of the first label as the row height base
-    const itemHeight = tags[0].offsetHeight;
-    const gap = 6;
-    const lineHeight = itemHeight + gap;
-    // Threshold: first line top + (line height * number of lines) - buffer
-    const threshold = firstTop + lineHeight * maxRows - 2;
-
-    let count = 0;
-    for (let i = 0; i < tags.length; i++) {
-      // Check if bottom of label exceeds threshold
-      if (tags[i].offsetTop + tags[i].offsetHeight <= threshold) {
-        count++;
-      } else {
-        break;
-      }
+    // 全部标签能放下则直接全量展示
+    if (countLines(widths, availableWidth) <= maxRows) {
+      visibleCount.value = total;
+      return;
     }
 
-    // If there is overflow, space needs to be left for the "+N" tag
-    if (count < props.items.length) {
-      // Reserve a spot for "+N", but keep at least one label
-      visibleCount.value = Math.max(1, count - 1);
-    } else {
-      visibleCount.value = count;
+    // 折叠时按 "可见标签 + +N" 一起计算行数, 保证 +N 始终在同一行
+    let count = total - 1;
+    while (
+      count > 0 &&
+      countLines(widths.slice(0, count), availableWidth, moreWidth) > maxRows
+    ) {
+      count -= 1;
     }
+    visibleCount.value = count;
   });
 };
 
 let resizeObserver = null;
+let observedElement = null;
+
+// 始终监听宽度稳定的根节点, 避免折叠态切换导致监听元素被卸载而失去响应
+const observeRoot = () => {
+  const element = rootRef.value;
+  if (!element || observedElement === element) return;
+  if (resizeObserver) resizeObserver.disconnect();
+  resizeObserver = new ResizeObserver(() => {
+    calculateVisibleCount();
+  });
+  resizeObserver.observe(element);
+  observedElement = element;
+};
 
 onMounted(() => {
   if (props.type !== "none") {
+    observeRoot();
     calculateVisibleCount();
-    resizeObserver = new ResizeObserver(() => {
-      calculateVisibleCount();
-    });
-    if (containerRef.value) {
-      resizeObserver.observe(containerRef.value);
-    }
   }
 });
 
 onBeforeUnmount(() => {
   if (resizeObserver) {
     resizeObserver.disconnect();
+    resizeObserver = null;
+    observedElement = null;
   }
 });
 
 watch(
   () => props.items,
   () => {
-    calculateVisibleCount();
+    if (props.type === "none") return;
+    // 数据变化时根节点可能刚创建, 需等渲染完成后再监听与测量
+    nextTick(() => {
+      observeRoot();
+      calculateVisibleCount();
+    });
   },
   { deep: true }
 );
@@ -253,16 +339,14 @@ watch(
   () => props.type,
   (newVal) => {
     if (newVal !== "none") {
-      calculateVisibleCount();
-      if (!resizeObserver && containerRef.value) {
-        resizeObserver = new ResizeObserver(() => {
-          calculateVisibleCount();
-        });
-        resizeObserver.observe(containerRef.value);
-      }
+      nextTick(() => {
+        observeRoot();
+        calculateVisibleCount();
+      });
     } else if (resizeObserver) {
       resizeObserver.disconnect();
       resizeObserver = null;
+      observedElement = null;
     }
   }
 );
@@ -326,24 +410,53 @@ const getItemProps = (item) => {
   cursor: pointer;
   margin-left: 2px;
 }
+
+// 隐藏的 +N 宽度测量元素, 仅用于测量, 不参与布局
+.more-measure {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Truncate with ellipsis when the label is wider than the container */
+.qt-tag-item {
+  max-width: 100%;
+  min-width: 0;
+
+  :deep(.el-tag) {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  :deep(.el-tag__content) {
+    min-width: 0;
+  }
+
+  :deep(.el-tag__content > span) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
 </style>
 
 <style lang="scss">
 .qt-tag-group-popper {
-  background-color: #ffffff !important;
-  padding: 8px !important;
+  background-color: var(--qt-surface-background) !important;
+  padding: var(--qt-space-2) !important;
   box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1) !important;
-  border: 1px solid #ebeef5 !important;
+  border: 1px solid var(--qt-element-fixed-table-border) !important;
 
   .el-popper__arrow::before {
-    background-color: #ffffff !important;
-    border: 1px solid #ebeef5 !important;
+    background-color: var(--qt-surface-background) !important;
+    border: 1px solid var(--qt-element-fixed-table-border) !important;
   }
 
   .tooltip-content {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--qt-space-2);
     max-width: 400px;
   }
 }

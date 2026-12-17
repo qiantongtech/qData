@@ -21,16 +21,17 @@
  *
  * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
  */
-
 package tech.qiantong.qdata.common.database.dialect;
 
 
+import lombok.extern.slf4j.Slf4j;
 import tech.qiantong.qdata.common.database.DbDialect;
 import tech.qiantong.qdata.common.database.constants.DbType;
 
 import java.util.EnumMap;
 import java.util.Map;
 
+@Slf4j
 public class DialectRegistry {
 
     private final Map<DbType, DbDialect> dialect_enum_map = new EnumMap<>(DbType.class);
@@ -46,11 +47,50 @@ public class DialectRegistry {
         dialect_enum_map.put(DbType.DM8, new DM8Dialect());
         dialect_enum_map.put(DbType.OTHER, new UnknownDialect());
         dialect_enum_map.put(DbType.KINGBASE8, new Kingbase8Dialect());
-        dialect_enum_map.put(DbType.KAFKA, new KafkaDialect());
+        dialect_enum_map.put(DbType.HIVE, new HiveDialect());
         dialect_enum_map.put(DbType.DORIS, new DorisDialect());
+        dialect_enum_map.put(DbType.PHOENIX, new PhoenixDialect());
+        dialect_enum_map.put(DbType.DB2, new DB2Dialect());
+        dialect_enum_map.put(DbType.OSCAR, new OSCARDialect());
+        dialect_enum_map.put(DbType.HIGHGO, new HighGoDialect());
+        dialect_enum_map.put(DbType.GBase, new GBase8sDialect());
+        dialect_enum_map.put(DbType.KAFKA, new KafkaDialect());
+        dialect_enum_map.put(DbType.STAR_ROCKS, new StarRocksDialect());
+        dialect_enum_map.put(DbType.ODPS, new OdpsDialect());
+        dialect_enum_map.put(DbType.CLICK_HOUSE, new ClickHouseDialect());
+        dialect_enum_map.put(DbType.SAP_HANA, new SapHanaDialect());
+        dialect_enum_map.put(DbType.PRESTO, new PrestoDialect());
+        dialect_enum_map.put(DbType.OCEAN_BASE, new OceanBaseDialect());
+        dialect_enum_map.put(DbType.OCEAN_BASE_ORACLE, new OceanBaseOracleDialect());
+        dialect_enum_map.put(DbType.TIDB, new TiDBDialect());
+        dialect_enum_map.put(DbType.OPEN_GAUSS, new OpenGaussDialect());
+        dialect_enum_map.put(DbType.GBASE8C, new GBase8cDialect());
+        dialect_enum_map.put(DbType.GAUSS_DB, new GaussDbDialect());
+        dialect_enum_map.put(DbType.TDENGINE, new TDengineDialect());
+        dialect_enum_map.put(DbType.INFLUXDB, new InfluxDbDialect());
     }
-
     public DbDialect getDialect(DbType dbType) {
         return dialect_enum_map.get(dbType);
+    }
+
+    public static boolean isMongoDBAvailable() {
+        try {
+            Class.forName("org.bson.conversions.Bson");
+            Class.forName("com.mongodb.client.MongoClient");
+            return true;
+        } catch (ClassNotFoundException e) {
+            log.info("无Mongo依赖");
+            return false;
+        }
+    }
+
+    public static boolean isRocketMQAvailable() {
+        try {
+            Class.forName("org.apache.rocketmq.remoting.RPCHook");
+            return true;
+        } catch (ClassNotFoundException e) {
+            log.info("无RocketMQ依赖");
+            return false;
+        }
     }
 }

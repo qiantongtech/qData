@@ -67,7 +67,6 @@ export function delDppQualityTask(id) {
   })
 }
 
-
 //Check interface
 export function verifyInterfaceValue(query) {
   return request({

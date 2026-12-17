@@ -25,15 +25,25 @@
 package tech.qiantong.qdata.module.dpp.dal.mapper.etl;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.ibatis.annotations.Select;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppQualityLogDO;
+
 import java.util.Arrays;
+
 import com.github.yulichang.base.MPJBaseMapper;
 import tech.qiantong.qdata.common.core.page.PageResult;
+
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppQualityLogPageReqVO;
 import tech.qiantong.qdata.mybatis.core.mapper.BaseMapperX;
 import tech.qiantong.qdata.mybatis.core.query.MPJLambdaWrapperX;
+import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
+
 
 /**
  * Data Quality Log Mapper
@@ -64,24 +74,19 @@ public interface DppQualityLogMapper extends BaseMapperX<DppQualityLogDO> {
 //    }
 
     default PageResult<DppQualityLogDO> selectPage(DppQualityLogPageReqVO reqVO) {
-        Set<String> allowedColumns = new HashSet<>(Arrays.asList("id", "create_time", "update_time"));
+        Set<String> allowedColumns = new HashSet<>(Arrays.asList("id", "create_time", "update_time", "start_time", "end_time"));
 
         MPJLambdaWrapperX<DppQualityLogDO> wrapper = new MPJLambdaWrapperX<>();
-        wrapper.selectAll(DppQualityLogDO.class)
-                .innerJoin("DPP_QUALITY_TASK t2 ON t.QUALITY_ID = t2.ID AND t2.DEL_FLAG = '0' AND t2.ASSET_FLAG = '0'")
-                .likeIfExists(DppQualityLogDO::getName, reqVO.getName())
-                .eqIfExists(DppQualityLogDO::getSuccessFlag, reqVO.getSuccessFlag())
-                .eqIfExists(DppQualityLogDO::getStartTime, reqVO.getStartTime())
-                .eqIfExists(DppQualityLogDO::getEndTime, reqVO.getEndTime())
-                .eqIfExists(DppQualityLogDO::getQualityId, reqVO.getQualityId())
-                .eqIfExists(DppQualityLogDO::getScore, reqVO.getScore())
-                .eqIfExists(DppQualityLogDO::getProblemData, reqVO.getProblemData())
-                .eqIfExists(DppQualityLogDO::getCreateTime, reqVO.getCreateTime());
+        wrapper.selectAll(DppQualityLogDO.class).innerJoin("DPP_QUALITY_TASK t2 ON t.QUALITY_ID = t2.ID AND t2.DEL_FLAG = '0' AND t2.ASSET_FLAG = '0'").likeIfExists(DppQualityLogDO::getName, reqVO.getName()).eqIfExists(DppQualityLogDO::getSuccessFlag, reqVO.getSuccessFlag()).eqIfExists(DppQualityLogDO::getStartTime, reqVO.getStartTime()).eqIfExists(DppQualityLogDO::getEndTime, reqVO.getEndTime()).eqIfExists(DppQualityLogDO::getQualityId, reqVO.getQualityId()).eqIfExists(DppQualityLogDO::getScore, reqVO.getScore()).eqIfExists(DppQualityLogDO::getProblemData, reqVO.getProblemData()).eqIfExists(DppQualityLogDO::getCreateTime, reqVO.getCreateTime());
         // Dynamic sort handling
         String orderByColumn = reqVO.getOrderByColumn();
-        Boolean isAsc = StringUtils.equals("asc", reqVO.getIsAsc());
-        if (StringUtils.isNotBlank(orderByColumn) && allowedColumns.contains(orderByColumn)) {
-            wrapper.orderBy(true, Boolean.TRUE.equals(isAsc), orderByColumn);
+        if (StringUtils.isBlank(orderByColumn)) {
+            orderByColumn = "start_time";
+            reqVO.setIsAsc("desc");
+        }
+        boolean isAsc = StringUtils.equals("asc", reqVO.getIsAsc());
+        if (allowedColumns.contains(orderByColumn)) {
+            wrapper.orderBy(true, isAsc, orderByColumn);
         }
         return selectPage(reqVO, wrapper);
     }
@@ -95,18 +100,11 @@ public interface DppQualityLogMapper extends BaseMapperX<DppQualityLogDO> {
 
         // 2) Build wrapper: same QUALITY_ID, get the next earlier one
         MPJLambdaWrapperX<DppQualityLogDO> wrapper = new MPJLambdaWrapperX<>();
-        wrapper.selectAll(DppQualityLogDO.class)
-                .eq(DppQualityLogDO::getQualityId, cur.getQualityId())
-                .eq(DppQualityLogDO::getDelFlag, "0")
-                .eq(DppQualityLogDO::getValidFlag, "1")
+        wrapper.selectAll(DppQualityLogDO.class).eq(DppQualityLogDO::getQualityId, cur.getQualityId()).eq(DppQualityLogDO::getDelFlag, "0").eq(DppQualityLogDO::getValidFlag, "1")
                 // (start_time < current) OR (start_time = current AND id <> current)
-                .and(w -> w.lt(DppQualityLogDO::getStartTime, cur.getStartTime())
-                        .or(x -> x.eq(DppQualityLogDO::getStartTime, cur.getStartTime())
-                                .ne(DppQualityLogDO::getId, id)))
+                .and(w -> w.lt(DppQualityLogDO::getStartTime, cur.getStartTime()).or(x -> x.eq(DppQualityLogDO::getStartTime, cur.getStartTime()).ne(DppQualityLogDO::getId, id)))
                 // Order by time descending to get the latest one before current
-                .orderByDesc(DppQualityLogDO::getStartTime,
-                        DppQualityLogDO::getEndTime,
-                        DppQualityLogDO::getUpdateTime);
+                .orderByDesc(DppQualityLogDO::getStartTime, DppQualityLogDO::getEndTime, DppQualityLogDO::getUpdateTime);
 
         // 3) Use pagination to get only one record (compatible with existing selectPage(reqVO, wrapper))
         DppQualityLogPageReqVO req = new DppQualityLogPageReqVO();
@@ -114,8 +112,14 @@ public interface DppQualityLogMapper extends BaseMapperX<DppQualityLogDO> {
         req.setPageSize(1);
 
         PageResult<DppQualityLogDO> page = selectPage(req, wrapper);
-        return (page == null || page.getRows() == null || page.getRows().isEmpty())
-                ? null
-                : (DppQualityLogDO)page.getRows().get(0);
+        return (page == null || page.getRows() == null || page.getRows().isEmpty()) ? null : (DppQualityLogDO) page.getRows().get(0);
     }
+
+
+    /**
+     * 按天聚合：给定 QUALITY_ID 与时间范围，统计 TOTAL/PROBLEM_TOTAL，缺失日期补 0
+     */
+    List<Map<String, Object>> selectDailyAggByQualityIdWithRange(@Param("qualityId") String qualityId,
+                                                                 @Param("startTime") String startTime,
+                                                                 @Param("endTime") String endTime);
 }

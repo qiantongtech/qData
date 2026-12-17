@@ -96,6 +96,13 @@ export function editUserListAndRoleList(data, options = {}) {
     });
 }
 
+export function checkAttProjectUserRelDelete(ids) {
+    return request({
+        url: '/att/projectUserRel/deleteCheck/' + ids,
+        method: 'get'
+    });
+}
+
 // Delete the relationship between project and user
 export function delAttProjectUserRel(id, options = {}) {
     return request({

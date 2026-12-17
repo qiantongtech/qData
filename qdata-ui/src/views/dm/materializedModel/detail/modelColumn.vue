@@ -1,0 +1,708 @@
+<!--
+  This file is part of qData.
+
+  Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+
+  Use, reproduction, modification, and distribution of this file are
+  subject to the terms of the LICENSE file in the project root directory.
+
+  For both commercial and non-commercial use, you must comply with the
+  requirements in LICENSE to retain the qData logo, copyright notices,
+  license notices, and attribution information. Any removal, concealment,
+  obscuring, replacement, or modification of such marks or notices requires
+  a separate commercial license obtained in advance from
+  Jiangsu Qiantong Technology Co., Ltd.
+
+  When reproducing, modifying, or distributing this file or derivative
+  source code, you must retain this file header notice in its entirety.
+
+  This notice is a summary of the license terms. The LICENSE file governs
+  the specific rights and obligations.
+
+  Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+-->
+
+<template>
+  <qt-wrap
+    :columns="tableStore.columns"
+    :tableRef="tableRef"
+    :config="{ fullContent: false, actions: { table: { search: false } } }"
+  >
+    <template #actions-data>
+      <el-button
+        v-if="!isDetail"
+        type="primary"
+        plain
+        @click="handleAdd"
+        @mousedown="(e) => e.preventDefault()"
+      >
+        <i class="iconfont-mini icon-xinzeng mr5"></i>新增
+      </el-button>
+      <qt-guide-tip-panel
+        v-else
+        type="plain"
+        title="展示模型字段的详细信息，便于查看字段配置及属性定义。"
+      />
+    </template>
+
+    <qt-table v-bind="tableStore" ref="tableRef">
+      <template #pkFlag="{ row }">
+        <el-switch
+          v-model="row.pkFlag"
+          :active-value="'1'"
+          :inactive-value="'0'"
+          disabled
+        />
+      </template>
+      <template #action="{ row }">
+        <el-button link type="primary" icon="View" @click="handleDetail(row)"
+          >详情</el-button
+        >
+        <el-button
+          v-if="!isDetail"
+          link
+          type="primary"
+          icon="Edit"
+          @click="handleUpdate(row)"
+          >修改</el-button
+        >
+        <el-button
+          v-if="!isDetail"
+          link
+          type="danger"
+          icon="Delete"
+          @click="handleDelete(row)"
+          >删除</el-button
+        >
+      </template>
+    </qt-table>
+  </qt-wrap>
+
+  <!-- 新增或修改逻辑模型属性信息对话框 -->
+  <el-dialog
+    class="autoHeight"
+    :title="title"
+    v-model="open"
+    width="800px"
+    :append-to="$refs['app-container']"
+    draggable
+  >
+    <template #header="{ close, titleId, titleClass }">
+      <span role="heading" aria-level="2" class="el-dialog__title">
+        {{ title }}
+      </span>
+    </template>
+    <el-form
+      ref="dpModelColumnRef"
+      :model="form"
+      :rules="rules"
+      label-width="80px"
+    >
+      <el-row :gutter="20">
+        <el-col :span="24">
+          <el-form-item label="关联标准" prop="dataElemId">
+            <el-select
+              v-model="form.dataElemId"
+              placeholder="请选择关联标准"
+              @change="handleDatasourceChange"
+              filterable
+              clearable
+            >
+              <el-option
+                v-for="dict in DpData"
+                :key="dict.id"
+                :label="dict.name"
+                :value="dict.id"
+              ></el-option>
+            </el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :span="24">
+          <el-form-item label="中文名称" prop="cnName">
+            <el-input v-model="form.cnName" placeholder="请输入中文名称" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-row :gutter="20">
+        <el-col :span="24">
+          <el-form-item label="英文名称" prop="engName">
+            <el-input
+              v-model="form.engName"
+              placeholder="请输入英文名称"
+              @input="convertToUpperCase('engName', form.engName)"
+            />
+          </el-form-item>
+        </el-col>
+        <el-col :span="24">
+          <el-form-item label="数据类型" prop="columnType">
+            <el-select v-model="form.columnType" placeholder="请选择数据类型">
+              <el-option
+                v-for="dict in column_type"
+                :key="dict.value"
+                :label="dict.label"
+                :value="dict.value"
+              ></el-option>
+            </el-select>
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <el-row :gutter="20">
+        <el-col :span="24">
+          <el-form-item label="属性长度" prop="columnLength">
+            <el-input-number
+              :step="1"
+              step-strictly
+              v-model="form.columnLength"
+              style="width: 100%"
+              controls-position="right"
+              :min="1"
+              :max="9999999999"
+              placeholder="请输入属性长度"
+            />
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <el-row :gutter="20">
+        <el-col :span="24">
+          <!-- decimal、NUMERIC、number -->
+          <el-form-item label="小数位数" prop="columnScale">
+            <el-input-number
+              :disabled="
+                form.columnType !== 'DECIMAL' &&
+                form.columnType !== 'NUMBER' &&
+                form.columnType !== 'NUMERIC' &&
+                form.columnType !== 'FLOAT' &&
+                form.columnType !== 'DOUBLE'
+              "
+              :step="1"
+              step-strictly
+              v-model="form.columnScale"
+              style="width: 100%"
+              controls-position="right"
+              :min="0"
+              :max="9999999999"
+              placeholder="请输入小数长度"
+            />
+          </el-form-item>
+        </el-col>
+        <el-col :span="24">
+          <el-form-item label="默认值" prop="defaultValue">
+            <el-input v-model="form.defaultValue" placeholder="请输入默认值" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <el-row :gutter="20">
+        <el-col :span="24">
+          <el-form-item label="描述" prop="modelComment">
+            <el-input
+              v-model="form.modelComment"
+              type="textarea"
+              maxlength="256个字符"
+              show-word-limit
+              placeholder="请输入描述"
+            />
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-row :gutter="20">
+        <el-col :span="24">
+          <el-form-item label="是否主键" prop="pkFlag">
+            <el-radio-group v-model="form.pkFlag" @change="handlePkFlagChange">
+              <el-radio
+                v-for="dict in dp_model_column_pk_flag"
+                :key="dict.value"
+                :value="dict.value"
+                >{{ dict.label }}</el-radio
+              >
+            </el-radio-group>
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item label="是否必填" prop="nullableFlag">
+            <el-radio-group
+              v-model="form.nullableFlag"
+              :disabled="form.pkFlag == 1"
+            >
+              <el-radio
+                v-for="dict in dp_model_column_nullable_flag"
+                :key="dict.value"
+                :value="dict.value"
+                >{{ dict.label }}</el-radio
+              >
+            </el-radio-group>
+          </el-form-item>
+        </el-col>
+      </el-row>
+    </el-form>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="cancel">取 消</el-button>
+        <el-button
+          type="primary"
+          :loading="submitLoading"
+          @click="submitForm"
+          >确 定</el-button
+        >
+      </div>
+    </template>
+  </el-dialog>
+
+  <!-- 逻辑模型属性信息详情对话框 -->
+  <el-dialog
+    :title="title"
+    v-model="openDetail"
+    width="800px"
+    :append-to="$refs['app-container']"
+    draggable
+  >
+    <template #header>
+      <span role="heading" aria-level="2" class="el-dialog__title">
+        {{ title }}
+      </span>
+    </template>
+    <el-form
+      ref="dpModelColumnDetailRef"
+      :model="form"
+      label-width="110px"
+      class="column-form"
+    >
+      <el-form-item label="编号:" prop="id">
+        <div class="form-readonly">
+          {{ form.id }}
+        </div>
+      </el-form-item>
+      <el-form-item label="关联数据标准" prop="dataElemId">
+        <div class="form-readonly">{{ form.dataElemName || "-" }}</div>
+      </el-form-item>
+      <el-form-item label="中文名称" prop="cnName">
+        <div class="form-readonly">{{ form.cnName || "-" }}</div>
+      </el-form-item>
+      <el-form-item label="英文名称" prop="engName">
+        <div class="form-readonly">{{ form.engName || "-" }}</div>
+      </el-form-item>
+      <el-form-item label="数据类型" prop="columnType">
+        <div class="form-readonly">
+          <qt-dict-tag :options="column_type" :value="form.columnType" />
+        </div>
+      </el-form-item>
+      <el-form-item label="属性长度" prop="columnLength">
+        <div class="form-readonly">{{ form.columnLength || "-" }}</div>
+      </el-form-item>
+      <el-form-item label="小数长度" prop="columnScale">
+        <div class="form-readonly">{{ form.columnScale ?? "-" }}</div>
+      </el-form-item>
+      <el-form-item label="默认值" prop="defaultValue">
+        <div class="form-readonly">{{ form.defaultValue || "-" }}</div>
+      </el-form-item>
+      <el-form-item label="是否主键" prop="pkFlag">
+        <div class="form-readonly">
+          <qt-dict-tag :options="dp_model_column_pk_flag" :value="form.pkFlag" />
+        </div>
+      </el-form-item>
+      <el-form-item label="是否必填" prop="nullableFlag">
+        <div class="form-readonly">
+          <qt-dict-tag
+            :options="dp_model_column_nullable_flag"
+            :value="form.nullableFlag"
+          />
+        </div>
+      </el-form-item>
+      <el-form-item label="排序" prop="sortOrder">
+        <div class="form-readonly">{{ form.sortOrder || "-" }}</div>
+      </el-form-item>
+      <el-form-item label="描述" prop="modelComment" class="row-full">
+        <div class="form-readonly textarea">
+          {{ form.modelComment || "-" }}
+        </div>
+      </el-form-item>
+      <el-form-item label="创建人" prop="createBy">
+        <div class="form-readonly">
+          {{ form.createBy }}
+        </div>
+      </el-form-item>
+
+      <el-form-item label="创建时间" prop="createTime">
+        <div class="form-readonly">
+          {{ parseTime(form.createTime, "{y}-{m}-{d} {h}:{i}") || "-" }}
+        </div>
+      </el-form-item>
+
+      <el-form-item label="更新人" prop="updateBy">
+        <div class="form-readonly">
+          {{ form.updateBy }}
+        </div>
+      </el-form-item>
+
+      <el-form-item label="更新时间" prop="updateTime">
+        <div class="form-readonly">
+          {{ parseTime(form.updateTime, "{y}-{m}-{d} {h}:{i}") || "-" }}
+        </div>
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="cancel">关 闭</el-button>
+      </div>
+    </template>
+  </el-dialog>
+</template>
+
+<script setup name="ComponentOne">
+import {
+  listDpModelColumn,
+  getDpModelColumn,
+  delDpModelColumns,
+  addDpModelColumn,
+  updateDpModelColumns,
+} from "@/api/dp/model/model";
+import { getDpDataElemList } from "@/api/dp/dataElem/dataElem";
+import { deptTreeSelectNoPermi } from "@/api/system/system/user.js";
+const { proxy } = getCurrentInstance();
+const props = defineProps({
+  isDetail: {
+    type: Boolean,
+    default: false,
+  },
+});
+const { column_type, dp_model_column_pk_flag, dp_model_column_nullable_flag } =
+  proxy.useDict(
+    "column_type",
+    "dp_model_column_pk_flag",
+    "dp_model_column_nullable_flag"
+  );
+const open = ref(false);
+const openDetail = ref(false);
+const loading = ref(true);
+const submitLoading = ref(false);
+const ids = ref([]);
+const single = ref(true);
+const multiple = ref(true);
+const title = ref("");
+const deptList = ref([]);
+const DpData = ref([]);
+const handlePkFlagChange = (value) => {
+  if (value == 1) {
+    form.value.nullableFlag = "1";
+  }
+};
+const getDpDataElem = async () => {
+  try {
+    const response = await getDpDataElemList();
+    DpData.value = response.data;
+  } catch (error) {
+    console.error("请求失败:", error);
+  }
+};
+const handleDatasourceChange = (value) => {
+  const selectedDatasource = DpData.value.find((item) => item.id === value);
+  if (selectedDatasource) {
+    form.value.dataElemName = selectedDatasource.name;
+    form.value.cnName = selectedDatasource.name;
+    form.value.engName = selectedDatasource.engName;
+    form.value.columnType = selectedDatasource.columnType;
+  }
+};
+const data = reactive({
+  dpModelColumnDetail: {},
+  form: {
+    pkFlag: "0",
+    nullableFlag: "0",
+  },
+  queryParams: {
+    pageNum: 1,
+    pageSize: 10,
+    modelId: null,
+    engName: null,
+    cnName: null,
+    columnType: null,
+    columnLength: null,
+    columnScale: null,
+    defaultValue: null,
+    pkFlag: null,
+    nullableFlag: null,
+    sortOrder: null,
+    authorityDept: null,
+    dataElemId: null,
+    createTime: null,
+  },
+  rules: {
+    // 示例规则（可以根据需求添加或修改）
+    cnName: [{ required: true, message: "中文名称不能为空", trigger: "blur" }],
+    engName: [{ required: true, message: "英文名称不能为空", trigger: "blur" }],
+    columnType: [
+      { required: true, message: "数据类型不能为空", trigger: "blur" },
+    ],
+
+    // pkFlag: [{ required: true, message: '是否主键不能为空', trigger: 'blur' }],
+    // nullableFlag: [{ required: true, message: '是否必填不能为空', trigger: 'blur' }]
+  },
+});
+const { queryParams, form, dpModelColumnDetail, rules } = toRefs(data);
+
+const route = useRoute();
+let modelId = route.query.id || 1;
+const tableRef = ref(null);
+const tableStore = reactive({
+  config: {
+    sort: true,
+    table: {
+      stripe: true,
+      defaultSort: { prop: "id", order: "ascending" },
+    },
+  },
+  columns: [
+    { label: "编号", prop: "id", width: 60, sortable: true },
+    { label: "关联标准", prop: "dataElemName", align: "left", width: 240 },
+    {
+      label: "中文名称",
+      prop: "cnName",
+      width: 240,
+      align: "left",
+      showOverflowTooltip: { effect: "light" },
+    },
+    {
+      label: "英文名称",
+      prop: "engName",
+      width: 240,
+      align: "left",
+      showOverflowTooltip: { effect: "light" },
+    },
+    {
+      label: "描述",
+      prop: "description",
+      align: "left",
+      width: 250,
+      showOverflowTooltip: { effect: "light" },
+    },
+    { label: "数据类型", prop: "columnType", width: 120 },
+
+    { label: "属性长度", prop: "columnLength", width: 120 },
+    {
+      label: "是否主键",
+      prop: "pkFlag",
+      slot: "pkFlag",
+    },
+    {
+      label: "创建人",
+      prop: "createBy",
+      width: 160,
+      showOverflowTooltip: { effect: "light" },
+    },
+    {
+      label: "创建时间",
+      prop: "createTime",
+      sortable: true,
+      sortableKey: "create_time",
+      width: 160,
+      date: true,
+    },
+    {
+      label: "操作",
+      align: "center",
+      fixed: "right",
+      width: 240,
+      slot: "action",
+    },
+  ],
+  func: listWrapper,
+  params: {},
+  events: {
+    formatData(data) {
+      const findLabel = (tree, id) => {
+        for (let node of tree) {
+          if (node.id == id) return node.label;
+          if (node.children) {
+            const found = findLabel(node.children, id);
+            if (found) return found;
+          }
+        }
+        return null;
+      };
+      return data.map((item) => ({
+        ...item,
+        deptLabel: findLabel(deptList.value, item.authorityDept) || "-",
+      }));
+    },
+  },
+});
+function listWrapper(params) {
+  const p = { ...params, modelId };
+  return listDpModelColumn(p);
+}
+// 监听 id 变化
+watch(
+  () => route.query.id,
+  (newId) => {
+    modelId = newId || 1; // 如果 id 为空，使用默认值 1
+    handleQuery();
+
+    // getList();
+  },
+  { immediate: true } // `immediate` 为 true 表示页面加载时也会立即执行一次 watch
+);
+// 转换输入值为大写
+const convertToUpperCase = (key, value) => {
+  const uppercasedValue = value.replace(/[a-z]/g, (char) => char.toUpperCase());
+
+  form.value[key] = uppercasedValue;
+
+  console.log("🚀 ~ convertToUpperCase ~ form.value[key]:", form.value[key]);
+};
+function getList() {
+  tableRef.value?.getList();
+}
+
+// 取消按钮
+function cancel() {
+  open.value = false;
+  openDetail.value = false;
+  reset();
+}
+
+// 表单重置
+function reset() {
+  form.value = {
+    id: null,
+    modelId: null,
+    engName: null,
+    cnName: null,
+    columnType: null,
+    columnLength: null,
+    columnScale: null,
+    defaultValue: null,
+    pkFlag: "0",
+    nullableFlag: "0",
+    sortOrder: null,
+    authorityDept: null,
+    dataElemId: null,
+    validFlag: null,
+    delFlag: null,
+    createBy: null,
+    creatorId: null,
+    createTime: null,
+    updateBy: null,
+    updaterId: null,
+    updateTime: null,
+    remark: null,
+  };
+  proxy.resetForm("dpModelColumnRef");
+}
+
+/** 搜索按钮操作 */
+function handleQuery() {
+  getList();
+}
+
+/** 重置按钮操作 */
+function resetQuery() {
+  getList();
+}
+
+// 多选框选中数据
+function handleSelectionChange(selection) {
+  ids.value = selection.map((item) => item.id);
+  single.value = selection.length != 1;
+  multiple.value = !selection.length;
+}
+
+// 排序由 qt-table 内部处理并写入 params
+
+/** 新增按钮操作 */
+function handleAdd() {
+  reset();
+  open.value = true;
+  title.value = "新增逻辑模型属性信息";
+}
+
+/** 修改按钮操作 */
+function handleUpdate(row) {
+  reset();
+  const _id = row.id || ids.value;
+  getDpModelColumn(_id).then((response) => {
+    form.value = response.data;
+    open.value = true;
+    title.value = "修改逻辑模型属性信息";
+  });
+}
+
+/** 详情按钮操作 */
+function handleDetail(row) {
+  reset();
+  const _id = row.id || ids.value;
+  getDpModelColumn(_id).then((response) => {
+    form.value = response.data;
+    openDetail.value = true;
+    title.value = "逻辑模型属性信息详情";
+  });
+}
+
+/** 提交按钮 */
+function submitForm() {
+  proxy.$refs["dpModelColumnRef"].validate((valid) => {
+    if (valid) {
+      submitLoading.value = true;
+      form.value.modelId = modelId;
+      if (form.value.id != null) {
+        updateDpModelColumns(form.value)
+          .then((response) => {
+            proxy.$modal.msgSuccess("修改成功");
+            open.value = false;
+            getList();
+          })
+          .catch((error) => {})
+          .finally(() => {
+            submitLoading.value = false;
+          });
+      } else {
+        addDpModelColumn(form.value)
+          .then((response) => {
+            proxy.$modal.msgSuccess("新增成功");
+            open.value = false;
+            getList();
+          })
+          .catch((error) => {})
+          .finally(() => {
+            submitLoading.value = false;
+          });
+      }
+    }
+  });
+}
+
+/** 删除按钮操作 */
+function handleDelete(row) {
+  const _ids = row.id || ids.value;
+  proxy.$modal
+    .confirm('是否确认删除逻辑模型属性信息编号为"' + _ids + '"的数据项？')
+    .then(function () {
+      return delDpModelColumns(_ids);
+    })
+    .then(() => {
+      getList();
+      proxy.$modal.msgSuccess("删除成功");
+    })
+    .catch(() => {});
+}
+
+/** 导出按钮操作 */
+function handleExport() {
+  proxy.download(
+    "dp/modelColumn/export",
+    {
+      ...tableStore.params,
+    },
+    `dpModelColumn_${new Date().getTime()}.xlsx`
+  );
+}
+function getDeptList() {
+  deptTreeSelectNoPermi().then((response) => {
+    deptList.value = response.data;
+    getList();
+  });
+}
+getDpDataElem();
+getDeptList();
+</script>

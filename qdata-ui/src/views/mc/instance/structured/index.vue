@@ -48,20 +48,19 @@
               :disabled="!store.rows.length"
               @click="handleDeleteColumnClick"
             >
-              {{ td("common.button.delete") }}
+              {{ td("mc.task.structured.deleteSelected") }}
             </el-button>
           </template>
           <qt-table v-bind="tableStroe" ref="tableRef">
-            <template #task-status="scope">
-              <el-switch
-                v-model="scope.row.taskStatus"
-                active-value="1"
-                inactive-value="0"
-              />
+            <template #source="{ row }">
+              <CollectionSourceCell :row="row" />
             </template>
 
-            <template #date-range="{ row }">
-              {{ row.startTime }} ~ {{ row.endTime }}
+            <template #collection="{ row }">
+              <div class="flex-column flex-column-gap">
+                <span>{{ td("mc.task.structured.tableCountValue", "", { count: row.totalCount ?? "–" }) }}</span>
+                <span class="desc-text">{{ td("mc.task.structured.durationValue", "", { seconds: row.duration ?? "–" }) }}</span>
+              </div>
             </template>
 
             <template #handle="{ row }">
@@ -87,19 +86,23 @@
       </el-main>
     </el-container>
 
-    <LogDialog v-model="dialog.open" v-bind="dialog" />
+    <qt-log-dialog v-model="dialog.open" v-bind="dialog" />
   </div>
 </template>
 
 <script setup name="InstanceStructured">
 import { useI18n } from "vue-i18n";
+
 import { reactive, computed, getCurrentInstance, ref } from "vue";
+
 import { listTaskInstance, delTaskInstance } from "@/api/mc/task/taskInstance";
 import { getParentLabelPath } from "@/utils/anivia";
 import { getTaskInstanceLog } from "@/api/mc/task/taskInstanceLog";
-import LogDialog from "@/components/LogDialog/index.vue";
-import SourceSystemTree from "@/views/mc/task/structured/components/SourceSystemTree.vue";
+import QtLogDialog from "@/components/QtLogDialog/index.vue";
+import SourceSystemTree from "@/views/mc/task/structured/components/sourceSystemTree.vue";
 import useDefaultLang from "@/composables/useDefaultLang";
+import { contactColumn } from "@/views/meta/tableColumns";
+import CollectionSourceCell from "@/views/meta/components/CollectionSourceCell.vue";
 
 const { td } = useDefaultLang();
 const { t } = useI18n();
@@ -136,52 +139,41 @@ const tableStroe = reactive({
       width: 60,
     },
     {
-      label: td("mc.task.structured.taskName"),
+      label: td("mc.task.structured.taskInfo"),
       prop: "name",
       minWidth: 240,
       align: "left",
-      showOverflowTooltip: {
-        effect: "light",
+      showOverflowTooltip: false,
+      info: {
+        title: "name",
+        desc: "description",
+        tags: [{ dict: "mc_task_instance_status", value: "status" }],
       },
     },
     {
-      label: td("mc.task.structured.sourceSystem"),
+      label: td("mc.task.structured.collectionSource"),
       prop: "sourceSystemName",
-      minWidth: 240,
+      slot: "source",
       align: "left",
-      showOverflowTooltip: {
-        effect: "light",
-      },
+      minWidth: 180,
+      showOverflowTooltip: false,
     },
     {
-      label: td("mc.task.structured.collectTableCount"),
+      label: td("mc.task.structured.collectionInfo"),
       prop: "totalCount",
+      slot: "collection",
+      align: "left",
       width: 160,
     },
     {
-      label: td("mc.task.structured.collectStatus"),
-      prop: "status",
-      width: 140,
-      dict: "mc_task_instance_status",
-    },
-    {
-      label: td("mc.task.structured.collectDuration"),
-      prop: "duration",
-      width: 140,
-    },
-    {
       label: td("mc.task.structured.collectTimeRange"),
-      slot: "date-range",
-      width: 340,
-      showOverflowTooltip: {
-        effect: "light",
-      },
+      prop: "startTime",
+      align: "left",
+      width: 185,
+      list: [{ prop: "startTime" }, { prop: "endTime", class: "desc-text" }],
     },
-    {
-      label: td("common.texts.createdBy"),
-      prop: "createBy",
-      width: 120,
-    },
+    contactColumn(td("mc.task.structured.personCharge"), "personChargeName", "personChargePhone"),
+    contactColumn(td("common.texts.createdBy"), "createBy", "createPhoneNumber"),
     {
       label: td("common.texts.createdTime"),
       prop: "createTime",
@@ -193,7 +185,7 @@ const tableStroe = reactive({
     {
       label: td("common.texts.operation"),
       slot: "handle",
-      width: 260,
+      width: 225,
       fixed: "right",
     },
   ],
@@ -277,7 +269,7 @@ function handleNodeClick(data) {
 
 // Search button action
 function handleQueryClick() {
-  tableRef.value?.getList();
+  tableRef.value?.resetQuery();
 }
 
 // reset button action
@@ -303,7 +295,7 @@ function handleDownloadClick(row) {
   getTaskInstanceLog(row.id).then((res) => {
     const content = res.data?.logContent || td("common.noLog");
     const taskName = row.name || 'task';
-    const instanceId = String(row.id).replace(/[^\w\-]/g, '_');
+    const instanceId = String(row.id).replace(/[^\w-]/g, '_');
     const fileName = td('mc.instance.structured.logFileName', "{name}_{id}_log.log", {name: taskName, id: instanceId});
     proxy.downloadContent(content, fileName);
   });

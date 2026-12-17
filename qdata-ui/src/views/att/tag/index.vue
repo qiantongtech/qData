@@ -24,10 +24,10 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <GuideTip tip-id="att/attTag.list" />
+    <qt-guide-tip tip-id="att/attTag.list" />
 
     <el-container>
-      <DeptTree
+      <qt-tree
         ref="DeptTreeRef"
         :deptOptions="deptOptions"
         :leftWidth="leftWidth"
@@ -68,10 +68,8 @@
           </template>
           <qt-table v-bind="tableStore" ref="tableRef">
             <template #status="scope">
-              <el-switch
+              <el-switch style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949;"
                 v-model="scope.row.status"
-                active-color="#13ce66"
-                inactive-color="#ff4949"
                 active-value="1"
                 inactive-value="0"
                 @change="(e) => handleStatusChange(scope.row.id, scope.row, e)"
@@ -79,14 +77,20 @@
             </template>
             <template #handle="{ row }">
               <el-button
+                  link
+                  type="primary"
+                  icon="view"
+                  @click="handleDetail(row)"
+                  v-hasPermi="['att:tag:query']"
+              >{{ td('common.button.details') }}</el-button>
+              <el-button
                 link
                 type="primary"
                 icon="Edit"
                 @click="handleUpdate(row)"
                 :disabled="row.status == 1"
                 v-hasPermi="['att:tag:edit']"
-                >{{ td('common.button.update') }}</el-button
-              >
+              >{{ td('common.button.update') }}</el-button>
               <el-button
                 link
                 type="danger"
@@ -94,16 +98,7 @@
                 :disabled="row.status == 1"
                 @click="handleDelete(row)"
                 v-hasPermi="['att:tag:remove']"
-                >{{ td('common.button.delete') }}</el-button
-              >
-              <el-button
-                link
-                type="primary"
-                icon="view"
-                @click="handleDetail(row)"
-                v-hasPermi="['att:tag:query']"
-                >{{ td('common.button.details') }}</el-button
-              >
+              >{{ td('common.button.delete') }}</el-button>
             </template>
           </qt-table>
         </qt-wrap>
@@ -129,7 +124,8 @@
         :rules="rules"
         label-width="110px"
         @submit.prevent
-       :label-position="labelPosition">
+        :label-position="labelPosition"
+      >
         <el-row :gutter="20">
           <el-col :span="24">
             <el-form-item :label="td('att.common.tagCatName')" prop="catCode" :label-position="labelPosition">
@@ -154,7 +150,12 @@
         </el-row>
         <el-row :gutter="20">
           <el-col :span="24">
-            <el-form-item :label="td('att.common.nearSynonyms')" prop="nearSynonyms" :tip="td('att.common.nearSynonymsTip')" :label-position="labelPosition">
+            <el-form-item
+              :label="td('att.common.nearSynonyms')"
+              prop="nearSynonyms"
+              :tip="td('att.common.nearSynonymsTip')"
+              :label-position="labelPosition"
+            >
               <el-input
                 v-model="form.nearSynonyms"
                 :placeholder="td('att.common.nearSynonymsPlaceholder')"
@@ -162,7 +163,12 @@
             </el-form-item>
           </el-col>
           <el-col :span="24">
-            <el-form-item :label="td('att.common.synonyms')" prop="synonyms" :tip="td('att.common.synonymsTip')" :label-position="labelPosition">
+            <el-form-item
+              :label="td('att.common.synonyms')"
+              prop="synonyms"
+              :tip="td('att.common.synonymsTip')"
+              :label-position="labelPosition"
+            >
               <el-input v-model="form.synonyms" :placeholder="td('att.common.synonymsPlaceholder')" />
             </el-form-item>
           </el-col>
@@ -172,9 +178,8 @@
                 <el-radio
                   v-for="dict in dp_model_status"
                   :key="dict.value"
-                  :label="dict.value"
-                  >{{ dict.label }}</el-radio
-                >
+                  :value="dict.value"
+                >{{ dict.label }}</el-radio>
               </el-radio-group>
             </qt-form-item>
           </el-col>
@@ -208,10 +213,13 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button size="mini" @click="cancel">{{ td('common.button.cancel') }}</el-button>
-          <el-button type="primary" size="mini" :loading="submitLoading" @click="submitForm"
-            >{{ td('common.button.confirm') }}</el-button
-          >
+          <el-button size="default" @click="cancel">{{ td('common.button.cancel') }}</el-button>
+          <el-button
+            type="primary"
+            size="default"
+            :loading="submitLoading"
+            @click="submitForm"
+          >{{ td('common.button.confirm') }}</el-button>
         </div>
       </template>
     </el-dialog>
@@ -220,6 +228,7 @@
 
 <script setup name="AttTag">
 import { useI18n } from 'vue-i18n'
+
 import useDefaultLang from "@/composables/useDefaultLang";
 import {
   listAttTag,
@@ -228,9 +237,11 @@ import {
   addAttTag,
   updateAttTag,
 } from "@/api/att/tag/tag.js";
-import DeptTree from "@/components/DeptTree/index.vue";
+import QtTree from "@/components/QtTree/index.vue";
 import { listAttTagCat } from "@/api/att/cat/tagCat/tagCat.js";
+
 import { getCurrentInstance, ref, reactive, toRefs } from "vue";
+
 import { useRouter } from "vue-router";
 
 const { t } = useI18n();
@@ -376,7 +387,7 @@ function handleNodeClick(data) {
 }
 
 function handleQueryClick() {
-  tableRef.value.getList();
+  tableRef.value?.resetQuery();
 }
 let DeptTreeRef = ref(null);
 function handleResetQueryClick() {

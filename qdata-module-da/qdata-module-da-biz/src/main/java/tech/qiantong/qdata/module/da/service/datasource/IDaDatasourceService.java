@@ -26,16 +26,20 @@ package tech.qiantong.qdata.module.da.service.datasource;
 
 import cn.hutool.json.JSONObject;
 import com.baomidou.mybatisplus.extension.service.IService;
+import org.springframework.web.multipart.MultipartFile;
 import tech.qiantong.qdata.common.core.domain.AjaxResult;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.common.database.DbQuery;
 import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
 import tech.qiantong.qdata.common.database.core.DbColumn;
 import tech.qiantong.qdata.common.database.core.DbTable;
+import tech.qiantong.qdata.common.database.core.FileInfo;
+import tech.qiantong.qdata.common.database.core.FileStatistics;
 import tech.qiantong.qdata.module.att.api.project.dto.AttProjectReqDTO;
 import tech.qiantong.qdata.module.att.api.project.dto.AttProjectRespDTO;
 import tech.qiantong.qdata.module.da.api.datasource.dto.DatasourceCreaTeTableReqDTO;
 import tech.qiantong.qdata.module.da.controller.admin.datasource.vo.DaDatasourcePageReqVO;
+import tech.qiantong.qdata.module.da.controller.admin.datasource.vo.DaDatasourcePrimaryKeysListReqVO;
 import tech.qiantong.qdata.module.da.controller.admin.datasource.vo.DaDatasourceRespVO;
 import tech.qiantong.qdata.module.da.controller.admin.datasource.vo.DaDatasourceSaveReqVO;
 import tech.qiantong.qdata.module.da.dal.dataobject.assetColumn.DaAssetColumnDO;
@@ -43,6 +47,7 @@ import tech.qiantong.qdata.module.da.dal.dataobject.datasource.DaDatasourceDO;
 import tech.qiantong.qdata.module.dp.api.model.dto.DpModelColumnReqDTO;
 
 import javax.servlet.http.HttpServletResponse;
+import java.io.OutputStream;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -99,11 +104,6 @@ public interface IDaDatasourceService extends IService<DaDatasourceDO> {
     int updateDaDatasource(DaDatasourceSaveReqVO updateReqVO);
 
     /**
-     * Test connection information before creating a datasource.
-     */
-    boolean testDatasourceConnection(DaDatasourceSaveReqVO datasource);
-
-    /**
      * Delete datasource
      *
      * @param idList datasource ID list
@@ -113,6 +113,7 @@ public interface IDaDatasourceService extends IService<DaDatasourceDO> {
 
     /**
      * Delete datasource with type check for data asset or data development
+     *
      * @param idList delete ID list
      * @param type 0: Data Asset, 1: Data Development
      * @return
@@ -126,6 +127,7 @@ public interface IDaDatasourceService extends IService<DaDatasourceDO> {
      * @return datasource
      */
     DaDatasourceDO getDaDatasourceById(Long id);
+
     DaDatasourceRespVO getDaDatasourceByIdSimple(Long id);
 
     /**
@@ -158,30 +160,76 @@ public interface IDaDatasourceService extends IService<DaDatasourceDO> {
 
     /**
      * Test a datasource connection using unsaved connection properties.
+     * @param dbQueryProperty
+     * @return
      */
     Boolean clientTest(DbQueryProperty dbQueryProperty);
 
     /**
      * Test a saved datasource connection.
+     * @param id
+     * @return
      */
     Boolean clientTest(Long id);
+
+    AjaxResult clientsTest(DaDatasourceSaveReqVO daDatasource);
 
     /**
      * Get database table info
      *
      * @param id datasource ID
+     * @param tableName 表名
+     * @param tableName 表名
      * @return
      */
-    List<DbTable> getDbTables(Long id);
+    List<DbTable> getDbTables(Long id, String tableName, Long limit);
+
+    /** 获取 TDengine 3.x 中已创建的 TMQ Topic。 */
+    List<Map<String, Object>> getTdengineTopics(Long id, String topicName, Long limit);
+
+    /** 根据 TDengine Topic 的查询定义获取其输出字段。 */
+    List<DaAssetColumnDO> getTdengineTopicColumns(Long id, String topicName);
+
+    /**
+     * 获取数据库表或可读取对象
+     * @param id 数据源id
+     * @param dbName 库名
+     * @param schemaName 模型名
+     * @param tableName 表名称（模糊查询）
+     * @param limit 分页数量 -1不分页
+     * @param includeView 是否同时返回普通视图，默认场景传 false
+     * @param includeColumnCount 是否同时返回字段数量，默认场景传 false
+     * @return
+     */
+    List<DbTable> getDbTables(Long id, String dbName, String schemaName, String tableName, Long limit, Boolean includeView,Boolean includeColumnCount);
 
     /**
      * Get database table column info
+     * 表的字段信息
      *
      * @param id        datasource ID
      * @param tableName table name
      * @return
      */
     List<DbColumn> getDbTableColumns(Long id, String tableName);
+
+    /**
+     * 获取数据库
+     * 表的字段信息
+     *
+     * @param id        数据源id
+     * @param datasourceConfig        指定配置信息
+     * @param tableName 表名称
+     * @return
+     */
+    List<DbColumn> getDbTableColumns(Long id,String datasourceConfig, String tableName);
+
+    /**
+     * Scheduled task method
+     *
+     * @param id
+     */
+    void detectTableSchemaUpdates(Long id);
 
     /**
      * Get data columns in the data table
@@ -191,11 +239,9 @@ public interface IDaDatasourceService extends IService<DaDatasourceDO> {
      */
     List<DpModelColumnReqDTO> getColumnsList(JSONObject jsonObject);
 
-    List<DaAssetColumnDO> columnsAsAssetColumnList(JSONObject jsonObject);
-
+    Map<String, Object> getWarehouseTableMetadata(JSONObject jsonObject);
 
     List<DaAssetColumnDO> columnsAsAssetColumnList(Long id, String tableName);
-
 
     /**
      * Table creation utility method
@@ -208,6 +254,11 @@ public interface IDaDatasourceService extends IService<DaDatasourceDO> {
     boolean creaDatasourceTeTable(DbQuery dbQuery, DbQueryProperty dbQueryProperty, DatasourceCreaTeTableReqDTO datasourceCreaTeTableReqDTO);
 
 
+    DatasourceCreaTeTableReqDTO createTaskTempTable(Map<String, Object> map);
+
+    @Deprecated
+    DatasourceCreaTeTableReqDTO createTaskTempTableByExcel(Map<String, Object> map);
+
     /**
      * Query project list, make data added by development module unselectable
      *
@@ -217,30 +268,66 @@ public interface IDaDatasourceService extends IService<DaDatasourceDO> {
     PageResult<AttProjectRespDTO> getNoDppAddList(AttProjectReqDTO pageReqVO);
 
     /**
+     * 创建任务临时表(非关系型的)
+     *
+     * @param type       1:kafka
+     * @param taskParams 字段
+     * @return
+     */
+    DatasourceCreaTeTableReqDTO createTaskTempTableByType(Integer type, Map<String, Object> taskParams);
+
+    /**
      * Exclude Kafka and list datasources for the current project in data integration
+     *
      * @param daDatasource
      * @return
      */
     List<DaDatasourceDO> getDaDatasourceDppNoKafka(DaDatasourcePageReqVO daDatasource);
 
-    tech.qiantong.qdata.common.database.core.PageResult<Map<String, Object>> executeSqlQuery(DaDatasourcePageReqVO daDatasource);
+    tech.qiantong.qdata.common.database.core.PageResult<JSONObject> executeSqlQuery(DaDatasourcePageReqVO daDatasource);
 
     void exportSqlQueryResult(HttpServletResponse response, DaDatasourcePageReqVO daDatasource);
 
     List<DbColumn> sqlParse(String sourceId, String sqlText);
 
+    List<FileInfo> getAssetFiles(Long datasourceId, String path, Boolean isDirectory);
+
+    FileStatistics getFileStatistics(Long datasourceId, String rootPath);
+
+    void uploadFile(Long datasourceId, String path, MultipartFile file);
+
+    void downloadFile(Long datasourceId, String path, OutputStream outputStream);
+
+    void deleteFile(Long datasourceId, String path, Boolean directory);
+
+    void renameFile(Long datasourceId, String oldPath, String newPath);
+
+    void createDirectory(Long datasourceId, String path);
+
+    Long getRemainingStorage(Long datasourceId);
+
     /**
      * Modify datasource status
+     *
      * @param datasourceId
      * @param status
      * @return
      */
     Boolean editDatasourceStatus(Long datasourceId, Long status);
 
+    tech.qiantong.qdata.common.database.core.PageResult<JSONObject> executeSqlQuery(DaDatasourcePageReqVO daDatasource, Long userId);
+
     /**
-     * Scheduled task method
-     *
-     * @param id
+     * 根据数据源id、库名、模式名及表名查询数据
+     * @param datasourcePageReqVO
+     * @return
      */
-    void detectTableSchemaUpdates(Long id);
+    tech.qiantong.qdata.common.database.core.PageResult<JSONObject> executeQuery(DaDatasourcePageReqVO datasourcePageReqVO);
+
+    /**
+     * 根据数据源id、库名、模式名及表名查询主键列表
+     * @param daDatasourcePkListReqVO
+     * @return 根据tableNames的顺序返回主键列表
+     */
+    List<List<String>> listQueryPrimaryKeys(DaDatasourcePrimaryKeysListReqVO daDatasourcePkListReqVO);
 }

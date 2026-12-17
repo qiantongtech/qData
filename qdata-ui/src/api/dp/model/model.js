@@ -27,7 +27,7 @@ import request from '@/utils/request';
 // Query the list of published logical models
 export function releaseList(query) {
     return request({
-        url: '/dp/model/releaseList',
+        url: '/dm/model/releaseList',
         method: 'get',
         params: query
     });
@@ -36,7 +36,7 @@ export function releaseList(query) {
 // Query logical model list
 export function listDpModel(query) {
     return request({
-        url: '/dp/model/list',
+        url: '/dm/model/list',
         method: 'get',
         params: query
     });
@@ -45,7 +45,7 @@ export function listDpModel(query) {
 // Query logical model details
 export function getDpModel(ID) {
     return request({
-        url: '/dp/model/' + ID,
+        url: '/dm/model/' + ID,
         method: 'get'
     });
 }
@@ -53,7 +53,7 @@ export function getDpModel(ID) {
 // Add new logical model
 export function addDpModel(data) {
     return request({
-        url: '/dp/model',
+        url: '/dm/model',
         method: 'post',
         data: data
     });
@@ -61,7 +61,7 @@ export function addDpModel(data) {
 // Add new logical model
 export function dpModelColumn(data) {
     return request({
-        url: '/dp/modelColumn/addList',
+        url: '/dm/modelColumn/addList',
         method: 'post',
         data: data
     });
@@ -69,7 +69,7 @@ export function dpModelColumn(data) {
 // Add new logical model
 export function updateDpModel(data) {
     return request({
-        url: '/dp/model',
+        url: '/dm/model',
         method: 'put',
         data: data
     });
@@ -86,7 +86,7 @@ export function updateDpModel(data) {
 // Delete logical model
 export function delDpModel(ID) {
     return request({
-        url: '/dp/model/' + ID,
+        url: '/dm/model/' + ID,
         method: 'delete'
     });
 }
@@ -94,7 +94,7 @@ export function delDpModel(ID) {
 // Delete logical model fields
 export function delDpModelColumn(ID) {
     return request({
-        url: '/dp/model/columnAll/' + ID,
+        url: '/dm/model/columnAll/' + ID,
         method: 'delete'
     });
 }
@@ -109,7 +109,7 @@ export function listAttModelCat(query) {
 // query tree
 export function getTreeData(query) {
     return request({
-        url: '/dp/model/getTreeData',
+        url: '/dm/model/getTree',
         method: 'get',
         params: query
     });
@@ -117,7 +117,7 @@ export function getTreeData(query) {
 // Get table information
 export function getDpModelColumnList(query) {
     return request({
-        url: '/dp/modelColumn/getDpModelColumnList',
+        url: '/dm/modelColumn/getDpModelColumnList',
         method: 'get',
         params: query
     });
@@ -125,7 +125,7 @@ export function getDpModelColumnList(query) {
 // Modify logical model
 export function updateDpModelColumn(data) {
     return request({
-        url: '/dp/modelColumn/editList',
+        url: '/dm/modelColumn/editList',
         method: 'put',
         data: data
     });
@@ -133,7 +133,7 @@ export function updateDpModelColumn(data) {
 // publish
 export function createMaterializedTable(data) {
     return request({
-        url: '/dp/modelMaterialized/createMaterializedTable',
+        url: '/dm/modelMaterialized/createMaterializedTable',
         method: 'post',
         data: data
     });
@@ -149,7 +149,7 @@ export function getDaDatasourceList(query) {
 // Modify status
 export function updateStatusDpDataModel(id, status) {
     return request({
-        url: `/dp/model/updateStatus/${id}/${status}`,
+        url: `/dm/model/updateStatus/${id}/${status}`,
         method: 'post'
     });
 }
@@ -175,7 +175,7 @@ export function columnsList(data) {
 // Query logical model attribute information list
 export function listDpModelColumn(query) {
     return request({
-        url: '/dp/modelColumn/list',
+        url: '/dm/modelColumn/list',
         method: 'get',
         params: query
     })
@@ -184,7 +184,7 @@ export function listDpModelColumn(query) {
 // Query logical model attribute information details
 export function getDpModelColumn(id) {
     return request({
-        url: '/dp/modelColumn/' + id,
+        url: '/dm/modelColumn/' + id,
         method: 'get'
     })
 }
@@ -192,7 +192,7 @@ export function getDpModelColumn(id) {
 // Added logical model attribute information
 export function addDpModelColumn(data) {
     return request({
-        url: '/dp/modelColumn',
+        url: '/dm/modelColumn',
         method: 'post',
         data: data
     })
@@ -201,7 +201,7 @@ export function addDpModelColumn(data) {
 // Modify logical model attribute information
 export function updateDpModelColumns(data) {
     return request({
-        url: '/dp/modelColumn',
+        url: '/dm/modelColumn',
         method: 'put',
         data: data
     })
@@ -210,14 +210,14 @@ export function updateDpModelColumns(data) {
 // Delete logical model attribute information
 export function delDpModelColumns(id) {
     return request({
-        url: '/dp/modelColumn/' + id,
+        url: '/dm/modelColumn/' + id,
         method: 'delete'
     })
 }
 // Query the release model record list
 export function listDpModelMaterialized(query) {
     return request({
-        url: '/dp/modelMaterialized/list',
+        url: '/dm/modelMaterialized/list',
         method: 'get',
         params: query
     })
@@ -226,7 +226,7 @@ export function listDpModelMaterialized(query) {
 // Query release model record details
 export function getDpModelMaterialized(id) {
     return request({
-        url: '/dp/modelMaterialized/' + id,
+        url: '/dm/modelMaterialized/' + id,
         method: 'get'
     })
 }
@@ -234,7 +234,7 @@ export function getDpModelMaterialized(id) {
 // Added release model record
 export function addDpModelMaterialized(data) {
     return request({
-        url: '/dp/modelMaterialized',
+        url: '/dm/modelMaterialized',
         method: 'post',
         data: data
     })
@@ -243,7 +243,7 @@ export function addDpModelMaterialized(data) {
 // Modify release model records
 export function updateDpModelMaterialized(data) {
     return request({
-        url: '/dp/modelMaterialized',
+        url: '/dm/modelMaterialized',
         method: 'put',
         data: data
     })
@@ -252,14 +252,22 @@ export function updateDpModelMaterialized(data) {
 // Delete release model record
 export function delDpModelMaterialized(id) {
     return request({
-        url: '/dp/modelMaterialized/' + id,
+        url: '/dm/modelMaterialized/' + id,
         method: 'delete'
     })
 }
 // Delete model verification in batches
 export function batchDeleteCheck(id) {
     return request({
-        url: '/dp/model/batchDeleteCheck/' + id,
+        url: '/dm/model/batchDeleteCheck/' + id,
         method: 'get'
+    });
+}
+
+// Unbind the association between a logical model and a data standard
+export function unbindDocument(id) {
+    return request({
+        url: '/dm/model/unbindDocument/' + id,
+        method: 'post'
     });
 }

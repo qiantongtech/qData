@@ -26,6 +26,7 @@ package tech.qiantong.qdata.module.dm.service.dm;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.module.dm.api.dm.dto.DmDataDomainRespDTO;
 import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataDomainPageReqVO;
 import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataDomainRespVO;
 import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataDomainSaveReqVO;
@@ -36,7 +37,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Data Domain Service Interface
+ * 数据域管理Service接口
  *
  * @author FXB
  * @date 2026-03-24
@@ -44,73 +45,74 @@ import java.util.Map;
 public interface IDmDataDomainService extends IService<DmDataDomainDO> {
 
     /**
-     * Get data domain page list
+     * 获得数据域管理分页列表
      *
-     * @param pageReqVO Page request
-     * @return Data domain page list
+     * @param pageReqVO 分页请求
+     * @return 数据域管理分页列表
      */
     PageResult<DmDataDomainDO> getDmDataDomainPage(DmDataDomainPageReqVO pageReqVO);
 
     /**
-     * Create data domain
+     * 创建数据域管理
      *
-     * @param createReqVO Data domain information
-     * @return Data domain ID
+     * @param createReqVO 数据域管理信息
+     * @return 数据域管理编号
      */
     Long createDmDataDomain(DmDataDomainSaveReqVO createReqVO);
 
     /**
-     * Update data domain
+     * 更新数据域管理
      *
-     * @param updateReqVO Data domain information
+     * @param updateReqVO 数据域管理信息
      */
     int updateDmDataDomain(DmDataDomainSaveReqVO updateReqVO);
 
     /**
-     * Delete data domain
+     * 删除数据域管理
      *
-     * @param idList Data domain IDs
+     * @param idList 数据域管理编号
      */
     int removeDmDataDomain(Collection<Long> idList);
 
     /**
-     * Get data domain details
+     * 获得数据域管理详情
      *
-     * @param id Data domain ID
-     * @return Data domain
+     * @param id 数据域管理编号
+     * @return 数据域管理
      */
     DmDataDomainDO getDmDataDomainById(Long id);
 
     /**
-     * Get all data domains
+     * 获得全部数据域管理列表
      *
-     * @return Data domain list
+     * @return 数据域管理列表
      */
     List<DmDataDomainDO> getDmDataDomainList();
 
     /**
-     * Get all data domains as Map
+     * 获得全部数据域管理 Map
      *
-     * @return Data domain Map
+     * @return 数据域管理 Map
      */
     Map<Long, DmDataDomainDO> getDmDataDomainMap();
 
 
     /**
-     * Import data domain data
+     * 导入数据域管理数据
      *
-     * @param importExcelList Data domain data list
-     * @param isUpdateSupport Whether to support update, if exists, update the data
-     * @param operName Operation user
-     * @return Result
+     * @param importExcelList 数据域管理数据列表
+     * @param isUpdateSupport 是否更新支持，如果已存在，则进行更新数据
+     * @param operName 操作用户
+     * @return 结果
      */
     String importDmDataDomain(List<DmDataDomainRespVO> importExcelList, boolean isUpdateSupport, String operName);
 
+    PageResult<DmDataDomainDO> getDmDataDomainByCategoryId(DmDataDomainPageReqVO dmDataDomain);
+
     /**
-     * Query data domain by business category ID
+     * 获取所有有效主题域列表
      *
-     * @param dmDataDomain
      * @return
      */
-    PageResult<DmDataDomainDO> getDmDataDomainByCategoryId(DmDataDomainPageReqVO dmDataDomain);
+    List<DmDataDomainRespDTO> listValid();
 }

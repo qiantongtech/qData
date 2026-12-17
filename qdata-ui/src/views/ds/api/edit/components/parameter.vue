@@ -24,7 +24,12 @@
 
 <template>
   <div>
-    <el-form ref="form2" :model="form2" :rules="rules" v-loading="loading">
+    <el-form
+      ref="sourceFormRef"
+      :model="form2"
+      :rules="paramRules"
+      v-loading="loading"
+    >
       <div class="header-container" style="margin-top: -10px;">
         <div class="header-left">
           <div class="blue-bar"></div>
@@ -34,44 +39,77 @@
       <el-row :gutter="20">
         <el-col :span="8">
           <el-form-item :label="td('ds.apiEdit.parameter.configMethod')" prop="apiServiceType">
-            <el-select v-model="form2.apiServiceType" :placeholder="td('ds.apiEdit.parameter.configMethodPlaceholder')" @change="configTypeSelectChanged"
-              class="select-width">
-              <el-option v-for="dict in ds_api_bas_info_api_service_type" :key="dict.id" :label="dict.label"
-                :value="dict.value" />
+            <el-select
+              v-model="form2.apiServiceType"
+              :placeholder="td('ds.apiEdit.parameter.configMethodPlaceholder')"
+              @change="configTypeSelectChanged"
+              class="select-width"
+            >
+              <el-option
+                v-for="dict in ds_api_bas_info_api_service_type"
+                :key="dict.id"
+                :label="dict.label"
+                :value="dict.value"
+              />
             </el-select>
           </el-form-item>
         </el-col>
         <el-col :span="8" v-if="form2.apiServiceType != '3'">
           <el-form-item :label="td('ds.apiEdit.parameter.dataSource')" prop="sourceId">
-            <el-select v-model="form2.sourceId" :placeholder="td('ds.apiEdit.parameter.dataSourcePlaceholder')" @change="sourceSelectChanged" class="select-width">
-              <el-option v-for="source in sourceOptions" :key="source.id" :label="source.datasourceName"
-                :value="source.id" :disabled="source.status === '0'" />
-            </el-select>
+            <DatasourceList
+              v-model="form2.sourceId"
+              :data="sourceOptions"
+              :placeholder="td('ds.apiEdit.parameter.dataSourcePlaceholder')"
+              @change="sourceSelectChanged"
+              class="select-width"
+              flag="dsApi"
+            />
           </el-form-item>
         </el-col>
         <el-col :span="8" v-if="form2.apiServiceType == '3'">
           <el-form-item :label="td('ds.apiEdit.parameter.forwardType')" prop="transmitType">
             <el-select v-model="form2.transmitType" :placeholder="td('ds.apiEdit.parameter.forwardTypePlaceholder')" @change="handleTransmitTypeChange">
-              <el-option v-for="dict in ds_api_transmit_type" :key="dict.value" :label="dict.label"
-                :value="dict.value" />
+              <el-option
+                v-for="dict in ds_api_transmit_type"
+                :key="dict.value"
+                :label="dict.label"
+                :value="dict.value"
+              />
             </el-select>
           </el-form-item>
         </el-col>
         <el-col :span="8" v-if="form2.apiServiceType == '3'">
           <el-form-item :label="td('ds.apiEdit.parameter.assetList')" prop="categoryAssetList">
             <el-select v-model="form2.categoryAssetList" :placeholder="td('ds.apiEdit.parameter.forwardTypePlaceholder')" @change="getDaAssetApply">
-              <el-option v-for="dict in apiList" :key="dict.id" :label="dict.name" :value="dict.id" />
+              <el-option
+                v-for="dict in apiList"
+                :key="dict.id"
+                :label="dict.name"
+                :value="dict.id"
+              />
             </el-select>
           </el-form-item>
         </el-col>
         <el-col :span="8" v-if="form2.apiServiceType === '1'" :gutter="20">
           <el-form-item :label="td('ds.apiEdit.parameter.databaseTable')" prop="table">
-            <el-select v-model="form2.table" value-key="tableName" :placeholder="td('ds.apiEdit.parameter.databaseTablePlaceholder')" @change="tableSelectChanged"
-              filterable :filter-method="filterTable" class="select-width">
-              <el-option v-for="item in form2.filteredTableOptions" :key="item.tableName"
-                :label="item.tableComment ? item.tableComment : item.tableName" :value="item">
+            <el-select
+              v-model="form2.table"
+              value-key="tableName"
+              :placeholder="td('ds.apiEdit.parameter.databaseTablePlaceholder')"
+              @change="tableSelectChanged"
+              filterable
+              :filter-method="filterTable"
+              class="select-width"
+            >
+              <el-option
+                v-for="item in form2.filteredTableOptions"
+                :key="item.tableName"
+                :label="item.tableComment ? item.tableComment : item.tableName"
+                :value="item"
+              >
                 <el-tooltip effect="light" :disabled="isShowTooltip"
-                  :content="item.tableName + (item.tableComment ? `(${item.tableComment})` : '')">
+                  :content="item.tableName + (item.tableComment ? `(${item.tableComment})` : '')"
+                >
                   <div class="option-item" @mouseover="spanMouseenter($event)">
                     {{
                       item.tableName + (item.tableComment ? `(${item.tableComment})` : '')
@@ -86,11 +124,20 @@
       <!-- SQL editor -->
       <el-row v-if="form2.apiServiceType === '2'" class="sql-editor-container">
         <el-col :span="24">
-          <sql-editor ref="sqleditor" :value="form2.sqlText" class="sql-editor"
-            @changeTextarea="changeTextarea($event)" />
+          <qt-sql-editor
+            ref="sqleditor"
+            :value="form2.sqlText"
+            @changeTextarea="changeTextarea($event)"
+            class="sql-editor"
+          />
         </el-col>
         <el-form-item v-if="form2.apiServiceType === '2'" class="sql-parse-btn-container">
-          <el-button size="mini" type="primary" @click="sqlParseFunction" class="sql-parse-btn">{{ td('ds.apiEdit.parameter.sqlParse') }}</el-button>
+          <el-button
+            size="small"
+            type="primary"
+            @click="sqlParseFunction"
+            class="sql-parse-btn"
+          >{{ td('ds.apiEdit.parameter.sqlParse') }}</el-button>
         </el-form-item>
       </el-row>
       <!--      <div class="clearfix header-text">-->
@@ -107,102 +154,88 @@
       </div>
       <div v-if="form2.apiServiceType == '3'">
         <!--Input parameter field (type == 1) -->
-        <el-form :model="props.form2.reqParams" :rules="rules" ref="inputForm" label-width="0">
+        <el-form
+          :model="form2.reqParams"
+          :rules="paramRules"
+          ref="inputForm"
+          label-width="0"
+        >
           <el-row :gutter="24" class="mb8" style="margin-left: 0px;!important;margin-right: 0px;!important;">
             <div class="header-text">
               {{td('ds.apiEdit.parameter.requestParams')}}
-              <el-link type="primary" class="add-link" icon="el-icon-circle-plus-outline" @click="openDialog('four')">
+              <el-link
+                type="primary"
+                icon="CirclePlus"
+                @click="openDialog('four')"
+                class="add-link"
+              >
                 {{td('ds.apiEdit.parameter.addParam')}}
               </el-link>
             </div>
-            <el-table :data="props.form2.reqParams" class="tableStyle" row-key="id" stripe default-expand-all
-              height="200px" :tree-props="{ children: 'daAssetApiParamList', hasChildren: 'hasChildren' }">
-              <el-table-column :label="td('ds.apiEdit.parameter.serialNumber')" width="100" align="center" fixed="left">
-                <template #default="{ $index }">
-                  {{ $index + 1 }}
-                </template>
-              </el-table-column>
-
-              <el-table-column :label="td('ds.apiEdit.parameter.paramName')" fixed="left" align="center" prop="name"
-                :show-overflow-tooltip="{ effect: 'light' }">
-                <template #default="{ row, $index }">
-                  <el-form-item :prop="`props.form2.reqParams[${findPosi(props.form2.reqParams, row.id)}].name`"
-                    :rules="rules.name">
+            <qt-wrap
+              :columns="tableColumns"
+              :table-ref="sharedTableRef1"
+              :config="{ fullContent: false, actions: { show: false } }"
+            >
+              <qt-table
+                :columns="tableColumns"
+                ref="sharedTableRef1"
+                :data="form2.reqParams"
+                row-key="id"
+                stripe
+                default-expand-all
+                height="200px"
+                :tree-props="{ children: 'daAssetApiParamList', hasChildren: 'hasChildren' }"
+                class="table-style"
+                :refresh="() => (form2.reqParams)"
+              >
+                <template #name="{ row, $index }">
+                  <el-form-item :prop="`form2.reqParams[${findPosi(form2.reqParams, row.id)}].name`"
+                    :rules="paramRules.name"
+                  >
                     <!-- <el-input v-model="row.name" placeholder="Please enter the parameter name" /> -->
                     {{ row.name }}
                   </el-form-item>
                 </template>
-              </el-table-column>
-
-              <el-table-column :label="td('common.texts.description')" fixed="left" align="center" prop="remark"
-                :show-overflow-tooltip="{ effect: 'light' }">
-                <template #default="{ row, $index }">
-                  <!-- <el-form-item :prop="`props.form2.reqParams[${findPosi(props.form2.reqParams, row.id)}].remark`"
-                    :rules="rules.fieldDefault">
-                    <el-input v-model="row.remark" :placeholder="td('common.form.descriptionPlaceholder')" />
-                  </el-form-item> -->
-                  {{ row.reqParams }}
-                </template>
-              </el-table-column>
-
-              <el-table-column :label="td('ds.apiEdit.parameter.nullable')" fixed="left" align="center" prop="requestFlag"
-                :show-overflow-tooltip="{ effect: 'light' }">
-                <template #default="{ row, $index }">
-                  <el-form-item :prop="`props.form2.reqParams[${findPosi(props.form2.reqParams, row.id)}].requestFlag`"
-                    :rules="rules.requestFlag">
-                    <el-checkbox v-model="row.requestFlag" :true-label="'1'" :false-label="'0'" disabled />
+                <template #requestFlag="{ row, $index }">
+                  <el-form-item :prop="`form2.reqParams[${findPosi(form2.reqParams, row.id)}].requestFlag`"
+                    :rules="paramRules.requestFlag"
+                  >
+                    <el-checkbox
+                      v-model="row.requestFlag"
+                      :true-value="'1'"
+                      :false-value="'0'"
+                      disabled
+                    />
                   </el-form-item>
                 </template>
-              </el-table-column>
-
-              <el-table-column :label="td('ds.apiEdit.parameter.paramType')" fixed="left" align="center" prop="columnType"
-                :show-overflow-tooltip="{ effect: 'light' }">
-                <template #default="{ row, $index }">
-                  <!-- <el-form-item :prop="`props.form2.reqParams[${findPosi(props.form2.reqParams, row.id)}].columnType`"
-                    :rules="rules.columnType">
-                    <el-select v-model="row.columnType" placeholder="Please select field type">
-                      <el-option v-for="dict in da_asset_api_column_type" :key="dict.value" :label="dict.label"
-                        :value="dict.value" :disabled="hasChildren(row) && !['Object', 'Array'].includes(dict.value)" />
-                    </el-select> -->
-                  <!-- </el-form-item> -->
-                  {{ row.columnType }}
-                </template>
-              </el-table-column>
-
-              <el-table-column :label="td('ds.apiEdit.parameter.exampleValue')" fixed="left" align="center" prop="exampleValue"
-                :show-overflow-tooltip="{ effect: 'light' }">
-                <template #default="{ row, $index }">
-                  <!-- <el-form-item :prop="`props.form2.reqParams[${findPosi(props.form2.reqParams, row.id)}].exampleValue`"
-                    :rules="rules.fieldDefault">
-                    <el-input v-model="row.fieldDefault" placeholder="Please enter a sample value" />
-                  </el-form-item> -->
-                  {{ row.exampleValue }}
-                </template>
-              </el-table-column>
-
-              <el-table-column :label="td('ds.apiEdit.parameter.defaultValue')" fixed="left" align="center" prop="defaultValue"
-                :show-overflow-tooltip="{ effect: 'light' }">
-                <template #default="{ row, $index }">
-                  <el-form-item :prop="`props.form2.reqParams[${findPosi(props.form2.reqParams, row.id)}].defaultValue`"
-                    :rules="rules.defaultValue">
+                <template #defaultValue="{ row, $index }">
+                  <el-form-item :prop="`form2.reqParams[${findPosi(form2.reqParams, row.id)}].defaultValue`"
+                    :rules="paramRules.defaultValue"
+                  >
                     <el-input v-model="row.defaultValue" :placeholder="td('ds.apiEdit.parameter.defaultValue')" />
                   </el-form-item>
                 </template>
-              </el-table-column>
-
-              <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width">
-                <template #default="scope">
-                  <el-button type="danger" link v-if="scope.row.parentId == null"
-                    @click="deleteRow(scope.$index, scope.row)">{{ td('common.button.delete') }}</el-button>
+                <template #actions="scope">
+                  <el-button
+                    v-if="scope.row.parentId == null"
+                    type="danger"
+                    link
+                    @click="deleteRow(scope.$index, scope.row)"
+                  >{{ td('common.button.delete') }}</el-button>
                 </template>
-              </el-table-column>
-
-            </el-table>
+              </qt-table>
+            </qt-wrap>
           </el-row>
 
         </el-form>
         <!-- Output parameter field (type == 2) -->
-        <el-form :model="props.form2.resParams" :rules="rules" ref="outputForm" label-width="0">
+        <el-form
+          :model="form2.resParams"
+          :rules="paramRules"
+          ref="outputForm"
+          label-width="0"
+        >
           <el-row :gutter="24" class="mb8" style="margin-left: 0px;!important;margin-right: 0px;!important;">
             <div class="header-text">
               {{ td('ds.apiEdit.parameter.returnParams') }}
@@ -210,101 +243,93 @@
                 New parameters
               </el-link> -->
             </div>
-            <!-- Replace form2.resParams with props.form2.resParams -->
-            <el-table :data="props.form2.resParams" row-key="id" border default-expand-all height="200px"
-              class="tableStyle" :tree-props="{ children: 'daAssetApiParamList', hasChildren: 'hasChildren' }">
-
-              <el-table-column :label="td('common.display.index')" width="100" align="center" fixed="left">
-                <template #default="{ $index }">
-                  {{ $index + 1 }}
-                </template>
-              </el-table-column>
-
-              <el-table-column :label="td('ds.apiEdit.parameter.paramName')" fixed="left" align="center" prop="name"
-                :show-overflow-tooltip="{ effect: 'light' }">
-                <template #default="{ row, $index }">
-                  <!-- <el-form-item :prop="`props.form2.resParams[${findPosi(props.form2.resParams, row.id)}].name`"
-                    :rules="rules.name">
-                    <el-input v-model="row.name" placeholder="Please enter the parameter name" />
-                  </el-form-item> -->
-                  {{ row.name }}
-                </template>
-              </el-table-column>
-
-              <el-table-column :label="td('common.texts.description')" fixed="left" align="center" prop="remark"
-                :show-overflow-tooltip="{ effect: 'light' }">
-                <template #default="{ row, $index }">
-                  <el-form-item :prop="`props.form2.resParams[${findPosi(props.form2.resParams, row.id)}].remark`"
-                    :rules="rules.fieldDefault">
+            <!-- Replace form2.resParams with form2.resParams -->
+            <qt-wrap
+              :columns="tableColumns2"
+              :table-ref="sharedTableRef2"
+              :config="{ fullContent: false, actions: { show: false } }"
+            >
+              <qt-table
+                :columns="tableColumns2"
+                ref="sharedTableRef2"
+                :data="form2.resParams"
+                row-key="id"
+                border
+                default-expand-all
+                height="200px"
+                :tree-props="{ children: 'daAssetApiParamList', hasChildren: 'hasChildren' }"
+                class="table-style"
+                :refresh="() => (form2.resParams)"
+              >
+                <template #remark="{ row, $index }">
+                  <el-form-item :prop="`form2.resParams[${findPosi(form2.resParams, row.id)}].remark`"
+                    :rules="paramRules.fieldDefault"
+                  >
                     <el-input v-model="row.remark" :placeholder="td('common.form.descriptionPlaceholder')" />
                   </el-form-item>
                 </template>
-              </el-table-column>
-
-              <el-table-column :label="td('ds.apiEdit.parameter.dataType')" fixed="left" align="center" prop="columnType"
-                :show-overflow-tooltip="{ effect: 'light' }">
-                <template #default="{ row, $index }">
-                  <!-- <el-select v-model="row.columnType" placeholder="Please select data type">
-                    <el-option v-for="dict in da_asset_api_column_type" :key="dict.value" :label="dict.label"
-                      :value="dict.value" :disabled="hasChildren(row) && !['Object', 'Array'].includes(dict.value)" />
-                  </el-select> -->
-                  {{ row.columnType }}
-                </template>
-              </el-table-column>
-
-              <el-table-column :label="td('ds.apiEdit.parameter.exampleValue')" fixed="left" align="center" prop="exampleValue"
-                :show-overflow-tooltip="{ effect: 'light' }">
-                <template #default="{ row, $index }">
-                  <el-form-item :prop="`props.form2.resParams[${findPosi(props.form2.resParams, row.id)}].exampleValue`"
-                    :rules="rules.fieldDefault">
+                <template #exampleValue="{ row, $index }">
+                  <el-form-item :prop="`form2.resParams[${findPosi(form2.resParams, row.id)}].exampleValue`"
+                    :rules="paramRules.fieldDefault"
+                  >
                     <el-input v-model="row.exampleValue" :placeholder="td('ds.apiEdit.parameter.exampleValuePlaceholder')" />
                   </el-form-item>
                 </template>
-              </el-table-column>
-
-            </el-table>
+              </qt-table>
+            </qt-wrap>
           </el-row>
         </el-form>
       </div>
-      <el-form ref="form2" :model="form2" label-width="100px" :label="td('ds.apiEdit.parameter.fieldList')" v-if="form2.apiServiceType != '3'">
+      <el-form
+        v-if="form2.apiServiceType != '3'"
+        ref="parameterFormRef"
+        :model="form2"
+        label-width="100px"
+        :label="td('ds.apiEdit.parameter.fieldList')"
+      >
         <div class="header-text">
           {{ td('ds.apiEdit.parameter.requestParams') }}
-          <el-link v-if="form2.apiServiceType !== '2'" type="primary" class="add-link"
-            icon="el-icon-circle-plus-outline" @click="openDialog('first')">
+          <el-link
+            v-if="form2.apiServiceType !== '2'"
+            type="primary"
+            icon="CirclePlus"
+            @click="openDialog('first')"
+            class="add-link"
+          >
             {{ td('ds.apiEdit.parameter.addParam') }}
           </el-link>
         </div>
-        <el-table :data="form2.reqParams" max-height="250" class="tableStyle" stripe>
-          <el-table-column :label="td('common.display.index')" width="80" align="center">
-            <template #default="scope">
-              <span>{{ scope.$index + 1 }}</span>
+        <qt-wrap
+          :columns="tableColumns3"
+          :table-ref="sharedTableRef3"
+          :config="{ fullContent: false, actions: { show: false } }"
+        >
+          <qt-table
+            :columns="tableColumns3"
+            ref="sharedTableRef3"
+            :data="form2.reqParams"
+            max-height="250"
+            stripe
+            class="table-style"
+            :refresh="() => (form2.reqParams)"
+          >
+            <template #nullable="scope">
+              <el-checkbox v-model="scope.row.nullable" true-value="1" false-value="0" />
             </template>
-          </el-table-column>
-          <el-table-column prop="paramName" :label="td('ds.apiEdit.parameter.paramName')" align="center" :show-overflow-tooltip="{ effect: 'light' }" />
-          <el-table-column prop="nullable" :label="td('ds.apiEdit.parameter.nullable')" align="center" :show-overflow-tooltip="{ effect: 'light' }">
-            <template #default="scope">
-              <el-checkbox v-model="scope.row.nullable" true-label="1" false-label="0" />
-            </template>
-          </el-table-column>
-          <el-table-column prop="paramComment" :label="td('common.texts.description')" align="center">
-            <template #default="scope">
+            <template #paramComment="scope">
               <el-input v-model="scope.row.paramComment" :placeholder="td('common.form.descriptionPlaceholder')" />
             </template>
-          </el-table-column>
-          <el-table-column prop="paramType" :label="td('ds.apiEdit.parameter.paramType')" align="center">
-            <template #default="scope">
+            <template #paramType="scope">
               <el-select v-model="scope.row.paramType" :placeholder="td('ds.apiEdit.parameter.paramTypePlaceholder')">
-                <el-option v-for="dict in ds_api_param_type" :key="dict.id" :label="dict.label" :value="dict.value" />
+                <el-option
+                  v-for="dict in ds_api_param_type"
+                  :key="dict.id"
+                  :label="dict.label"
+                  :value="dict.value"
+                />
               </el-select>
             </template>
-          </el-table-column>
-          <el-table-column
-            prop="whereType"
-            :label="td('ds.apiEdit.parameter.operator')"
-            align="center"
-            v-if="splReult !== true"
-          >
-            <template #default="scope">
+            <template #whereType="scope">
               <el-select
                 v-model="scope.row.whereType"
                 :placeholder="td('ds.apiEdit.parameter.operatorPlaceholder')"
@@ -317,116 +342,164 @@
                 />
               </el-select>
             </template>
-          </el-table-column>
-          <el-table-column prop="exampleValue" :label="td('ds.apiEdit.parameter.exampleValue')" align="center" :show-overflow-tooltip="{ effect: 'light' }">
-            <template #default="scope">
+            <template #exampleValue="scope">
               <el-input v-model="scope.row.exampleValue" :placeholder="td('ds.apiEdit.parameter.exampleValuePlaceholder')" />
             </template>
-          </el-table-column>
-          <el-table-column prop="defaultValue" :label="td('ds.apiEdit.parameter.defaultValue')" align="center" :show-overflow-tooltip="{ effect: 'light' }">
-            <template #default="scope">
+            <template #defaultValue="scope">
               <el-input v-model="scope.row.defaultValue" :placeholder="td('ds.apiEdit.parameter.defaultValuePlaceholder')" />
             </template>
-          </el-table-column>
-          <el-table-column :label="td('common.texts.operation')" align="center" width="150" :show-overflow-tooltip="{ effect: 'light' }"
-            v-if="form2.apiServiceType !== '2'">
-            <template #default="scope">
-              <el-button type="text" size="mini" icon="el-icon-edit" @click="handleDelete(scope.$index)">
+            <template #actions="scope">
+              <el-button
+                type="primary" link
+                size="small"
+                icon="Delete"
+                @click="handleDelete(scope.$index)"
+              >
                 {{ td('common.button.delete') }}
               </el-button>
             </template>
-          </el-table-column>
-        </el-table>
+          </qt-table>
+        </qt-wrap>
         <div class="header-text">
           {{ td('ds.apiEdit.parameter.returnFields') }}
-          <el-link type="primary" v-if="form2.apiServiceType !== '2'" class="add-link"
-            icon="el-icon-circle-plus-outline" @click="openDialog('second')">
+          <el-link
+            v-if="form2.apiServiceType !== '2'"
+            type="primary"
+            icon="CirclePlus"
+            @click="openDialog('second')"
+            class="add-link"
+          >
             {{ td('ds.apiEdit.parameter.addParam') }}
           </el-link>
         </div>
-        <el-table class="tableStyle" max-height="250" :data="form2.resParams" stripe>
-          <el-table-column :label="td('common.display.index')" width="80" align="center">
-            <template #default="scope">
-              <span>{{ scope.$index + 1 }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="fieldName" :label="td('ds.apiEdit.parameter.chineseName')" align="center" :show-overflow-tooltip="{ effect: 'light' }" />
-          <el-table-column prop="fieldComment" :label="td('common.texts.description')" align="center" :show-overflow-tooltip="{ effect: 'light' }">
-            <template #default="scope">
+        <qt-wrap
+          :columns="tableColumns4"
+          :table-ref="sharedTableRef4"
+          :config="{ fullContent: false, actions: { show: false } }"
+        >
+          <qt-table
+            :columns="tableColumns4"
+            ref="sharedTableRef4"
+            max-height="250"
+            :data="form2.resParams"
+            stripe
+            class="table-style"
+            :refresh="() => (form2.resParams)"
+          >
+            <template #fieldComment="scope">
               <el-input v-model="scope.row.fieldComment" :placeholder="td('common.form.descriptionPlaceholder')" />
             </template>
-          </el-table-column>
-          <el-table-column prop="dataType" :label="td('ds.apiEdit.parameter.dataType')" align="center" :show-overflow-tooltip="{ effect: 'light' }">
-            <template #default="scope">
+            <template #dataType="scope">
               <el-select v-model="scope.row.dataType" clearable :placeholder="td('ds.apiEdit.parameter.dataTypePlaceholder')">
-                <el-option v-for="dict in ds_api_param_type" :key="dict.id" :label="dict.label" :value="dict.value" />
+                <el-option
+                  v-for="dict in ds_api_param_type"
+                  :key="dict.id"
+                  :label="dict.label"
+                  :value="dict.value"
+                />
               </el-select>
             </template>
-          </el-table-column>
-          <el-table-column prop="dataType" :label="td('ds.apiEdit.parameter.timeFormat')" align="center" :show-overflow-tooltip="{ effect: 'light' }">
-            <template #default="scope">
+            <template #dataType2="scope">
               <el-input v-if="scope.row.dataType == '4'" v-model="scope.row.dateFormat" :placeholder="td('ds.apiEdit.parameter.timeFormatPlaceholder')" />
               <span v-else>-</span>
             </template>
-          </el-table-column>
-          <el-table-column prop="exampleValue" :label="td('ds.apiEdit.parameter.exampleValue')" align="center" :show-overflow-tooltip="{ effect: 'light' }">
-            <template #default="scope">
+            <template #exampleValue="scope">
               <el-input v-model="scope.row.exampleValue" :placeholder="td('ds.apiEdit.parameter.exampleValuePlaceholder')" />
             </template>
-          </el-table-column>
-          <el-table-column :label="td('common.texts.operation')" align="center" width="150" :show-overflow-tooltip="{ effect: 'light' }"
-            v-if="form2.apiServiceType !== '2'">
-            <template #default="scope">
-              <el-button type="text" size="mini" icon="el-icon-edit" @click="handleDelete(scope.$index, true)">
+            <template #actions="scope">
+              <el-button
+                type="primary" link
+                size="small"
+                icon="Delete"
+                @click="handleDelete(scope.$index, true)"
+              >
                 {{ td('common.button.delete') }}
               </el-button>
             </template>
-          </el-table-column>
-        </el-table>
+          </qt-table>
+        </qt-wrap>
 
-        <el-table v-if="form2.apiServiceType === '1' && false" row-key="id" max-height="250" ref="dragTable"
-          class="tableStyle" :data="form2.sortParams" stripe border>
-          <el-table-column :label="td('common.display.index')" width="80" align="center">
-            <template #default="scope">
-              <span>{{ scope.$index + 1 }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="fieldName" :label="td('ds.apiEdit.parameter.chineseName')" align="center" :show-overflow-tooltip="{ effect: 'light' }" />
-          <el-table-column :label="td('common.texts.operation')" align="center" :show-overflow-tooltip="{ effect: 'light' }"
-            v-if="form2.apiServiceType !== '2'">
-            <template #default="scope">
-              <el-button type="text" size="mini" icon="el-icon-edit" @click="handlesortDelete(scope.$index, true)">
+        <qt-wrap
+          :columns="tableColumns5"
+          :table-ref="dragTable"
+          :config="{ fullContent: false, actions: { show: false } }"
+        >
+          <qt-table
+            :columns="tableColumns5"
+            v-if="form2.apiServiceType === '1' && false"
+            row-key="id"
+            max-height="250"
+            ref="dragTable"
+            :data="form2.sortParams"
+            stripe
+            border
+            class="table-style"
+            :refresh="() => (form2.sortParams)"
+          >
+            <template #actions="scope">
+              <el-button
+                type="primary" link
+                size="small"
+                icon="Delete"
+                @click="handlesortDelete(scope.$index, true)"
+              >
                 {{ td('common.button.delete') }}
               </el-button>
             </template>
-          </el-table-column>
-          <el-table-column :label="td('ds.apiEdit.parameter.drag')" width="75" align="center" class-name="allowDrag">
-            <template #default="scope">
-              <el-icon class="el-icon-s-operation" name="d-caret" />
+            <template #column4="scope">
+              <el-icon><DCaret /></el-icon>
             </template>
-          </el-table-column>
-        </el-table>
+          </qt-table>
+        </qt-wrap>
       </el-form>
     </el-form>
-    <TableDialogapi v-if="fourVisible" :visible="fourVisible" :dialog-title="td('ds.apiEdit.parameter.requestParams')"
+    <TableDialogapi
+      v-if="fourVisible"
+      :visible="fourVisible"
+      :dialog-title="td('ds.apiEdit.parameter.requestParams')"
       :tableData="inputList"
-      @confirm="handleFirstConfirm" @close="fourVisible = false" :list="form2.reqParams"
-      :apiServiceType="form2.apiServiceType" :inputList="inputList" />
-    <tableDialog v-if="firstDialogVisible" :visible="firstDialogVisible" :dialog-title="td('ds.apiEdit.parameter.requestParams')"
-      :tableData="form2.fieldParams" @confirm="handleFirstConfirm" @close="firstDialogVisible = false"
-      :list="form2.reqParams" :apiServiceType="form2.apiServiceType" :inputList="inputList" />
-    <tableDialog v-if="secondDialogVisible" :visible="secondDialogVisible" :dialog-title="td('ds.apiEdit.parameter.returnFields')"
-      :tableData="form2.fieldParams" @confirm="handleSecondConfirm" @close="secondDialogVisible = false"
-      :list="form2.resParams" />
-    <tableDialog :visible="sortDialogVisible" :dialog-title="td('ds.apiEdit.parameter.returnParams')"
+      @confirm="handleFirstConfirm"
+      @close="fourVisible = false"
+      :list="form2.reqParams"
+      :apiServiceType="form2.apiServiceType"
+      :inputList="inputList"
+    />
+    <tableDialog
+      v-if="firstDialogVisible"
+      :visible="firstDialogVisible"
+      :dialog-title="td('ds.apiEdit.parameter.requestParams')"
       :tableData="form2.fieldParams"
-      @confirm="handlesortConfirm" @close="sortDialogVisible = false" :list="form2.sortParams" />
+      @confirm="handleFirstConfirm"
+      @close="firstDialogVisible = false"
+      :list="form2.reqParams"
+      :apiServiceType="form2.apiServiceType"
+      :inputList="inputList"
+    />
+    <tableDialog
+      v-if="secondDialogVisible"
+      :visible="secondDialogVisible"
+      :dialog-title="td('ds.apiEdit.parameter.returnFields')"
+      :tableData="form2.fieldParams"
+      @confirm="handleSecondConfirm"
+      @close="secondDialogVisible = false"
+      :list="form2.resParams"
+    />
+    <tableDialog
+      :visible="sortDialogVisible"
+      :dialog-title="td('ds.apiEdit.parameter.returnParams')"
+      :tableData="form2.fieldParams"
+      @confirm="handlesortConfirm"
+      @close="sortDialogVisible = false"
+      :list="form2.sortParams"
+    />
   </div>
 </template>
 
 <script setup name="parameter">
 import Sortable from "sortablejs";
-import SqlEditor from "@/components/SqlEditor";
+
+import QtSqlEditor from "@/components/QtSqlEditor";
+import DatasourceList from "@/components/QtDatasource/List.vue";
 import tableDialog from "./tableDialog.vue";
 import TableDialogapi from "./tableDialogApi.vue";
 import {
@@ -455,11 +528,6 @@ const {
 );
 
 const props = defineProps({
-  form2: {
-    type: Array,
-    default: () => [],
-    required: true,
-  },
   rules: {
     type: Object,
     required: true,
@@ -481,15 +549,16 @@ const props = defineProps({
     type: Array,
     required: true,
   },
-  splReult: {
-    type: Boolean,
-    default: false,
-  },
   activeReult: {
     type: Number,
     default: 0,
   },
 });
+
+const form2 = defineModel("form2", { type: Object, required: true });
+const splitResult = defineModel("splReult", { type: Boolean, default: false });
+const sourceFormRef = ref(null);
+const parameterFormRef = ref(null);
 let loading = ref(false);
 const data = reactive({
   lastSqlText: "", // Stores the last SQL text to detect whether changes have occurred
@@ -511,10 +580,10 @@ const {
 let apiList = ref([]);
 function handleTransmitTypeChange(id, falg) {
   if (!falg) {
-    props.form2.reqParams = [];
-    props.form2.resParams = [];
-    props.form2.headerJson = [];
-    props.form2.categoryAssetList = '';
+    form2.value.reqParams = [];
+    form2.value.resParams = [];
+    form2.value.headerJson = [];
+    form2.value.categoryAssetList = '';
 
   }
 
@@ -531,7 +600,7 @@ function handleTransmitTypeChange(id, falg) {
 }
 function getTableInfo(sourceId) {
   tableList(sourceId).then((response) => {
-    props.form2.filteredTableOptions = response.data;
+    form2.value.filteredTableOptions = response.data;
   });
 
 }
@@ -540,8 +609,7 @@ const hasChildren = (row) => {
     Array.isArray(row.daAssetApiParamList) &&
     row.daAssetApiParamList.length > 0;
   if (hasChild) {
-    if (["Object", "Array"].includes(row.columnType)) {
-    } else {
+    if (!["Object", "Array"].includes(row.columnType)) {
       row.columnType = "Object";
     }
     return true;
@@ -553,7 +621,7 @@ const hasChildren = (row) => {
 
   return false;
 };
-const rules = {
+const paramRules = {
   name: [{ required: true, message: td('ds.apiEdit.parameter.paramNameRequired'), trigger: "blur" }],
   columnType: [
     { required: true, message: td('ds.apiEdit.parameter.paramTypeRequired'), trigger: "change" },
@@ -577,7 +645,7 @@ const rules = {
 };
 //Listen for changes in form2.sourceId and query form information
 watch(
-  () => props.form2?.sourceId,
+  () => form2.value?.sourceId,
   (newValue) => {
     if (newValue) {
       console.log("🚀 ~ newValue:", newValue)
@@ -587,39 +655,39 @@ watch(
 );
 
 watch(
-  () => props.form2?.table,
+  () => form2.value?.table,
   (newValue, oldValue) => {
     if (
       newValue?.id &&
       oldValue?.id &&
       newValue.id !== oldValue.id
     ) {
-      props.form2.reqParams = [];
-      props.form2.resParams = [];
+      form2.value.reqParams = [];
+      form2.value.resParams = [];
     }
   },
   { flush: 'post', deep: false }
 );
 
 function sqlParseFunction() {
-  if (!props.form2.sourceId) {
-    props.$message.warning(td('ds.apiEdit.parameter.dataSourceRequired'));
+  if (!form2.value.sourceId) {
+    proxy.$modal.msgWarning(td('ds.apiEdit.parameter.dataSourceRequired'));
     return;
   }
-  if (!props.form2.sqlText) {
-    props.$message.warning(td('ds.apiEdit.parameter.sqlRequired'));
+  if (!form2.value.sqlText) {
+    proxy.$modal.msgWarning(td('ds.apiEdit.parameter.sqlRequired'));
     return;
   }
   const data = {};
-  data.sourceId = props.form2.sourceId;
-  data.sqlText = props.form2.sqlText;
+  data.sourceId = form2.value.sourceId;
+  data.sqlText = form2.value.sqlText;
   sqlParse(data).then((response) => {
     if (response.code === 200) {
       const { data } = response;
-      props.form2.reqParams = data.reqParams;
-      props.form2.resParams = data.resParams;
-      props.form2.lastSqlText = props.form2.sqlText;
-      props.splReult = true;
+      form2.value.reqParams = data.reqParams;
+      form2.value.resParams = data.resParams;
+      form2.value.lastSqlText = form2.value.sqlText;
+      splitResult.value = true;
       proxy.$modal.msgSuccess(td('ds.apiEdit.parameter.parseSuccess'));
     } else {
       proxy.$modal.msgWarning(response.msg || td('ds.apiEdit.parameter.parseFailed'));
@@ -627,35 +695,47 @@ function sqlParseFunction() {
   });
 }
 
+let sortableInstance = null;
 function setSort() {
-  const el = this.$refs.dragTable.$el.querySelectorAll(
-    ".el-table__body-wrapper > table > tbody"
-  )[0];
-  const sortable = Sortable.create(el, {
-    handle: ".allowDrag",
+  const el = dragTable.value?.elTableRef?.$el?.querySelector(
+    ".el-table__body-wrapper tbody"
+  );
+  if (!el) return;
+
+  sortableInstance?.destroy();
+  sortableInstance = Sortable.create(el, {
+    handle: ".allow-drag",
     onEnd: (evt) => {
-      const targetRow = this.form2.sortParams.splice(evt.oldIndex, 1)[0];
-      this.form2.sortParams.splice(evt.newIndex, 0, targetRow);
-      for (let index in this.form2.sortParams) {
-        this.form2.sortParams[index].sort = parseInt(index) + 1;
-      }
+      const sortParams = form2.value.sortParams;
+      const targetRow = sortParams.splice(evt.oldIndex, 1)[0];
+      sortParams.splice(evt.newIndex, 0, targetRow);
+      sortParams.forEach((row, index) => {
+        row.sort = index + 1;
+      });
     },
   });
 }
 
+onBeforeUnmount(() => {
+  sortableInstance?.destroy();
+});
+
 function validateFormParameter(formName, callback) {
-  proxy.$refs[formName].validate((valid) => {
+  const formRef = formName === "form2"
+    ? parameterFormRef.value || sourceFormRef.value
+    : proxy.$refs[formName];
+  formRef.validate((valid) => {
     if (valid) {
-      if (props.form2.resParams.length <= 0 && props.form2.apiServiceType != 3) {
+      if (form2.value.resParams.length <= 0 && form2.value.apiServiceType != 3) {
         proxy.$message.warning(td('ds.apiEdit.parameter.returnFieldsRequired'));
       } else if (
-        props.form2.apiServiceType !== 1 &&
-        props.form2.lastSqlText &&
-        props.form2.lastSqlText !== props.form2.sqlText
+        form2.value.apiServiceType !== 1 &&
+        form2.value.lastSqlText &&
+        form2.value.lastSqlText !== form2.value.sqlText
       ) {
         proxy.$message.info(td('ds.apiEdit.parameter.sqlChangeReParse'));
       } else {
-        callback(props.form2);
+        callback(form2.value);
       }
     } else {
       proxy.$message.warning(td('ds.apiEdit.parameter.validationFailed'));
@@ -674,10 +754,10 @@ function closeDialog() {
   fourVisible.value = false;
 }
 function handleFirstConfirm(val) {
-  if (props.form2.apiServiceType != '3') {
+  if (form2.value.apiServiceType != '3') {
     let params = [];
     val.forEach((item) => {
-      const exists = props.form2.reqParams.some(param => param.columnName === item.engName);
+      const exists = form2.value.reqParams.some(param => param.columnName === item.engName);
       if (!exists) {
         params.push({
           paramName: item.engName,
@@ -689,14 +769,14 @@ function handleFirstConfirm(val) {
     });
 
     if (params.length > 0) {
-      props.form2.reqParams = [...props.form2.reqParams, ...params];
+      form2.value.reqParams = [...form2.value.reqParams, ...params];
     }
   } else {
     val.forEach((item) => {
-      const exists = props.form2.reqParams.some(param => param.columnName === item.columnName);
+      const exists = form2.value.reqParams.some(param => param.columnName === item.columnName);
 
       if (!exists) {
-        props.form2.reqParams.push(item);
+        form2.value.reqParams.push(item);
       }
     });
   }
@@ -704,8 +784,8 @@ function handleFirstConfirm(val) {
   closeDialog();
 }
 function handleSecondConfirm(val) {
-  props.form2.resParams = [];
-  props.form2.resParams = val.map((row) => {
+  form2.value.resParams = [];
+  form2.value.resParams = val.map((row) => {
     return {
       fieldName: row.engName,
       fieldComment: row.cnName || undefined,
@@ -717,8 +797,8 @@ function handleSecondConfirm(val) {
 }
 
 function handlesortConfirm(val) {
-  props.form2.sortParams = [];
-  props.form2.sortParams = val.map((row) => {
+  form2.value.sortParams = [];
+  form2.value.sortParams = val.map((row) => {
     return {
       fieldName: row.columnName,
       fieldComment: row.columnComment || undefined,
@@ -730,44 +810,44 @@ function handlesortConfirm(val) {
 }
 
 function configTypeSelectChanged() {
-  if (props.form2.apiServiceType != "1") {
-    props.form2.reqParams = [];
-    props.form2.resParams = [];
-    props.form2.headerJson = [];
-    props.form2.table = {};
-    props.form2.transmitType = ''
-    props.form2.apiId = ''
-    props.form2.categoryAssetList = ''
+  if (form2.value.apiServiceType != "1") {
+    form2.value.reqParams = [];
+    form2.value.resParams = [];
+    form2.value.headerJson = [];
+    form2.value.table = {};
+    form2.value.transmitType = ''
+    form2.value.apiId = ''
+    form2.value.categoryAssetList = ''
   }
 }
 
 function sourceSelectChanged(e) {
-  props.form2.reqParams = [];
-  props.form2.resParams = [];
-  props.form2.table = {};
+  form2.value.reqParams = [];
+  form2.value.resParams = [];
+  form2.value.table = {};
 
   let source = props.sourceOptions.filter((i) => i.id == e)[0];
   let config = JSON.parse(source.datasourceConfig)
-  props.form2.dbType = source.datasourceType;
-  props.form2.dbName = config.dbname;
-  props.form2.sid = config.sid;
+  form2.value.dbType = source.datasourceType;
+  form2.value.dbName = config.dbname;
+  form2.value.sid = config.sid;
 }
 function getDaAssetApply(id) {
   loading.value = true;
   getDaAsset(id)
     .then((response) => {
-      if (props.form2.transmitType == 2) {
-        props.form2.fieldParams = [];
-        props.form2.resParams = [];
-        props.form2.headerJson = [];
-        props.form2.apiId = response?.data.daAssetGis.id || null;
+      if (form2.value.transmitType == 2) {
+        form2.value.fieldParams = [];
+        form2.value.resParams = [];
+        form2.value.headerJson = [];
+        form2.value.apiId = response?.data.daAssetGis.id || null;
       } else {
-        props.form2.fieldParams = response.data.daAssetApiParamList;
-        props.form2.resParams = props.form2.fieldParams.filter((item) => Number(item.type) == 2);
-        props.form2.headerJson = props.form2.fieldParams.filter((item) => Number(item.type) == 3);
-        props.form2.apiId = response.data.daAssetApi.id;
+        form2.value.fieldParams = response.data.daAssetApiParamList;
+        form2.value.resParams = form2.value.fieldParams.filter((item) => Number(item.type) == 2);
+        form2.value.headerJson = form2.value.fieldParams.filter((item) => Number(item.type) == 3);
+        form2.value.apiId = response.data.daAssetApi.id;
       }
-      console.log("🚀 ~ .then ~  props.form2.apiId:", props.form2.apiId)
+      console.log("🚀 ~ .then ~  form2.value.apiId:", form2.value.apiId)
 
     })
     .finally(() => {
@@ -776,28 +856,28 @@ function getDaAssetApply(id) {
 }
 
 const inputList = computed(() =>
-  props.form2.fieldParams.filter((item) => Number(item.type) == 1)
+  (form2.value?.fieldParams || []).filter((item) => Number(item.type) == 1)
 );
 
 function tableSelectChanged(item) {
   loading.value = true;
-  let type = props.sourceOptions.filter(i => i.id == props.form2.sourceId)[0]?.datasourceType
+  let type = props.sourceOptions.filter(i => i.id == form2.value.sourceId)[0]?.datasourceType
   const data = {
-    id: props.form2.sourceId,
+    id: form2.value.sourceId,
     tableName: item.tableName,
     type
   };
-  props.form2.tableId = item.id;
-  props.form2.tableName = item.tableName;
+  form2.value.tableId = item.id;
+  form2.value.tableName = item.tableName;
   columnsList(data)
     .then((response) => {
-      props.form2.fieldParams = response.data;
+      form2.value.fieldParams = response.data;
     })
     .finally(() => {
       loading.value = false;
     });
-  props.form2.reqParams = [];
-  props.form2.resParams = [];
+  form2.value.reqParams = [];
+  form2.value.resParams = [];
 
   // listDataColumn(data).then(response => {
   //     if (response.success) {
@@ -834,9 +914,9 @@ function openDialog(type) {
 
 function handleDelete(index, falg) {
   if (falg) {
-    proxy.form2.resParams.splice(index, 1);
+    form2.value.resParams.splice(index, 1);
   } else {
-    proxy.form2.reqParams.splice(index, 1);
+    form2.value.reqParams.splice(index, 1);
   }
   proxy.$message({
     type: "success",
@@ -845,39 +925,35 @@ function handleDelete(index, falg) {
 }
 
 function handlesortDelete(index) {
-  this.form2.sortParams.splice(index, 1);
-  this.$message({
+  form2.value.sortParams.splice(index, 1);
+  proxy.$message({
     type: "success",
     message: td('ds.apiEdit.parameter.deleteSuccess'),
   });
 }
 
 function spanMouseenter(e) {
-  let target = e.target;
-  if (target.clientWidth < target.scrollWidth) {
-    this.isShowTooltip = false;
-  } else {
-    this.isShowTooltip = true;
-  }
+  const target = e.currentTarget || e.target;
+  isShowTooltip.value = target.clientWidth >= target.scrollWidth;
 }
 
 function filterTable(query) { }
 
 function changeTextarea(val) {
-  props.form2.sqlText = val;
+  form2.value.sqlText = val;
 }
 function deleteRow(index, row) {
-  const rowIndex = props.form2.reqParams.findIndex(item => item.id == row.id);
+  const rowIndex = form2.value.reqParams.findIndex(item => item.id == row.id);
   if (rowIndex !== -1) {
     deleteChildren(row);
-    props.form2.reqParams.splice(rowIndex, 1);
+    form2.value.reqParams.splice(rowIndex, 1);
   }
 }
 function deleteRows(index, row) {
-  const rowIndex = props.form2.resParams.findIndex(item => item.id == row.id);
+  const rowIndex = form2.value.resParams.findIndex(item => item.id == row.id);
   if (rowIndex !== -1) {
     deleteChildren(row);
-    props.form2.resParams.splice(rowIndex, 1);
+    form2.value.resParams.splice(rowIndex, 1);
   }
 }
 function deleteChildren(row) {
@@ -889,33 +965,292 @@ function deleteChildren(row) {
   row.daAssetApiParamList = [];
 }
 if (props?.form2?.transmitType && props?.form2?.apiServiceType == '3') {
-  handleTransmitTypeChange(props.form2?.transmitType, true);
+  handleTransmitTypeChange(form2.value?.transmitType, true);
 }
 
+// Table instances and pagination state for the shared list components.
+const sharedTableRef1 = ref(null);
+const sharedTableRef2 = ref(null);
+const sharedTableRef3 = ref(null);
+const sharedTableRef4 = ref(null);
+const dragTable = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableColumns = computed(() => reactive([
+  {
+    label: unref(td)('ds.apiEdit.parameter.serialNumber'),
+    width: 100,
+    align: "center",
+    fixed: "left",
+    type: "index",
+    index: (index) => (index + 1),
+    minWidth: 100,
+  },
+  {
+    label: unref(td)('ds.apiEdit.parameter.paramName'),
+    fixed: "left",
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "name",
+    slot: "name",
+  },
+  {
+    label: unref(td)('common.texts.description'),
+    fixed: "left",
+    align: "center",
+    prop: "reqParams",
+    showOverflowTooltip: { effect: 'light' },
+  },
+  {
+    label: unref(td)('ds.apiEdit.parameter.nullable'),
+    fixed: "left",
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "requestFlag",
+    slot: "requestFlag",
+  },
+  {
+    label: unref(td)('ds.apiEdit.parameter.paramType'),
+    fixed: "left",
+    align: "center",
+    prop: "columnType",
+    showOverflowTooltip: { effect: 'light' },
+  },
+  {
+    label: unref(td)('ds.apiEdit.parameter.exampleValue'),
+    fixed: "left",
+    align: "center",
+    prop: "exampleValue",
+    showOverflowTooltip: { effect: 'light' },
+  },
+  {
+    label: unref(td)('ds.apiEdit.parameter.defaultValue'),
+    fixed: "left",
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "defaultValue",
+    slot: "defaultValue",
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    slot: "actions",
+  }
+]));
+
+const tableColumns2 = computed(() => reactive([
+  {
+    label: unref(td)('common.display.index'),
+    width: 100,
+    align: "center",
+    fixed: "left",
+    type: "index",
+    index: (index) => (index + 1),
+    minWidth: 100,
+  },
+  {
+    label: unref(td)('ds.apiEdit.parameter.paramName'),
+    fixed: "left",
+    align: "center",
+    prop: "name",
+    showOverflowTooltip: { effect: 'light' },
+  },
+  {
+    label: unref(td)('common.texts.description'),
+    fixed: "left",
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "remark",
+    slot: "remark",
+  },
+  {
+    label: unref(td)('ds.apiEdit.parameter.dataType'),
+    fixed: "left",
+    align: "center",
+    prop: "columnType",
+    showOverflowTooltip: { effect: 'light' },
+  },
+  {
+    label: unref(td)('ds.apiEdit.parameter.exampleValue'),
+    fixed: "left",
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "exampleValue",
+    slot: "exampleValue",
+  }
+]));
+
+const tableColumns3 = computed(() => reactive([
+  {
+    label: unref(td)('common.display.index'),
+    width: 80,
+    align: "center",
+    type: "index",
+    index: (index) => (index + 1),
+    minWidth: 80,
+  },
+  {
+    prop: "paramName",
+    label: unref(td)('ds.apiEdit.parameter.paramName'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+  },
+  {
+    label: unref(td)('ds.apiEdit.parameter.nullable'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "nullable",
+    slot: "nullable",
+  },
+  {
+    label: unref(td)('common.texts.description'),
+    align: "center",
+    columnKey: "paramComment",
+    slot: "paramComment",
+  },
+  {
+    label: unref(td)('ds.apiEdit.parameter.paramType'),
+    align: "center",
+    columnKey: "paramType",
+    slot: "paramType",
+  },
+  ...(splitResult.value !== true ? [{
+    label: unref(td)('ds.apiEdit.parameter.operator'),
+    align: "center",
+    columnKey: "whereType",
+    slot: "whereType",
+  }] : []),
+  {
+    label: unref(td)('ds.apiEdit.parameter.exampleValue'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "exampleValue",
+    slot: "exampleValue",
+  },
+  {
+    label: unref(td)('ds.apiEdit.parameter.defaultValue'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "defaultValue",
+    slot: "defaultValue",
+  },
+  ...(form2.value.apiServiceType !== '2' ? [{
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    width: 150,
+    showOverflowTooltip: { effect: 'light' },
+    slot: "actions",
+    minWidth: 150,
+  }] : [])
+]));
+
+const tableColumns4 = computed(() => reactive([
+  {
+    label: unref(td)('common.display.index'),
+    width: 80,
+    align: "center",
+    type: "index",
+    index: (index) => (index + 1),
+    minWidth: 80,
+  },
+  {
+    prop: "fieldName",
+    label: unref(td)('ds.apiEdit.parameter.chineseName'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+  },
+  {
+    label: unref(td)('common.texts.description'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "fieldComment",
+    slot: "fieldComment",
+  },
+  {
+    label: unref(td)('ds.apiEdit.parameter.dataType'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "dataType",
+    slot: "dataType",
+  },
+  {
+    label: unref(td)('ds.apiEdit.parameter.timeFormat'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "dataType",
+    slot: "dataType2",
+  },
+  {
+    label: unref(td)('ds.apiEdit.parameter.exampleValue'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "exampleValue",
+    slot: "exampleValue",
+  },
+  ...(form2.value.apiServiceType !== '2' ? [{
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    width: 150,
+    showOverflowTooltip: { effect: 'light' },
+    slot: "actions",
+    minWidth: 150,
+  }] : [])
+]));
+
+const tableColumns5 = computed(() => reactive([
+  {
+    label: unref(td)('common.display.index'),
+    width: 80,
+    align: "center",
+    type: "index",
+    index: (index) => (index + 1),
+    minWidth: 80,
+  },
+  {
+    prop: "fieldName",
+    label: unref(td)('ds.apiEdit.parameter.chineseName'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+  },
+  ...(form2.value.apiServiceType !== '2' ? [{
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    slot: "actions",
+  }] : []),
+  {
+    label: unref(td)('ds.apiEdit.parameter.drag'),
+    width: 75,
+    align: "center",
+    className: "allow-drag",
+    slot: "column4",
+    minWidth: 75,
+  }
+]));
 </script>
 
 <style scoped lang="less">
-.tableStyle {
-  font-size: 14px;
+.table-style {
+  font-size: var(--qt-font-size-base);
   margin: 0px !important;
 
-  ::v-deep {
-    th.el-table__cell>.cell {
+    :deep(th.el-table__cell>.cell) {
       padding: 0 5px !important;
       font-style: normal;
       text-transform: none;
     }
 
-    .el-table__row {
+    :deep(.el-table__row) {
       .el-table__cell {
-        padding: 4px 0 !important;
+        padding: var(--qt-space-1) 0 !important;
       }
     }
 
-    .el-table__header-wrapper th {
-      padding: 4px 0;
+    :deep(.el-table__header-wrapper th) {
+      padding: var(--qt-space-1) 0;
     }
-  }
+
 }
 
 .home {
@@ -932,19 +1267,19 @@ if (props?.form2?.transmitType && props?.form2?.apiServiceType == '3') {
   align-items: center;
   padding: 5px 0;
   margin: 10px 0;
-  border-radius: 4px;
+  border-radius: var(--qt-radius-medium);
 }
 
 .blue-bar {
-  background-color: #2666fb;
+  background-color: var(--qt-primary);
   width: 5px;
   height: 20px;
   margin-right: 10px;
-  border-radius: 2px;
+  border-radius: var(--qt-radius-small);
 }
 
 .header-text {
-  margin: 12px 0
+  margin: var(--qt-space-3) 0
 }
 
 .header-left {
@@ -959,7 +1294,7 @@ if (props?.form2?.transmitType && props?.form2?.apiServiceType == '3') {
   cursor: pointer;
 }
 
-::v-deep.el-select-dropdown__item {
+.el-select-dropdown__item {
   max-width: 569px !important;
 }
 
@@ -973,7 +1308,7 @@ if (props?.form2?.transmitType && props?.form2?.apiServiceType == '3') {
 }
 
 .header-text {
-  font-size: 14px;
+  font-size: var(--qt-font-size-base);
   margin-bottom: 3px;
   margin: 10px 0;
 }
@@ -984,7 +1319,7 @@ if (props?.form2?.transmitType && props?.form2?.apiServiceType == '3') {
 }
 
 .sort-section {
-  font-size: 14px;
+  font-size: var(--qt-font-size-base);
   height: 40px;
   margin: 5px 0;
   display: flex;
@@ -996,7 +1331,7 @@ if (props?.form2?.transmitType && props?.form2?.apiServiceType == '3') {
   margin: 10px 10px;
 }
 
-.allowDrag {
+.allow-drag {
   cursor: pointer;
   /* Show small hand cursor on mouseover */
 }

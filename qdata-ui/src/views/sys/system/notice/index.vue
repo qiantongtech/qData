@@ -24,123 +24,165 @@
 
 <template>
    <div class="app-container" ref="app-container">
-      <div class="pagecont-top" v-show="showSearch">
-         <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true">
-            <el-form-item :label="td('sys.system.notice.noticeTitle')" prop="noticeTitle" :label-position="labelPosition">
-               <el-input v-model="queryParams.noticeTitle" :placeholder="td('sys.system.notice.noticeTitlePlaceholder')" clearable class="el-form-input-width"
-                  @keyup.enter="handleQuery" />
-            </el-form-item>
-            <el-form-item :label="td('sys.system.notice.operPerson')" prop="createBy">
-               <el-input v-model="queryParams.createBy" :placeholder="td('sys.system.notice.operPersonPlaceholder')" clearable class="el-form-input-width"
-                  @keyup.enter="handleQuery" />
-            </el-form-item>
-            <el-form-item :label="td('sys.system.notice.type')" prop="noticeType">
-               <el-select v-model="queryParams.noticeType" :placeholder="td('sys.system.notice.noticeType')" clearable class="el-form-input-width">
-                  <el-option v-for="dict in sys_notice_type" :key="dict.value" :label="dict.label"
-                     :value="dict.value" />
-               </el-select>
-            </el-form-item>
-            <el-form-item>
-               <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-                  <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-               </el-button>
-               <el-button @click="resetQuery" @mousedown="e => e.preventDefault()">
-                  <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-               </el-button>
-            </el-form-item>
-         </el-form>
-      </div>
-      <div class="pagecont-bottom">
-         <div class="justify-between mb15">
-            <el-row :gutter="10" class="btn-style">
-               <el-col :span="1.5">
-                  <el-button type="primary" plain icon="Plus" @click="handleAdd"
-                     v-hasPermi="['system:notice:add']">{{ td('common.button.add') }}</el-button>
-               </el-col>
-               <!-- <el-col :span="1.5">
-               <el-button
-                  type="primary"
-                  plain
-                  icon="Edit"
-                  :disabled="single"
-                  @click="handleUpdate"
-                  v-hasPermi="['system:notice:edit']"
-               >{{ td('common.button.update') }}</el-button>
-            </el-col> -->
-               <el-col :span="1.5">
-                  <el-button type="danger" plain icon="Delete" :disabled="multiple" @click="handleDelete"
-                     v-hasPermi="['system:notice:remove']">{{ td('common.button.delete') }}</el-button>
-               </el-col>
-            </el-row>
-            <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
-         </div>
-
-         <el-table stripe v-loading="loading" :data="noticeList" @selection-change="handleSelectionChange">
-            <el-table-column type="selection" width="55" align="center" />
-            <el-table-column :label="td('common.display.index')" align="center" prop="noticeId" width="80" />
-            <el-table-column :label="td('sys.system.notice.noticeTitle')" align="center" prop="noticeTitle"
-               :show-overflow-tooltip="{ effect: 'light' }" />
-            <el-table-column :label="td('sys.system.notice.noticeType')" align="center" prop="noticeType" width="120">
-               <template #default="scope">
-                  <dict-tag :options="sys_notice_type" :value="scope.row.noticeType" />
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('sys.system.notice.isTop')" align="center" prop="topFlag" width="100">
-               <template #default="scope">
-                  <dict-tag :options="sys_is_or_not" :value="scope.row.topFlag" />
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('sys.system.notice.popup')" align="center" prop="alertFlag" width="100">
-               <template #default="scope">
-                  <dict-tag :options="sys_is_or_not" :value="scope.row.alertFlag" />
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('sys.system.notice.effectTime')" align="center" width="220">
-               <template #default="scope">
-                  <span>
-                     {{ parseTime(scope.row.alertStartTime, '{y}-{m}-{d}') }}
-                     ~
-                     {{ parseTime(scope.row.alertEndTime, '{y}-{m}-{d}') }}
-                  </span>
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('common.texts.status')" align="center" prop="status" width="100">
-               <template #default="scope">
-                  <dict-tag :options="sys_notice_status" :value="scope.row.status" />
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('sys.system.notice.creator')" align="center" prop="createBy" width="100" />
-            <el-table-column :label="td('common.texts.createdTime')" align="center" prop="createTime" width="100">
-               <template #default="scope">
-                  <span>{{ parseTime(scope.row.createTime, '{y}-{m}-{d}') }}</span>
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width" fixed="right" width="240">
-               <template #default="scope">
-                  <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)"
-                     v-hasPermi="['system:notice:edit']">{{ td('common.button.update') }}</el-button>
-                  <el-button link type="primary" icon="View" @click="handleView(scope.row)"
-                     v-hasPermi="['system:notice:detail']">{{ td('common.button.details') }}</el-button>
-                  <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)"
-                     v-hasPermi="['system:notice:remove']">{{ td('common.button.delete') }}</el-button>
-               </template>
-            </el-table-column>
-            <template #empty>
-               <div class="emptyBg">
-                  <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
-                  <p>{{ td('common.noData') }}</p>
-               </div>
+      <qt-wrap
+        :columns="tableColumns"
+        :table-ref="listTableRef"
+        v-model:show-search="showSearch"
+        :config="{ actions: { table: { columns: false } } }"
+      >
+        <template #search>
+          <qt-search-bar
+            :params="queryParams"
+            ref="queryRef"
+            :config="{ form: { class: 'btn-style' } }"
+            @query="handleQuery"
+            @reset="resetQuery"
+          >
+            <template #fields>
+              <el-form-item :label="td('sys.system.notice.noticeTitle')" prop="noticeTitle" :label-position="labelPosition">
+                 <el-input
+                   v-model="queryParams.noticeTitle"
+                   :placeholder="td('sys.system.notice.noticeTitlePlaceholder')"
+                   clearable
+                   class="el-form-input-width"
+                   @keyup.enter="handleQuery"
+                 />
+              </el-form-item>
+              <el-form-item :label="td('sys.system.notice.operPerson')" prop="createBy">
+                 <el-input
+                   v-model="queryParams.createBy"
+                   :placeholder="td('sys.system.notice.operPersonPlaceholder')"
+                   clearable
+                   class="el-form-input-width"
+                   @keyup.enter="handleQuery"
+                 />
+              </el-form-item>
+              <el-form-item :label="td('sys.system.notice.type')" prop="noticeType">
+                 <el-select
+                   v-model="queryParams.noticeType"
+                   :placeholder="td('sys.system.notice.noticeType')"
+                   clearable
+                   class="el-form-input-width"
+                 >
+                    <el-option
+                      v-for="dict in sys_notice_type"
+                      :key="dict.value"
+                      :label="dict.label"
+                      :value="dict.value"
+                    />
+                 </el-select>
+              </el-form-item>
             </template>
-         </el-table>
+          </qt-search-bar>
+        </template>
+        <template #actions-data>
+          <el-button
+            type="primary"
+            plain
+            icon="Plus"
+            @click="handleAdd"
+            v-hasPermi="['system:notice:add']"
+          >{{ td('common.button.add') }}</el-button>
+          <!-- <el-col :span="1.5">
+          <el-button
+             type="primary"
+             plain
+             icon="Edit"
+             :disabled="single"
+             @click="handleUpdate"
+             v-hasPermi="['system:notice:edit']"
+          >{{ td('common.button.update') }}</el-button>
+          </el-col> -->
+          <el-button
+            type="danger"
+            plain
+            icon="Delete"
+            :disabled="multiple"
+            @click="handleDelete"
+            v-hasPermi="['system:notice:remove']"
+          >{{ td('common.button.delete') }}</el-button>
+        </template>
+        <qt-table
+          :columns="tableColumns"
+          ref="listTableRef"
+          stripe
+          :data="noticeList"
+          @selection-change="handleSelectionChange"
+          :refresh="getList"
+          :loading="loading"
+          v-model:page="queryParams.pageNum"
+          v-model:limit="queryParams.pageSize"
+          :total="total"
+          @pagination="getList"
+        >
+          <template #column7="scope">
+             <span>
+                {{ parseTime(scope.row.alertStartTime, '{y}-{m}-{d}') }}
+                ~
+                {{ parseTime(scope.row.alertEndTime, '{y}-{m}-{d}') }}
+             </span>
+          </template>
+          <template #actions="scope">
+             <el-button
+               link
+               type="primary"
+               icon="Edit"
+               @click="handleUpdate(scope.row)"
+               v-hasPermi="['system:notice:edit']"
+             >{{ td('common.button.update') }}</el-button>
+             <el-button
+               link
+               type="primary"
+               icon="View"
+               @click="handleView(scope.row)"
+               v-hasPermi="['system:notice:detail']"
+             >{{ td('common.button.details') }}</el-button>
+             <el-button
+               link
+               type="danger"
+               icon="Delete"
+               @click="handleDelete(scope.row)"
+               v-hasPermi="['system:notice:remove']"
+             >{{ td('common.button.delete') }}</el-button>
+          </template>
 
-         <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum"
-            v-model:limit="queryParams.pageSize" @pagination="getList" />
-      </div>
+          <template #dictNoticeType="{ row }">
+            <qt-dict-tag :options="sys_notice_type" :value="row.noticeType" />
+          </template>
+          <template #dictTopFlag="{ row }">
+            <qt-dict-tag :options="sys_is_or_not" :value="row.topFlag" />
+          </template>
+          <template #dictAlertFlag="{ row }">
+            <qt-dict-tag :options="sys_is_or_not" :value="row.alertFlag" />
+          </template>
+          <template #dictStatus="{ row }">
+            <qt-dict-tag :options="sys_notice_status" :value="row.status" />
+          </template>
+          <template #empty>
+            <div class="empty-bg">
+              <span class="empty-bg-image" aria-hidden="true"></span>
+              <p>{{ td('common.noData') }}</p>
+            </div>
+          </template>
+        </qt-table>
+      </qt-wrap>
 
       <!-- Add or modify the bulletin dialog -->
-      <el-dialog :title="title" v-model="open" width="800px" :append-to="$refs['app-container']" draggable
-         destroy-on-close>
-         <el-form ref="noticeRef" :model="form" :rules="rules" label-width="80px" :label-position="labelPosition">
+      <el-dialog
+        :title="title"
+        v-model="open"
+        width="800px"
+        :append-to="$refs['app-container']"
+        draggable
+        destroy-on-close
+      >
+         <el-form
+           ref="noticeRef"
+           :model="form"
+           :rules="rules"
+           label-width="80px"
+           :label-position="labelPosition"
+         >
             <el-row :gutter="20">
                <el-col :span="12">
                   <el-form-item :label="td('sys.system.notice.noticeTitle')" prop="noticeTitle">
@@ -150,17 +192,28 @@
                <el-col :span="12">
                   <el-form-item :label="td('sys.system.notice.noticeType')" prop="noticeType" :label-position="labelPosition">
                      <el-select v-model="form.noticeType" :placeholder="td('sys.system.notice.selectPlaceholder')">
-                        <el-option v-for="dict in sys_notice_type" :key="dict.value" :label="dict.label"
-                           :value="dict.value"></el-option>
+                        <el-option
+                          v-for="dict in sys_notice_type"
+                          :key="dict.value"
+                          :label="dict.label"
+                          :value="dict.value"
+                        ></el-option>
                      </el-select>
                   </el-form-item>
                </el-col>
                <el-col :span="12">
                   <el-form-item :label="td('sys.system.notice.effectTime')" :label-position="labelPosition">
-                     <el-date-picker class="el-form-input-width" v-model="dateRange" value-format="YYYY-MM-DD HH:mm:ss"
-                        type="daterange" range-separator="-" :start-placeholder="td('common.form.startDatePlaceholder')" :end-placeholder="td('common.form.endDatePlaceholder')"
-                        :default-time="[new Date(2000, 1, 1, 0, 0, 0),
-                        new Date(2000, 1, 1, 23, 59, 59)]"></el-date-picker>
+                     <el-date-picker
+                       class="el-form-input-width"
+                       v-model="dateRange"
+                       value-format="YYYY-MM-DD HH:mm:ss"
+                       type="daterange"
+                       range-separator="-"
+                       :start-placeholder="td('common.form.startDatePlaceholder')"
+                       :end-placeholder="td('common.form.endDatePlaceholder')"
+                       :default-time="[new Date(2000, 1, 1, 0, 0, 0),
+                        new Date(2000, 1, 1, 23, 59, 59)]"
+                     ></el-date-picker>
 
                      <!--                     <el-date-picker-->
                      <!--                         v-model="dateRange"-->
@@ -202,7 +255,7 @@
 
                <el-col :span="24">
                   <el-form-item :label="td('sys.system.notice.content')" :label-position="labelPosition">
-                     <editor v-model="form.noticeContentText" :min-height="192" :max-height="300" />
+                     <qt-rich-text-editor v-model="form.noticeContentText" :min-height="192" :max-height="300" />
                   </el-form-item>
                </el-col>
             </el-row>
@@ -220,6 +273,8 @@
 <script setup name="Notice">
 import { listNotice, getNoticeOne, delNotice, addNotice, updateNotice } from "@/api/system/system/notice.js";
 import useDefaultLang from "@/composables/useDefaultLang";
+
+const listTableRef = ref(null);
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
@@ -338,7 +393,7 @@ function handleUpdate(row) {
 }
 
 function handleView(row) {
-   router.push({ path: '/sys/system/notice/detail', query: { id: row.noticeId } });
+   router.push({ name: 'noticeDetail', query: { id: row.noticeId } });
 }
 
 /** Submit button */
@@ -379,7 +434,7 @@ function submitForm() {
 /** Remove button operation */
 function handleDelete(row) {
    const noticeIds = row.noticeId || ids.value
-   proxy.$modal.confirm(td('sys.system.notice.confirmDelete', { id: noticeIds })).then(function () {
+   proxy.$modal.confirm(td('sys.system.notice.confirmDelete', '', { id: noticeIds })).then(function () {
       return delNotice(noticeIds);
    }).then(() => {
       getList();
@@ -388,4 +443,90 @@ function handleDelete(row) {
 }
 
 getList();
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableColumns = computed(() => reactive([
+  {
+    type: "selection",
+    width: 55,
+    align: "center",
+    minWidth: 55,
+  },
+  {
+    label: unref(td)('common.display.index'),
+    align: "center",
+    prop: "noticeId",
+    width: 80,
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('sys.system.notice.noticeTitle'),
+    align: "center",
+    prop: "noticeTitle",
+    showOverflowTooltip: { effect: 'light' },
+  },
+  {
+    label: unref(td)('sys.system.notice.noticeType'),
+    align: "center",
+    columnKey: "noticeType",
+    width: 120,
+    slot: "dictNoticeType",
+    minWidth: 120,
+  },
+  {
+    label: unref(td)('sys.system.notice.isTop'),
+    align: "center",
+    columnKey: "topFlag",
+    width: 100,
+    slot: "dictTopFlag",
+    minWidth: 100,
+  },
+  {
+    label: unref(td)('sys.system.notice.popup'),
+    align: "center",
+    columnKey: "alertFlag",
+    width: 100,
+    slot: "dictAlertFlag",
+    minWidth: 100,
+  },
+  {
+    label: unref(td)('sys.system.notice.effectTime'),
+    align: "center",
+    width: 220,
+    slot: "column7",
+    minWidth: 220,
+  },
+  {
+    label: unref(td)('common.texts.status'),
+    align: "center",
+    columnKey: "status",
+    width: 100,
+    slot: "dictStatus",
+    minWidth: 100,
+  },
+  {
+    label: unref(td)('sys.system.notice.creator'),
+    align: "center",
+    prop: "createBy",
+    width: 100,
+    minWidth: 100,
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 100,
+    date: "{y}-{m}-{d}",
+    minWidth: 100,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 </script>

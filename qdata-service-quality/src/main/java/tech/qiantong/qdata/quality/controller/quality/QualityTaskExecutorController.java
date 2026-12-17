@@ -25,7 +25,9 @@
 package tech.qiantong.qdata.quality.controller.quality;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -52,6 +54,7 @@ import javax.servlet.http.HttpServletRequest;
 @RestController
 @RequestMapping("/quality/qualityTaskExecutor")
 @Validated
+@Slf4j
 public class QualityTaskExecutorController extends BaseController {
     @Resource
     private QualityTaskExecutorService qualityTaskExecutorService;
@@ -72,7 +75,18 @@ public class QualityTaskExecutorController extends BaseController {
             return AjaxResult.error(MessageUtils.messageWithFallback(
                     "sys.error.param.empty", "Parameter cannot be empty"));
         }
-        return AjaxResult.success(qualityTaskExecutorService.pageErrorData(PageRequest.of(checkErrorDataReqDTO.getPageNum() - 1, checkErrorDataReqDTO.getPageSize()), checkErrorDataReqDTO));
+        Integer pageNum = checkErrorDataReqDTO.getPageNum();
+        Integer pageSize = checkErrorDataReqDTO.getPageSize();
+        if (pageNum == null || pageSize == null || pageNum < 1 || pageSize < 1) {
+            return AjaxResult.error("问题明细分页参数无效");
+        }
+        try {
+            return AjaxResult.success(qualityTaskExecutorService.pageErrorData(
+                    PageRequest.of(pageNum - 1, pageSize), checkErrorDataReqDTO));
+        } catch (DataAccessException e) {
+            log.error("读取质量问题明细失败，reportId={}", checkErrorDataReqDTO.getReportId(), e);
+            return AjaxResult.error("读取问题明细失败，请检查质量服务数据库和明细表");
+        }
     }
 
     /**

@@ -24,120 +24,134 @@
 
 <template>
    <div class="app-container" ref="app-container">
-      <div class="pagecont-top" v-show="showSearch">
-         <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true">
-            <el-form-item :label="td('sys.system.menu.menuName')" prop="menuName" :label-position="labelPosition">
-               <el-input
-                  v-model="queryParams.menuName"
-                  :placeholder="td('sys.system.menu.menuNamePlaceholder')"
-                  clearable
-                  class="el-form-input-width"
-                  @keyup.enter="handleQuery"
-               />
-            </el-form-item>
-            <el-form-item :label="td('common.texts.status')" prop="status">
-               <el-select v-model="queryParams.status" :placeholder="td('sys.system.menu.menuStatus')" clearable class="el-form-input-width">
-                  <el-option
-                     v-for="dict in sys_normal_disable"
-                     :key="dict.value"
-                     :label="dict.label"
-                     :value="dict.value"
-                  />
-               </el-select>
-            </el-form-item>
-            <el-form-item :label-position="labelPosition">
-               <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-                  <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-               </el-button>
-               <el-button @click="resetQuery" @mousedown="e => e.preventDefault()">
-                  <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-               </el-button>
-            </el-form-item>
-         </el-form>
-      </div>
-      <div  class="pagecont-bottom">
-         <div class="justify-between mb15">
-         <el-row :gutter="10" class="btn-style">
-            <el-col :span="1.5">
-               <el-button
-                  type="primary"
-                  plain
-                  icon="Plus"
-                  @click="handleAdd"
-                  v-hasPermi="['system:menu:add']"
-               >{{ td('common.button.add') }}</el-button>
-            </el-col>
-            <el-col :span="1.5">
-               <el-button
-                  type="info"
-                  plain
-                  icon="Sort"
-                  @click="toggleExpandAll"
-               >{{ td('common.button.un_fold') }}</el-button>
-            </el-col>
-         </el-row>
-         <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
-         </div>
+      <qt-wrap
+        :columns="tableColumns"
+        :table-ref="listTableRef"
+        v-model:show-search="showSearch"
+        :config="{ actions: { table: { columns: false } } }"
+      >
+        <template #search>
+          <qt-search-bar
+            :params="queryParams"
+            ref="queryRef"
+            :config="{ form: { class: 'btn-style' } }"
+            @query="handleQuery"
+            @reset="resetQuery"
+          >
+            <template #fields>
+              <el-form-item :label="td('sys.system.menu.menuName')" prop="menuName" :label-position="labelPosition">
+                 <el-input
+                   v-model="queryParams.menuName"
+                   :placeholder="td('sys.system.menu.menuNamePlaceholder')"
+                   clearable
+                   class="el-form-input-width"
+                   @keyup.enter="handleQuery"
+                 />
+              </el-form-item>
+              <el-form-item :label="td('common.texts.status')" prop="status">
+                 <el-select
+                   v-model="queryParams.status"
+                   :placeholder="td('sys.system.menu.menuStatus')"
+                   clearable
+                   class="el-form-input-width"
+                 >
+                    <el-option
+                      v-for="dict in sys_normal_disable"
+                      :key="dict.value"
+                      :label="dict.label"
+                      :value="dict.value"
+                    />
+                 </el-select>
+              </el-form-item>
+            </template>
+          </qt-search-bar>
+        </template>
+        <template #actions-data>
+          <el-button
+            type="primary"
+            plain
+            icon="Plus"
+            @click="handleAdd"
+            v-hasPermi="['system:menu:add']"
+          >{{ td('common.button.add') }}</el-button>
+          <el-button
+            type="info"
+            plain
+            icon="Sort"
+            @click="toggleExpandAll"
+          >{{ td('common.button.un_fold') }}</el-button>
+        </template>
+        <qt-table
+          :columns="tableColumns"
+          ref="listTableRef"
+          v-if="refreshTable"
+          height="60vh"
+          :data="menuList"
+          row-key="menuId"
+          :default-expand-all="isExpandAll"
+          :tree-props="{ children: 'children', hasChildren: 'hasChildren'}"
+          :refresh="getList"
+          :loading="loading"
+        >
+          <template #icon="scope">
+             <qt-svg-icon :icon-class="scope.row.icon" />
+          </template>
+          <template #actions="scope">
+             <el-button
+               link
+               type="primary"
+               icon="Edit"
+               @click="handleUpdate(scope.row)"
+               v-hasPermi="['system:menu:edit']"
+             >{{ td('common.button.update') }}</el-button>
+             <el-button
+               link
+               type="primary"
+               icon="Plus"
+               @click="handleAdd(scope.row)"
+               v-hasPermi="['system:menu:add']"
+             >{{ td('common.button.add') }}</el-button>
+             <el-button
+               link
+               type="danger"
+               icon="Delete"
+               @click="handleDelete(scope.row)"
+               v-hasPermi="['system:menu:remove']"
+             >{{ td('common.button.delete') }}</el-button>
+          </template>
 
-         <el-table
-            v-if="refreshTable"
-            height="60vh"
-            v-loading="loading"
-            :data="menuList"
-            row-key="menuId"
-            :default-expand-all="isExpandAll"
-            :tree-props="{ children: 'children', hasChildren: 'hasChildren'}"
-         >
-            <el-table-column prop="menuName" :label="td('sys.system.menu.menuName')" :show-overflow-tooltip="true" width="160"></el-table-column>
-            <el-table-column prop="icon" :label="td('sys.system.menu.icon')" align="center" width="100">
-               <template #default="scope">
-                  <svg-icon :icon-class="scope.row.icon"/>
-               </template>
-            </el-table-column>
-            <el-table-column prop="orderNum" :label="td('sys.system.menu.sort')" align="center" width="60"></el-table-column>
-            <el-table-column prop="perms" :label="td('sys.system.menu.permission')" align="center" :show-overflow-tooltip="true">
-               <template #default="scope">
-                  <span>{{ scope.row.perms || "-" }}</span>
-               </template>
-            </el-table-column>
-            <el-table-column prop="component" :label="td('sys.system.menu.componentPath')" align="center" :show-overflow-tooltip="true">
-               <template #default="scope">
-                  <span>{{ scope.row.component || "-" }}</span>
-               </template>
-            </el-table-column>
-            <el-table-column prop="status" :label="td('common.texts.status')" width="80" align="center">
-               <template #default="scope">
-                  <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('common.texts.createdTime')" align="center" width="160" prop="createTime">
-               <template #default="scope">
-                  <span>{{ parseTime(scope.row.createTime) }}</span>
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width"  fixed="right" width="240">
-               <template #default="scope">
-                  <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:menu:edit']">{{ td('common.button.update') }}</el-button>
-                  <el-button link type="primary" icon="Plus" @click="handleAdd(scope.row)" v-hasPermi="['system:menu:add']">{{ td('common.button.add') }}</el-button>
-                  <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['system:menu:remove']">{{ td('common.button.delete') }}</el-button>
-               </template>
-            </el-table-column>
-         </el-table>
-      </div>
+          <template #dictStatus="{ row }">
+            <qt-dict-tag :options="sys_normal_disable" :value="row.status" />
+          </template>
+        </qt-table>
+      </qt-wrap>
 
       <!-- Add or modify menu dialog box -->
-      <el-dialog :title="title" v-model="open" width="800px" :append-to="$refs['app-container']" draggable destroy-on-close>
-         <el-form ref="menuRef" :model="form" :rules="rules" label-width="100px" :label-position="labelPosition">
+      <el-dialog
+        :title="title"
+        v-model="open"
+        width="800px"
+        :append-to="$refs['app-container']"
+        draggable
+        destroy-on-close
+      >
+         <el-form
+           ref="menuRef"
+           :model="form"
+           :rules="rules"
+           label-width="100px"
+           :label-position="labelPosition"
+         >
             <el-row :gutter="20">
                <el-col :span="24">
                   <el-form-item :label="td('sys.system.menu.parentMenu')" :label-position="labelPosition">
                      <el-tree-select
-                        v-model="form.parentId"
-                        :data="menuOptions"
-                        :props="{ value: 'menuId', label: 'menuName', children: 'children' }"
-                        value-key="menuId"
-                        :placeholder="td('sys.system.menu.selectParentMenu')"
-                        check-strictly
+                       v-model="form.parentId"
+                       :data="menuOptions"
+                       :props="{ value: 'menuId', label: 'menuName', children: 'children' }"
+                       value-key="menuId"
+                       :placeholder="td('sys.system.menu.selectParentMenu')"
+                       check-strictly
                      />
                   </el-form-item>
                </el-col>
@@ -158,25 +172,35 @@
                         trigger="click"
                      >
                         <template #reference>
-                           <el-input v-model="form.icon" :placeholder="td('sys.system.menu.selectIcon')" @blur="showSelectIcon" readonly>
+                           <el-input
+                             v-model="form.icon"
+                             :placeholder="td('sys.system.menu.selectIcon')"
+                             @blur="showSelectIcon"
+                             readonly
+                           >
                               <template #prefix>
-                                 <svg-icon
-                                    v-if="form.icon"
-                                    :icon-class="form.icon"
-                                    class="el-input__icon"
-                                    style="height: 32px;width: 16px;"
+                                 <qt-svg-icon
+                                   v-if="form.icon"
+                                   :icon-class="form.icon"
+                                   class="el-input__icon"
+                                   style="height: var(--qt-control-height);width: 16px;"
                                  />
                                  <el-icon v-else style="height: 32px;width: 16px;"><search /></el-icon>
                               </template>
                            </el-input>
                         </template>
-                        <icon-select ref="iconSelectRef" @selected="selected" :active-icon="form.icon" />
+                        <qt-icon-select ref="iconSelectRef" @selected="selected" :active-icon="form.icon" />
                      </el-popover>
                   </el-form-item>
                </el-col>
                <el-col :span="12">
                   <el-form-item :label="td('sys.system.menu.showSort')" prop="orderNum" :label-position="labelPosition">
-                     <el-input-number style="width:100%" v-model="form.orderNum" controls-position="right" :min="0" />
+                     <el-input-number
+                       style="width:100%"
+                       v-model="form.orderNum"
+                       controls-position="right"
+                       :min="0"
+                     />
                   </el-form-item>
                </el-col>
                <el-col :span="12">
@@ -189,7 +213,7 @@
                      <template #label>
                         <span>
                            <el-tooltip :content="td('sys.system.menu.routeNameTooltip')" placement="top">
-                              <el-icon style="color: #909399;"><InfoFilled /></el-icon>
+                              <el-icon style="color: var(--qt-text-secondary);"><InfoFilled /></el-icon>
                            </el-tooltip>
                            {{ td('sys.system.menu.routeName') }}
                         </span>
@@ -202,7 +226,7 @@
                      <template #label>
                         <span>
                            <el-tooltip :content="td('sys.system.menu.routePathTooltip')" placement="top">
-                              <el-icon style="color: #909399;"><InfoFilled /></el-icon>
+                              <el-icon style="color: var(--qt-text-secondary);"><InfoFilled /></el-icon>
                            </el-tooltip>
                            {{ td('sys.system.menu.routePath') }}
                         </span>
@@ -215,7 +239,7 @@
                      <template #label>
                         <span>
                            <el-tooltip :content="td('sys.system.menu.isExternalLinkTooltip')" placement="top">
-                              <el-icon style="color: #909399;"><InfoFilled /></el-icon>
+                              <el-icon style="color: var(--qt-text-secondary);"><InfoFilled /></el-icon>
                            </el-tooltip>
                            {{ td('sys.system.menu.isExternalLink') }}
                         </span>
@@ -232,7 +256,7 @@
                      <template #label>
                         <span>
                            <el-tooltip :content="td('sys.system.menu.componentPathTooltip')" placement="top">
-                              <el-icon style="color: #909399;"><InfoFilled /></el-icon>
+                              <el-icon style="color: var(--qt-text-secondary);"><InfoFilled /></el-icon>
                            </el-tooltip>
                            {{ td('sys.system.menu.componentPath') }}
                         </span>
@@ -246,7 +270,7 @@
                      <template #label>
                         <span>
                            <el-tooltip :content="td('sys.system.menu.permissionTooltip')" placement="top">
-                              <el-icon style="color: #909399;"><InfoFilled /></el-icon>
+                              <el-icon style="color: var(--qt-text-secondary);"><InfoFilled /></el-icon>
                            </el-tooltip>
                            {{ td('sys.system.menu.permissionChar') }}
                         </span>
@@ -259,7 +283,7 @@
                      <template #label>
                         <span>
                            <el-tooltip :content="td('sys.system.menu.routeParamTooltip')" placement="top">
-                              <el-icon style="color: #909399;"><InfoFilled /></el-icon>
+                              <el-icon style="color: var(--qt-text-secondary);"><InfoFilled /></el-icon>
                            </el-tooltip>
                            {{ td('sys.system.menu.routeParam') }}
                         </span>
@@ -271,7 +295,7 @@
                      <template #label>
                         <span>
                            <el-tooltip :content="td('sys.system.menu.isCacheTooltip')" placement="top">
-                              <el-icon style="color: #909399;"><InfoFilled /></el-icon>
+                              <el-icon style="color: var(--qt-text-secondary);"><InfoFilled /></el-icon>
                            </el-tooltip>
                            {{ td('sys.system.menu.isCache') }}
                         </span>
@@ -287,7 +311,7 @@
                      <template #label>
                         <span>
                            <el-tooltip :content="td('sys.system.menu.showStatusTooltip')" placement="top">
-                              <el-icon style="color: #909399;"><InfoFilled /></el-icon>
+                              <el-icon style="color: var(--qt-text-secondary);"><InfoFilled /></el-icon>
                            </el-tooltip>
                            {{ td('sys.system.menu.showStatus') }}
                         </span>
@@ -306,7 +330,7 @@
                      <template #label>
                         <span>
                            <el-tooltip :content="td('sys.system.menu.menuStatusTooltip')" placement="top">
-                              <el-icon style="color: #909399;"><InfoFilled /></el-icon>
+                              <el-icon style="color: var(--qt-text-secondary);"><InfoFilled /></el-icon>
                            </el-tooltip>
                            {{ td('sys.system.menu.menuStatus') }}
                         </span>
@@ -335,8 +359,10 @@
 <script setup name="Menu">
 import useDefaultLang from "@/composables/useDefaultLang";
 import { addMenu, delMenu, getMenu, listMenu, updateMenu } from "@/api/system/system/menu.js";
-import SvgIcon from "@/components/SvgIcon/index.vue";
-import IconSelect from "@/components/IconSelect/index.vue";
+import QtSvgIcon from "@/components/QtSvgIcon/index.vue";
+import QtIconSelect from "@/components/QtIconSelect/index.vue";
+
+const listTableRef = ref(null);
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
@@ -497,7 +523,7 @@ function submitForm() {
 
 /** Delete button action */
 function handleDelete(row) {
-  proxy.$modal.confirm(td('sys.system.menu.confirmDelete', { name: row.menuName })).then(function() {
+  proxy.$modal.confirm(td('sys.system.menu.confirmDelete', '', { name: row.menuName })).then(function() {
     return delMenu(row.menuId);
   }).then(() => {
     getList();
@@ -506,4 +532,74 @@ function handleDelete(row) {
 }
 
 getList();
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
+
+const tableColumns = computed(() => reactive([
+  {
+    prop: "menuName",
+    label: unref(td)('sys.system.menu.menuName'),
+    showOverflowTooltip: true,
+    width: 160,
+    minWidth: 160,
+  },
+  {
+    label: unref(td)('sys.system.menu.icon'),
+    align: "center",
+    width: 100,
+    columnKey: "icon",
+    slot: "icon",
+    minWidth: 100,
+  },
+  {
+    prop: "orderNum",
+    label: unref(td)('sys.system.menu.sort'),
+    align: "center",
+    width: 60,
+    minWidth: 60,
+  },
+  {
+    prop: "perms",
+    label: unref(td)('sys.system.menu.permission'),
+    align: "center",
+    showOverflowTooltip: true,
+    formatter: formatTableCell,
+  },
+  {
+    prop: "component",
+    label: unref(td)('sys.system.menu.componentPath'),
+    align: "center",
+    showOverflowTooltip: true,
+    formatter: formatTableCell,
+  },
+  {
+    columnKey: "status",
+    label: unref(td)('common.texts.status'),
+    width: 80,
+    align: "center",
+    slot: "dictStatus",
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "center",
+    width: 160,
+    prop: "createTime",
+    date: "{y}-{m}-{d} {h}:{i}:{s}",
+    minWidth: 160,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 </script>

@@ -25,139 +25,137 @@
 <template>
     <div class="app-container" ref="app-container">
 
-        <GuideTip tip-id="da/daSensitiveLevel/daSensitiveLevel.list" />
+        <qt-guide-tip tip-id="da/daSensitiveLevel/daSensitiveLevel.list" />
 
-        <div class="pagecont-top" v-show="showSearch">
-            <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true"
-                v-show="showSearch" @submit.prevent>
+        <qt-wrap
+          :table-ref="listTableRef"
+          :columns="columns"
+          v-model:show-search="showSearch"
+        >
+          <template #search>
+            <qt-search-bar
+              :params="queryParams"
+              ref="queryRef"
+              :config="{ form: { class: 'btn-style' } }"
+              @query="handleQuery"
+              @reset="resetQuery"
+            >
+              <template #fields>
                 <el-form-item :label="td('da.security.levelName')" prop="sensitiveLevel" :label-position="labelPosition">
-                    <el-input class="el-form-input-width" v-model="queryParams.sensitiveLevel" :placeholder="td('da.security.levelNamePlaceholder')"
-                        clearable @keyup.enter="handleQuery" />
+                    <el-input
+                      class="el-form-input-width"
+                      v-model="queryParams.sensitiveLevel"
+                      :placeholder="td('da.security.levelNamePlaceholder')"
+                      clearable
+                      @keyup.enter="handleQuery"
+                    />
                 </el-form-item>
                 <el-form-item :label="td('da.security.replaceRule')" prop="sensitiveRule" :label-position="labelPosition">
-                    <el-select class="el-form-input-width" v-model="queryParams.sensitiveRule" :placeholder="td('da.security.replaceRulePlaceholder')"
-                        clearable>
-                        <el-option v-for="dict in da_sensitive_level_rule" :key="dict.value" :label="dict.label"
-                            :value="dict.value" />
+                    <el-select
+                      class="el-form-input-width"
+                      v-model="queryParams.sensitiveRule"
+                      :placeholder="td('da.security.replaceRulePlaceholder')"
+                      clearable
+                    >
+                        <el-option
+                          v-for="dict in da_sensitive_level_rule"
+                          :key="dict.value"
+                          :label="dict.label"
+                          :value="dict.value"
+                        />
                     </el-select>
                 </el-form-item>
-
-                <el-form-item>
-                    <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-                        <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-                    </el-button>
-                    <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
-                        <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-                    </el-button>
-                </el-form-item>
-            </el-form>
-        </div>
-
-        <div class="pagecont-bottom">
-            <div class="justify-between mb15">
-                <el-row :gutter="15" class="btn-style">
-                    <el-col :span="1.5">
-                        <el-button type="primary" plain @click="handleAdd" v-hasPermi="['da:sensitiveLevel:add']"
-                            @mousedown="(e) => e.preventDefault()">
-                            <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
-                        </el-button>
-                    </el-col>
-                </el-row>
-                <div class="justify-end top-right-btn">
-                    <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"
-                        :columns="columns"></right-toolbar>
+              </template>
+            </qt-search-bar>
+          </template>
+          <template #actions-data>
+            <el-button
+              type="primary"
+              plain
+              @click="handleAdd"
+              v-hasPermi="['da:sensitiveLevel:add']"
+              @mousedown="(e) => e.preventDefault()"
+            >
+                <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
+            </el-button>
+          </template>
+          <qt-table
+            :columns="columns"
+            ref="listTableRef"
+            stripe
+            :data="daSensitiveLevelList"
+            @selection-change="handleSelectionChange"
+            :default-sort="defaultSort"
+            @sort-change="handleSortChange"
+            :refresh="getList"
+            :loading="loading"
+            v-model:page="queryParams.pageNum"
+            v-model:limit="queryParams.pageSize"
+            :total="total"
+            @pagination="getList"
+          >
+            <template #onlineFlag="scope">
+                <el-switch style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949;"
+                  v-model="scope.row.onlineFlag"
+                  active-value="1"
+                  inactive-value="0"
+                  @change="handleStatusChange(scope.row)"
+                />
+            </template>
+            <template #actions="scope">
+                <el-button
+                  link
+                  type="primary"
+                  icon="Edit"
+                  @click="handleUpdate(scope.row)"
+                  v-hasPermi="['da:sensitiveLevel:edit']"
+                >{{ td('common.button.update') }}</el-button>
+                <el-button
+                  link
+                  type="danger"
+                  icon="Delete"
+                  @click="handleDelete(scope.row)"
+                  v-hasPermi="['da:sensitiveLevel:remove']"
+                >{{ td('common.button.delete') }}</el-button>
+                <!--           <el-button link type="primary" icon="view" @click="handleDetail(scope.row)"-->
+                <!--                      v-hasPermi="['da:sensitiveLevel:edit']">Detail</el-button>-->
+                <!--           <el-button link type="primary" icon="view" @click="routeTo('/da/sensitiveLevel/daSensitiveLevelDetail',scope.row)"-->
+                <!--                      v-hasPermi="['da:sensitiveLevel:edit']">Detailed Info</el-button>-->
+            </template>
+            <template #empty>
+                <div class="empty-bg">
+                    <span class="empty-bg-image" aria-hidden="true"></span>
+                    <p>{{td('common.noData')}}</p>
                 </div>
-            </div>
-            <el-table stripe v-loading="loading" :data="daSensitiveLevelList" @selection-change="handleSelectionChange"
-                :default-sort="defaultSort" @sort-change="handleSortChange">
-                <!--       <el-table-column type="selection" width="55" align="center" />-->
-                <el-table-column v-if="getColumnVisibility(1)" :label="td('da.security.columnVisibility.id')" align="center" prop="id" width="80">
-                    <template #default="scope">
-                        {{ scope.row.id || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column v-if="getColumnVisibility(2)" :label="td('da.security.columnVisibility.sensitiveLevelName')" align="center" prop="sensitiveLevel"  width="170">
-                    <template #default="scope">
-                        {{ scope.row.sensitiveLevel || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column v-if="getColumnVisibility(3)" width="350" :label="td('da.security.columnVisibility.description')" align="left" prop="description">
-                    <template #default="scope">
-                        {{ scope.row.description || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column v-if="getColumnVisibility(4)" :label="td('da.security.columnVisibility.replaceRule')" align="center" prop="sensitiveRule" width="140">
-                    <template #default="scope">
-                        <dict-tag :options="da_sensitive_level_rule" :value="scope.row.sensitiveRule" />
-                    </template>
-                </el-table-column>
-                <el-table-column v-if="getColumnVisibility(5)" :label="td('da.security.columnVisibility.replaceContent')" align="center" prop="maskCharacter" width="140">
-                    <template #default="scope">
-                        {{ scope.row.maskCharacter || '-' }}
-                    </template>
-                </el-table-column>
+            </template>
 
-                <el-table-column v-if="getColumnVisibility(6)" :label="td('da.security.columnVisibility.createdBy')" width="120" align="center" prop="createBy"
-                    :show-overflow-tooltip="{ effect: 'light' }">
-                    <template #default="scope">
-                        {{ scope.row.createBy || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column v-if="getColumnVisibility(7)" :label="td('da.security.columnVisibility.createdTime')" align="center" prop="createTime" width="160"
-                    sortable="custom" column-key="create_time" :sort-orders="['descending', 'ascending']">
-                    <template #default="scope">
-                        <span>{{
-                            parseTime(scope.row.createTime, '{y}-{m}-{d} {h}:{i}')
-                            }}</span>
-                    </template>
-                </el-table-column>
-                <el-table-column v-if="getColumnVisibility(8)" :label="td('da.security.columnVisibility.onlineStatus')" align="center" prop="onlineFlag"
-                    width="160">
-                    <template #default="scope">
-                        <el-switch v-model="scope.row.onlineFlag" active-color="#13ce66" inactive-color="#ff4949"
-                            active-value="1" inactive-value="0" @change="handleStatusChange(scope.row)" />
-                    </template>
-                </el-table-column>
-                <el-table-column v-if="getColumnVisibility(9)" :label="td('da.security.columnVisibility.remark')" align="left" prop="remark"
-                    :show-overflow-tooltip="{ effect: 'light' }">
-                    <template #default="scope">
-                        {{ scope.row.remark || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column v-if="getColumnVisibility(10)" :label="td('common.texts.operation')" align="center"
-                    class-name="small-padding fixed-width" fixed="right" width="240">
-                    <template #default="scope">
-                        <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)"
-                            v-hasPermi="['da:sensitiveLevel:edit']">{{ td('common.button.update') }}</el-button>
-                        <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)"
-                            v-hasPermi="['da:sensitiveLevel:remove']">{{ td('common.button.delete') }}</el-button>
-                        <!--           <el-button link type="primary" icon="view" @click="handleDetail(scope.row)"-->
-                        <!--                      v-hasPermi="['da:sensitiveLevel:edit']">Detail</el-button>-->
-                        <!--           <el-button link type="primary" icon="view" @click="routeTo('/da/sensitiveLevel/daSensitiveLevelDetail',scope.row)"-->
-                        <!--                      v-hasPermi="['da:sensitiveLevel:edit']">Detailed Info</el-button>-->
-                    </template>
-                </el-table-column>
-
-                <template #empty>
-                    <div class="emptyBg">
-                        <img src="../../../../assets/images/system/no_data/empty-nodata.png" alt="" />
-                        <p>{{td('common.noData')}}</p>
-                    </div>
-                </template>
-            </el-table>
-
-            <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum"
-                v-model:limit="queryParams.pageSize" @pagination="getList" />
-        </div>
+            <template #dictSensitiveRule="{ row }">
+              <qt-dict-tag :options="da_sensitive_level_rule" :value="row.sensitiveRule" />
+            </template>
+          </qt-table>
+        </qt-wrap>
 
         <!-- Add or edit sensitive level dialog -->
-        <el-dialog :title="title" v-model="open" width="800px" :append-to="$refs['app-container']" draggable>
+        <el-dialog
+          :title="title"
+          v-model="open"
+          width="800px"
+          :append-to="$refs['app-container']"
+          draggable
+        >
             <template #header="{ close, titleId, titleClass }">
                 <span role="heading" aria-level="2" class="el-dialog__title">
                     {{ title }}
                 </span>
             </template>
-            <el-form ref="daSensitiveLevelRef" :model="form" :rules="rules" label-width="132px" @submit.prevent :label-position="labelPosition">
+            <el-form
+              ref="daSensitiveLevelRef"
+              :model="form"
+              :rules="rules"
+              label-width="132px"
+              @submit.prevent
+              :label-position="labelPosition"
+            >
                 <el-row :gutter="20">
                     <el-col :span="12">
                         <el-form-item :label="td('da.security.levelName')" prop="sensitiveLevel">
@@ -167,8 +165,12 @@
                     <el-col :span="12">
                         <el-form-item :label="td('da.security.replaceRule')" prop="sensitiveRule" :label-position="labelPosition">
                             <el-select v-model="form.sensitiveRule" :placeholder="td('da.security.replaceRulePlaceholder')">
-                                <el-option v-for="dict in da_sensitive_level_rule" :key="dict.value" :label="dict.label"
-                                    :value="dict.value" />
+                                <el-option
+                                  v-for="dict in da_sensitive_level_rule"
+                                  :key="dict.value"
+                                  :label="dict.label"
+                                  :value="dict.value"
+                                />
                             </el-select>
                         </el-form-item>
                     </el-col>
@@ -219,23 +221,39 @@
             </el-form>
             <template #footer>
                 <div class="dialog-footer">
-                    <el-button size="mini" @click="cancel">{{ td('common.button.cancel') }}</el-button>
-                    <el-button type="primary" size="mini" :loading="submitLoading" @click="submitForm">{{ td('common.button.confirm') }}</el-button>
+                    <el-button size="default" @click="cancel">{{ td('common.button.cancel') }}</el-button>
+                    <el-button
+                      type="primary"
+                      size="default"
+                      :loading="submitLoading"
+                      @click="submitForm"
+                    >{{ td('common.button.confirm') }}</el-button>
                 </div>
             </template>
         </el-dialog>
 
         <!-- Sensitive level detail dialog -->
-        <el-dialog :title="title" v-model="openDetail" width="800px" :append-to="$refs['app-container']" draggable>
+        <el-dialog
+          :title="title"
+          v-model="openDetail"
+          width="800px"
+          :append-to="$refs['app-container']"
+          draggable
+        >
             <template #header="{ close, titleId, titleClass }">
                 <span role="heading" aria-level="2" class="el-dialog__title">
                     {{ title }}
-                    <el-icon size="20" style="color: #909399; font-size: 16px">
+                    <el-icon size="20" style="color: var(--qt-text-secondary); font-size: 16px">
                         <InfoFilled />
                     </el-icon>
                 </span>
             </template>
-            <el-form ref="daSensitiveLevelRef" :model="form" label-width="80px" :label-position="labelPosition">
+            <el-form
+              ref="daSensitiveLevelRef"
+              :model="form"
+              label-width="80px"
+              :label-position="labelPosition"
+            >
                 <el-row :gutter="20">
                     <el-col :span="12">
                         <el-form-item :label="td('da.security.sensitiveLevelName')" prop="sensitiveLevel" :label-position="labelPosition">
@@ -246,7 +264,7 @@
                     </el-col>
                     <el-col :span="12">
                         <el-form-item :label="td('da.security.replaceRule')" prop="sensitiveRule">
-                            <dict-tag :options="da_sensitive_level_rule" :value="form.sensitiveRule" />
+                            <qt-dict-tag :options="da_sensitive_level_rule" :value="form.sensitiveRule" />
                         </el-form-item>
                     </el-col>
                 </el-row>
@@ -301,17 +319,32 @@
             </el-form>
             <template #footer>
                 <div class="dialog-footer">
-                    <el-button size="mini" @click="cancel">{{ td('common.button.close') }}</el-button>
+                    <el-button size="default" @click="cancel">{{ td('common.button.close') }}</el-button>
                 </div>
             </template>
         </el-dialog>
 
         <!-- User import dialog -->
-        <el-dialog :title="upload.title" v-model="upload.open" width="800px" :append-to="$refs['app-container']"
-            draggable destroy-on-close>
-            <el-upload ref="uploadRef" :limit="1" accept=".xlsx, .xls" :headers="upload.headers"
-                :action="upload.url + '?updateSupport=' + upload.updateSupport" :disabled="upload.isUploading"
-                :on-progress="handleFileUploadProgress" :on-success="handleFileSuccess" :auto-upload="false" drag>
+        <el-dialog
+          :title="upload.title"
+          v-model="upload.open"
+          width="800px"
+          :append-to="$refs['app-container']"
+          draggable
+          destroy-on-close
+        >
+            <el-upload
+              ref="uploadRef"
+              :limit="1"
+              accept=".xlsx, .xls"
+              :headers="upload.headers"
+              :action="upload.url + '?updateSupport=' + upload.updateSupport"
+              :disabled="upload.isUploading"
+              :on-progress="handleFileUploadProgress"
+              :on-success="handleFileSuccess"
+              :auto-upload="false"
+              drag
+            >
                 <el-icon class="el-icon--upload"><upload-filled /></el-icon>
                 <div class="el-upload__text">{{ td('common.upload.dragOrClick') }}</div>
                 <template #tip>
@@ -320,8 +353,12 @@
                             <el-checkbox v-model="upload.updateSupport" />{{ td('common.upload.updateExistingData') }}
                         </div>
                         <span>{{ td('common.upload.fileFormat') }}</span>
-                        <el-link type="primary" :underline="false" style="font-size: 12px; vertical-align: baseline"
-                            @click="importTemplate">{{ td('common.upload.downloadTemplate') }}</el-link>
+                        <el-link
+                          type="primary"
+                          :underline="false"
+                          @click="importTemplate"
+                          style="font-size: 12px; vertical-align: baseline"
+                        >{{ td('common.upload.downloadTemplate') }}</el-link>
                     </div>
                 </template>
             </el-upload>
@@ -348,6 +385,8 @@ import { getToken } from '@/utils/auth.js';
 import { updateDaAsset } from '@/api/da/asset/asset.js';
 import useDefaultLang from "@/composables/useDefaultLang";
 
+const listTableRef = ref(null);
+
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
 const submitLoading = ref(false);
@@ -358,26 +397,92 @@ const { da_sensitive_level_rule, da_sensitive_status } = proxy.useDict(
 const daSensitiveLevelList = ref([]);
 
 // Column visibility information
-const columns = ref([
-    { key: 1, label: td('da.security.columnVisibility.id'), visible: true },
-    { key: 2, label: td('da.security.columnVisibility.sensitiveLevelName'), visible: true },
-    { key: 3, label: td('da.security.columnVisibility.description'), visible: true },
-    { key: 4, label: td('da.security.columnVisibility.replaceRule'), visible: true },
-    { key: 5, label: td('da.security.columnVisibility.replaceContent'), visible: true },
-    { key: 6, label: td('da.security.columnVisibility.createdBy'), visible: true },
-    { key: 7, label: td('da.security.columnVisibility.createdTime'), visible: true },
-    { key: 8, label: td('da.security.columnVisibility.onlineStatus'), visible: true },
-    { key: 9, label: td('da.security.columnVisibility.remark'), visible: true },
-    { key: 10, label: td('common.texts.operation'), visible: true }
-]);
-
-const getColumnVisibility = (key) => {
-    const column = columns.value.find((col) => col.key === key);
-    // If no corresponding column configuration found, default to showing it
-    if (!column) return true;
-    // If corresponding column configuration found, control visibility based on the visible property
-    return column.visible;
-};
+const columns = computed(() => reactive([
+  {
+    label: unref(td)('da.security.columnVisibility.id'),
+    align: "center",
+    prop: "id",
+    width: 80,
+    formatter: formatTableCell,
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('da.security.columnVisibility.sensitiveLevelName'),
+    align: "center",
+    prop: "sensitiveLevel",
+    width: 170,
+    formatter: formatTableCell,
+    minWidth: 170,
+  },
+  {
+    width: 350,
+    label: unref(td)('da.security.columnVisibility.description'),
+    align: "left",
+    prop: "description",
+    formatter: formatTableCell,
+    minWidth: 350,
+  },
+  {
+    label: unref(td)('da.security.columnVisibility.replaceRule'),
+    align: "center",
+    columnKey: "sensitiveRule",
+    width: 140,
+    slot: "dictSensitiveRule",
+    minWidth: 140,
+  },
+  {
+    label: unref(td)('da.security.columnVisibility.replaceContent'),
+    align: "center",
+    prop: "maskCharacter",
+    width: 140,
+    formatter: formatTableCell,
+    minWidth: 140,
+  },
+  {
+    label: unref(td)('da.security.columnVisibility.createdBy'),
+    width: 120,
+    align: "center",
+    prop: "createBy",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+    minWidth: 120,
+  },
+  {
+    label: unref(td)('da.security.columnVisibility.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 160,
+    sortable: "custom",
+    columnKey: "create_time",
+    sortOrders: ['descending', 'ascending'],
+    date: "{y}-{m}-{d} {h}:{i}",
+    minWidth: 160,
+  },
+  {
+    label: unref(td)('da.security.columnVisibility.onlineStatus'),
+    align: "center",
+    width: 160,
+    columnKey: "onlineFlag",
+    slot: "onlineFlag",
+    minWidth: 160,
+  },
+  {
+    label: unref(td)('da.security.columnVisibility.remark'),
+    align: "left",
+    prop: "remark",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 
 const open = ref(false);
 const openDetail = ref(false);
@@ -689,4 +794,10 @@ function handleStatusChange(row) {
 }
 
 getList();
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
 </script>

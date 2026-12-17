@@ -23,7 +23,6 @@
  */
 
 package tech.qiantong.qdata.module.dpp.utils;
-import tech.qiantong.qdata.common.exception.ServiceException;
 
 public class SnowflakeIdHelper {
 
@@ -71,10 +70,10 @@ public class SnowflakeIdHelper {
     //==============================Constructors=====================================
     public SnowflakeIdHelper(long workerId, long datacenterId) {
         if (workerId > maxWorkerId || workerId < 0) {
-            throw new ServiceException("dpp.error.worker.id.invalid", String.format("worker Id can't be greater than %d or less than 0", maxWorkerId));
+            throw new IllegalArgumentException(String.format("worker Id can't be greater than %d or less than 0", maxWorkerId));
         }
         if (datacenterId > maxDatacenterId || datacenterId < 0) {
-            throw new ServiceException("dpp.error.datacenter.id.invalid", String.format("datacenter Id can't be greater than %d or less than 0", maxDatacenterId));
+            throw new IllegalArgumentException(String.format("datacenter Id can't be greater than %d or less than 0", maxDatacenterId));
         }
         this.workerId = workerId;
         this.datacenterId = datacenterId;

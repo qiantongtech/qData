@@ -155,6 +155,7 @@ export default {
   },
   message: {
     addSuccess: '新增成功',
+    copyFailed: '复制失败',
     deleteSuccess: '删除成功',
     downloadingData: '正在下载数据，请稍后...',
     editSuccess: '修改成功',

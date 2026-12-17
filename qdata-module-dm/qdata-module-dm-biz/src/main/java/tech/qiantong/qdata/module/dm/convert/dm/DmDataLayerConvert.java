@@ -24,7 +24,6 @@
 
 package tech.qiantong.qdata.module.dm.convert.dm;
 
-import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
 import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataLayerPageReqVO;
@@ -32,8 +31,10 @@ import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataLayerRespVO;
 import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataLayerSaveReqVO;
 import tech.qiantong.qdata.module.dm.dal.dataobject.dm.DmDataLayerDO;
 
+import java.util.List;
+
 /**
- * Data Warehouse Layer Convert
+ * 数仓分层管理 Convert
  *
  * @author FXB
  * @date 2026-03-24
@@ -43,29 +44,29 @@ public interface DmDataLayerConvert {
     DmDataLayerConvert INSTANCE = Mappers.getMapper(DmDataLayerConvert.class);
 
     /**
-     * Convert PageReqVO to DO
-     * @param dmDataLayerPageReqVO Request params
+     * PageReqVO 转换为 DO
+     * @param dmDataLayerPageReqVO 请求参数
      * @return DmDataLayerDO
      */
      DmDataLayerDO convertToDO(DmDataLayerPageReqVO dmDataLayerPageReqVO);
 
     /**
-     * Convert SaveReqVO to DO
-     * @param dmDataLayerSaveReqVO Save request params
+     * SaveReqVO 转换为 DO
+     * @param dmDataLayerSaveReqVO 保存请求参数
      * @return DmDataLayerDO
      */
      DmDataLayerDO convertToDO(DmDataLayerSaveReqVO dmDataLayerSaveReqVO);
 
     /**
-     * Convert DO to RespVO
-     * @param dmDataLayerDO Entity object
+     * DO 转换为 RespVO
+     * @param dmDataLayerDO 实体对象
      * @return DmDataLayerRespVO
      */
      DmDataLayerRespVO convertToRespVO(DmDataLayerDO dmDataLayerDO);
 
     /**
-     * Convert DO List to RespVO List
-     * @param dmDataLayerDOList Entity object list
+     * DOList 转换为 RespVOList
+     * @param dmDataLayerDOList 实体对象列表
      * @return List<DmDataLayerRespVO>
      */
      List<DmDataLayerRespVO> convertToRespVOList(List<DmDataLayerDO> dmDataLayerDOList);

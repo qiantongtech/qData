@@ -68,7 +68,12 @@
           </el-tag>
         </template>
         <template #handle="{ row }">
-          <el-button link type="primary" icon="View" @click="handleDetail(row)">
+          <el-button
+            link
+            type="primary"
+            icon="View"
+            @click="handleDetail(row)"
+          >
             {{ td('common.button.details') }}
           </el-button>
           <!-- <el-button link type="primary" icon="Edit">Edit</el-button> -->
@@ -95,8 +100,9 @@
         ref="sensitiveDetailRef"
         :model="detailData"
         label-width="110px"
+        :label-position="labelPosition"
         class="column-form"
-       :label-position="labelPosition">
+      >
         <el-form-item :label="td('common.texts.number') + ':'" prop="id" :label-position="labelPosition">
           <div class="form-readonly">{{ detailData.id ?? "-" }}</div>
         </el-form-item>
@@ -121,12 +127,22 @@
             {{ getStatusLabel(detailData.validFlag) }}
           </div>
         </el-form-item>
-        <el-form-item :label="td('common.texts.description')" prop="assetDescription" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.description')"
+          prop="assetDescription"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <div class="form-readonly textarea">
             {{ detailData.assetDescription ?? "-" }}
           </div>
         </el-form-item>
-        <el-form-item :label="td('common.texts.remark')" prop="remark" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.remark')"
+          prop="remark"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <div class="form-readonly textarea">
             {{ detailData.remark ?? "-" }}
           </div>
@@ -165,7 +181,8 @@ import {
   getDgDesensitizeList,
   delDgDesensitizeList,
 } from "@/api/dg/safety/DgDesensitizeList";
-import LevelBadge from "@/views/dg/safety/dataLevel/components/LevelBadge.vue";
+import LevelBadge from "@/views/dg/safety/dataLevel/components/levelBadge.vue";
+
 import { getCurrentInstance, ref, reactive, watch } from "vue";
 
 const { td } = useDefaultLang();

@@ -21,7 +21,6 @@
  *
  * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
  */
-
 package tech.qiantong.qdata.common.database.dialect;
 
 import com.alibaba.fastjson2.JSONObject;
@@ -33,7 +32,8 @@ import tech.qiantong.qdata.common.database.core.DbColumn;
 import tech.qiantong.qdata.common.database.core.DbName;
 import tech.qiantong.qdata.common.database.core.DbTable;
 import tech.qiantong.qdata.common.database.exception.DataQueryException;
-import tech.qiantong.qdata.common.database.utils.DatabaseUtil;
+import tech.qiantong.qdata.common.database.utils.*;
+import tech.qiantong.qdata.common.enums.MySqlColumnTypeEnum;
 
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
@@ -42,12 +42,21 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * MySql database dialect
+ * MySql 数据库方言
  *
  * @author QianTongDC
  * @date 2022-11-14
  */
 public class MySqlDialect extends AbstractDbDialect {
+
+    @Override
+    public String getPrimaryKeys(DbQueryProperty property) {
+        // 按主键约束的字段序号批量返回指定表的主键。
+        return "SELECT TABLE_NAME AS TABLENAME, COLUMN_NAME AS COLNAME " +
+                "FROM information_schema.key_column_usage " +
+                "WHERE TABLE_SCHEMA = :dbName AND TABLE_NAME IN (:tableNames) " +
+                "AND CONSTRAINT_NAME = 'PRIMARY' ORDER BY TABLE_NAME, ORDINAL_POSITION";
+    }
 
     @Override
     public boolean usesCatalogForTableNamespace() {
@@ -61,7 +70,41 @@ public class MySqlDialect extends AbstractDbDialect {
 
 
 
-    // Define a set containing common MySQL reserved keywords (all converted to uppercase for easier comparison)
+    /**
+     * 返回当前数据库使用的 JDBC 驱动类名。
+     */
+    @Override
+    public String getDriver() {
+        return "com.mysql.cj.jdbc.Driver";
+    }
+
+    @Override
+    protected String fromStandardDefaultFunction(String defaultValue) {
+        if ("SYSDATE".equalsIgnoreCase(defaultValue)) {
+            return "CURRENT_TIMESTAMP";
+        }
+        if ("CURRENT_DATE".equalsIgnoreCase(defaultValue)) {
+            return "CURRENT_DATE";
+        }
+        if ("SYSTIMESTAMP".equalsIgnoreCase(defaultValue)) {
+            return "CURRENT_TIMESTAMP";
+        }
+        if ("SYS_GUID".equalsIgnoreCase(defaultValue)) {
+            return "UUID()";
+        }
+        return defaultValue;
+    }
+
+    private static String escapeSqlLiteral(String value) {
+        return value == null ? "" : value.replace("'", "''");
+    }
+
+    @Override
+    public DbColumn toStandardColumn(DbColumn column) {
+        return toStandardColumn(column, MySqlColumnTypeEnum.convertToDmType(column == null ? null : column.getDataType()));
+    }
+
+    // 定义一个包含常见MySQL保留关键字的集合（全部转换为大写便于比较）
     private static final String[] MYSQL_RESERVED_WORDS = {
             "ACCESSIBLE", "ADD", "ALL", "ALTER", "ANALYZE", "AND", "AS", "ASC", "ASENSITIVE",
             "BEFORE", "BETWEEN", "BIGINT", "BINARY", "BLOB", "BOTH", "BY", "CALL", "CASCADE",
@@ -165,27 +208,31 @@ public class MySqlDialect extends AbstractDbDialect {
     @Override
     public List<String> someInternalSqlGenerator(DbQueryProperty dbQueryProperty, String tableName, String tableComment, List<DbColumn> dbColumnList) {
         List<String> sqlList = new ArrayList<>();
+        String fullTableName = getTableName(dbQueryProperty, tableName);
 
         List<String> primaryKeys = new ArrayList<>();
         {
             StringBuilder sql = new StringBuilder();
-            // Generate CREATE TABLE statement
-            sql.append("CREATE TABLE ").append(tableName).append(" (\n");
+            // 生成CREATE TABLE语句
+            sql.append("CREATE TABLE ").append(fullTableName).append(" (\n");
 
             for (DbColumn column : dbColumnList) {
                 String columnType = column.getDataType();
                 String colName = column.getColName();
 
-                sql.append("  ").append(this.escapeReservedKeyword(colName)).append(" ");
+                sql.append("  ").append(this.quoteIdentifier(colName)).append(" ");
 
-                // Convert data types to types supported by MySQL
+                // 转换数据类型为MySQL支持的类型
                 switch (columnType) {
                     case "varchar":
                     case "varchar2":
                     case "VARCHAR":
-                    case "VARCHAR2":  // MySQL does not support VARCHAR2, mapping to VARCHAR
+                    case "VARCHAR2":  // MySQL不支持VARCHAR2，映射为VARCHAR
                         sql.append("VARCHAR");
                         if (StringUtils.isNotEmpty(column.getDataLength())) {
+                            if (Integer.valueOf(column.getDataLength()) > 65535) {
+                                column.setDataLength("65535");
+                            }
                             sql.append("(").append(column.getDataLength()).append(")");
                         }
                         break;
@@ -193,6 +240,9 @@ public class MySqlDialect extends AbstractDbDialect {
                     case "char":
                         sql.append("CHAR");
                         if (StringUtils.isNotEmpty(column.getDataLength())) {
+                            if (Integer.valueOf(column.getDataLength()) > 255) {
+                                column.setDataLength("255");
+                            }
                             sql.append("(").append(column.getDataLength()).append(")");
                         }
                         break;
@@ -247,33 +297,30 @@ public class MySqlDialect extends AbstractDbDialect {
                         sql.append("YEAR");
                         break;
                     default:
-                        sql.append(columnType); // Handle unknown types by default
+                        sql.append(columnType); // 默认处理未知类型
                         break;
                 }
 
-                // Check if required
+                // 检查是否必填
                 if (!column.getNullable()) {
                     sql.append(" NOT NULL");
                 }
 
-                // Default value handling
+                // 默认值处理
                 if (StringUtils.isNotEmpty(column.getDataDefault())) {
-                    sql.append(" DEFAULT ").append(column.getDataDefault());
-//                    if (columnType.equals("VARCHAR") || columnType.equals("CHAR") || columnType.equals("TEXT")) {
-//                        sql.append(" DEFAULT '").append(column.getDataDefault()).append("'");
-//                    } else {
-//                        sql.append(" DEFAULT ").append(column.getDataDefault());
-//                    }
-                } else if (column.getNullable() && !column.getColKey()) {//There is no default value and NULL is allowed
+                    appendMySqlDefaultClause(sql, columnType, column.getDataDefault());
+                } else if (column.getNullable() && !column.getColKey()) {//不存在默认值并且允许为NULL
                     sql.append(" DEFAULT NULL");
                 }
 
-                // Add field comments (COMMENT)
+                // 添加字段备注（COMMENT）
                 if (StringUtils.isNotEmpty(column.getColComment())) {
-                    sql.append(" COMMENT '").append(DatabaseUtil.escapeSingleQuotes(column.getColComment())).append("'");
+                    sql.append(" COMMENT '")
+                            .append(DatabaseUtil.escapeSingleQuotes(column.getColComment()))
+                            .append("'");
                 }
 
-                // Add the field to the primary key list, if it is a primary key
+                // 加入字段到主键列表，如果是主键
                 if (column.getColKey()) {
                     primaryKeys.add(column.getColName());
                 }
@@ -281,23 +328,23 @@ public class MySqlDialect extends AbstractDbDialect {
                 sql.append(",\n");
             }
 
-            // Remove final comma and newline
+            // 移除最后的逗号和换行
             sql.setLength(sql.length() - 2);
             sql.append("\n");
 
-            // Add primary key constraints
+            // 添加主键约束
             if (!primaryKeys.isEmpty()) {
                 sql.append(", PRIMARY KEY (");
                 for (String pk : primaryKeys) {
-                    sql.append(pk).append(", ");
+                    sql.append(quoteIdentifier(pk)).append(", ");
                 }
-                sql.setLength(sql.length() - 2); // Remove final comma and space
+                sql.setLength(sql.length() - 2); // 移除最后的逗号和空格
                 sql.append(")");
             }
 
             sql.append("\n) ENGINE=InnoDB ");
 
-            // Add table notes
+            // 添加表备注
             if (StringUtils.isNotEmpty(tableComment)) {
                 sql.append("COMMENT='").append(DatabaseUtil.escapeSingleQuotes(tableComment));
                 sql.append("'\n");
@@ -330,20 +377,20 @@ public class MySqlDialect extends AbstractDbDialect {
     public static String generateColumnSQLMySql(String columnType, String columnLength, String columnScale, int maxLength, int maxScale) {
         StringBuilder sql = new StringBuilder(columnType);
 
-        // Handle length only if it is a type that requires length and number of decimal places
+        // 仅当是需要长度和小数位数的类型时，才处理长度
         if (columnType.equalsIgnoreCase("DECIMAL") || columnType.equalsIgnoreCase("FLOAT")) {
             if (StringUtils.isNotEmpty(columnLength)) {
                 int length = Integer.parseInt(columnLength);
-                // Limit the length to no more than the maximum length
+                // 限制长度不超过最大长度
                 if (length > maxLength) {
                     length = maxLength;
                 }
                 sql.append("(").append(length);
 
-                // If the column type is DECIMAL and the number of decimal places is provided, append the decimal places
+                // 如果列类型是 DECIMAL 并且提供了小数位数，则附加小数位
                 if (columnType.equalsIgnoreCase("DECIMAL") && StringUtils.isNotEmpty(columnScale)) {
                     int scale = Integer.parseInt(columnScale);
-                    // Limit the number of decimal places to the maximum
+                    // 限制小数位数不超过最大值
                     if (scale > maxScale) {
                         scale = maxScale;
                     }
@@ -359,16 +406,53 @@ public class MySqlDialect extends AbstractDbDialect {
 
     @Override
     public String tables(DbQueryProperty dbQueryProperty) {
-        return "SELECT table_name AS TABLENAME, table_comment AS TABLECOMMENT FROM information_schema.tables where table_schema = '" + dbQueryProperty.getDbName() + "' ";
+        return tables(dbQueryProperty, false, false);
+    }
+
+    @Override
+    public String tables(DbQueryProperty dbQueryProperty, boolean includeView) {
+        return tables(dbQueryProperty, includeView, false);
+    }
+
+    @Override
+    public String tables(DbQueryProperty dbQueryProperty, boolean includeView, boolean includeColumnCount) {
+        // 关闭统计时不访问字段目录，保持原表列表查询的开销。
+        String columnCountSql = includeColumnCount
+                ? ", (SELECT COUNT(*) FROM information_schema.columns cols WHERE cols.table_schema = " +
+                        "tables.table_schema AND cols.table_name = tables.table_name) AS COLUMNCOUNT"
+                : "";
+        if (!includeView) {
+            return "SELECT table_name AS TABLENAME, table_comment AS TABLECOMMENT" +
+                    columnCountSql +
+                    " FROM information_schema.tables tables WHERE table_schema = '" +
+                    escapeSqlLiteral(dbQueryProperty.getDbName()) +
+                    "' AND table_type = 'BASE TABLE' ";
+        }
+
+        return "SELECT table_name AS TABLENAME, table_comment AS TABLECOMMENT" +
+                columnCountSql +
+                ", CASE WHEN table_type = 'VIEW' THEN 'VIEW' ELSE 'TABLE' END AS TABLETYPE FROM " +
+                "information_schema.tables " +
+                "tables WHERE table_schema = '" +
+                escapeSqlLiteral(dbQueryProperty.getDbName()) +
+                "' AND table_type IN ('BASE TABLE', 'VIEW') ORDER BY table_name";
+    }
+
+    @Override
+    public String table(DbQueryProperty dbQueryProperty, String tableName) {
+        return "SELECT table_name AS TABLENAME, table_comment AS TABLECOMMENT " +
+                "FROM information_schema.tables " +
+                "WHERE table_schema = '" + dbQueryProperty.getDbName() + "'" +
+                " AND table_name = '" + tableName + "' ";
     }
 
     @Override
     public String buildQuerySqlFields(List<DbColumn> columns, String tableName, DbQueryProperty dbQueryProperty) {
-        // If no fields are passed in, * will be used by default to query all fields.
+        // 如果没有传入字段，则默认使用 * 查询所有字段
         if (columns == null || columns.isEmpty()) {
             return "SELECT * FROM " + tableName;
         }
-        // Get all field names based on the passed in DbColumn list, separated by commas
+        // 根据传入的 DbColumn 列表获取所有字段名，并用逗号分隔
         String fields = columns.stream()
                 .map(column -> escapeReservedKeyword(column.getColName()))
                 .collect(Collectors.joining(", "));
@@ -390,31 +474,31 @@ public class MySqlDialect extends AbstractDbDialect {
     @Override
     public String getDbName(DbName dbName) {
         int level = dbName == null ? 1 : dbName.getLevel() + 1;
-        // Only one level is used: database
+        // 只有一个层级：数据库（库）
         if (level == 1) {
             return "SELECT schema_name AS DBNAME, 1 AS TOTALLEVELS \n" +
                     "FROM information_schema.schemata\n" +
                     "WHERE schema_name NOT IN ('information_schema','mysql','performance_schema','sys')";
         }
-        // No second layer
+        // 没有第二层
         throw new UnsupportedOperationException("MySQL only has one level");
     }
 
 
     /**
-     * Function description: Statistics of physical space usage information of each database (Schema) in MySQL.
-     * Data source: information_schema.tables.
+     * 功能说明：统计 MySQL 中各数据库（Schema）的物理空间使用信息。
+     * 数据来源：information_schema.tables。
      * <p>
-     * Query result field description:
+     * 查询结果字段说明：
      * -------------------------------------------------------------------------
-     * dbName: Database name (Schema name).
-     * tableCount: The number of tables in the database (only counts BASE TABLE type, excluding views).
-     * viewCount: The number of views in the database (only counts VIEW type).
-     * dataSizeMB: The total size of the data file (in MB), which is the sum of data_length of all tables.
-     * indexSizeMB: The total size of the index file (unit MB), that is, the sum of index_length of all tables.
-     * totalSizeMB: The total space occupied by data + index (in MB).
-     * rowCountApprox: The approximate sum of the number of records in each table (InnoDB is an estimate).
-     * collectedAt: Data collection time (timestamp of query execution).
+     * dbName          : 数据库名称（Schema 名）。
+     * tableCount      : 数据库中表的数量（仅统计 BASE TABLE 类型，不含视图）。
+     * viewCount       : 数据库中视图的数量（仅统计 VIEW 类型）。
+     * dataSizeMB      : 数据文件总大小（单位 MB），即所有表 data_length 之和。
+     * indexSizeMB     : 索引文件总大小（单位 MB），即所有表 index_length 之和。
+     * totalSizeMB     : 数据 + 索引的总占用空间（单位 MB）。
+     * rowCountApprox  : 各表记录数的近似总和（InnoDB 为估算值）。
+     * collectedAt     : 数据采集时间（执行查询的时间戳）。
      * -------------------------------------------------------------------------
      */
 //    @Override
@@ -446,73 +530,52 @@ public class MySqlDialect extends AbstractDbDialect {
     }
 
     @Override
-    public String getFlinkSQL(DbQueryProperty property, String flinkTableName, String tableName, String tableFieldName) {
-        String sql = "CREATE TABLE ${flinkTableName} (${tableFieldName}) " +
-                "WITH ( 'connector' = 'jdbc'," +
-                "'url' = 'jdbc:mysql://${host}:${port}/${dbName}?useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai'," +
-                "'table-name' = '${tableName}'," +
-                "'username' = '${username}'," +
-                "'password' = '${password}')";
-        sql = StringUtils
-                .replace(sql, "${flinkTableName}", flinkTableName)
-                .replace("${tableName}", tableName)
-                .replace("${host}", property.getHost())
-                .replace("${tableFieldName}", tableFieldName)
-                .replace("${port}", String.valueOf(property.getPort()))
-                .replace("${dbName}", property.getDbName())
-                .replace("${username}", property.getUsername())
-                .replace("${password}", property.getPassword());
-        return sql;
+    public String quoteIdentifier(String identifier) {
+        return "`" + identifier + "`";
     }
 
     @Override
-    public String getFlinkCDCSQL(DbQueryProperty property, String flinkTableName, String tableName, String tableFieldName) {
-        String sql = "CREATE TABLE ${flinkTableName} (${tableFieldName}) " +
-                "WITH ( 'connector' = 'mysql-cdc'," +
-                " 'hostname' = '${host}' ," +
-                "'port' = '${port}' ," +
-                "'username' = '${username}' ," +
-                "'password' = '${password}'," +
-                "'database-name' = '${dbName}' ," +
-                "'table-name' = '${tableName}' ," +
-                "'server-time-zone' = 'Asia/Shanghai'," +
-                "'scan.incremental.snapshot.enabled' = 'true'," +
-                "'debezium.snapshot.mode'='initial'" +
-                ")";
-        sql = StringUtils
-                .replace(sql, "${flinkTableName}", flinkTableName)
-                .replace("${tableName}", tableName)
-                .replace("${host}", property.getHost())
-                .replace("${tableFieldName}", tableFieldName)
-                .replace("${port}", String.valueOf(property.getPort()))
-                .replace("${dbName}", property.getDbName())
-                .replace("${username}", property.getUsername())
-                .replace("${password}", property.getPassword());
-        return sql;
+    public String getInsertOrUpdateSql(DbQueryProperty writerProperty, String tableName, List<String> selectedColumns, List<String> column) {
+        tableName = getTableName(writerProperty, tableName);
+        List<String> valueHolders = new ArrayList<>(column.size());
+        for (int i = 0; i < column.size(); i++) {
+            valueHolders.add("?");
+        }
+        List<String> quotedColumns = new ArrayList<>(column.size());
+        for (String col : column) {
+            quotedColumns.add(quoteIdentifier(col));
+        }
+        String writeDataSqlTemplate = new StringBuilder()
+                .append("INSERT INTO %s (")
+                .append(StringUtils.join(quotedColumns, ","))
+                .append(") VALUES(")
+                .append(StringUtils.join(valueHolders, ","))
+                .append(")")
+                .append(onDuplicateKeyUpdateString(column))
+                .toString();
+        return String.format(writeDataSqlTemplate, tableName);
     }
 
-    @Override
-    public String getFlinkSinkSQL(DbQueryProperty property, JSONObject config, String flinkTableName, String tableName, String tableFieldName) {
-        String sql = "CREATE TABLE ${flinkTableName} (${tableFieldName}) " +
-                "WITH ( 'connector' = 'jdbc'," +
-                "'url' = 'jdbc:mysql://${host}:${port}/${dbName}?useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai'," +
-                "'table-name' = '${tableName}'," +
-                "'username' = '${username}'," +
-                "'password' = '${password}'," +
-                "'sink.buffer-flush.max-rows' = '${batchSize}'," +
-                "'sink.buffer-flush.interval' = '1s'" +
-                ")";
-        sql = StringUtils
-                .replace(sql, "${flinkTableName}", flinkTableName)
-                .replace("${tableName}", tableName)
-                .replace("${host}", property.getHost())
-                .replace("${tableFieldName}", tableFieldName)
-                .replace("${port}", String.valueOf(property.getPort()))
-                .replace("${dbName}", property.getDbName())
-                .replace("${username}", property.getUsername())
-                .replace("${password}", property.getPassword())
-                .replace("${batchSize}", String.valueOf(config.getIntValue("batchSize", 100)));
-        return sql;
+    private String onDuplicateKeyUpdateString(List<String> columnHolders) {
+        if (columnHolders == null || columnHolders.size() < 1) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append(" ON DUPLICATE KEY UPDATE ");
+        boolean first = true;
+        for (String col : columnHolders) {
+            if (!first) {
+                sb.append(",");
+            } else {
+                first = false;
+            }
+            String quoted = quoteIdentifier(col);
+            sb.append(quoted);
+            sb.append("=VALUES(");
+            sb.append(quoted);
+            sb.append(")");
+        }
+        return sb.toString();
     }
 
     @Override
@@ -521,6 +584,11 @@ public class MySqlDialect extends AbstractDbDialect {
             DbTable entity = new DbTable();
             entity.setTableName(rs.getString("TABLENAME"));
             entity.setTableComment(rs.getString("TABLECOMMENT"));
+            // 未开启统计时结果集没有该列；SQL NULL 不能映射成零。
+            if (DatabaseUtil.hasColumn(rs, "COLUMNCOUNT")) {
+                int columnCount = rs.getInt("COLUMNCOUNT");
+                entity.setColumnCount(rs.wasNull() ? null : columnCount);
+            }
             return entity;
         };
     }
@@ -529,12 +597,12 @@ public class MySqlDialect extends AbstractDbDialect {
     public String trainToJdbcUrl(DbQueryProperty property) {
         String url = DbType.getDbType(property.getDbType()).getUrl();
         if (org.springframework.util.StringUtils.isEmpty(url)) {
-            throw new DataQueryException("db.error.invalid.dbtype", "Invalid database type");
+            throw new DataQueryException("无效数据库类型!");
         }
         url = url.replace("${host}", property.getHost());
         url = url.replace("${port}", String.valueOf(property.getPort()));
         url = url.replace("${dbName}", property.getDbName());
-        //Determine whether to enable ssl
+        //判断是否开启ssl
         if (checkUseSSL(property)) {
             url = url.replace("useSSL=false", "useSSL=true");
             JSONObject sslConfig = (JSONObject) property.getDatasourceConfig().get("sslConfig");
@@ -545,13 +613,14 @@ public class MySqlDialect extends AbstractDbDialect {
             StringBuilder urlStrBuilder = new StringBuilder(url);
             urlStrBuilder.append("&requireSSL=true")
                     .append("&verifyServerCertificate=true")
-                    .append("&trustCertificateKeyStoreUrl=").append(trustCertificateKeyStoreUrl)
-                    .append("&trustCertificateKeyStorePassword=").append(sslConfig.getString("trustCertificateKeyStorePassword"));
+                    .append("&trustCertificateKeyStoreUrl=")
+                    .append(trustCertificateKeyStoreUrl)
+                    .append("&trustCertificateKeyStorePassword=")
+                    .append(sslConfig.getString("trustCertificateKeyStorePassword"));
             url = urlStrBuilder.toString();
         }
         return url;
     }
-
 
     @Override
     public String updateTableComment(DbQueryProperty dbQueryProperty, String tableName, String tableComment) {
@@ -563,7 +632,7 @@ public class MySqlDialect extends AbstractDbDialect {
     @Override
     public String dropColumn(DbQueryProperty dbQueryProperty, String tableName, String colName) {
         String fullTableName = getTableName(dbQueryProperty, tableName);
-        return "ALTER TABLE " + fullTableName + " DROP COLUMN " + escapeReservedKeyword(colName);
+        return "ALTER TABLE " + fullTableName + " DROP COLUMN " + quoteIdentifier(colName);
     }
 
     @Override
@@ -573,7 +642,7 @@ public class MySqlDialect extends AbstractDbDialect {
 
         StringBuilder sql = new StringBuilder();
         sql.append("ALTER TABLE ").append(fullTableName).append(" MODIFY ");
-        sql.append(escapeReservedKeyword(column.getColName())).append(" ");
+        sql.append(quoteIdentifier(column.getColName())).append(" ");
 
         String columnType = column.getDataType();
         switch (columnType) {
@@ -645,7 +714,7 @@ public class MySqlDialect extends AbstractDbDialect {
         }
 
         if (StringUtils.isNotEmpty(column.getDataDefault())) {
-            sql.append(" DEFAULT ").append(column.getDataDefault());
+            appendMySqlDefaultClause(sql, columnType, column.getDataDefault());
         } else if (column.getNullable()) {
             sql.append(" DEFAULT NULL");
         }
@@ -666,7 +735,7 @@ public class MySqlDialect extends AbstractDbDialect {
 
         StringBuilder sql = new StringBuilder();
         sql.append("ALTER TABLE ").append(fullTableName).append(" ADD ");
-        sql.append(escapeReservedKeyword(column.getColName())).append(" ");
+        sql.append(quoteIdentifier(column.getColName())).append(" ");
 
         String columnType = column.getDataType();
         switch (columnType) {
@@ -738,7 +807,7 @@ public class MySqlDialect extends AbstractDbDialect {
         }
 
         if (StringUtils.isNotEmpty(column.getDataDefault())) {
-            sql.append(" DEFAULT ").append(column.getDataDefault());
+            appendMySqlDefaultClause(sql, columnType, column.getDataDefault());
         } else if (column.getNullable()) {
             sql.append(" DEFAULT NULL");
         }
@@ -757,10 +826,10 @@ public class MySqlDialect extends AbstractDbDialect {
         List<String> sqlList = new ArrayList<>();
         String fullTableName = getTableName(dbQueryProperty, tableName);
 
-        // First delete the existing primary key constraint
+        // 首先删除现有的主键约束
         sqlList.add("ALTER TABLE " + fullTableName + " DROP PRIMARY KEY");
 
-        // If a new primary key field list is provided, add a new primary key constraint
+        // 如果提供了新的主键字段列表，则添加新的主键约束
         if (colKeyDbColumnList != null && !colKeyDbColumnList.isEmpty()) {
             StringBuilder sql = new StringBuilder();
             sql.append("ALTER TABLE ").append(fullTableName).append(" ADD PRIMARY KEY (");
@@ -769,7 +838,7 @@ public class MySqlDialect extends AbstractDbDialect {
                 if (i > 0) {
                     sql.append(", ");
                 }
-                sql.append(escapeReservedKeyword(colKeyDbColumnList.get(i).getColName()));
+                sql.append(quoteIdentifier(colKeyDbColumnList.get(i).getColName()));
             }
 
             sql.append(")");
@@ -786,7 +855,7 @@ public class MySqlDialect extends AbstractDbDialect {
             case "varchar":
             case "varchar2":
             case "VARCHAR":
-            case "VARCHAR2":  // MySQL does not support VARCHAR2, mapping to VARCHAR
+            case "VARCHAR2":  // MySQL不支持VARCHAR2，映射为VARCHAR
                 return "VARCHAR";
             case "CHAR":
             case "char":
@@ -831,8 +900,67 @@ public class MySqlDialect extends AbstractDbDialect {
             case "YEAR":
                 return "YEAR";
             default:
-                return columnType; // Handle unknown types by default
+                return columnType; // 默认处理未知类型
         }
+    }
+
+    private void appendMySqlDefaultClause(StringBuilder sql, String dataType, String defaultValue) {
+        if (StringUtils.isBlank(defaultValue)) {
+            return;
+        }
+        sql.append(" DEFAULT ").append(mySqlDefaultExpression(dataType, defaultValue));
+    }
+
+    private String mySqlDefaultExpression(String dataType, String defaultValue) {
+        String def = normalizeDefaultValue(defaultValue);
+        if (StringUtils.isBlank(def)
+                || isQuotedDefault(def)
+                || isMySqlFunctionDefault(def)
+                || isNumericDefault(def)) {
+            return def;
+        }
+        String type = dataType == null ? "" : dataType.trim().toUpperCase();
+        if (isMySqlStringOrTemporalType(type)) {
+            return "'" + DatabaseUtil.escapeSingleQuotes(def) + "'";
+        }
+        return def;
+    }
+
+    private String normalizeDefaultValue(String defaultValue) {
+        String def = defaultValue == null ? "" : defaultValue.trim();
+        while (def.length() >= 2 && def.startsWith("(") && def.endsWith(")")) {
+            def = def.substring(1, def.length() - 1).trim();
+        }
+        return def;
+    }
+
+    private boolean isQuotedDefault(String defaultValue) {
+        return defaultValue.length() >= 2 && defaultValue.startsWith("'") && defaultValue.endsWith("'");
+    }
+
+    private boolean isNumericDefault(String defaultValue) {
+        return defaultValue.matches("^-?\\d+(\\.\\d+)?$");
+    }
+
+    private boolean isMySqlFunctionDefault(String defaultValue) {
+        String def = defaultValue.trim().toUpperCase();
+        return "CURRENT_TIMESTAMP".equals(def)
+                || "CURRENT_DATE".equals(def)
+                || "CURRENT_TIME".equals(def)
+                || "LOCALTIME".equals(def)
+                || "LOCALTIMESTAMP".equals(def)
+                || "NOW()".equals(def)
+                || "UUID()".equals(def)
+                || "NULL".equals(def)
+                || isDefaultFunctionExpression(def);
+    }
+
+    private boolean isMySqlStringOrTemporalType(String dataType) {
+        return dataType.contains("CHAR")
+                || dataType.contains("TEXT")
+                || dataType.contains("DATE")
+                || dataType.contains("TIME")
+                || dataType.contains("YEAR");
     }
 
     @Override

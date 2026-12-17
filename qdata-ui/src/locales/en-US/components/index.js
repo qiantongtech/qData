@@ -103,6 +103,7 @@ export default {
   },
   qtWrap: {
     hideSearch: 'Hide Search',
+    showSearch: 'Show Search',
     showHideColumns: 'Show/Hide Columns'
   },
   qtSearchBar: {

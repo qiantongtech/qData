@@ -33,14 +33,6 @@ export function listDppEtlTask(query) {
   })
 }
 
-// Query data integration task details
-export function getDppEtlTask(id) {
-  return request({
-    url: '/dpp/etlTask/' + id,
-    method: 'get'
-  })
-}
-
 // Add new data integration task
 export function addDppEtlTask(data) {
   return request({
@@ -61,7 +53,9 @@ export function updateDppEtlTask(data) {
 
 // Delete data integration tasks
 export function delDppEtlTask(id) {
-  console.log("🚀 ~ delDppEtlTask ~ id:", id)
+  if (!id || (Array.isArray(id) && !id.length)) {
+    return Promise.reject(new Error('删除任务ID不能为空'))
+  }
   return request({
     url: '/dpp/etlTask/' + id,
     method: 'delete'
@@ -79,7 +73,8 @@ export function getTablesByDataSourceId(ID) {
   console.log("🚀 ~ tableList ~ ID:", ID)
   return request({
     url: '/da/dataSource/tableList/' + ID.datasourceId,
-    method: 'get'
+    method: 'get',
+    params: { tableName: ID.tableName }
   });
 }
 // table fields
@@ -131,26 +126,9 @@ export function createProcessDefinition(data) {
   })
 }
 // New interface data integration dag
-export function createProcessDefinitions(data) {
-  return request({
-    // url: '/dpp/etlTask/createProcessDefinitionEx',
-    url: '/dpp/etlTask/createEtlTask',
-    method: 'post',
-    data: data
-  })
-}
-// New interface data integration dag
 export function createEtlTaskFrontPostposition(data) {
   return request({
     url: '/dpp/etlTask/createEtlTaskFrontPostposition',
-    method: 'post',
-    data: data
-  })
-}
-// Online and offline
-export function updateReleaseTask(data) {
-  return request({
-    url: '/dpp/etlTask/updateReleaseTask',
     method: 'post',
     data: data
   })
@@ -304,8 +282,6 @@ export function getLogByTaskInstanceId(query) {
   })
 }
 
-
-
 // api input component - automatic parsing from resulting JSON
 export function getResponseColumnReqVO(data) {
   return request({
@@ -334,5 +310,33 @@ export function execute(taskInstanceId, executeType) {
   return request({
     url: `/dpp/etlExecutors/execute/${taskInstanceId}/${executeType}`,
     method: 'post'
+  })
+}
+
+// 查询子流程列表
+export function getSubProcessList(query) {
+  return request({
+    url: '/dpp/etlTask/selectList',
+    method: 'get',
+    params: query
+  })
+}
+
+// 根据任务编码获取主参数
+export function getMainArgsByTaskCode(taskCode) {
+  return request({
+    url: '/dpp/etlTask/getMainArgsByTaskCode',
+    method: 'get',
+    params: { taskCode }
+  })
+}
+
+
+// 组件校验通用方法
+export function etlComponetVerify(data) {
+  return request({
+    url: '/dpp/etlComponetVerify/componet',
+    method: 'post',
+    data: data
   })
 }

@@ -26,9 +26,9 @@ package tech.qiantong.qdata.module.dpp.controller.admin.etl.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 import javax.validation.constraints.Size;
+import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 /**
  * Data Integration Task Node Relation Create/Update Request VO DPP_ETL_TASK_NODE_REL
@@ -36,7 +36,7 @@ import javax.validation.constraints.Size;
  * @author qdata
  * @date 2025-02-13
  */
-@Schema(description = "Data Integration Task Node Relation Save Request VO")
+@Schema(description = "数据集成任务节点关系 Response VO")
 @Data
 public class DppEtlTaskNodeRelSaveReqVO extends BaseEntity {
 

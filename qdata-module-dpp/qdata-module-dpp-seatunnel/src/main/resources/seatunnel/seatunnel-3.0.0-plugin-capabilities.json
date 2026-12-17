@@ -1,0 +1,4744 @@
+{
+  "seatunnelVersion": "3.0.0",
+  "source": "Apache SeaTunnel v3.0.0 tag: docs/en and connector source code",
+  "plugins": [
+    {
+      "type": "sink",
+      "name": "ActiveMQ",
+      "docs": [
+        "docs/en/connectors/sink/Activemq.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "aerospike",
+      "docs": [
+        "docs/en/connectors/sink/Aerospike.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "Airtable",
+      "docs": [
+        "docs/en/connectors/sink/Airtable.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "multi_table_sink_replica"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "AmazonDynamoDB",
+      "docs": [
+        "docs/en/connectors/sink/AmazonDynamoDB.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "AmazonSqs",
+      "docs": [
+        "docs/en/connectors/sink/AmazonSqs.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "Assert",
+      "docs": [
+        "docs/en/connectors/sink/Assert.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "batch": true,
+        "stream": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "AzureQueueStorage",
+      "docs": [
+        "docs/en/connectors/sink/AzureQueueStorage.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "BigQuery",
+      "docs": [
+        "docs/en/connectors/sink/BigQuery.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "cdc": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "custom_sql",
+        "data_save_mode",
+        "schema_save_mode"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "BosFile",
+      "docs": [
+        "docs/en/connectors/sink/BosFile.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "date_format",
+        "datetime_format",
+        "enable_header_write",
+        "time_format"
+      ],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "Cassandra",
+      "docs": [
+        "docs/en/connectors/sink/Cassandra.md"
+      ],
+      "features": {
+        "exactly-once": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "Clickhouse",
+      "docs": [
+        "docs/en/connectors/sink/Clickhouse.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "multi_table_sink_replica",
+        "server_time_zone"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "ClickhouseFile",
+      "docs": [
+        "docs/en/connectors/sink/ClickhouseFile.md"
+      ],
+      "features": {
+        "exactly-once": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "server_time_zone"
+      ],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "Console",
+      "docs": [
+        "docs/en/connectors/sink/Console.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "CosFile",
+      "docs": [
+        "docs/en/connectors/sink/CosFile.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "csv_string_quote_mode",
+        "max_rows_in_memory",
+        "merge_update_event",
+        "schema_evolution_enabled",
+        "sheet_max_rows",
+        "sheet_name"
+      ],
+      "ruleOptionsNotDocumented": [
+        "date_format",
+        "datetime_format",
+        "enable_header_write",
+        "time_format"
+      ],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "Couchbase",
+      "docs": [
+        "docs/en/connectors/sink/Couchbase.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "Databend",
+      "docs": [
+        "docs/en/connectors/sink/Databend.md"
+      ],
+      "features": {
+        "multiTableWrite": false,
+        "exactly-once": true,
+        "cdc": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [
+        "conflict_key",
+        "enable_delete"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "DataHub",
+      "docs": [
+        "docs/en/connectors/sink/Datahub.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "multi_table_sink_replica"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "DeepLake",
+      "docs": [
+        "docs/en/connectors/sink/DeepLake.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "batch": true,
+        "stream": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "DingTalk",
+      "docs": [
+        "docs/en/connectors/sink/DingTalk.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "Doris",
+      "docs": [
+        "docs/en/connectors/sink/Doris.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "cdc": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "case_sensitive"
+      ],
+      "ruleOptionsNotDocumented": [
+        "default-database",
+        "multi_table_sink_replica"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Druid",
+      "docs": [
+        "docs/en/connectors/sink/Druid.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "multi_table_sink_replica"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Easysearch",
+      "docs": [
+        "docs/en/connectors/sink/Easysearch.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": true,
+        "batch": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "Elasticsearch",
+      "docs": [
+        "docs/en/connectors/sink/Elasticsearch.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "EmailSink",
+      "docs": [
+        "docs/en/connectors/sink/Email.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Feishu",
+      "docs": [
+        "docs/en/connectors/sink/Feishu.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Fluss",
+      "docs": [
+        "docs/en/connectors/sink/Fluss.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "FtpFile",
+      "docs": [
+        "docs/en/connectors/sink/FtpFile.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "csv_string_quote_mode",
+        "max_rows_in_memory",
+        "schema_evolution_enabled",
+        "sheet_max_rows",
+        "sheet_name"
+      ],
+      "ruleOptionsNotDocumented": [
+        "date_format",
+        "datetime_format",
+        "time_format"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "GcsFile",
+      "docs": [
+        "docs/en/connectors/sink/GcsFile.md"
+      ],
+      "features": {
+        "batch": true,
+        "exactly-once": true,
+        "parallelism": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "date_format",
+        "datetime_format",
+        "multi_table_sink_replica",
+        "parquet_avro_write_fixed_as_int96",
+        "parquet_avro_write_timestamp_as_int96",
+        "time_format",
+        "xml_root_tag",
+        "xml_row_tag",
+        "xml_use_attr_format"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "GoogleBigtable",
+      "docs": [
+        "docs/en/connectors/sink/GoogleBigtable.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "batch": true,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "GoogleFirestore",
+      "docs": [
+        "docs/en/connectors/sink/GoogleFirestore.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "batch": true,
+        "stream": true,
+        "multiTableWrite": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "GooglePubSub",
+      "docs": [
+        "docs/en/connectors/sink/GooglePubSub.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "GraphQL",
+      "docs": [
+        "docs/en/connectors/sink/GraphQL.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "connect_timeout_ms",
+        "headers",
+        "params",
+        "retry",
+        "retry_backoff_max_ms",
+        "retry_backoff_multiplier_ms",
+        "socket_timeout_ms",
+        "url"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Hbase",
+      "docs": [
+        "docs/en/connectors/sink/Hbase.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "HdfsFile",
+      "docs": [
+        "docs/en/connectors/sink/HdfsFile.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "csv_string_quote_mode",
+        "max_rows_in_memory",
+        "merge_update_event",
+        "schema_evolution_enabled",
+        "sheet_max_rows",
+        "sheet_name"
+      ],
+      "ruleOptionsNotDocumented": [
+        "date_format",
+        "datetime_format",
+        "time_format"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Hive",
+      "docs": [
+        "docs/en/connectors/sink/Hive.md"
+      ],
+      "features": {
+        "multiTableWrite": true,
+        "exactly-once": true
+      },
+      "documentedOptionsNotInRule": [
+        "compress_codec",
+        "hdfs_site_path",
+        "krb5_path"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Http",
+      "docs": [
+        "docs/en/connectors/sink/Http.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Hudi",
+      "docs": [
+        "docs/en/connectors/sink/Hudi.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "data_save_mode",
+        "database",
+        "precombine_field",
+        "schema_save_mode"
+      ],
+      "ruleOptionsNotDocumented": [
+        "multi_table_sink_replica"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "HugeGraph",
+      "docs": [
+        "docs/en/connectors/sink/HugeGraph.md"
+      ],
+      "features": {
+        "batch": true,
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "dateFormat",
+        "enableLabelIndex",
+        "extraDateFormats",
+        "fieldMapping",
+        "frequency",
+        "idFields",
+        "idStrategy",
+        "ignored",
+        "label",
+        "listFormat",
+        "mapping",
+        "notNullableKeys",
+        "nullValues",
+        "nullableKeys",
+        "properties",
+        "sortKeys",
+        "sourceConfig",
+        "tablePath",
+        "targetConfig",
+        "timeZone",
+        "ttl",
+        "ttlStartTime",
+        "type",
+        "unfold",
+        "unfoldSource",
+        "unfoldTarget",
+        "updateStrategies",
+        "userdata",
+        "valueMapping"
+      ],
+      "ruleOptionsNotDocumented": [
+        "allow_cascade_delete_unmapped_edges",
+        "multi_table_sink_replica"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Iceberg",
+      "docs": [
+        "docs/en/connectors/sink/Iceberg.md"
+      ],
+      "features": {
+        "cdc": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "InfluxDB",
+      "docs": [
+        "docs/en/connectors/sink/InfluxDB.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "IoTDB",
+      "docs": [
+        "docs/en/connectors/sink/IoTDB.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "cdc": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "IoTDBv2",
+      "docs": [
+        "docs/en/connectors/sink/IoTDBv2.md"
+      ],
+      "features": {
+        "exactly-once": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "Jdbc",
+      "docs": [
+        "docs/en/connectors/sink/Cloudberry.md",
+        "docs/en/connectors/sink/DB2.md",
+        "docs/en/connectors/sink/DuckDB.md",
+        "docs/en/connectors/sink/Greenplum.md",
+        "docs/en/connectors/sink/Jdbc.md",
+        "docs/en/connectors/sink/Kingbase.md",
+        "docs/en/connectors/sink/Mysql.md",
+        "docs/en/connectors/sink/OceanBase.md",
+        "docs/en/connectors/sink/Oracle.md",
+        "docs/en/connectors/sink/Phoenix.md",
+        "docs/en/connectors/sink/PostgreSql.md",
+        "docs/en/connectors/sink/Redshift.md",
+        "docs/en/connectors/sink/Snowflake.md",
+        "docs/en/connectors/sink/SqlServer.md",
+        "docs/en/connectors/sink/Vertica.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "cdc": true,
+        "batch": true,
+        "stream": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "access_key_id",
+        "connect_timeout_ms",
+        "kerberos_keytab_path",
+        "kerberos_principal",
+        "krb5_path",
+        "properties",
+        "region",
+        "secret_access_key",
+        "socket_timeout_ms",
+        "table",
+        "use_kerberos"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Kafka",
+      "docs": [
+        "docs/en/connectors/sink/Kafka.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "cdc": false
+      },
+      "documentedOptionsNotInRule": [
+        "field_delimiter",
+        "kafka_headers_fields",
+        "kafka_message_value_fields",
+        "protobuf_message_name",
+        "protobuf_schema"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "Kudu",
+      "docs": [
+        "docs/en/connectors/sink/Kudu.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Lance",
+      "docs": [
+        "docs/en/connectors/sink/Lance.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "batch": true,
+        "stream": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "namespace_ids",
+        "root_namespace_path",
+        "table"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "LocalFile",
+      "docs": [
+        "docs/en/connectors/sink/LocalFile.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "csv_string_quote_mode",
+        "max_rows_in_memory",
+        "merge_update_event",
+        "schema_evolution_enabled",
+        "sheet_max_rows",
+        "sheet_name"
+      ],
+      "ruleOptionsNotDocumented": [
+        "date_format",
+        "datetime_format",
+        "multi_table_sink_replica",
+        "time_format"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Maxcompute",
+      "docs": [
+        "docs/en/connectors/sink/Maxcompute.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "insert_strategy"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Mem0",
+      "docs": [
+        "docs/en/connectors/sink/Mem0.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "agent_id_field",
+        "api_base_url",
+        "api_key",
+        "app_id_field",
+        "messages_field",
+        "metadata_field",
+        "retry",
+        "retry_backoff_max_ms",
+        "retry_backoff_multiplier_ms",
+        "run_id_field",
+        "user_id_field"
+      ],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "Milvus",
+      "docs": [
+        "docs/en/connectors/sink/Milvus.md"
+      ],
+      "features": {
+        "batch": true,
+        "exactly-once": true,
+        "column-projection": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "MongoDB",
+      "docs": [
+        "docs/en/connectors/sink/MongoDB.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "cdc": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "transaction"
+      ],
+      "ruleOptionsNotDocumented": [
+        "multi_table_sink_replica"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "MQTT",
+      "docs": [
+        "docs/en/connectors/sink/Mqtt.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "NatsJetStream",
+      "docs": [
+        "docs/en/connectors/sink/NatsJetStream.md"
+      ],
+      "features": {
+        "exactly-once": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "NebulaGraph",
+      "docs": [
+        "docs/en/connectors/sink/NebulaGraph.md"
+      ],
+      "features": {
+        "batch": true,
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "Neo4j",
+      "docs": [
+        "docs/en/connectors/sink/Neo4j.md"
+      ],
+      "features": {
+        "exactly-once": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "ObsFile",
+      "docs": [
+        "docs/en/connectors/sink/ObsFile.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "max_rows_in_memory",
+        "merge_update_event",
+        "schema_evolution_enabled",
+        "sheet_max_rows",
+        "sheet_name"
+      ],
+      "ruleOptionsNotDocumented": [
+        "date_format",
+        "datetime_format",
+        "filename_extension",
+        "time_format"
+      ],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "OssFile",
+      "docs": [
+        "docs/en/connectors/sink/OssFile.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "csv_string_quote_mode",
+        "max_rows_in_memory",
+        "merge_update_event",
+        "schema_evolution_enabled",
+        "sheet_max_rows",
+        "sheet_name"
+      ],
+      "ruleOptionsNotDocumented": [
+        "date_format",
+        "datetime_format",
+        "multi_table_sink_replica",
+        "time_format"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "OssJindoFile",
+      "docs": [
+        "docs/en/connectors/sink/OssJindoFile.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "csv_string_quote_mode",
+        "max_rows_in_memory",
+        "merge_update_event",
+        "schema_evolution_enabled",
+        "sheet_max_rows",
+        "sheet_name"
+      ],
+      "ruleOptionsNotDocumented": [
+        "date_format",
+        "datetime_format",
+        "enable_header_write",
+        "time_format"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Paimon",
+      "docs": [
+        "docs/en/connectors/sink/Paimon.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "cdc": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "dynamic-bucket.initial-buckets",
+        "dynamic-bucket.target-row-num"
+      ],
+      "ruleOptionsNotDocumented": [
+        "multi_table_sink_replica"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Prometheus",
+      "docs": [
+        "docs/en/connectors/sink/Prometheus.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Pulsar",
+      "docs": [
+        "docs/en/connectors/sink/Pulsar.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Qdrant",
+      "docs": [
+        "docs/en/connectors/sink/Qdrant.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "multi_table_sink_replica"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "RabbitMQ",
+      "docs": [
+        "docs/en/connectors/sink/Rabbitmq.md"
+      ],
+      "features": {
+        "exactly-once": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "for_e2e_testing"
+      ],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "Redis",
+      "docs": [
+        "docs/en/connectors/sink/Redis.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Rocketmq",
+      "docs": [
+        "docs/en/connectors/sink/RocketMQ.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "cdc": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "S3File",
+      "docs": [
+        "docs/en/connectors/sink/S3File.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "csv_string_quote_mode",
+        "max_rows_in_memory",
+        "merge_update_event",
+        "schema_evolution_enabled",
+        "sheet_max_rows",
+        "sheet_name"
+      ],
+      "ruleOptionsNotDocumented": [
+        "date_format",
+        "datetime_format",
+        "multi_table_sink_replica",
+        "time_format"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "S3Redshift",
+      "docs": [
+        "docs/en/connectors/sink/S3-Redshift.md"
+      ],
+      "features": {
+        "exactly-once": true
+      },
+      "documentedOptionsNotInRule": [
+        "access_secret",
+        "batch_size",
+        "filename_time_format"
+      ],
+      "ruleOptionsNotDocumented": [
+        "fs.s3a.aws.credentials.provider",
+        "secret_key"
+      ],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "Salesforce",
+      "docs": [
+        "docs/en/connectors/sink/Salesforce.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "SelectDBCloud",
+      "docs": [
+        "docs/en/connectors/sink/SelectDB-Cloud.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "cdc": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "sink.flush.queue-size",
+        "sink.label-prefix"
+      ],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "SensorsData",
+      "docs": [
+        "docs/en/connectors/sink/SensorsData.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false
+      },
+      "documentedOptionsNotInRule": [
+        "consumer",
+        "distinct_id_by_identities",
+        "null_as_profile_unset",
+        "server_url"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "Sentry",
+      "docs": [
+        "docs/en/connectors/sink/Sentry.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "SftpFile",
+      "docs": [
+        "docs/en/connectors/sink/SftpFile.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "csv_string_quote_mode",
+        "max_rows_in_memory",
+        "merge_update_event",
+        "schema_evolution_enabled",
+        "sheet_max_rows",
+        "sheet_name"
+      ],
+      "ruleOptionsNotDocumented": [
+        "date_format",
+        "datetime_format",
+        "multi_table_sink_replica",
+        "time_format"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Slack",
+      "docs": [
+        "docs/en/connectors/sink/Slack.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "Sls",
+      "docs": [
+        "docs/en/connectors/sink/Sls.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "SNMP",
+      "docs": [
+        "docs/en/connectors/sink/SNMP.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "Socket",
+      "docs": [
+        "docs/en/connectors/sink/Socket.md"
+      ],
+      "features": {
+        "exactly-once": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "StarRocks",
+      "docs": [
+        "docs/en/connectors/sink/StarRocks.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": true,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "multi_table_sink_replica"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Tablestore",
+      "docs": [
+        "docs/en/connectors/sink/Tablestore.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "per-table"
+    },
+    {
+      "type": "sink",
+      "name": "TDengine",
+      "docs": [
+        "docs/en/connectors/sink/TDengine.md"
+      ],
+      "features": {
+        "exactly-once": true,
+        "cdc": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [
+        "write_columns"
+      ],
+      "ruleOptionsNotDocumented": [
+        "multi_table_sink_replica"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Typesense",
+      "docs": [
+        "docs/en/connectors/sink/Typesense.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": true,
+        "multiTableWrite": true,
+        "batch": true,
+        "stream": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "WeChat",
+      "docs": [
+        "docs/en/connectors/sink/Enterprise-WeChat.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "multiTableWrite": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "sink",
+      "name": "Zendesk",
+      "docs": [
+        "docs/en/connectors/sink/Zendesk.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableWrite": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "multi_table_sink_replica"
+      ],
+      "multiTableWrite": "native"
+    },
+    {
+      "type": "source",
+      "name": "Airtable",
+      "docs": [
+        "docs/en/connectors/source/Airtable.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [
+        "connect_timeout_ms",
+        "enable_multi_lines",
+        "socket_timeout_ms"
+      ],
+      "ruleOptionsNotDocumented": [
+        "poll_interval_millis",
+        "retry",
+        "retry_backoff_max_ms",
+        "retry_backoff_multiplier_ms"
+      ],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() throws UnsupportedOperationException outside BATCH",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "AmazonDocumentDB",
+      "docs": [
+        "docs/en/connectors/source/AmazonDocumentDB.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": false,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "AmazonDynamoDB",
+      "docs": [
+        "docs/en/connectors/source/AmazonDynamoDB.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": false,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "AmazonSqs",
+      "docs": [
+        "docs/en/connectors/source/AmazonSqs.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "AzureCosmosDB",
+      "docs": [
+        "docs/en/connectors/source/AzureCosmosDB.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": false,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "AzureQueueStorage",
+      "docs": [
+        "docs/en/connectors/source/AzureQueueStorage.md"
+      ],
+      "features": {
+        "batch": false,
+        "stream": true,
+        "exactly-once": false,
+        "cdc": false,
+        "multiTableRead": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": false,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() throws when job mode is not STREAMING",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "BosFile",
+      "docs": [
+        "docs/en/connectors/source/BosFile.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": true,
+        "column-projection": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [
+        "binary_chunk_size",
+        "binary_complete_file_mode",
+        "csv_use_header_line",
+        "file_filter_modified_end",
+        "file_filter_modified_start",
+        "sort_files_by_modification_time"
+      ],
+      "ruleOptionsNotDocumented": [
+        "field_delimiter",
+        "markdown_rag_metadata_enabled",
+        "null_format",
+        "pdf_rag_metadata_enabled"
+      ],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "BaseFileSource#getBoundedness() returns BOUNDED; factory declares no discovery_mode",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Cassandra",
+      "docs": [
+        "docs/en/connectors/source/Cassandra.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Clickhouse",
+      "docs": [
+        "docs/en/connectors/source/Clickhouse.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": true,
+        "multiTableRead": true
+      },
+      "documentedOptionsNotInRule": [
+        "split_size",
+        "table_list"
+      ],
+      "ruleOptionsNotDocumented": [
+        "split.size"
+      ],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "table_list"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "CosFile",
+      "docs": [
+        "docs/en/connectors/source/CosFile.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": true,
+        "column-projection": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [
+        "binary_chunk_size",
+        "binary_complete_file_mode",
+        "csv_use_header_line",
+        "file_filter_modified_end",
+        "file_filter_modified_start",
+        "sort_files_by_modification_time"
+      ],
+      "ruleOptionsNotDocumented": [
+        "field_delimiter",
+        "markdown_rag_metadata_enabled",
+        "null_format",
+        "pdf_rag_metadata_enabled"
+      ],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "BaseFileSource#getBoundedness() returns BOUNDED; factory declares no discovery_mode",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Databend",
+      "docs": [
+        "docs/en/connectors/source/Databend.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "parallelism": true,
+        "multiTableRead": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "DB2-CDC",
+      "docs": [
+        "docs/en/connectors/source/DB2-CDC.md"
+      ],
+      "features": {
+        "batch": false,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": false,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "debezium",
+        "enable_concurrent_read",
+        "startup.specific-offset.pos",
+        "startup.timestamp",
+        "stop.specific-offset.pos",
+        "stop.timestamp"
+      ],
+      "modes": {
+        "BATCH": {
+          "anyOf": [
+            {
+              "key": "stop.mode",
+              "notIn": [
+                "NEVER"
+              ],
+              "default": "NEVER"
+            },
+            {
+              "key": "startup.mode",
+              "in": [
+                "snapshot-only"
+              ],
+              "default": null
+            }
+          ]
+        },
+        "STREAMING": {
+          "allOf": [
+            {
+              "key": "stop.mode",
+              "in": [
+                "NEVER"
+              ],
+              "default": "NEVER"
+            },
+            {
+              "key": "startup.mode",
+              "notIn": [
+                "snapshot-only"
+              ],
+              "default": null
+            }
+          ]
+        }
+      },
+      "modeEvidence": "connector-cdc-base IncrementalSource#getBoundedness(): UNBOUNDED only when stop.mode=NEVER and startup.mode!=snapshot-only; bounded read documented in docs/en/connectors/source/MySQL-CDC.md (stop.mode = \"specific\")",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "database-names",
+        "table-names",
+        "table-pattern"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Doris",
+      "docs": [
+        "docs/en/connectors/source/Doris.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": true,
+        "multiTableRead": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "table_list"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Easysearch",
+      "docs": [
+        "docs/en/connectors/source/Easysearch.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "EdgeSocket",
+      "docs": [
+        "docs/en/connectors/source/EdgeSocket.md"
+      ],
+      "features": {
+        "batch": false,
+        "stream": true,
+        "exactly-once": false,
+        "column-projection": false,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": false,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.UNBOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Elasticsearch",
+      "docs": [
+        "docs/en/connectors/source/Elasticsearch.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "index_list"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "FacebookAds",
+      "docs": [],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "FakeSource",
+      "docs": [
+        "docs/en/connectors/source/FakeSource.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [
+        "auto.increment.enabled",
+        "auto.increment.start",
+        "bigint.max",
+        "bigint.min",
+        "double.max",
+        "double.min",
+        "float.max",
+        "float.min",
+        "int.max",
+        "int.min",
+        "smallint.max",
+        "smallint.min",
+        "string.length",
+        "tinyint.max",
+        "tinyint.min",
+        "vector.float.max",
+        "vector.float.min"
+      ],
+      "ruleOptionsNotDocumented": [
+        "date.day.template",
+        "date.month.template",
+        "date.year.template",
+        "time.hour.template",
+        "time.minute.template",
+        "time.second.template"
+      ],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() follows JobMode (BATCH -> BOUNDED, STREAMING -> UNBOUNDED)",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Firebase",
+      "docs": [
+        "docs/en/connectors/source/Firebase.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Fluss",
+      "docs": [
+        "docs/en/connectors/source/Fluss.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": false,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() follows JobMode (BATCH -> BOUNDED, STREAMING -> UNBOUNDED)",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "FtpFile",
+      "docs": [
+        "docs/en/connectors/source/FtpFile.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": true,
+        "multiTableRead": true
+      },
+      "documentedOptionsNotInRule": [
+        "binary_chunk_size",
+        "binary_complete_file_mode",
+        "csv_use_header_line",
+        "file_filter_modified_end",
+        "file_filter_modified_start",
+        "sort_files_by_modification_time"
+      ],
+      "ruleOptionsNotDocumented": [
+        "field_delimiter",
+        "markdown_rag_metadata_enabled",
+        "pdf_rag_metadata_enabled"
+      ],
+      "modes": {
+        "BATCH": {
+          "allOf": [
+            {
+              "key": "discovery_mode",
+              "notIn": [
+                "CONTINUOUS"
+              ],
+              "default": "ONCE"
+            }
+          ]
+        },
+        "STREAMING": {
+          "allOf": [
+            {
+              "key": "discovery_mode",
+              "in": [
+                "CONTINUOUS"
+              ],
+              "default": "ONCE"
+            }
+          ]
+        }
+      },
+      "modeEvidence": "BaseMultipleTableFileSource#getBoundedness(): UNBOUNDED only when discovery_mode=CONTINUOUS (docs: discovery_mode, scan_interval)",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "GcsFile",
+      "docs": [
+        "docs/en/connectors/source/GcsFile.md"
+      ],
+      "features": {
+        "batch": true,
+        "exactly-once": true,
+        "column-projection": true,
+        "parallelism": true,
+        "multiTableRead": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "date_format",
+        "datetime_format",
+        "markdown_rag_metadata_enabled",
+        "metalake_type",
+        "pdf_rag_metadata_enabled",
+        "time_format"
+      ],
+      "modes": {
+        "BATCH": {
+          "allOf": [
+            {
+              "key": "discovery_mode",
+              "notIn": [
+                "CONTINUOUS"
+              ],
+              "default": "ONCE"
+            }
+          ]
+        },
+        "STREAMING": {
+          "allOf": [
+            {
+              "key": "discovery_mode",
+              "in": [
+                "CONTINUOUS"
+              ],
+              "default": "ONCE"
+            }
+          ]
+        }
+      },
+      "modeEvidence": "BaseMultipleTableFileSource#getBoundedness(): UNBOUNDED only when discovery_mode=CONTINUOUS (docs: discovery_mode, scan_interval)",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "docs: support multiple table read"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Github",
+      "docs": [
+        "docs/en/connectors/source/Github.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": false,
+        "column-projection": false,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [
+        "batch_size",
+        "connect_timeout_ms",
+        "cursor_field",
+        "cursor_response_field",
+        "enable_multi_lines",
+        "keep_page_param_as_http_param",
+        "keep_params_as_form",
+        "page_type",
+        "socket_timeout_ms",
+        "start_page_number",
+        "total_page_size",
+        "use_placeholder_replacement"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "HttpSource#getBoundedness() follows JobMode; STREAMING polls with poll_interval_millis (docs/en/connectors/source/Http.md); binary format is BATCH only",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Gitlab",
+      "docs": [
+        "docs/en/connectors/source/Gitlab.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": false,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [
+        "batch_size",
+        "connect_timeout_ms",
+        "cursor_field",
+        "cursor_response_field",
+        "enable_multi_lines",
+        "keep_page_param_as_http_param",
+        "keep_params_as_form",
+        "page_type",
+        "socket_timeout_ms",
+        "start_page_number",
+        "total_page_size",
+        "use_placeholder_replacement"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() throws UnsupportedOperationException outside BATCH",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "GoogleAds",
+      "docs": [],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "GoogleBigtable",
+      "docs": [
+        "docs/en/connectors/source/GoogleBigtable.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": false,
+        "parallelism": true,
+        "cdc": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "GooglePubSub",
+      "docs": [
+        "docs/en/connectors/source/GooglePubSub.md"
+      ],
+      "features": {
+        "batch": false,
+        "stream": true,
+        "exactly-once": false,
+        "column-projection": false,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": false,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() throws when job mode is not STREAMING",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "GoogleSheets",
+      "docs": [
+        "docs/en/connectors/source/GoogleSheets.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": false,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "GraphQL",
+      "docs": [
+        "docs/en/connectors/source/GraphQL.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [
+        "connect_timeout_ms",
+        "content_field",
+        "enable_multi_lines",
+        "format",
+        "headers",
+        "params",
+        "poll_interval_millis",
+        "retry",
+        "retry_backoff_max_ms",
+        "retry_backoff_multiplier_ms",
+        "socket_timeout_ms",
+        "url"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() follows JobMode (BATCH -> BOUNDED, STREAMING -> UNBOUNDED)",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Hbase",
+      "docs": [
+        "docs/en/connectors/source/Hbase.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "HdfsFile",
+      "docs": [
+        "docs/en/connectors/source/HdfsFile.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": true,
+        "column-projection": true,
+        "parallelism": true,
+        "multiTableRead": true
+      },
+      "documentedOptionsNotInRule": [
+        "binary_chunk_size",
+        "binary_complete_file_mode",
+        "csv_use_header_line",
+        "file_filter_modified_end",
+        "file_filter_modified_start",
+        "sort_files_by_modification_time"
+      ],
+      "ruleOptionsNotDocumented": [
+        "field_delimiter",
+        "markdown_rag_metadata_enabled",
+        "pdf_rag_metadata_enabled"
+      ],
+      "modes": {
+        "BATCH": {
+          "allOf": [
+            {
+              "key": "discovery_mode",
+              "notIn": [
+                "CONTINUOUS"
+              ],
+              "default": "ONCE"
+            }
+          ]
+        },
+        "STREAMING": {
+          "allOf": [
+            {
+              "key": "discovery_mode",
+              "in": [
+                "CONTINUOUS"
+              ],
+              "default": "ONCE"
+            }
+          ]
+        }
+      },
+      "modeEvidence": "BaseMultipleTableFileSource#getBoundedness(): UNBOUNDED only when discovery_mode=CONTINUOUS (docs: discovery_mode, scan_interval)",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Hive",
+      "docs": [
+        "docs/en/connectors/source/Hive.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [
+        "compress_codec",
+        "hdfs_site_path",
+        "hive_site_path",
+        "krb5_path"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "table_list",
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Http",
+      "docs": [
+        "docs/en/connectors/source/Http.md",
+        "docs/en/connectors/source/Persistiq.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": false,
+        "column-projection": false,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [
+        "binary_chunk_size",
+        "connect_timeout_ms",
+        "content_json",
+        "enable_multi_lines",
+        "keep_page_param_as_http_param",
+        "keep_params_as_form",
+        "password",
+        "socket_timeout_ms"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "HttpSource#getBoundedness() follows JobMode; STREAMING polls with poll_interval_millis (docs/en/connectors/source/Http.md); binary format is BATCH only",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "HugeGraph",
+      "docs": [
+        "docs/en/connectors/source/HugeGraph.md"
+      ],
+      "features": {
+        "batch": true,
+        "parallelism": true,
+        "cdc": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Iceberg",
+      "docs": [
+        "docs/en/connectors/source/Iceberg.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() follows JobMode (BATCH -> BOUNDED, STREAMING -> UNBOUNDED)",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "table_list"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "InfluxDB",
+      "docs": [
+        "docs/en/connectors/source/InfluxDB.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": true,
+        "column-projection": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "IoTDB",
+      "docs": [
+        "docs/en/connectors/source/IoTDB.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": true,
+        "cdc": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "IoTDBv2",
+      "docs": [
+        "docs/en/connectors/source/IoTDBv2.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Jdbc",
+      "docs": [
+        "docs/en/connectors/source/Cloudberry.md",
+        "docs/en/connectors/source/DB2.md",
+        "docs/en/connectors/source/DuckDB.md",
+        "docs/en/connectors/source/Greenplum.md",
+        "docs/en/connectors/source/HiveJdbc.md",
+        "docs/en/connectors/source/Jdbc.md",
+        "docs/en/connectors/source/Kingbase.md",
+        "docs/en/connectors/source/Mysql.md",
+        "docs/en/connectors/source/OceanBase.md",
+        "docs/en/connectors/source/Oracle.md",
+        "docs/en/connectors/source/Phoenix.md",
+        "docs/en/connectors/source/PostgreSQL.md",
+        "docs/en/connectors/source/Redshift.md",
+        "docs/en/connectors/source/Snowflake.md",
+        "docs/en/connectors/source/SqlServer.md",
+        "docs/en/connectors/source/Vertica.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": true,
+        "parallelism": true,
+        "multiTableRead": true,
+        "cdc": false
+      },
+      "documentedOptionsNotInRule": [
+        "connect_timeout_ms",
+        "handle_blob_as_string",
+        "kerberos_keytab_path",
+        "kerberos_principal",
+        "krb5_path",
+        "socket_timeout_ms",
+        "use_kerberos"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "table_list"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Jira",
+      "docs": [
+        "docs/en/connectors/source/Jira.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [
+        "batch_size",
+        "cursor_field",
+        "cursor_response_field",
+        "page_field",
+        "page_type",
+        "start_page_number",
+        "total_page_size",
+        "use_placeholder_replacement"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() throws UnsupportedOperationException outside BATCH",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Kafka",
+      "docs": [
+        "docs/en/connectors/source/Kafka.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": false,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [
+        "field_delimiter",
+        "format_error_handle_way",
+        "is_native",
+        "poll.timeout",
+        "protobuf_message_name",
+        "protobuf_schema"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() follows JobMode (BATCH -> BOUNDED, STREAMING -> UNBOUNDED)",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "table_list",
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Klaviyo",
+      "docs": [
+        "docs/en/connectors/source/Klaviyo.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [
+        "batch_size",
+        "cursor_field",
+        "cursor_response_field",
+        "page_field",
+        "page_type",
+        "start_page_number",
+        "total_page_size",
+        "use_placeholder_replacement"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "HttpSource#getBoundedness() follows JobMode; STREAMING polls with poll_interval_millis (docs/en/connectors/source/Http.md); binary format is BATCH only",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Kudu",
+      "docs": [
+        "docs/en/connectors/source/Kudu.md"
+      ],
+      "features": {
+        "batch": true,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "table_list"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Lemlist",
+      "docs": [
+        "docs/en/connectors/source/Lemlist.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [
+        "batch_size",
+        "cursor_field",
+        "cursor_response_field",
+        "page_field",
+        "page_type",
+        "start_page_number",
+        "total_page_size",
+        "use_placeholder_replacement"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "HttpSource#getBoundedness() follows JobMode; STREAMING polls with poll_interval_millis (docs/en/connectors/source/Http.md); binary format is BATCH only",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Linear",
+      "docs": [],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "HttpSource#getBoundedness() follows JobMode; STREAMING polls with poll_interval_millis (docs/en/connectors/source/Http.md); binary format is BATCH only",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "LocalFile",
+      "docs": [
+        "docs/en/connectors/source/LocalFile.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": true,
+        "column-projection": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [
+        "binary_chunk_size",
+        "binary_complete_file_mode",
+        "csv_use_header_line",
+        "file_filter_modified_end",
+        "file_filter_modified_start",
+        "sort_files_by_modification_time"
+      ],
+      "ruleOptionsNotDocumented": [
+        "field_delimiter",
+        "markdown_rag_metadata_enabled",
+        "pdf_rag_metadata_enabled"
+      ],
+      "modes": {
+        "BATCH": {
+          "allOf": [
+            {
+              "key": "discovery_mode",
+              "notIn": [
+                "CONTINUOUS"
+              ],
+              "default": "ONCE"
+            }
+          ]
+        },
+        "STREAMING": {
+          "allOf": [
+            {
+              "key": "discovery_mode",
+              "in": [
+                "CONTINUOUS"
+              ],
+              "default": "ONCE"
+            }
+          ]
+        }
+      },
+      "modeEvidence": "BaseMultipleTableFileSource#getBoundedness(): UNBOUNDED only when discovery_mode=CONTINUOUS (docs: discovery_mode, scan_interval)",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Maxcompute",
+      "docs": [
+        "docs/en/connectors/source/Maxcompute.md"
+      ],
+      "features": {
+        "batch": true,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "table_list"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Milvus",
+      "docs": [
+        "docs/en/connectors/source/Milvus.md"
+      ],
+      "features": {
+        "batch": true,
+        "exactly-once": true,
+        "column-projection": true,
+        "parallelism": true,
+        "multiTableRead": true
+      },
+      "documentedOptionsNotInRule": [
+        "batch_size",
+        "rate_limit"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "docs: support multiple table read"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "MongoDB",
+      "docs": [
+        "docs/en/connectors/source/MongoDB.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [
+        "flat.sync-string"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "MongoDB-CDC",
+      "docs": [
+        "docs/en/connectors/source/MongoDB-CDC.md"
+      ],
+      "features": {
+        "batch": false,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": false,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [
+        "exactly_once"
+      ],
+      "ruleOptionsNotDocumented": [
+        "enable_concurrent_read",
+        "format",
+        "incremental.parallelism",
+        "snapshot.fetch.size",
+        "snapshot.split.size"
+      ],
+      "modes": {
+        "BATCH": {
+          "anyOf": [
+            {
+              "key": "stop.mode",
+              "notIn": [
+                "NEVER"
+              ],
+              "default": "NEVER"
+            },
+            {
+              "key": "startup.mode",
+              "in": [
+                "snapshot-only"
+              ],
+              "default": null
+            }
+          ]
+        },
+        "STREAMING": {
+          "allOf": [
+            {
+              "key": "stop.mode",
+              "in": [
+                "NEVER"
+              ],
+              "default": "NEVER"
+            },
+            {
+              "key": "startup.mode",
+              "notIn": [
+                "snapshot-only"
+              ],
+              "default": null
+            }
+          ]
+        }
+      },
+      "modeEvidence": "connector-cdc-base IncrementalSource#getBoundedness(): UNBOUNDED only when stop.mode=NEVER and startup.mode!=snapshot-only; bounded read documented in docs/en/connectors/source/MySQL-CDC.md (stop.mode = \"specific\")",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "MQTT",
+      "docs": [
+        "docs/en/connectors/source/Mqtt.md"
+      ],
+      "features": {
+        "batch": false,
+        "stream": true,
+        "exactly-once": false,
+        "column-projection": false,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": false,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() throws when job mode is not STREAMING",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "MyHours",
+      "docs": [
+        "docs/en/connectors/source/MyHours.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": false,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "pageing"
+      ],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "HttpSource#getBoundedness() follows JobMode; STREAMING polls with poll_interval_millis (docs/en/connectors/source/Http.md); binary format is BATCH only",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "MySQL-CDC",
+      "docs": [
+        "docs/en/connectors/source/MySQL-CDC.md"
+      ],
+      "features": {
+        "batch": false,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": false,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [
+        "database-pattern"
+      ],
+      "ruleOptionsNotDocumented": [
+        "incremental.parallelism"
+      ],
+      "modes": {
+        "BATCH": {
+          "anyOf": [
+            {
+              "key": "stop.mode",
+              "notIn": [
+                "NEVER"
+              ],
+              "default": "NEVER"
+            },
+            {
+              "key": "startup.mode",
+              "in": [
+                "snapshot-only"
+              ],
+              "default": null
+            }
+          ]
+        },
+        "STREAMING": {
+          "allOf": [
+            {
+              "key": "stop.mode",
+              "in": [
+                "NEVER"
+              ],
+              "default": "NEVER"
+            },
+            {
+              "key": "startup.mode",
+              "notIn": [
+                "snapshot-only"
+              ],
+              "default": null
+            }
+          ]
+        }
+      },
+      "modeEvidence": "connector-cdc-base IncrementalSource#getBoundedness(): UNBOUNDED only when stop.mode=NEVER and startup.mode!=snapshot-only; bounded read documented in docs/en/connectors/source/MySQL-CDC.md (stop.mode = \"specific\")",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "database-names",
+        "table-names",
+        "table-pattern"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Neo4j",
+      "docs": [
+        "docs/en/connectors/source/Neo4j.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": true,
+        "multiTableRead": true,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Notion",
+      "docs": [
+        "docs/en/connectors/source/Notion.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": false,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [
+        "batch_size",
+        "connect_timeout_ms",
+        "cursor_field",
+        "cursor_response_field",
+        "enable_multi_lines",
+        "keep_page_param_as_http_param",
+        "keep_params_as_form",
+        "page_type",
+        "socket_timeout_ms",
+        "start_page_number",
+        "total_page_size",
+        "use_placeholder_replacement"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "HttpSource#getBoundedness() follows JobMode; STREAMING polls with poll_interval_millis (docs/en/connectors/source/Http.md); binary format is BATCH only",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "ObsFile",
+      "docs": [
+        "docs/en/connectors/source/ObsFile.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": true,
+        "column-projection": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [
+        "file_filter_modified_end",
+        "file_filter_modified_start",
+        "sort_files_by_modification_time"
+      ],
+      "ruleOptionsNotDocumented": [
+        "encoding",
+        "field_delimiter",
+        "markdown_rag_metadata_enabled",
+        "null_format",
+        "pdf_rag_metadata_enabled"
+      ],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "BaseFileSource#getBoundedness() returns BOUNDED; factory declares no discovery_mode",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "OneSignal",
+      "docs": [
+        "docs/en/connectors/source/OneSignal.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [
+        "enable_multi_lines"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "HttpSource#getBoundedness() follows JobMode; STREAMING polls with poll_interval_millis (docs/en/connectors/source/Http.md); binary format is BATCH only",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Opengauss-CDC",
+      "docs": [
+        "docs/en/connectors/source/Opengauss-CDC.md"
+      ],
+      "features": {
+        "batch": false,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": false,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "enable_concurrent_read",
+        "incremental.parallelism"
+      ],
+      "modes": {
+        "BATCH": {
+          "anyOf": [
+            {
+              "key": "stop.mode",
+              "notIn": [
+                "NEVER"
+              ],
+              "default": "NEVER"
+            },
+            {
+              "key": "startup.mode",
+              "in": [
+                "snapshot-only"
+              ],
+              "default": null
+            }
+          ]
+        },
+        "STREAMING": {
+          "allOf": [
+            {
+              "key": "stop.mode",
+              "in": [
+                "NEVER"
+              ],
+              "default": "NEVER"
+            },
+            {
+              "key": "startup.mode",
+              "notIn": [
+                "snapshot-only"
+              ],
+              "default": null
+            }
+          ]
+        }
+      },
+      "modeEvidence": "connector-cdc-base IncrementalSource#getBoundedness(): UNBOUNDED only when stop.mode=NEVER and startup.mode!=snapshot-only; bounded read documented in docs/en/connectors/source/MySQL-CDC.md (stop.mode = \"specific\")",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "database-names",
+        "table-names",
+        "table-pattern"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "OpenMldb",
+      "docs": [
+        "docs/en/connectors/source/OpenMldb.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() follows JobMode (BATCH -> BOUNDED, STREAMING -> UNBOUNDED)",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Oracle-CDC",
+      "docs": [
+        "docs/en/connectors/source/Oracle-CDC.md"
+      ],
+      "features": {
+        "batch": false,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": false,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [
+        "decimal_type_narrowing"
+      ],
+      "ruleOptionsNotDocumented": [
+        "hostname",
+        "port"
+      ],
+      "modes": {
+        "BATCH": {
+          "anyOf": [
+            {
+              "key": "stop.mode",
+              "notIn": [
+                "NEVER"
+              ],
+              "default": "NEVER"
+            },
+            {
+              "key": "startup.mode",
+              "in": [
+                "snapshot-only"
+              ],
+              "default": null
+            }
+          ]
+        },
+        "STREAMING": {
+          "allOf": [
+            {
+              "key": "stop.mode",
+              "in": [
+                "NEVER"
+              ],
+              "default": "NEVER"
+            },
+            {
+              "key": "startup.mode",
+              "notIn": [
+                "snapshot-only"
+              ],
+              "default": null
+            }
+          ]
+        }
+      },
+      "modeEvidence": "connector-cdc-base IncrementalSource#getBoundedness(): UNBOUNDED only when stop.mode=NEVER and startup.mode!=snapshot-only; bounded read documented in docs/en/connectors/source/MySQL-CDC.md (stop.mode = \"specific\")",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "database-names",
+        "table-names",
+        "table-pattern"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "OssFile",
+      "docs": [
+        "docs/en/connectors/source/OssFile.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [
+        "binary_chunk_size",
+        "binary_complete_file_mode",
+        "csv_use_header_line",
+        "file_filter_modified_end",
+        "file_filter_modified_start",
+        "sort_files_by_modification_time"
+      ],
+      "ruleOptionsNotDocumented": [
+        "archive_compress_codec",
+        "field_delimiter",
+        "markdown_rag_metadata_enabled",
+        "pdf_rag_metadata_enabled",
+        "tables_configs"
+      ],
+      "modes": {
+        "BATCH": {
+          "allOf": [
+            {
+              "key": "discovery_mode",
+              "notIn": [
+                "CONTINUOUS"
+              ],
+              "default": "ONCE"
+            }
+          ]
+        },
+        "STREAMING": {
+          "allOf": [
+            {
+              "key": "discovery_mode",
+              "in": [
+                "CONTINUOUS"
+              ],
+              "default": "ONCE"
+            }
+          ]
+        }
+      },
+      "modeEvidence": "BaseMultipleTableFileSource#getBoundedness(): UNBOUNDED only when discovery_mode=CONTINUOUS (docs: discovery_mode, scan_interval)",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "OssJindoFile",
+      "docs": [
+        "docs/en/connectors/source/OssJindoFile.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": true,
+        "column-projection": false,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [
+        "archive_compress_codec",
+        "csv_use_header_line",
+        "file_filter_modified_end",
+        "file_filter_modified_start",
+        "sort_files_by_modification_time"
+      ],
+      "ruleOptionsNotDocumented": [
+        "field_delimiter",
+        "filename_extension",
+        "markdown_rag_metadata_enabled",
+        "pdf_rag_metadata_enabled"
+      ],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "BaseFileSource#getBoundedness() returns BOUNDED; factory declares no discovery_mode",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Paimon",
+      "docs": [
+        "docs/en/connectors/source/Paimon.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() follows JobMode (BATCH -> BOUNDED, STREAMING -> UNBOUNDED)",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "table_list"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Persistiq",
+      "docs": [],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "HttpSource#getBoundedness() follows JobMode; STREAMING polls with poll_interval_millis (docs/en/connectors/source/Http.md); binary format is BATCH only",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Postgres-CDC",
+      "docs": [
+        "docs/en/connectors/source/PostgreSQL-CDC.md"
+      ],
+      "features": {
+        "batch": false,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": false,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "incremental.parallelism"
+      ],
+      "modes": {
+        "BATCH": {
+          "anyOf": [
+            {
+              "key": "stop.mode",
+              "notIn": [
+                "NEVER"
+              ],
+              "default": "NEVER"
+            },
+            {
+              "key": "startup.mode",
+              "in": [
+                "snapshot-only"
+              ],
+              "default": null
+            }
+          ]
+        },
+        "STREAMING": {
+          "allOf": [
+            {
+              "key": "stop.mode",
+              "in": [
+                "NEVER"
+              ],
+              "default": "NEVER"
+            },
+            {
+              "key": "startup.mode",
+              "notIn": [
+                "snapshot-only"
+              ],
+              "default": null
+            }
+          ]
+        }
+      },
+      "modeEvidence": "connector-cdc-base IncrementalSource#getBoundedness(): UNBOUNDED only when stop.mode=NEVER and startup.mode!=snapshot-only; bounded read documented in docs/en/connectors/source/MySQL-CDC.md (stop.mode = \"specific\")",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "database-names",
+        "table-names",
+        "table-pattern"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "PostHog",
+      "docs": [
+        "docs/en/connectors/source/PostHog.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "PostHogSource#getBoundedness() only supports batch mode",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Prometheus",
+      "docs": [
+        "docs/en/connectors/source/Prometheus.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "body",
+        "json_field",
+        "json_filed_missed_return_null",
+        "method",
+        "pageing"
+      ],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() follows JobMode (BATCH -> BOUNDED, STREAMING -> UNBOUNDED)",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Pulsar",
+      "docs": [
+        "docs/en/connectors/source/Pulsar.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": false,
+        "parallelism": true,
+        "multiTableRead": true
+      },
+      "documentedOptionsNotInRule": [
+        "table_path"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": {
+          "allOf": [
+            {
+              "key": "cursor.stop.mode",
+              "notIn": [
+                "NEVER"
+              ],
+              "default": "NEVER"
+            }
+          ]
+        },
+        "STREAMING": {
+          "allOf": [
+            {
+              "key": "cursor.stop.mode",
+              "in": [
+                "NEVER"
+              ],
+              "default": "NEVER"
+            }
+          ]
+        }
+      },
+      "modeEvidence": "PulsarSource#getBoundedness(): UNBOUNDED when any stop cursor is NeverStopCursor",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Python",
+      "docs": [
+        "docs/en/connectors/source/Python.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Qdrant",
+      "docs": [
+        "docs/en/connectors/source/Qdrant.md"
+      ],
+      "features": {
+        "exactly-once": false,
+        "cdc": false,
+        "batch": true,
+        "stream": false,
+        "parallelism": false,
+        "multiTableRead": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "RabbitMQ",
+      "docs": [
+        "docs/en/connectors/source/Rabbitmq.md"
+      ],
+      "features": {
+        "batch": false,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": false,
+        "parallelism": false,
+        "multiTableRead": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "for_e2e_testing"
+      ],
+      "modes": {
+        "BATCH": false,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() throws when job mode is not STREAMING",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Redis",
+      "docs": [
+        "docs/en/connectors/source/Redis.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": false,
+        "parallelism": false,
+        "multiTableRead": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Rocketmq",
+      "docs": [
+        "docs/en/connectors/source/RocketMQ.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": false,
+        "parallelism": true,
+        "multiTableRead": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() follows JobMode (BATCH -> BOUNDED, STREAMING -> UNBOUNDED)",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "table_list",
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "S3File",
+      "docs": [
+        "docs/en/connectors/source/S3File.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [
+        "binary_chunk_size",
+        "binary_complete_file_mode",
+        "csv_use_header_line",
+        "sort_files_by_modification_time"
+      ],
+      "ruleOptionsNotDocumented": [
+        "field_delimiter",
+        "markdown_rag_metadata_enabled",
+        "pdf_rag_metadata_enabled"
+      ],
+      "modes": {
+        "BATCH": {
+          "allOf": [
+            {
+              "key": "discovery_mode",
+              "notIn": [
+                "CONTINUOUS"
+              ],
+              "default": "ONCE"
+            }
+          ]
+        },
+        "STREAMING": {
+          "allOf": [
+            {
+              "key": "discovery_mode",
+              "in": [
+                "CONTINUOUS"
+              ],
+              "default": "ONCE"
+            }
+          ]
+        }
+      },
+      "modeEvidence": "BaseMultipleTableFileSource#getBoundedness(): UNBOUNDED only when discovery_mode=CONTINUOUS (docs: discovery_mode, scan_interval)",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Salesforce",
+      "docs": [],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "SftpFile",
+      "docs": [
+        "docs/en/connectors/source/SftpFile.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [
+        "archive_compress_codec",
+        "binary_chunk_size",
+        "binary_complete_file_mode",
+        "compress_codec",
+        "csv_use_header_line",
+        "file_filter_modified_end",
+        "file_filter_modified_start",
+        "sort_files_by_modification_time"
+      ],
+      "ruleOptionsNotDocumented": [
+        "field_delimiter",
+        "markdown_rag_metadata_enabled",
+        "pdf_rag_metadata_enabled",
+        "tables_configs"
+      ],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "BaseFileSource#getBoundedness() returns BOUNDED; factory declares no discovery_mode",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Shopify",
+      "docs": [
+        "docs/en/connectors/source/Shopify.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [
+        "enable_multi_lines"
+      ],
+      "ruleOptionsNotDocumented": [
+        "pageing"
+      ],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "HttpSource#getBoundedness() follows JobMode; STREAMING polls with poll_interval_millis (docs/en/connectors/source/Http.md); binary format is BATCH only",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Sls",
+      "docs": [
+        "docs/en/connectors/source/Sls.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": false,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() follows JobMode (BATCH -> BOUNDED, STREAMING -> UNBOUNDED)",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "SNMP",
+      "docs": [
+        "docs/en/connectors/source/SNMP.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() follows JobMode (BATCH -> BOUNDED, STREAMING -> UNBOUNDED)",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Socket",
+      "docs": [
+        "docs/en/connectors/source/Socket.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": false,
+        "column-projection": false,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() follows JobMode (BATCH -> BOUNDED, STREAMING -> UNBOUNDED)",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "SqlServer-CDC",
+      "docs": [
+        "docs/en/connectors/source/SqlServer-CDC.md"
+      ],
+      "features": {
+        "batch": false,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": false,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [
+        "connect.timeout"
+      ],
+      "ruleOptionsNotDocumented": [
+        "debezium",
+        "startup.specific-offset.pos",
+        "stop.specific-offset.pos",
+        "stop.timestamp"
+      ],
+      "modes": {
+        "BATCH": {
+          "anyOf": [
+            {
+              "key": "stop.mode",
+              "notIn": [
+                "NEVER"
+              ],
+              "default": "NEVER"
+            },
+            {
+              "key": "startup.mode",
+              "in": [
+                "snapshot-only"
+              ],
+              "default": null
+            }
+          ]
+        },
+        "STREAMING": {
+          "allOf": [
+            {
+              "key": "stop.mode",
+              "in": [
+                "NEVER"
+              ],
+              "default": "NEVER"
+            },
+            {
+              "key": "startup.mode",
+              "notIn": [
+                "snapshot-only"
+              ],
+              "default": null
+            }
+          ]
+        }
+      },
+      "modeEvidence": "connector-cdc-base IncrementalSource#getBoundedness(): UNBOUNDED only when stop.mode=NEVER and startup.mode!=snapshot-only; bounded read documented in docs/en/connectors/source/MySQL-CDC.md (stop.mode = \"specific\")",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "database-names",
+        "table-names",
+        "table-pattern"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "StarRocks",
+      "docs": [
+        "docs/en/connectors/source/StarRocks.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "table_list"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Stripe",
+      "docs": [
+        "docs/en/connectors/source/Stripe.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": false,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() throws UnsupportedOperationException outside BATCH",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Tablestore",
+      "docs": [
+        "docs/en/connectors/source/Tablestore.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": false,
+        "cdc": true,
+        "column-projection": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() follows JobMode (BATCH -> BOUNDED, STREAMING -> UNBOUNDED)",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "TDengine",
+      "docs": [
+        "docs/en/connectors/source/TDengine.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": true,
+        "column-projection": true,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [
+        "read_columns",
+        "sub_tables"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "TiDB-CDC",
+      "docs": [
+        "docs/en/connectors/source/TiDB-CDC.md"
+      ],
+      "features": {
+        "batch": false,
+        "stream": true,
+        "exactly-once": true,
+        "column-projection": false,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [
+        "batch-size-per-scan",
+        "password",
+        "url",
+        "username"
+      ],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": false,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.UNBOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "TikTokAds",
+      "docs": [
+        "docs/en/connectors/source/TikTokAds.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "multi_table.failure_policy"
+      ],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Typesense",
+      "docs": [
+        "docs/en/connectors/source/Typesense.md"
+      ],
+      "features": {
+        "stream": false,
+        "exactly-once": false,
+        "cdc": false,
+        "parallelism": true
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": false
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.BOUNDED",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Vitess-CDC",
+      "docs": [
+        "docs/en/connectors/source/Vitess-CDC.md"
+      ],
+      "features": {
+        "batch": false,
+        "stream": true,
+        "exactly-once": false,
+        "column-projection": false,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "password",
+        "username"
+      ],
+      "modes": {
+        "BATCH": false,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() returns Boundedness.UNBOUNDED",
+      "multiTableRead": true,
+      "multiTableEvidence": [
+        "table-names",
+        "table-pattern",
+        "tables_configs"
+      ]
+    },
+    {
+      "type": "source",
+      "name": "Web3j",
+      "docs": [
+        "docs/en/connectors/source/Web3j.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": true,
+        "exactly-once": false,
+        "column-projection": false,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "Source#getBoundedness() follows JobMode (BATCH -> BOUNDED, STREAMING -> UNBOUNDED)",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "source",
+      "name": "Zendesk",
+      "docs": [
+        "docs/en/connectors/source/Zendesk.md"
+      ],
+      "features": {
+        "batch": true,
+        "stream": false,
+        "exactly-once": false,
+        "column-projection": true,
+        "parallelism": false
+      },
+      "documentedOptionsNotInRule": [
+        "enable_multi_lines"
+      ],
+      "ruleOptionsNotDocumented": [
+        "headers",
+        "json_filed_missed_return_null",
+        "pageing"
+      ],
+      "modes": {
+        "BATCH": true,
+        "STREAMING": true
+      },
+      "modeEvidence": "HttpSource#getBoundedness() follows JobMode; STREAMING polls with poll_interval_millis (docs/en/connectors/source/Http.md); binary format is BATCH only",
+      "multiTableRead": false,
+      "multiTableEvidence": []
+    },
+    {
+      "type": "transform",
+      "name": "Calcite",
+      "docs": [
+        "docs/en/transforms/calcite-udf.md",
+        "docs/en/transforms/calcite.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "column_error_handle_way"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "Copy",
+      "docs": [
+        "docs/en/transforms/copy.md",
+        "docs/en/transforms/transform-multi-table.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "dest_field",
+        "src_field"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "DataValidator",
+      "docs": [
+        "docs/en/transforms/data-validator.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "rule_match_mode",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "DefineSinkType",
+      "docs": [
+        "docs/en/transforms/define-sink-type.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "rule_match_mode",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "DynamicCompile",
+      "docs": [],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": []
+    },
+    {
+      "type": "transform",
+      "name": "Embedding",
+      "docs": [
+        "docs/en/transforms/embedding.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [
+        "custom_request_body",
+        "custom_request_headers",
+        "custom_response_parse"
+      ],
+      "ruleOptionsNotDocumented": [
+        "process_batch_size",
+        "rule_match_mode",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "FieldEncrypt",
+      "docs": [
+        "docs/en/transforms/encrypt.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "rule_match_mode",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "FieldMapper",
+      "docs": [
+        "docs/en/transforms/field-mapper.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "rule_match_mode",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "FieldRename",
+      "docs": [
+        "docs/en/transforms/field-rename.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "rule_match_mode",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "Filter",
+      "docs": [
+        "docs/en/transforms/filter.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "rule_match_mode",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "FilterRowKind",
+      "docs": [
+        "docs/en/transforms/filter-rowkind.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "rule_match_mode",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "JsonPath",
+      "docs": [
+        "docs/en/transforms/jsonpath.md",
+        "docs/en/transforms/recipes.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [
+        "column_error_handle_way",
+        "dest_field",
+        "dest_type",
+        "path",
+        "src_field"
+      ],
+      "ruleOptionsNotDocumented": [
+        "rule_match_mode",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "LLM",
+      "docs": [
+        "docs/en/transforms/llm.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [
+        "custom_request_body",
+        "custom_request_headers",
+        "custom_response_parse",
+        "inference_columns",
+        "output_column_name"
+      ],
+      "ruleOptionsNotDocumented": [
+        "oauth_path",
+        "process_batch_size",
+        "rule_match_mode",
+        "secret_key",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "Metadata",
+      "docs": [
+        "docs/en/transforms/metadata.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "rule_match_mode",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "Python",
+      "docs": [
+        "docs/en/transforms/python.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [
+        "dest_field",
+        "dest_type"
+      ],
+      "ruleOptionsNotDocumented": [
+        "rule_match_mode",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "RegexExtract",
+      "docs": [
+        "docs/en/transforms/regexextract.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "rule_match_mode",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "Replace",
+      "docs": [
+        "docs/en/transforms/replace.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "rule_match_mode",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "RowKindExtractor",
+      "docs": [
+        "docs/en/transforms/rowkind-extractor.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "rule_match_mode",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "Split",
+      "docs": [
+        "docs/en/transforms/split.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "rule_match_mode",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "Sql",
+      "docs": [
+        "docs/en/transforms/sql-udf.md",
+        "docs/en/transforms/sql.md",
+        "docs/en/transforms/transform-faq.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [
+        "engine"
+      ],
+      "ruleOptionsNotDocumented": [
+        "rule_match_mode",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "TableFilter",
+      "docs": [
+        "docs/en/transforms/table-filter.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "rule_match_mode",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "TableMerge",
+      "docs": [
+        "docs/en/transforms/table-merge.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "rule_match_mode",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "TableRename",
+      "docs": [
+        "docs/en/transforms/table-rename.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "rule_match_mode",
+        "table_match_regex",
+        "table_transform"
+      ]
+    },
+    {
+      "type": "transform",
+      "name": "TextChunk",
+      "docs": [
+        "docs/en/transforms/text-chunk.md"
+      ],
+      "features": {},
+      "documentedOptionsNotInRule": [],
+      "ruleOptionsNotDocumented": [
+        "table_match_regex",
+        "table_transform"
+      ]
+    }
+  ]
+}

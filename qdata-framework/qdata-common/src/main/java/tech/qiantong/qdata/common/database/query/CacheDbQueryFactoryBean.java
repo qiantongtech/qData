@@ -49,6 +49,10 @@ public class CacheDbQueryFactoryBean extends AbstractDbQueryFactory {
 
     @Override
     public List<DbColumn> getTableColumns(String dbName, String tableName) {
+        // SDK 查询没有 JDBC 数据源，不能使用 JDBC 缓存键。
+        if (dataSource == null) {
+            return super.getTableColumns(dbName, tableName);
+        }
         Object[] args = new Object[]{dbName, tableName};
         Optional.ofNullable(sqlCache.get(sqlCache.buildSqlCacheKey(super.dataSource.toString() + ":getTableColumns", args)));
         return super.getTableColumns(dbName, tableName);
@@ -56,6 +60,9 @@ public class CacheDbQueryFactoryBean extends AbstractDbQueryFactory {
 
     @Override
     public List<DbTable> getTables(String dbName) {
+        if (dataSource == null) {
+            return super.getTables(dbName);
+        }
         Object[] args = new Object[]{dbName};
         String cacheKey = sqlCache.buildSqlCacheKey(super.dataSource.toString() + ":getTables", args);
         return (List<DbTable>) Optional.ofNullable(sqlCache.get(cacheKey))
@@ -64,6 +71,9 @@ public class CacheDbQueryFactoryBean extends AbstractDbQueryFactory {
 
     @Override
     public int count(String sql) {
+        if (dataSource == null) {
+            return super.count(sql);
+        }
         String cacheKey = sqlCache.buildSqlCacheKey(super.dataSource.toString() + ":" + sql, null);
         return (int) Optional.ofNullable(sqlCache.get(cacheKey))
                 .orElse(putCacheValue(cacheKey, super.count(sql), DEFAULT_EXPIRE));
@@ -91,6 +101,9 @@ public class CacheDbQueryFactoryBean extends AbstractDbQueryFactory {
 
     @Override
     public List<Map<String, Object>> queryList(String sql) {
+        if (dataSource == null) {
+            return super.queryList(sql);
+        }
         String cacheKey = sqlCache.buildSqlCacheKey(super.dataSource.toString() + ":" + sql, null);
         return (List<Map<String, Object>>) Optional.ofNullable(sqlCache.get(cacheKey))
                 .orElse(putCacheValue(cacheKey, super.queryList(sql), DEFAULT_EXPIRE));

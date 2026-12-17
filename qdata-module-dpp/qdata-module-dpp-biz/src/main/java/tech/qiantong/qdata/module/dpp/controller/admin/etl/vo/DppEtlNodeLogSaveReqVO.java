@@ -24,11 +24,18 @@
 
 package tech.qiantong.qdata.module.dpp.controller.admin.etl.vo;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Size;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+
+import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 /**
  * Data Integration Node-Log Create/Update Request VO DPP_ETL_NODE_LOG
@@ -45,7 +52,7 @@ public class DppEtlNodeLogSaveReqVO extends BaseEntity {
     @Schema(description = "ID")
     private Long id;
 
-    /** Task Type; 1:Offline Task 2:Real-time Task 3:Data Development Task 4:Job Task */
+    /** Task Type; 1:Offline Task 2:Real-time Task 3:Data Development Task 4:Job Task 5：整库同步 */
     private String taskType;
 
     @Schema(description = "节点类型", example = "")

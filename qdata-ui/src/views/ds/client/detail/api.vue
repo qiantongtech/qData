@@ -24,38 +24,37 @@
 
 <template>
   <div ref="app-container">
-    <div class="justify-between mb15">
-      <el-row :gutter="15" class="btn-style">
-        <el-col :span="1.5">
-          <el-button type="primary" plain @click="handleAdd" @mousedown="(e) => e.preventDefault()">
-            <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
-          </el-button>
-        </el-col>
-      </el-row>
-    </div>
-    <el-table stripe v-loading="loading" :data="clientApiRelList" @selection-change="handleSelectionChange"
-      :default-sort="defaultSort" @sort-change="handleSortChange">
-      <el-table-column :label="td('common.texts.number')" type="index" align="center" width="50" :show-overflow-tooltip="{ effect: 'light' }" />
-      <el-table-column :label="td('ds.client.details.apiCode')" align="center" prop="apiId" :show-overflow-tooltip="{ effect: 'light' }" />
-      <el-table-column :label="td('ds.client.details.apiName')" align="center" prop="apiName" :show-overflow-tooltip="{ effect: 'light' }"
-        width="150">
-        <template #default="scope">
-          {{ scope.row.apiName || "-" }}
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('ds.client.details.apiPath')" align="center" prop="apiUrl" :show-overflow-tooltip="{ effect: 'light' }" width="150">
-        <template #default="scope">
-          {{ scope.row.apiUrl || "-" }}
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('ds.client.details.requestMethod')" align="center" prop="reqMethod" :show-overflow-tooltip="{ effect: 'light' }">
-        <template #default="scope">
-          <dict-tag :options="ds_api_bas_info_api_method_type" :value="scope.row.reqMethod" />
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('ds.client.details.validPeriod')" align="center" prop="startTime" width="260"
-        :show-overflow-tooltip="{ effect: 'light' }">
-        <template #default="scope">
+    <qt-wrap
+      :columns="tableColumns"
+      :table-ref="sharedTableRef1"
+      :config="{ fullContent: false, actions: { table: { columns: false } } }"
+    >
+      <template #actions-data>
+        <el-button
+          type="primary"
+          plain
+          @click="handleAdd"
+          @mousedown="(e) => e.preventDefault()"
+        >
+          <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
+        </el-button>
+      </template>
+      <qt-table
+        :columns="tableColumns"
+        ref="sharedTableRef1"
+        stripe
+        :loading="loading"
+        :data="clientApiRelList"
+        @selection-change="handleSelectionChange"
+        :default-sort="defaultSort"
+        @sort-change="handleSortChange"
+        :refresh="getList"
+        v-model:page="queryParams.pageNum"
+        v-model:limit="queryParams.pageSize"
+        :total="total"
+        @pagination="getList"
+      >
+        <template #startTime="scope">
           <span v-if="scope.row.pvFlag == 1">{{ td('ds.client.details.permanent') }}</span>
           <div v-else>
             <span>{{ parseTime(scope.row.startTime, "{y}-{m}-{d} ") }}</span>
@@ -63,116 +62,153 @@
             <span>{{ parseTime(scope.row.endTime, "{y}-{m}-{d} ") }}</span>
           </div>
         </template>
-      </el-table-column>
-      <el-table-column :label="td('common.texts.description')" align="left" prop="description" :show-overflow-tooltip="{ effect: 'light' }"
-        width="250">
-        <template #default="scope">
-          {{ scope.row.description || '-' }}
+        <template #status="scope">
+          <el-switch style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949;"
+            v-model="scope.row.status"
+            active-value="1"
+            inactive-value="0"
+            @change="(e) => handleStatusChange(scope.row.id, scope.row, e)"
+          />
         </template>
-      </el-table-column>
-      <el-table-column :label="td('common.texts.createdBy')" align="center" prop="createBy" :show-overflow-tooltip="{ effect: 'light' }" width="100">
-        <template #default="scope">
-          {{ scope.row.createBy || "-" }}
+        <template #actions="scope">
+          <el-button
+            link
+            type="primary"
+            icon="Edit"
+            @click="handleUpdate(scope.row)"
+          >{{ td('common.button.update') }}</el-button>
+          <el-button
+            link
+            type="danger"
+            icon="Delete"
+            @click="handleDelete(scope.row)"
+          >{{ td('common.button.delete') }}</el-button>
         </template>
-      </el-table-column>
-      <el-table-column :label="td('common.texts.createdTime')" align="center" prop="createTime" width="180"
-        :show-overflow-tooltip="{ effect: 'light' }">
-        <template #default="scope">
-          <span>{{
-            parseTime(scope.row.createTime, "{y}-{m}-{d} {h}:{i}")
-          }}</span>
+        <template #empty>
+          <div class="empty-bg">
+            <span class="empty-bg-image" aria-hidden="true"></span>
+            <p>{{td('common.noData')}}</p>
+          </div>
         </template>
-      </el-table-column>
-      <el-table-column :label="td('ds.client.details.authStatus')" align="center" prop="status" :show-overflow-tooltip="{ effect: 'light' }" width="160">
-        <template #default="scope">
-          <el-switch v-model="scope.row.status" active-color="#13ce66" inactive-color="#ff4949" active-value="1"
-            inactive-value="0" @change="(e) => handleStatusChange(scope.row.id, scope.row, e)" />
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('common.texts.remark')" align="left" prop="remark" :show-overflow-tooltip="{ effect: 'light' }">
-        <template #default="scope">
-          {{ scope.row.remark || '-' }}
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width" fixed="right" width="140">
-        <template #default="scope">
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)">{{ td('common.button.update') }}</el-button>
-          <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)">{{ td('common.button.delete') }}</el-button>
-        </template>
-      </el-table-column>
 
-      <template #empty>
-        <div class="emptyBg">
-          <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
-          <p>{{td('common.noData')}}</p>
-        </div>
-      </template>
-    </el-table>
+        <template #dictReqMethod="{ row }">
+          <qt-dict-tag :options="ds_api_bas_info_api_method_type" :value="row.reqMethod" />
+        </template>
+      </qt-table>
+    </qt-wrap>
 
-    <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum"
-      v-model:limit="queryParams.pageSize" @pagination="getList" />
   </div>
 
   <!-- Add or modify application API service association dialog box -->
-  <el-dialog :title="title" v-model="open" class="dialog" :append-to="$refs['app-container']" draggable>
+  <el-dialog
+    :title="title"
+    v-model="open"
+    class="dialog"
+    :append-to="$refs['app-container']"
+    draggable
+  >
     <template #header>
       <span role="heading" aria-level="2" class="el-dialog__title">
         {{ title }}
       </span>
     </template>
-    <el-form ref="clientApiRelRef" :model="form" :rules="rules" @submit.prevent :label-position="labelPosition">
+    <el-form
+      ref="clientApiRelRef"
+      :model="form"
+      :rules="rules"
+      @submit.prevent
+      :label-position="labelPosition"
+    >
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="td('ds.client.details.apiService')" prop="apiName" :label-position="labelPosition">
-            <el-autocomplete :disabled="form.id" v-model="form.apiName" :fetch-suggestions="remoteMethod"
-              :placeholder="td('ds.client.details.apiServicePlaceholder')" @select="handleApiIdSelect" />
+            <el-autocomplete
+              :disabled="form.id"
+              v-model="form.apiName"
+              :fetch-suggestions="remoteMethod"
+              :placeholder="td('ds.client.details.apiServicePlaceholder')"
+              @select="handleApiIdSelect"
+            />
           </el-form-item>
         </el-col>
         <el-col :span="12">
           <el-form-item :label="td('ds.client.details.permanentValid')" prop="pvFlag" :label-position="labelPosition">
             <el-radio-group v-model="form.pvFlag" @change="handlePvFlagChange">
-              <el-radio v-for="dict in sys_is_or_not" :key="dict.value" :label="dict.value">{{ dict.label }}</el-radio>
+              <el-radio v-for="dict in sys_is_or_not" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-col>
         <el-col :span="12" v-if="form.pvFlag == 0">
           <el-form-item :label="td('ds.client.details.validPeriod')" prop="dateRange" :label-position="labelPosition">
-            <el-date-picker class="el-form-input-width" v-model="form.dateRange" value-format="YYYY-MM-DD"
-              type="daterange" range-separator="-" :start-placeholder="td('common.form.startDatePlaceholder')" :end-placeholder="td('common.form.endDatePlaceholder')"></el-date-picker>
+            <el-date-picker
+              class="el-form-input-width"
+              v-model="form.dateRange"
+              value-format="YYYY-MM-DD"
+              type="daterange"
+              range-separator="-"
+              :start-placeholder="td('common.form.startDatePlaceholder')"
+              :end-placeholder="td('common.form.endDatePlaceholder')"
+            ></el-date-picker>
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="20">
         <el-col :span="24">
           <el-form-item :label="td('common.texts.description')" :label-position="labelPosition">
-            <el-input type="textarea" :placeholder="td('common.form.descriptionPlaceholder')" v-model="form.description" :min-height="192" />
+            <el-input
+              type="textarea"
+              :placeholder="td('common.form.descriptionPlaceholder')"
+              v-model="form.description"
+              :min-height="192"
+            />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="20">
         <el-col :span="24">
           <el-form-item :label="td('common.texts.remark')" :label-position="labelPosition">
-            <el-input type="textarea" :placeholder="td('common.form.remarkPlaceholder')" v-model="form.remark" :min-height="192" />
+            <el-input
+              type="textarea"
+              :placeholder="td('common.form.remarkPlaceholder')"
+              v-model="form.remark"
+              :min-height="192"
+            />
           </el-form-item>
         </el-col>
       </el-row>
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button size="mini" @click="cancel">{{td('common.button.cancel')}}</el-button>
-        <el-button type="primary" size="mini" :loading="submitLoading" @click="submitForm">{{td('common.button.confirm')}}</el-button>
+        <el-button size="default" @click="cancel">{{td('common.button.cancel')}}</el-button>
+        <el-button
+          type="primary"
+          size="default"
+          :loading="submitLoading"
+          @click="submitForm"
+        >{{td('common.button.confirm')}}</el-button>
       </div>
     </template>
   </el-dialog>
 
   <!-- Application API service association details dialog box -->
-  <el-dialog :title="title" v-model="openDetail" width="800px" :append-to="$refs['app-container']" draggable>
+  <el-dialog
+    :title="title"
+    v-model="openDetail"
+    width="800px"
+    :append-to="$refs['app-container']"
+    draggable
+  >
     <template #header="{ close, titleId, titleClass }">
       <span role="heading" aria-level="2" class="el-dialog__title">
         {{ title }}
       </span>
     </template>
-    <el-form ref="clientApiRelRef" :model="form" label-width="80px" :label-position="labelPosition">
+    <el-form
+      ref="clientApiRelRef"
+      :model="form"
+      label-width="80px"
+      :label-position="labelPosition"
+    >
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="td('ds.client.details.appId')" prop="clientId" :label-position="labelPosition">
@@ -192,21 +228,33 @@
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="td('ds.client.details.permanentValid')" prop="pvFlag" :label-position="labelPosition">
-            <dict-tag :options="sys_is_or_not" :value="form.pvFlag" />
+            <qt-dict-tag :options="sys_is_or_not" :value="form.pvFlag" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
           <el-form-item :label="td('ds.client.details.startTime')" prop="startTime" :label-position="labelPosition">
-            <el-date-picker clearable style="width: 100%" v-model="form.startTime" type="date" value-format="YYYY-MM-DD"
-              :placeholder="td('ds.client.details.startTimePlaceholder')"> </el-date-picker>
+            <el-date-picker
+              clearable
+              style="width: 100%"
+              v-model="form.startTime"
+              type="date"
+              value-format="YYYY-MM-DD"
+              :placeholder="td('ds.client.details.startTimePlaceholder')"
+            > </el-date-picker>
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="td('ds.client.details.endTime')" prop="endTime" :label-position="labelPosition">
-            <el-date-picker clearable style="width: 100%" v-model="form.endTime" type="date" value-format="YYYY-MM-DD"
-              :placeholder="td('ds.client.details.endTimePlaceholder')"> </el-date-picker>
+            <el-date-picker
+              clearable
+              style="width: 100%"
+              v-model="form.endTime"
+              type="date"
+              value-format="YYYY-MM-DD"
+              :placeholder="td('ds.client.details.endTimePlaceholder')"
+            > </el-date-picker>
           </el-form-item>
         </el-col>
         <el-col :span="12">
@@ -221,7 +269,7 @@
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button size="mini" @click="cancel">{{ td('common.button.close') }}</el-button>
+        <el-button size="default" @click="cancel">{{ td('common.button.close') }}</el-button>
       </div>
     </template>
   </el-dialog>
@@ -230,13 +278,15 @@
 <script setup name="ClientApiRel">
 import { listClientApiRel, getClientApiRel, delClientApiRel, addClientApiRel, updateClientApiRel } from "@/api/ds/client/clientApiRel";
 import { selectByName } from "@/api/ds/api/api.js";
+
 import { status } from "nprogress";
+
 import useDefaultLang from "@/composables/useDefaultLang";
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
 const submitLoading = ref(false);
-const { sys_is_or_not, ds_api_bas_info_api_method_type } = proxy.useDict("sys_is_or_not", "ds_api_bas_info_api_method_type");
+const { sys_is_or_not } = proxy.useDict("sys_is_or_not");
 
 const props = defineProps({
   clientDetail: {
@@ -522,5 +572,121 @@ function routeTo(link, row) {
     }
   }
 }
+
+// Table instances and pagination state for the shared list components.
+const sharedTableRef1 = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
+
+const tableColumns = computed(() => reactive([
+  {
+    label: unref(td)('common.texts.number'),
+    type: "index",
+    align: "center",
+    width: 50,
+    showOverflowTooltip: { effect: 'light' },
+    minWidth: 50,
+  },
+  {
+    label: unref(td)('ds.client.details.apiCode'),
+    align: "center",
+    prop: "apiId",
+    showOverflowTooltip: { effect: 'light' },
+  },
+  {
+    label: unref(td)('ds.client.details.apiName'),
+    align: "center",
+    prop: "apiName",
+    showOverflowTooltip: { effect: 'light' },
+    width: 150,
+    formatter: formatTableCell,
+    minWidth: 150,
+  },
+  {
+    label: unref(td)('ds.client.details.apiPath'),
+    align: "center",
+    prop: "apiUrl",
+    showOverflowTooltip: { effect: 'light' },
+    width: 150,
+    formatter: formatTableCell,
+    minWidth: 150,
+  },
+  {
+    label: unref(td)('ds.client.details.requestMethod'),
+    align: "center",
+    columnKey: "reqMethod",
+    showOverflowTooltip: { effect: 'light' },
+    slot: "dictReqMethod",
+  },
+  {
+    label: unref(td)('ds.client.details.validPeriod'),
+    align: "center",
+    width: 260,
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "startTime",
+    slot: "startTime",
+    minWidth: 260,
+  },
+  {
+    label: unref(td)('common.texts.description'),
+    align: "left",
+    prop: "description",
+    showOverflowTooltip: { effect: 'light' },
+    width: 250,
+    formatter: formatTableCell,
+    minWidth: 250,
+  },
+  {
+    label: unref(td)('common.texts.createdBy'),
+    align: "center",
+    prop: "createBy",
+    showOverflowTooltip: { effect: 'light' },
+    width: 100,
+    formatter: formatTableCell,
+    minWidth: 100,
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 180,
+    showOverflowTooltip: { effect: 'light' },
+    date: "{y}-{m}-{d} {h}:{i}",
+    minWidth: 180,
+  },
+  {
+    label: unref(td)('ds.client.details.authStatus'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    width: 160,
+    columnKey: "status",
+    slot: "status",
+    minWidth: 160,
+  },
+  {
+    label: unref(td)('common.texts.remark'),
+    align: "left",
+    prop: "remark",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 140,
+    slot: "actions",
+    minWidth: 140,
+  }
+]));
+
+// Keep dictionary refs in the page while using configured table columns.
+const { ds_api_bas_info_api_method_type } = getCurrentInstance().proxy.useDict("ds_api_bas_info_api_method_type");
 </script>
+
 <style lang="scss" scoped></style>

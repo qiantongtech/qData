@@ -31,14 +31,14 @@ import tech.qiantong.qdata.common.core.domain.BaseEntity;
 import java.util.List;
 
 /**
- * Business Category DO - DM_BUSINESS_CATEGORY
+ * 业务分类 DO 对象 DM_BUSINESS_CATEGORY
  *
  * @author qdata
  * @date 2026-04-08
  */
 @Data
 @TableName(value = "DM_BUSINESS_CATEGORY")
-// Used for auto-increment primary keys in Oracle, PostgreSQL, Kingbase, DB2, H2 databases. Can be omitted for MySQL and similar databases.
+// 用于 Oracle、PostgreSQL、Kingbase、DB2、H2 数据库的主键自增。如果是 MySQL 等数据库，可不写。
 // @KeySequence("DM_BUSINESS_CATEGORY_seq")
 @Builder
 @NoArgsConstructor
@@ -53,42 +53,42 @@ public class DmBusinessCategoryDO extends BaseEntity {
     private Long id;
 
     /**
-     * Level Code
+     * 层级编码
      */
     private String code;
 
-    /** Business Category Name */
+    /** 业务分类名称 */
     private String name;
 
-    /** Parent ID */
+    /** 关联上级ID */
     private Long parentId;
 
-    /** Parent Name */
+    /** 关联上级名称 */
     @TableField(exist = false)
     private String parentName;
 
-    /** Sort Order */
+    /** 排序 */
     private Long sortOrder;
 
-    /** Description */
+    /** 描述 */
     private String description;
 
-    /** English Abbreviation */
+    /** 英文缩写名 */
     private String engName;
 
-    /** Owner Phone */
+    /** 负责人手机号 */
     private String ownerPhone;
 
-    /** Owner User ID */
+    /** 负责人ID */
     private Long ownerId;
 
-    /** Owner Name */
+    /** 负责人姓名 */
     @TableField(exist = false)
     private String ownerName;
 
-    /** Data Domain ID */
+    /** 数据域ID */
     private Long domainId;
-    /** Data Domain List */
+    /** 数据域集合 */
     @TableField(exist = false)
     private List<DmBusinessDomainRelDO> domainList;
 
@@ -98,10 +98,10 @@ public class DmBusinessCategoryDO extends BaseEntity {
 //    @TableField(exist = false)
 //    private List<DmDataDomainDO> dataDomainList;
 
-    /** Valid Flag; 0: Invalid, 1: Valid */
+    /** 是否有效;0：无效，1：有效 */
     private Boolean validFlag;
 
-    /** Delete Flag; 1: Deleted, 0: Not Deleted */
+    /** 删除标志;1：已删除，0：未删除 */
     @TableLogic
     private Boolean delFlag;
 

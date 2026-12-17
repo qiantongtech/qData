@@ -29,14 +29,10 @@ import org.springframework.data.neo4j.repository.query.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import tech.qiantong.qdata.neo4j.node.TaskNode;
-import tech.qiantong.qdata.neo4j.rel.TaskToTableRel;
-
-import java.util.List;
-import java.util.Optional;
 
 /**
  * <P>
- * Purpose:
+ * 用途:
  * </p>
  *
  * @author: FXB
@@ -45,10 +41,40 @@ import java.util.Optional;
 @Repository
 public interface TaskRepository extends Neo4jRepository<TaskNode, Long> {
 
-    TaskNode findByTaskId(Long taskId);
+    @Query("MATCH (t:Task {taskId: $taskId}) RETURN t")
+    TaskNode findByTaskId(@Param("taskId") Long taskId);
+
+    @Query("MATCH (t:Task {taskId: $taskId, type: $type}) RETURN t")
+    TaskNode findByTaskIdAndType(@Param("taskId") Long taskId, @Param("type") String type);
+
+
+    /**
+     * 幂等 MERGE 任务节点：存在则按新值补齐（新值为 null 时保留旧值），不存在则创建。
+     * 仅更新节点属性，不触碰任何关系，避免 SDN 级联误删其它任务的边。
+     */
+    @Query("MERGE (t:Task {taskId: $taskId}) " +
+            "SET t.name = coalesce($name, t.name), " +
+            "t.taskCode = coalesce($taskCode, t.taskCode), " +
+            "t.type = coalesce($type, t.type), " +
+            "t.taskType = coalesce($taskType, t.taskType)")
+    void upsertTask(@Param("taskId") Long taskId,
+                    @Param("name") String name,
+                    @Param("taskCode") String taskCode,
+                    @Param("type") String type,
+                    @Param("taskType") String taskType);
 
     @Query("MATCH ()-[r {taskId:$taskId}]->() DELETE r")
     void deleteRelByTaskId(@Param("taskId") Long taskId);
+
+    /**
+     * 删除任务节点及其关系
+     * <p>
+     * 删除指定任务节点以及与该节点直接关联的关系，不删除关联的表节点和字段节点。
+     *
+     * @param taskId 任务编号
+     */
+    @Query("MATCH (t:Task {taskId: $taskId}) DETACH DELETE t")
+    void deleteTaskNodeByTaskId(@Param("taskId") Long taskId);
 
     @Query("MATCH (ta:Task) DETACH DELETE ta")
     void deleteTask();

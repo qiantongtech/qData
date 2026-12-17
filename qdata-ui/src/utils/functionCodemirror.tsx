@@ -81,7 +81,7 @@ function registerEditorKeyBinding(editorInstance) {
 /**
  * Register right-click menu & other functions
  */
-function registerEditorAction(editorInstance) {
+function registerEditorAction(editorInstance, enableQuery = true) {
   // Format all
   editorInstance?.addAction({
     id: "format",
@@ -145,6 +145,7 @@ function registerEditorAction(editorInstance) {
   });
 
   // Keep the query right-click menu (can be triggered by clicking), but do not register the shortcut keys
+if (enableQuery) {
   editorInstance?.addAction({
     id: "query",
     label: getLabel("shortcut.key.query"),
@@ -172,11 +173,12 @@ function registerEditorAction(editorInstance) {
     },
   });
 }
+}
 
 /**
  * Register shortcut keys and right-click menu
  */
-export function registerEditorKeyBindingAndAction(editorInstance) {
+export function registerEditorKeyBindingAndAction(editorInstance, enableQuery = true) {
   registerEditorKeyBinding(editorInstance);
-  registerEditorAction(editorInstance);
+  registerEditorAction(editorInstance, enableQuery);
 }

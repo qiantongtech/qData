@@ -21,7 +21,6 @@
  *
  * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
  */
-
 package tech.qiantong.qdata.common.database.dialect;
 
 import org.springframework.jdbc.core.RowMapper;
@@ -35,7 +34,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Unknown database dialect
+ * 未知 数据库方言
  *
  * @author QianTongDC
  * @date 2022-11-14
@@ -51,6 +50,7 @@ public class UnknownDialect extends AbstractDbDialect {
     public String columns(DbQueryProperty dbQueryProperty, String tableName) {
         throw new DataQueryException("db.error.unsupported.dbtype", "Unsupported database type");
     }
+
     @Override
     public String getPkColumnNames(DbQueryProperty dbQueryProperty, String tableName) {
         throw new DataQueryException("db.error.unsupported.dbtype", "Unsupported database type");
@@ -81,8 +81,14 @@ public class UnknownDialect extends AbstractDbDialect {
     public String tables(String dbName) {
         throw new DataQueryException("db.error.unsupported.dbtype", "Unsupported database type");
     }
+
     @Override
     public String tables(DbQueryProperty dbQueryProperty) {
+        throw new DataQueryException("db.error.unsupported.dbtype", "Unsupported database type");
+    }
+
+    @Override
+    public String table(DbQueryProperty dbQueryProperty, String tableName) {
         throw new DataQueryException("db.error.unsupported.dbtype", "Unsupported database type");
     }
 
@@ -123,6 +129,11 @@ public class UnknownDialect extends AbstractDbDialect {
 
     @Override
     public String getInsertOrUpdateSql(String tableName, String where, String tableFieldName, String tableFieldValue, String setValue) {
+        throw new DataQueryException("db.error.unsupported.dbtype", "Unsupported database type");
+    }
+
+    @Override
+    public String updateTableComment(DbQueryProperty dbQueryProperty, String tableName, String tableComment) {
         throw new DataQueryException("db.error.unsupported.dbtype", "Unsupported database type");
     }
 

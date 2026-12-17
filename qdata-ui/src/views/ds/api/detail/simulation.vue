@@ -23,10 +23,24 @@
 -->
 
 <template>
-    <Test ref="test" :isChange="false" :form="form1" :resTypeOptions="resTypeOptions" :whetherOptions="whetherOptions"
-        :statusOptions="statusOptions" v-if="form1.apiServiceType != '3'" />
-    <testapi ref="test" :isChange="false" :data="form1" :resTypeOptions="resTypeOptions"
-        v-if="form1.apiServiceType == '3'" :whetherOptions="whetherOptions" :statusOptions="statusOptions" />
+    <Test
+      v-if="form1.apiServiceType != '3'"
+      ref="test"
+      :isChange="false"
+      :form="form1"
+      :resTypeOptions="resTypeOptions"
+      :whetherOptions="whetherOptions"
+      :statusOptions="statusOptions"
+    />
+    <testapi
+      v-if="form1.apiServiceType == '3'"
+      ref="test"
+      :isChange="false"
+      :data="form1"
+      :resTypeOptions="resTypeOptions"
+      :whetherOptions="whetherOptions"
+      :statusOptions="statusOptions"
+    />
     <!-- Add or modify details dialog box -->
 
 </template>
@@ -48,7 +62,7 @@ const refreshTable = ref(true);
 const props = defineProps({
     form1: {
         type: Object,
-        default: {}
+        default: () => ({})
     }
 });
 

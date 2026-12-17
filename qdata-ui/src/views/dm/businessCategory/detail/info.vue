@@ -24,15 +24,13 @@
 
 <template>
   <div class="basicInfo">
-    <DescriptionsInfo :column="2" :data="businessLayerDetail" :items="items" :border="true" />
+    <qt-descriptions :column="2" :data="businessLayerDetail" :items="items" :border="true" />
   </div>
 </template>
 
 <script setup name="BusinessLayerInfo">
-import useDefaultLang from "@/composables/useDefaultLang"
 import { computed } from "vue";
 
-const { td } = useDefaultLang();
 const props = defineProps({
   businessLayerDetail: {
     type: Object,
@@ -41,10 +39,10 @@ const props = defineProps({
 });
 
 const items = computed(() => [
-  { key: "createBy", label: td('common.texts.createdBy', 'Created By') },
-  { key: "createTime", label: td('common.texts.createdTime', 'Created Time'), type: "time" },
-  { key: "updateBy", label: td('common.texts.updatedBy', 'Updated By') },
-  { key: "updateTime", label: td('common.texts.updatedTime', 'Updated Time'), type: "time" },
-  { key: "remark", label: td('common.texts.remark', 'Remark'), span: 24 },
+  { key: "createBy", label: "创建人" },
+  { key: "createTime", label: "创建时间", type: "time" },
+  { key: "updateBy", label: "更新人" },
+  { key: "updateTime", label: "更新时间", type: "time" },
+  
 ]);
 </script>

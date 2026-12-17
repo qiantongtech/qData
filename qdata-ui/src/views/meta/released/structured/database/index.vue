@@ -24,7 +24,7 @@
 
 <template>
   <div class="app-container">
-    <guide-tip tip-id="meta/unreleased/structured/database" />
+    <qt-guide-tip tip-id="meta/unreleased/structured/database" />
     <qt-wrap :columns="tableStroe.columns" :tableRef="tableRef">
       <template #search>
         <qt-search-bar
@@ -56,10 +56,10 @@
             @click="handleDetailClick(row, 'TableList')"
             v-hasPermi="['md:released:structured:db:detail']"
           >
-            <svg-icon
-              icon-class="meta-table"
+            <qt-svg-icon
+              icon-class="table"
               class="handle-svg-icon"
-            ></svg-icon>
+            ></qt-svg-icon>
             {{ td("meta.released.structured.database.tableList") }}
           </el-button>
           <el-button
@@ -68,10 +68,10 @@
             @click="handleDetailClick(row, 'VersionManagement')"
             v-hasPermi="['md:released:structured:db:detail']"
           >
-            <svg-icon
+            <qt-svg-icon
               icon-class="meta-version"
               class="handle-svg-icon"
-            ></svg-icon>
+            ></qt-svg-icon>
             {{ td("meta.released.structured.database.versionManagement") }}
           </el-button>
         </template>
@@ -82,10 +82,13 @@
 
 <script setup name="ReleasedStructuredDatabase">
 import useDefaultLang from "@/composables/useDefaultLang";
+
 import { reactive, ref, getCurrentInstance, computed } from "vue";
+
 import { listDomain } from "@/api/att/domain/domain.js";
 import { listDb } from "@/api/mc/unreleased/db.js";
 import { getParentLabelPath } from "@/utils/anivia.js";
+
 import { useRouter } from "vue-router";
 
 const { td } = useDefaultLang();

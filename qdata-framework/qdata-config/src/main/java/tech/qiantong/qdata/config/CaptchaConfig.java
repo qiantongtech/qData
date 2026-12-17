@@ -41,29 +41,30 @@ import static com.google.code.kaptcha.Constants.*;
 @Configuration
 public class CaptchaConfig
 {
+    private Properties captchaStyle()
+    {
+        Properties properties = new Properties();
+        properties.setProperty(KAPTCHA_BORDER, "no");
+        properties.setProperty(KAPTCHA_BACKGROUND_CLR_FROM, "248,250,252");
+        properties.setProperty(KAPTCHA_BACKGROUND_CLR_TO, "241,245,249");
+        properties.setProperty(KAPTCHA_TEXTPRODUCER_FONT_COLOR, "37,99,235");
+        properties.setProperty(KAPTCHA_NOISE_COLOR, "203,213,224");
+        properties.setProperty(KAPTCHA_IMAGE_WIDTH, "160");
+        properties.setProperty(KAPTCHA_IMAGE_HEIGHT, "60");
+        properties.setProperty(KAPTCHA_TEXTPRODUCER_FONT_NAMES, "Arial,Verdana");
+        properties.setProperty(KAPTCHA_OBSCURIFICATOR_IMPL, "com.google.code.kaptcha.impl.WaterRipple");
+        return properties;
+    }
+
     @Bean(name = "captchaProducer")
     public DefaultKaptcha getKaptchaBean()
     {
         DefaultKaptcha defaultKaptcha = new DefaultKaptcha();
-        Properties properties = new Properties();
-        // Whether there is a border. The default is true. We can set yes or no ourselves.
-        properties.setProperty(KAPTCHA_BORDER, "yes");
-        // Verification code text character color defaults to Color.BLACK
-        properties.setProperty(KAPTCHA_TEXTPRODUCER_FONT_COLOR, "black");
-        // Verification code image width defaults to 200
-        properties.setProperty(KAPTCHA_IMAGE_WIDTH, "160");
-        // Verification code image height defaults to 50
-        properties.setProperty(KAPTCHA_IMAGE_HEIGHT, "60");
-        // Verification code text character size defaults to 40
+        Properties properties = captchaStyle();
         properties.setProperty(KAPTCHA_TEXTPRODUCER_FONT_SIZE, "38");
-        // KAPTCHA_SESSION_KEY
         properties.setProperty(KAPTCHA_SESSION_CONFIG_KEY, "kaptchaCode");
-        // Verification code text character length defaults to 5
         properties.setProperty(KAPTCHA_TEXTPRODUCER_CHAR_LENGTH, "4");
-        // Verification code text font style defaults to new Font("Arial", 1, fontSize), new Font("Courier", 1, fontSize)
-        properties.setProperty(KAPTCHA_TEXTPRODUCER_FONT_NAMES, "Arial,Courier");
-        // Picture style Water Ripple com.google.code.kaptcha.impl.WaterRipple Fish Eye com.google.code.kaptcha.impl.FishEyeGimpy Shadow com.google.code.kaptcha.impl.ShadowGimpy
-        properties.setProperty(KAPTCHA_OBSCURIFICATOR_IMPL, "com.google.code.kaptcha.impl.ShadowGimpy");
+        properties.setProperty(KAPTCHA_TEXTPRODUCER_CHAR_SPACE, "2");
         Config config = new Config(properties);
         defaultKaptcha.setConfig(config);
         return defaultKaptcha;
@@ -73,35 +74,13 @@ public class CaptchaConfig
     public DefaultKaptcha getKaptchaBeanMath()
     {
         DefaultKaptcha defaultKaptcha = new DefaultKaptcha();
-        Properties properties = new Properties();
-        // Whether there is a border. The default is true. We can set yes or no ourselves.
-        properties.setProperty(KAPTCHA_BORDER, "yes");
-        // Border color defaults to Color.BLACK
-        properties.setProperty(KAPTCHA_BORDER_COLOR, "105,179,90");
-        // Verification code text character color defaults to Color.BLACK
-        properties.setProperty(KAPTCHA_TEXTPRODUCER_FONT_COLOR, "blue");
-        // Verification code image width defaults to 200
-        properties.setProperty(KAPTCHA_IMAGE_WIDTH, "160");
-        // Verification code image height defaults to 50
-        properties.setProperty(KAPTCHA_IMAGE_HEIGHT, "60");
-        // Verification code text character size defaults to 40
-        properties.setProperty(KAPTCHA_TEXTPRODUCER_FONT_SIZE, "35");
-        // KAPTCHA_SESSION_KEY
+        Properties properties = captchaStyle();
+        properties.setProperty(KAPTCHA_TEXTPRODUCER_FONT_SIZE, "36");
         properties.setProperty(KAPTCHA_SESSION_CONFIG_KEY, "kaptchaCodeMath");
-        // CAPTCHA Text Generator
         properties.setProperty(KAPTCHA_TEXTPRODUCER_IMPL, "tech.qiantong.qdata.config.KaptchaTextCreator");
-        // Verification code text character spacing defaults to 2
-        properties.setProperty(KAPTCHA_TEXTPRODUCER_CHAR_SPACE, "3");
-        // Verification code text character length defaults to 5
+        properties.setProperty(KAPTCHA_TEXTPRODUCER_CHAR_SPACE, "4");
         properties.setProperty(KAPTCHA_TEXTPRODUCER_CHAR_LENGTH, "6");
-        // Verification code text font style defaults to new Font("Arial", 1, fontSize), new Font("Courier", 1, fontSize)
-        properties.setProperty(KAPTCHA_TEXTPRODUCER_FONT_NAMES, "Arial,Courier");
-        // Verification code noise color defaults to Color.BLACK
-        properties.setProperty(KAPTCHA_NOISE_COLOR, "white");
-        // Interference implementation class
-        properties.setProperty(KAPTCHA_NOISE_IMPL, "com.google.code.kaptcha.impl.NoNoise");
-        // Picture style Water Ripple com.google.code.kaptcha.impl.WaterRipple Fish Eye com.google.code.kaptcha.impl.FishEyeGimpy Shadow com.google.code.kaptcha.impl.ShadowGimpy
-        properties.setProperty(KAPTCHA_OBSCURIFICATOR_IMPL, "com.google.code.kaptcha.impl.ShadowGimpy");
+        properties.setProperty(KAPTCHA_NOISE_IMPL, "com.google.code.kaptcha.impl.DefaultNoise");
         Config config = new Config(properties);
         defaultKaptcha.setConfig(config);
         return defaultKaptcha;

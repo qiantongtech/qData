@@ -36,6 +36,7 @@ import tech.qiantong.qdata.common.httpClient.DsRequestUtils;
 import tech.qiantong.qdata.config.FilterConfig;
 import tech.qiantong.qdata.config.I18nConfig;
 import tech.qiantong.qdata.config.RabbitConfig;
+import tech.qiantong.qdata.config.RabbitOrderConfig;
 import tech.qiantong.qdata.module.system.controller.admin.auth.AuthController;
 import tech.qiantong.qdata.module.system.controller.admin.common.CommonController;
 import tech.qiantong.qdata.module.system.controller.admin.example.websocket.WebSocketServer;
@@ -54,6 +55,7 @@ import tech.qiantong.qdata.security.filter.JwtAuthenticationTokenFilter;
                         CommonController.class,
                         WebSocketServer.class,
                         RabbitConfig.class,
+                        RabbitOrderConfig.class,
                         I18nConfig.class,
                         SecurityConfig.class,
                         JwtAuthenticationTokenFilter.class

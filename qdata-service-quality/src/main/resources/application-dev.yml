@@ -23,10 +23,6 @@
 datasource:
   type: dm8
 
-custom:
-  mongo:
-    enabled: true
-
 # Spring configuration
 spring:
   # redis configuration
@@ -51,23 +47,6 @@ spring:
         max-active: 8
         # #The maximum blocking waiting time of the connection pool (use a negative value to indicate no limit)
         max-wait: -1ms
-  rabbitmq:
-    host: 127.0.0.1
-    port: 40003
-    username: admin
-    password: password
-    listener:
-      simple:
-        acknowledge-mode: manual
-        concurrency: 1
-        max-concurrency: 10
-  data:
-    mongodb:
-      uri: mongodb://sjzt:Desl9Y4eIQP1BHh7@127.0.0.1:27017/data?authSource=admin
-      field-naming-strategy: org.springframework.data.mapping.model.SnakeCaseFieldNamingStrategy # Automatically map snake_case to camelCase
-      print: true
-      slowQuery: true
-      slowTime: 1000
   datasource:
     druid:
       stat-view-servlet:

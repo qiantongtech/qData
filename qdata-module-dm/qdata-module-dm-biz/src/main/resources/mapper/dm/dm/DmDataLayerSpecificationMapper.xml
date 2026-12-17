@@ -55,11 +55,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <include refid="selectDmDataLayerSpecificationVo"/>
         <where>
             <if test="dataLayerId != null "> and DATA_LAYER_ID = #{dataLayerId}</if>
-            <if test="prefixName != null  and prefixName != ''"> and PREFIX_NAME like concat('%', #{prefixName}, '%')</if>
-            <if test="businessEngName != null  and businessEngName != ''"> and BUSINESS_ENG_NAME like concat('%', #{businessEngName}, '%')</if>
+            <if test="prefixName != null  and prefixName != ''"> and PREFIX_NAME like concat(concat('%', #{prefixName}), '%')</if>
+            <if test="businessEngName != null  and businessEngName != ''"> and BUSINESS_ENG_NAME like concat(concat('%', #{businessEngName}), '%')</if>
             <if test="ownerUserId != null "> and OWNER_USER_ID = #{ownerUserId}</if>
             <if test="status != null  and status != ''"> and STATUS = #{status}</if>
-            <if test="description != null  and description != ''"> and DESCRIPTION like concat('%', #{description}, '%')</if>
+            <if test="description != null  and description != ''"> and DESCRIPTION like concat(concat('%', #{description}), '%')</if>
             <if test="createTime != null "> and CREATE_TIME = #{createTime}</if>
         </where>
     </select>

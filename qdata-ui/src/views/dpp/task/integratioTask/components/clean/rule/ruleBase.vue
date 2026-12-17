@@ -27,8 +27,7 @@
   <el-dialog
     v-model="dialogVisible"
     draggable
-    class="medium-dialog"
-    :class="{ 'max-dialogs-status0': dialogStatus === 0 }"
+    width="1200px"
     :title="dialogTitle"
     destroy-on-close
     :append-to="$refs['app-container']"
@@ -39,58 +38,60 @@
         @card-click="handleCardClick"
         ref="SideMenus"
         :type="type"
+        :engine="engine"
       />
     </div>
     <div
-      class="content"
-      style="height: 600px; padding-right: 10px"
+      class="content form-content"
       v-show="dialogStatus == 1 || dialogStatus == 2"
       :disabled="dialogStatus == 2"
     >
-      <el-form ref="formRef" :model="form" label-width="130px" :label-position="labelPosition">
-        <div class="h2-title">{{ td('dpp.cleanRule.basicInfo', 'Basic Info') }}</div>
+      <el-form ref="formRef" :model="form" label-width="130px">
+        <div class="h2-title mb15">基础信息</div>
         <el-row>
           <el-col :span="8">
             <el-form-item
-              :label="td('dpp.cleanRule.cleanName', 'Clean Name')"
+              label="清洗名称"
               prop="name"
               :rules="
                 !falg
                   ? [
                       {
                         required: true,
-                        message: td('dpp.cleanRule.inputCleanName', 'Please enter clean name'),
+                        message: '请输入清洗名称',
                         trigger: 'blur',
                       },
+                      { pattern: /^(?!\s*$).+/, message: '清洗名称不能为空格', trigger: 'blur' }
                     ]
                   : []
               "
-             :label-position="labelPosition">
+            >
               <el-input
                 v-if="!falg"
                 v-model="form.name"
-                :placeholder="td('dpp.cleanRule.inputCleanName', 'Please enter clean name')"
+                placeholder="请输入清洗名称"
+              
               />
               <div v-else class="form-readonly">{{ form.name || "-" }}</div>
             </el-form-item>
           </el-col>
           <el-col :span="8">
-            <el-form-item :label="td('dpp.cleanRule.cleanRuleCode', 'Clean Rule Code')" prop="ruleCode" :label-position="labelPosition">
+            <el-form-item label="清洗规则编号" prop="ruleCode">
               <el-input
                 v-if="!falg"
                 v-model="form.ruleCode"
-                :placeholder="td('dpp.cleanRule.inputCleanRuleCode', 'Please enter clean rule code')"
+                placeholder="请输入清洗规则编号"
                 disabled
               />
               <div v-else class="form-readonly">{{ form.ruleCode || "-" }}</div>
             </el-form-item>
           </el-col>
           <el-col :span="8">
-            <el-form-item :label="td('dpp.cleanRule.cleanRuleName', 'Clean Rule Name')" prop="ruleName" :label-position="labelPosition">
+            <el-form-item label="清洗规则名称" prop="ruleName">
               <el-input
                 v-if="!falg"
                 v-model="form.ruleName"
-                :placeholder="td('dpp.cleanRule.inputCleanRuleName', 'Please enter clean rule name')"
+                placeholder="请输入清洗规则名称"
                 disabled
               />
               <div v-else class="form-readonly">{{ form.ruleName || "-" }}</div>
@@ -99,24 +100,24 @@
         </el-row>
         <el-row>
           <el-col :span="8">
-            <el-form-item :label="td('common.texts.status')" prop="status" :label-position="labelPosition">
+            <el-form-item label="状态" prop="status">
               <el-radio-group v-model="form.status" :disabled="falg">
-                <el-radio :value="'1'">{{ td('dpp.cleanRule.online', 'Online') }}</el-radio>
-                <el-radio :value="'0'">{{ td('dpp.cleanRule.offline', 'Offline') }}</el-radio>
+                <el-radio :value="'1'">上线</el-radio>
+                <el-radio :value="'0'">下线</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="24">
-            <el-form-item :label="td('dpp.cleanRule.ruleDesc', 'Rule Description')" prop="ruleDesc" :label-position="labelPosition">
+            <el-form-item label="规则描述" prop="ruleDesc">
               <el-input
                 v-if="!falg"
                 type="textarea"
-                maxlength="500"
+                maxlength="256个字符"
                 show-word-limit
                 v-model="form.ruleDesc"
-                :placeholder="td('dpp.cleanRule.inputRuleDesc', 'Please enter rule description')"
+                placeholder="请输入规则描述"
               />
               <div v-else class="form-readonly textarea">
                 {{ form.ruleDesc ?? "-" }}
@@ -126,14 +127,14 @@
         </el-row>
         <el-row>
           <el-col :span="24">
-            <el-form-item :label="td('dpp.cleanRule.whereConditionLabel', 'Where Condition')" prop="whereClause" :label-position="labelPosition">
+            <el-form-item label="Where 条件" prop="whereClause">
               <el-input
                 v-if="!falg"
                 type="textarea"
-                maxlength="500"
+                maxlength="256个字符"
                 show-word-limit
                 v-model="form.whereClause"
-                :placeholder="td('dpp.cleanRule.inputWhereCondition', 'Please enter where condition')"
+                placeholder="请输入 Where 条件"
               />
               <div v-else class="form-readonly textarea">
                 {{ form?.whereClause ?? "-" }}
@@ -142,48 +143,47 @@
           </el-col>
         </el-row>
         <!-- Rule configuration -->
-        <div class="h2-title">{{ td('dpp.cleanRule.ruleConfig', 'Rule Config') }}</div>
+        <div class="h2-title mb15">规则配置</div>
         <el-row v-if="type != 3">
           <el-col :span="24">
             <el-form-item
-              :label="td('dpp.cleanRule.cleanField', 'Clean Field')"
+              label="清洗字段"
               prop="columns"
               :rules="
                 !falg
                   ? [
                       {
                         required: true,
-                        message: td('dpp.cleanRule.selectCleanField', 'Please select clean field'),
+                        message: '请选择清洗字段',
                         trigger: 'blur',
                       },
                     ]
                   : []
               "
-             :label-position="labelPosition">
+            >
               <template v-if="!falg">
-                <el-select
+                <qt-select
                   v-if="isMultipleSelect"
                   v-model="form.columns"
-                  :placeholder="td('dpp.cleanRule.selectCleanField', 'Please select clean field')"
+                  placeholder="请选择清洗字段"
                   multiple
                   clearable
                 >
                   <el-option
-                    v-for="dict in processedFields"
+                    v-for="dict in cleanFieldOptions"
                     :key="dict.columnName"
                     :label="dict.label"
                     :value="dict.columnName"
-                    :disabled="shouldDisableField(dict)"
                   />
-                </el-select>
+                </qt-select>
                 <el-select
                   v-else
                   v-model="form.columns"
-                  :placeholder="td('dpp.cleanRule.selectCleanField', 'Please select clean field')"
+                  placeholder="请选择清洗字段"
                   clearable
                 >
                   <el-option
-                    v-for="dict in processedFields"
+                    v-for="dict in cleanFieldOptions"
                     :key="dict.columnName"
                     :label="dict.label"
                     :value="dict.columnName"
@@ -208,25 +208,21 @@
     <template #footer>
       <template v-if="dialogStatus == 1"
         ><el-button type="primary" @click="handleSave" v-if="!falg"
-          >{{ td('common.button.confirm') }}</el-button
+          >确定</el-button
         >
-        <el-button @click="handleBack" v-if="!mode">{{ td('common.button.return') }}</el-button>
-        <!-- <el-button type="warning" @click="handleSpotCheck">Preview</el-button> -->
+        <el-button @click="handleBack" v-if="!mode">返回</el-button>
+        <!-- <el-button type="warning" @click="handleSpotCheck">预览</el-button> -->
       </template>
-      <el-button @click="closeDialog" v-else>{{ td('common.button.close') }}</el-button>
+      <el-button @click="closeDialog" >关闭</el-button>
     </template>
   </el-dialog>
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
 import SideMenu from "./ruleSelectorMenu.vue";
 import { getRuleConfig, getRuleComponent } from "./registry.js";
-import { isNumericColumnType, isTextColumnType, validateWhereCondition } from "../../../utils/foolproof.js";
 
 import moment from "moment";
-
-const { td } = useDefaultLang();
 let falg = ref(false);
 const { proxy } = getCurrentInstance();
 const { quality_warning_status } = proxy.useDict("quality_warning_status");
@@ -241,6 +237,10 @@ const props = defineProps({
     type: String,
     default: "",
   },
+  engine: {
+    type: String,
+    default: "SPARK",
+  },
 });
 
 const { inputFields } = toRefs(props);
@@ -252,11 +252,21 @@ const processedFields = computed(() => {
       : item.columnName,
   }));
 });
-const isFieldValueToUpperRule = computed(() => {
+const textFieldRuleCodes = ["021", "022"];
+const isTextField = (dict) => {
+  const type = dict.columnType?.toUpperCase() || "";
   return (
-    form.ruleCode == "022" ||
-    String(form.ruleName || "").includes("字段值转大写")
+    type.includes("CHAR") ||
+    type.includes("TEXT") ||
+    type.includes("VARCHAR") ||
+    type.includes("STRING")
   );
+};
+const cleanFieldOptions = computed(() => {
+  if (textFieldRuleCodes.includes(form.ruleCode)) {
+    return processedFields.value.filter(isTextField);
+  }
+  return processedFields.value;
 });
 const columnsDisplayText = computed(() => {
   if (isMultipleSelect.value) {
@@ -335,7 +345,8 @@ const shouldDisableField = computed(() => {
     if (
       form.ruleCode == "039" ||
       form.ruleCode == "007" ||
-      form.ruleCode == "017"
+      form.ruleCode == "017" ||
+      form.ruleCode == "038"
     ) {
       const isDateType =
         dict.columnType?.toUpperCase().includes("DATE") ||
@@ -345,15 +356,29 @@ const shouldDisableField = computed(() => {
       return !isDateType;
     }
 
-    if (form.ruleCode == "001" || form.ruleCode == "008") {
-      return !isNumericColumnType(dict.columnType);
+    // 对于规则 014 (数值空值填充)，只允许数值类型字段
+    if (form.ruleCode == "014") {
+      const type = dict.columnType?.toUpperCase() || "";
+      const isNumberType =
+        type.includes("INT") ||
+        type.includes("FLOAT") ||
+        type.includes("DOUBLE") ||
+        type.includes("DECIMAL") ||
+        type.includes("NUMERIC") ||
+        type.includes("REAL") ||
+        type.includes("BIT");
+      return !isNumberType;
     }
 
-    if (
-      ["009", "010", "011", "012"].includes(form.ruleCode) ||
-      isFieldValueToUpperRule.value
-    ) {
-      return !isTextColumnType(dict.columnType);
+    // 对于规则 015 (字符串空值填充)，只允许字符串类型字段
+    if (form.ruleCode == "015" || form.ruleCode == "034") {
+      const type = dict.columnType?.toUpperCase() || "";
+      const isStringType =
+        type.includes("CHAR") ||
+        type.includes("TEXT") ||
+        type.includes("VARCHAR") ||
+        type.includes("STRING");
+      return !isStringType;
     }
 
     // For rule 007 date format
@@ -369,24 +394,6 @@ const shouldDisableField = computed(() => {
     return false;
   };
 });
-watch(
-  [() => form.ruleCode, () => form.ruleName, processedFields],
-  () => {
-    const selectableNames = new Set(
-      processedFields.value
-        .filter((item) => !shouldDisableField.value(item))
-        .map((item) => item.columnName)
-    );
-    if (isMultipleSelect.value) {
-      const values = Array.isArray(form.columns) ? form.columns : [];
-      form.columns = values.filter((item) => selectableNames.has(item));
-      return;
-    }
-    if (form.columns && !selectableNames.has(form.columns)) {
-      form.columns = "";
-    }
-  }
-);
 let title = ref();
 
 // Computed property: current rule configuration
@@ -408,12 +415,7 @@ async function handleSave() {
   try {
     await formRef?.value?.validate();
   } catch (err) {
-    proxy.$message.warning(td("dpp.cleanRule.completeRequired", "Please complete required fields"));
-    return;
-  }
-  const whereResult = validateWhereCondition(form.whereClause);
-  if (!whereResult.valid) {
-    proxy.$message.warning(whereResult.message);
+    proxy.$message.warning("请完善必填项");
     return;
   }
   let res = { valid: true, data: {} };
@@ -447,7 +449,7 @@ function handleCardClick(data) {
   form.type = data?.type;
   form.parentName = data?.parentName;
   form.dimensionType = data?.qualityDim;
-  dialogTitle.value = `${td('dpp.cleanRule.addCleanRule', 'Add Clean Rule')}${data?.name ? "-" + data.name : ""}`;
+  dialogTitle.value = `新增清洗规则${data?.name ? "-" + data.name : ""}`;
   dialogStatus.value = 1;
 }
 let mode = ref();
@@ -455,11 +457,11 @@ async function openDialog(record, index, fg) {
   falg.value = fg;
   mode.value = index;
   resetForm();
-  dialogTitle.value = `${mode.value ? td('common.button.update') : td('common.button.add')}${td('dpp.cleanRule.cleanRulePrefix', 'Clean Rule')}${
+  dialogTitle.value = `${mode.value ? "修改" : "新增"}清洗规则${
     record?.ruleName ? `-${record.ruleName}` : ""
   }`;
   if (falg?.value) {
-    dialogTitle.value = `${td('dpp.cleanRule.cleanRulePrefix', 'Clean Rule')}${
+    dialogTitle.value = `清洗规则${
       record?.ruleName ? `-${record.ruleName}` : ""
     }`;
   }
@@ -505,8 +507,8 @@ const initialForm = () => ({
     max: "100",
     min: "0",
     handleType: "1",
-    // Remove spaces from string
-    handleType: "1", //"1-Remove leading and trailing spaces, 2-Remove all spaces"
+    // 去除字符串空格
+    handleType: "1", //"1-去除前后空格，2-去除所有空格"
     // Regular expression replacement
     pattern: "", //expression
     replacement: "", //replacement
@@ -537,14 +539,17 @@ const initialForm = () => ({
     // Field value replacement
     mode: "1", // 1-whitelist, 2-blacklist
     allowed: [], //cleaning value
-    defaultValue: "", //Default value
+    defaultValue: "", //默认值
     ignoreCase: "1", // 1-Case sensitive, 2-Case insensitive
     caseSensitive: "1", // 1-Remove spaces, 2-Do not remove spaces
     ignoreNullValue: "1", // 1-ignore null, 2-do not ignore null
     // Date null filling
-    fillType: "3", //1=Current date, 2=Yesterday, 3=Fixed value
+    fillType: "3", //1=当前日期, 2=昨天, 3=固定值
     defaultValue: "", // Used when fixed value fillType=3
     format: "", // date format
+    // 关键词脱敏
+    keywords: [""],
+    maskString: "",
   },
 });
 
@@ -562,24 +567,19 @@ function closeDialog() {
 
 function handleBack() {
   dialogStatus.value = 0;
-  dialogTitle.value = td('dpp.cleanRule.addCleanRule', 'Add Clean Rule');
+  dialogTitle.value = `新增清洗规则`;
   resetForm();
 }
 defineExpose({ openDialog, closeDialog });
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+.form-content {
+  max-height: 650px;
+  overflow-y: auto;
+  padding-right: var(--qt-space-5);
+}
 .blue-text {
   color: var(--el-color-primary);
-}
-
-.medium-dialog {
-  width: 800px;
-}
-</style>
-<style>
-.el-dialog.max-dialogs-status0 .el-dialog__body {
-  padding: 0 !important;
-  padding-left: 10px !important;
 }
 </style>

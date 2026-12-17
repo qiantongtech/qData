@@ -111,6 +111,14 @@ export function updateUserProfile(data) {
     });
 }
 
+// Update user apiToken
+export function updateApiToken() {
+    return request({
+        url: '/system/user/profile/updateApiToken',
+        method: 'put'
+    });
+}
+
 // User password reset
 export function updateUserPwd(oldPassword, newPassword) {
     const data = {

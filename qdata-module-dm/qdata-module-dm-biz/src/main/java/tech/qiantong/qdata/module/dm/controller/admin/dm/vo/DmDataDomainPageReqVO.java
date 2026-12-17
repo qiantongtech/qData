@@ -29,7 +29,7 @@ import lombok.Data;
 import tech.qiantong.qdata.common.core.page.PageParam;
 
 /**
- * Data Domain Request VO - DM_DATA_DOMAIN
+ * 数据域管理 Request VO 对象 DM_DATA_DOMAIN
  *
  * @author FXB
  * @date 2026-03-24
@@ -52,7 +52,6 @@ public class DmDataDomainPageReqVO extends PageParam {
 
     @Schema(description = "描述", example = "")
     private String description;
-
 
     @Schema(description = "业务域ID", example = "")
     private Long businessDomainId;

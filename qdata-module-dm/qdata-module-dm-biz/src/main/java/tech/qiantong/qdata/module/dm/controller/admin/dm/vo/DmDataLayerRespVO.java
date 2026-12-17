@@ -25,14 +25,18 @@
 package tech.qiantong.qdata.module.dm.controller.admin.dm.vo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import lombok.*;
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 import tech.qiantong.qdata.common.annotation.Excel;
-import java.util.Date;
+
 import java.io.Serializable;
+import java.util.Date;
 
 /**
- * Data Warehouse Layer Response VO - DM_DATA_LAYER
+ * 数仓分层管理 Response VO 对象 DM_DATA_LAYER
  *
  * @author FXB
  * @date 2026-03-24
@@ -58,9 +62,18 @@ public class DmDataLayerRespVO implements Serializable {
     @Schema(description = "英文缩写", example = "")
     private String engName;
 
+    @Schema(description = "表前缀", example = "dim_")
+    private String prefixName;
+
     @Excel(name = "负责人ID")
     @Schema(description = "负责人ID", example = "")
     private Long ownerUserId;
+
+    @Schema(description = "负责人名称", example = "张三")
+    private String ownerUserName;
+
+    @Schema(description = "负责人联系方式", example = "13800000000")
+    private String ownerPhone;
 
     @Excel(name = "分类")
     @Schema(description = "分类", example = "")
@@ -85,6 +98,12 @@ public class DmDataLayerRespVO implements Serializable {
     @Excel(name = "创建人id")
     @Schema(description = "创建人id", example = "")
     private Long creatorId;
+
+    @Schema(description = "创建人联系方式", example = "13800000000")
+    private String createPhone;
+
+    @Schema(description = "分类名称", example = "公共维度层")
+    private String categoryName;
 
     @Excel(name = "创建时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")

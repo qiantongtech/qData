@@ -34,7 +34,7 @@ import tech.qiantong.qdata.common.core.page.PageParam;
  * @author qdata
  * @date 2025-02-13
  */
-@Schema(description = "Data Integration Task Node Relation-Log Request VO")
+@Schema(description = "数据集成任务节点关系-日志 Request VO")
 @Data
 public class DppEtlTaskNodeRelLogPageReqVO extends PageParam {
 

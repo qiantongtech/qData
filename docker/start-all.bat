@@ -30,22 +30,25 @@ REM   the configured database, and starts the complete qData service stack.
 REM
 REM Usage:
 REM   Run start-all.bat from Command Prompt or double-click it in File Explorer.
+REM   Add --demo to start the demo databases and initialize Doris.
 REM
 REM Requirements:
 REM   Windows with Docker Desktop in Linux Containers mode and Docker Compose v2.
 REM =============================================================================
 
 REM Initialize the command environment and resolve all relative paths from this file.
-setlocal EnableExtensions
+setlocal EnableExtensions DisableDelayedExpansion
 chcp 65001 >nul
 cd /d "%~dp0"
+set "QDATA_LAUNCHER=%~f0"
 
-REM Define the full-mode profile, project identity, and default configuration files.
+REM Define the deployment profile, project identity, and environment file.
 set "QDATA_MODE=all"
 set "QDATA_PROJECT=qdata"
 set "QDATA_ENV=.env"
-set "QDATA_COMPOSE=docker-compose.yml"
 set "QDATA_EXIT_CODE=0"
+set "QDATA_DEMO_ARGS="
+if /i "%~1"=="--demo" set "QDATA_DEMO_ARGS=--profile demo"
 
 REM Display the launcher banner before beginning the main workflow.
 echo ========================================
@@ -76,18 +79,23 @@ echo [错误] qData 完整模式启动失败。
     goto :failed
 )
 
+if defined QDATA_DEMO_ARGS (
+    call :start_demo
+    if errorlevel 1 goto :failed
+)
+
 REM Report container status and print service access credentials.
-docker compose --env-file "%QDATA_ENV%" -p "%QDATA_PROJECT%" -f "%QDATA_COMPOSE%" --profile "%QDATA_MODE%" ps
+docker compose --env-file "%QDATA_ENV%" -p "%QDATA_PROJECT%" -f "%QDATA_COMPOSE%" --profile "%QDATA_MODE%" %QDATA_DEMO_ARGS% ps
 echo.
 echo [成功] qData 完整模式已启动。
 echo.
 echo qData 数据中台
-echo qData 地址：http://localhost
+if not "%QDATA_WEB_PORT%"=="-" echo qData 地址：http://localhost:%QDATA_WEB_PORT%
 echo 账号：admin
 echo 密码：qData123
 echo.
 echo 调度器 DolphinScheduler
-echo 访问地址：http://localhost:12345/dolphinscheduler/ui/home
+if not "%QDATA_SCHEDULER_PORT%"=="-" echo 访问地址：http://localhost:%QDATA_SCHEDULER_PORT%/dolphinscheduler/ui/home
 echo 账号：admin
 echo 密码：dolphinscheduler123
 goto :finished
@@ -132,77 +140,83 @@ echo [错误] 缺少 .env 和 .env.example 文件。
         exit /b 1
     )
     copy /y ".env.example" "%QDATA_ENV%" >nul
+    if errorlevel 1 exit /b 1
 echo [信息] 已根据 .env.example 创建 .env。
 )
 
-REM Select the Compose file that matches the configured database implementation.
-for /f "tokens=1,* delims==" %%A in ('findstr /B /I "DB_TYPE=" "%QDATA_ENV%"') do set "QDATA_DB_TYPE=%%B"
-if /i "%QDATA_DB_TYPE%"=="mysql" set "QDATA_COMPOSE=docker-compose-mysql.yml"
+REM Select the matching database and verify the files mounted by its services.
+set "QDATA_DB_TYPE="
+for /f "tokens=1,* delims==" %%A in ('findstr /B /I "DB_TYPE=" "%QDATA_ENV%"') do set "QDATA_DB_TYPE=%%~B"
 if not defined QDATA_DB_TYPE set "QDATA_DB_TYPE=dm8"
+if /i "%QDATA_DB_TYPE%"=="dm8" (
+    set "QDATA_COMPOSE=docker-compose.yml"
+    set "QDATA_DB_FILES=database\dm8\init-qdata.sql database\dm8\entrypoint.sh database\dm8\entrypoint-arm64.sh"
+) else if /i "%QDATA_DB_TYPE%"=="mysql" (
+    set "QDATA_COMPOSE=docker-compose-mysql.yml"
+    set "QDATA_DB_FILES=database\mysql\init\init.sql database\mysql\conf.d\my.cnf"
+) else (
+    echo [错误] .env 中 DB_TYPE 无效，只能使用 dm8 或 mysql。
+    exit /b 1
+)
+set "QDATA_DEMO_FILES="
+if defined QDATA_DEMO_ARGS set "QDATA_DEMO_FILES=demo\doris\fe.conf demo\doris\mysql-with-password.sh demo\doris\init-demo.sh demo\doris\init.sql demo\mysql\init\init.sql demo\oracle\seed.sql demo\dm8\init-qdata.sql demo\dm8\entrypoint.sh demo\dm8\entrypoint-arm64.sh"
+for %%F in (
+    %QDATA_COMPOSE% %QDATA_DB_FILES%
+    %QDATA_DEMO_FILES%
+    nginx\dist\index.html nginx\nginx.conf nginx\sites\qdata.conf
+    qdata-server\application-prod.yml qdata-service-quality\application-prod.yml qdata-service-ai\application-prod.yml
+    neo4j\conf\neo4j.conf dolphinscheduler\sql\dolphinscheduler_dump.sql
+    seatunnel\config\log4j2.properties seatunnel\config\jvm_client_options
+    seatunnel\config\hazelcast-client.yaml seatunnel\config\seatunnel-env.sh
+) do (
+    if not exist "%%F" (
+        echo [错误] 部署包不完整：缺少 %%F。
+        exit /b 1
+    )
+    if exist "%%F\" (
+        echo [错误] %%F 是目录，部署包需要同名文件。
+        exit /b 1
+    )
+)
 
-REM Validate the application and scheduler artifacts required by full mode.
-if not exist "nginx\dist\index.html" (
-echo [错误] 缺少 nginx\dist\index.html，部署包不完整。
-    exit /b 1
-)
-if not exist "qdata-server\datax\" (
-echo [错误] 缺少 qdata-server\datax 目录，部署包不完整。
-    exit /b 1
-)
-if not exist "dolphinscheduler\soft\spark\" (
-echo [错误] 缺少 dolphinscheduler\soft\spark 目录。
-    exit /b 1
-)
-if not exist "dolphinscheduler\soft\flink\" (
-echo [错误] 缺少 dolphinscheduler\soft\flink 目录。
-    exit /b 1
-)
-if not exist "dolphinscheduler\resource\default\resources\spark-jar\qdata-executor-etl*.jar" (
-echo [错误] 缺少 qData ETL JAR 文件。
-    exit /b 1
-)
-
-REM Validate the resolved Compose model before changing Docker state.
-docker compose --env-file "%QDATA_ENV%" -p "%QDATA_PROJECT%" -f "%QDATA_COMPOSE%" --profile "%QDATA_MODE%" config --quiet
-if errorlevel 1 (
-echo [错误] Compose 配置校验失败，建议使用 Docker Compose 2.20.2 或更高版本。
-    exit /b 1
-)
-
-REM Ensure the fixed qData bridge subnet can be allocated safely.
+call :check_ports
+if errorlevel 1 exit /b 1
 call :check_network_subnet
 if errorlevel 1 exit /b 1
 
 echo [信息] 数据库：%QDATA_DB_TYPE%
 echo [信息] Compose 文件：%QDATA_COMPOSE%
+echo [信息] 部署包、端口和 Docker 网段检查通过。
 exit /b 0
 
-REM Check whether the qData subnet already exists or conflicts with another network.
-:check_network_subnet
-REM Reuse the network when it already belongs to this Compose project.
-docker network inspect "%QDATA_PROJECT%_qdatanet" >nul 2>&1
-if not errorlevel 1 (
-    echo [信息] Docker 网段检查通过：已存在 %QDATA_PROJECT%_qdatanet 网络。
-    exit /b 0
+REM Run the embedded PowerShell check below the final batch exit.
+:check_ports
+set "QDATA_WEB_PORT="
+set "QDATA_SUBNET="
+for /f "usebackq tokens=1-4" %%A in (`powershell -NoProfile -Command "$code = (Get-Content -LiteralPath $env:QDATA_LAUNCHER -Raw -Encoding UTF8) -split '(?m)^:port_check_script\r?$', 2; Invoke-Command -ScriptBlock ([scriptblock]::Create($code[1]))"`) do (
+    set "QDATA_WEB_PORT=%%A"
+    set "QDATA_SCHEDULER_PORT=%%B"
+    set "QDATA_NETWORK=%%C"
+    set "QDATA_SUBNET=%%D"
 )
+if not defined QDATA_WEB_PORT exit /b 1
+exit /b 0
 
-REM Probe subnet availability with a temporary bridge network.
+REM Probe the configured subnet unless the project already owns the network.
+:check_network_subnet
+if not defined QDATA_SUBNET exit /b 0
+for /f "usebackq delims=" %%N in (`docker network ls --filter "label=com.docker.compose.project=%QDATA_PROJECT%" --filter "label=com.docker.compose.network=qdatanet" --format "{{.Names}}"`) do if "%%N"=="%QDATA_NETWORK%" exit /b 0
 set "QDATA_NETWORK_CHECK=%QDATA_PROJECT%_subnet_check_%RANDOM%"
-docker network create --driver bridge --subnet 172.28.0.0/16 "%QDATA_NETWORK_CHECK%" >nul 2>&1
+docker network create --driver bridge --subnet "%QDATA_SUBNET%" "%QDATA_NETWORK_CHECK%" >nul 2>&1
 if errorlevel 1 (
-    echo [错误] qData 网段 172.28.0.0/16 与已有 Docker 网络冲突。
-    echo 请删除不再使用的冲突网络，或修改 Compose 中的 qdatanet 网段后重试。
+    echo [错误] 无法分配 qData 网段 %QDATA_SUBNET%，请检查 Docker 网络冲突。
     exit /b 1
 )
-
-REM Remove the temporary network after a successful allocation test.
 docker network rm "%QDATA_NETWORK_CHECK%" >nul 2>&1
 if errorlevel 1 (
     echo [错误] Docker 网段预检网络清理失败：%QDATA_NETWORK_CHECK%
     exit /b 1
 )
-
-echo [信息] Docker 网段检查通过：172.28.0.0/16
 exit /b 0
 
 REM Check Docker resource allocations against the full-mode recommendations.
@@ -251,7 +265,7 @@ set "QDATA_PULL_ATTEMPT=1"
 REM Retry the same pull operation up to three times before returning failure.
 :pull_retry
 echo [信息] 正在拉取镜像（第 %QDATA_PULL_ATTEMPT%/3 次）...
-docker compose --env-file "%QDATA_ENV%" -p "%QDATA_PROJECT%" -f "%QDATA_COMPOSE%" --profile "%QDATA_MODE%" pull
+docker compose --env-file "%QDATA_ENV%" -p "%QDATA_PROJECT%" -f "%QDATA_COMPOSE%" --profile "%QDATA_MODE%" %QDATA_DEMO_ARGS% pull
 if not errorlevel 1 exit /b 0
 if "%QDATA_PULL_ATTEMPT%"=="3" (
 echo [错误] 镜像拉取失败，请检查 DNS、代理、镜像仓库权限；中国大陆网络可配置 Docker 镜像加速地址。
@@ -260,6 +274,21 @@ echo [错误] 镜像拉取失败，请检查 DNS、代理、镜像仓库权限�
 set /a QDATA_PULL_ATTEMPT+=1
 timeout /t 5 /nobreak >nul
 goto :pull_retry
+
+REM Start the demo profile and run the shared Doris initialization inside the BE container.
+:start_demo
+echo [信息] 正在启动演示数据库...
+docker compose --env-file "%QDATA_ENV%" -p "%QDATA_PROJECT%" -f "%QDATA_COMPOSE%" --profile demo up -d --wait --wait-timeout 1200
+if errorlevel 1 (
+    echo [错误] 演示数据库启动失败。
+    exit /b 1
+)
+docker compose --env-file "%QDATA_ENV%" -p "%QDATA_PROJECT%" -f "%QDATA_COMPOSE%" --profile demo exec -T be bash /opt/qdata/doris/init-demo.sh
+if errorlevel 1 (
+    echo [错误] Doris 演示数据初始化失败。
+    exit /b 1
+)
+exit /b 0
 
 REM Convert any workflow failure into a non-zero process exit code.
 :failed
@@ -272,3 +301,65 @@ REM Pause for interactive launchers and return the final workflow result.
 echo.
 pause
 exit /b %QDATA_EXIT_CODE%
+
+:port_check_script
+# Resolve the profile once and validate its published TCP ports.
+$ErrorActionPreference = 'Stop'
+$profiles = @('--profile', $env:QDATA_MODE)
+if ($env:QDATA_DEMO_ARGS) { $profiles += @('--profile', 'demo') }
+$json = docker compose --env-file $env:QDATA_ENV -p $env:QDATA_PROJECT -f $env:QDATA_COMPOSE @profiles config --format json
+if ($LASTEXITCODE) { throw 'Compose 配置校验失败，请使用 Docker Compose 2.20.2 或更高版本。' }
+$config = ConvertFrom-Json -InputObject ($json -join [Environment]::NewLine)
+
+$ports = @{}
+$webPort = '-'
+$schedulerPort = '-'
+foreach ($service in $config.services.PSObject.Properties) {
+    foreach ($mapping in $service.Value.ports) {
+        if ($mapping.protocol -in @('udp', 'sctp') -or $mapping.published -notmatch '^\d+$') { continue }
+        $port = [int]$mapping.published
+        if ($ports.ContainsKey($port)) {
+            throw ('端口 {0} 同时分配给 {1} 和 {2}。' -f $port, $ports[$port], $service.Name)
+        }
+        $ports[$port] = $service.Name
+        if ($service.Name -eq 'nginx' -and $webPort -eq '-') { $webPort = $port }
+        if ($service.Name -in @('dolphinscheduler-api', 'dolphinscheduler-standalone-server') -and $mapping.target -eq 12345) {
+            $schedulerPort = $port
+        }
+    }
+}
+
+# Compare against actual host bindings, including containers running in Docker Desktop.
+$reusablePorts = @{}
+$containerIds = docker ps -q
+if ($LASTEXITCODE) { throw '无法查询正在运行的容器。' }
+if ($containerIds) {
+    $json = docker inspect --type container $containerIds
+    if ($LASTEXITCODE) { throw '无法查询容器端口。' }
+    foreach ($container in (ConvertFrom-Json -InputObject ($json -join [Environment]::NewLine))) {
+        foreach ($mapping in $container.NetworkSettings.Ports.PSObject.Properties) {
+            if ($mapping.Name -notlike '*/tcp') { continue }
+            foreach ($binding in $mapping.Value) {
+                $port = [int]$binding.HostPort
+                if (!$ports.ContainsKey($port)) { continue }
+                $labels = $container.Config.Labels
+                if ($labels.'com.docker.compose.project' -ne $env:QDATA_PROJECT -or $labels.'com.docker.compose.service' -ne $ports[$port]) {
+                    throw ('{0} 需要的端口 {1} 已被容器 {2} 占用。' -f $ports[$port], $port, $container.Name.TrimStart('/'))
+                }
+                $reusablePorts[$port] = $true
+            }
+        }
+    }
+}
+
+$hostListeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
+foreach ($listener in $hostListeners) {
+    $port = $listener.Port
+    if ($ports.ContainsKey($port) -and !$reusablePorts.ContainsKey($port)) {
+        throw ('{0} 需要的端口 {1} 已被宿主机进程占用。' -f $ports[$port], $port)
+    }
+}
+
+$network = $config.networks.qdatanet
+$subnet = $network.ipam.config.subnet | Select-Object -First 1
+'{0} {1} {2} {3}' -f $webPort, $schedulerPort, $network.name, $subnet

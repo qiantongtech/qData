@@ -27,7 +27,7 @@
     v-model="visibleDialog"
     draggable
     class="dialog"
-    :title="dialogTitle"
+    :title="title"
     destroy-on-close
   >
     <el-form
@@ -35,28 +35,28 @@
       :model="form"
       label-width="120px"
       @submit.prevent
-     :label-position="labelPosition">
+    >
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item
-            :label="td('dpp.integration.fieldName', 'Field Name')"
+            label="字段名称"
             prop="columnName"
             :rules="[
-              { required: true, message: td('dpp.integration.fieldNameRequired', 'Please enter field name'), trigger: 'blur' },
+              { required: true, message: '请输入字段名称', trigger: 'blur' },
             ]"
-           :label-position="labelPosition">
-            <el-input v-model="form.columnName" :placeholder="td('dpp.integration.fieldNamePlaceholder', 'Please enter field name')" />
+          >
+            <el-input v-model="form.columnName" placeholder="请输入字段名称" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
           <el-form-item
-            :label="td('dpp.integration.fieldType', 'Field Type')"
+            label="字段类型"
             prop="columnType"
             :rules="[
-              { required: true, message: td('dpp.integration.fieldTypeRequired', 'Please select field type'), trigger: 'change' },
+              { required: true, message: '请选择字段类型', trigger: 'change' },
             ]"
-           :label-position="labelPosition">
-            <el-select v-model="form.columnType" :placeholder="td('dpp.integration.fieldTypePlaceholder', 'Please select field type')">
+          >
+            <el-select v-model="form.columnType" placeholder="请选择字段类型">
               <el-option
                 v-for="dict in columntype"
                 :key="dict.value"
@@ -70,22 +70,22 @@
       <el-row :gutter="20">
         <el-col :span="24">
           <el-form-item
-            :label="td('dpp.integration.jsonParseValue', 'JSON Parse Value')"
+            label="JSON解析值"
             prop="key"
             :rules="[
               {
                 required: true,
-                message: td('dpp.integration.jsonParseValueRequired', 'Please enter JSON parse value'),
+                message: '请输入JSON解析值',
                 trigger: 'change',
               },
             ]"
-           :label-position="labelPosition">
+          >
             <el-input
               v-model="form.key"
               type="textarea"
-              maxlength="500"
+              maxlength="256个字符"
               show-word-limit
-              :placeholder="td('dpp.integration.jsonParseValuePlaceholder', 'e.g.: info.aga')"
+              placeholder="例如:info.aga"
             />
           </el-form-item>
         </el-col>
@@ -95,29 +95,24 @@
     <template #footer>
       <div style="text-align: right">
         <!-- close button -->
-        <el-button @click="closeDialog">{{ td('common.button.close') }}</el-button>
+        <el-button @click="closeDialog">关闭</el-button>
         <!-- save button -->
-        <el-button type="primary" @click="saveData">{{ td('common.button.save') }}</el-button>
+        <el-button type="primary" @click="saveData">保存</el-button>
       </div>
     </template>
   </el-dialog>
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
 import { defineProps, defineEmits, ref, computed, watch } from "vue";
-
-const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
 const { column_type } = proxy.useDict("column_type");
 
 const props = defineProps({
   visible: { type: Boolean, default: true },
-  title: { type: String, default: '' },
+  title: { type: String, default: "表单标题" },
   data: { type: Object, default: () => ({}) },
 });
-
-const dialogTitle = computed(() => props.title || td("common.form.namePlaceholder", "Please enter name"));
 
 const emit = defineEmits(["update:visible", "confirm"]);
 // Define field type array
@@ -131,7 +126,7 @@ const columntype = [
 ];
 const form = ref({
   name: "",
-  catCode: "", // Can be initialized to empty or set to default value
+  catCode: "", // 可以初始化为空，也可以设为默认值
   executionType: "PARALLEL", // Initialized to empty or default value
   crontab: "",
   releaseState: 0,
@@ -176,7 +171,7 @@ const saveData = () => {
       emit("confirm", form.value);
       emit("update:visible", false);
     } else {
-      console.log("Form validation failed");
+      console.log("表单校验未通过");
     }
   });
 };

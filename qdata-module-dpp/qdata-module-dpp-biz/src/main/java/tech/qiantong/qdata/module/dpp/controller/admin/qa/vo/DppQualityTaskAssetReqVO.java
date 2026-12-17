@@ -35,6 +35,6 @@ public class DppQualityTaskAssetReqVO  extends PageParam {
     @Schema(description = "ID", example = "")
     private Long id;
 
-    @Schema(description = "Asset ID")
+    @Schema(description = "资产id")
     private Long assetId;
 }

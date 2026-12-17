@@ -24,111 +24,107 @@
 
 <template>
     <div class="app-container" ref="app-container">
-        <div class="pagecont-top" v-show="showSearch">
-            <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true"
-                v-show="showSearch" @submit.prevent>
+        <qt-wrap
+          :table-ref="listTableRef"
+          :columns="columns"
+          v-model:show-search="showSearch"
+        >
+          <template #search>
+            <qt-search-bar
+              :params="queryParams"
+              ref="queryRef"
+              :config="{ form: { class: 'btn-style' } }"
+              @query="handleQuery"
+              @reset="resetQuery"
+            >
+              <template #fields>
                 <el-form-item :label="td('da.qualityTaskLog.taskName')" prop="name">
-                    <el-input class="el-form-input-width" v-model="queryParams.name" :placeholder="td('da.qualityTaskLog.taskNamePlaceholder')" clearable
-                        @keyup.enter="handleQuery" />
+                    <el-input
+                      class="el-form-input-width"
+                      v-model="queryParams.name"
+                      :placeholder="td('da.qualityTaskLog.taskNamePlaceholder')"
+                      clearable
+                      @keyup.enter="handleQuery"
+                    />
                 </el-form-item>
                 <el-form-item :label="td('da.qualityTaskLog.executionStatus')" prop="successFlag">
-                    <el-select v-model="queryParams.successFlag" :placeholder="td('da.qualityTaskLog.executionStatusPlaceholder')" clearable
-                        class="el-form-input-width">
-                        <el-option v-for="dict in quality_log_success_flag" :key="dict.value" :label="dict.label"
-                            :value="dict.value" />
+                    <el-select
+                      v-model="queryParams.successFlag"
+                      :placeholder="td('da.qualityTaskLog.executionStatusPlaceholder')"
+                      clearable
+                      class="el-form-input-width"
+                    >
+                        <el-option
+                          v-for="dict in quality_log_success_flag"
+                          :key="dict.value"
+                          :label="dict.label"
+                          :value="dict.value"
+                        />
                     </el-select>
                 </el-form-item>
-                <el-form-item>
-                    <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-                        <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-                    </el-button>
-                    <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
-                        <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-                    </el-button>
-                </el-form-item>
-            </el-form>
-        </div>
-        <div class="pagecont-bottom">
-            <div class="justify-between mb15">
-                <div class="justify-end top-right-btn">
-                    <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"
-                        :columns="columns"></right-toolbar>
+              </template>
+            </qt-search-bar>
+          </template>
+          <template #actions-data>
+
+          </template>
+          <qt-table
+            :columns="columns"
+            ref="listTableRef"
+            stripe
+            :data="DppQualityLogList"
+            :default-sort="defaultSort"
+            @sort-change="handleSortChange"
+            :refresh="getList"
+            :loading="loading"
+            v-model:page="queryParams.pageNum"
+            v-model:limit="queryParams.pageSize"
+            :total="total"
+            @pagination="getList"
+          >
+            <template #actions="scope">
+                <el-button
+                  link
+                  type="primary"
+                  icon="view"
+                  @click="
+                    routeTo('/dg/quality/qualityTaskLog/detail', {
+                        ...scope.row,
+                        info: true,
+                    })
+                    "
+                  v-hasPermi="['dp:qualityLog:edit']"
+                >{{ td('common.button.details') }}</el-button>
+                <!-- <el-button link type="primary" style="padding-left: 14px" @click="sendMessage(scope.row)"
+                    v-hasPermi="['dp:qualityLog:edit']" :disabled="scope.row.status == 1">
+                    <qt-svg-icon iconClass="damessage" style="margin-right: 6px;" />Notification Handling
+                </el-button> -->
+            </template>
+            <template #empty>
+                <div class="empty-bg">
+                    <span class="empty-bg-image" aria-hidden="true"></span>
+                    <p>{{td('common.noData')}}</p>
                 </div>
-            </div>
-            <el-table stripe v-loading="loading" :data="DppQualityLogList" :default-sort="defaultSort"
-                @sort-change="handleSortChange">
-                <el-table-column v-if="getColumnVisibility(0)" :label="td('da.qualityTaskLog.columnLabels.id')" align="center" prop="id" width="80" />
-                <el-table-column v-if="getColumnVisibility(1)" :label="td('da.qualityTaskLog.columnLabels.taskName')" align="center" prop="name">
-                    <template #default="scope">
-                        {{ scope.row.name || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column v-if="getColumnVisibility(2)" :label="td('da.qualityTaskLog.columnLabels.qualityScore')" align="center" prop="score"
-                    sortable="custom" column-key="score" :sort-orders="['descending', 'ascending']">
-                    <template #default="scope">
-                        {{ scope.row.score }}
-                    </template>
-                </el-table-column>
-                <el-table-column v-if="getColumnVisibility(3)" :label="td('da.qualityTaskLog.columnLabels.problemData')" align="center" prop="problemData"
-                    :show-overflow-tooltip="{ effect: 'light' }" width="300">
-                    <template #default="scope">
-                        {{ scope.row.problemData || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column v-if="getColumnVisibility(4)" :label="td('da.qualityTaskLog.columnLabels.executionStatus')" align="center" prop="successFlag">
-                    <template #default="scope">
-                        <dict-tag :options="quality_log_success_flag" :value="scope.row.successFlag" />
-                    </template>
-                </el-table-column>
-                <el-table-column v-if="getColumnVisibility(5)" :label="td('da.qualityTaskLog.columnLabels.startTime')" align="center" prop="startTime" width="160"
-                    sortable="custom" column-key="start_time" :sort-orders="['descending', 'ascending']"
-                    :show-overflow-tooltip="{ effect: 'light' }">
-                    <template #default="scope">
-                        <span>{{ parseTime(scope.row.startTime, '{y}-{m}-{d} {h}:{i}') }}</span>
-                    </template>
-                </el-table-column>
-                <el-table-column v-if="getColumnVisibility(6)" :label="td('da.qualityTaskLog.columnLabels.endTime')" align="center" prop="endTime" width="160"
-                    sortable="custom" column-key="end_time" :sort-orders="['descending', 'ascending']"
-                    :show-overflow-tooltip="{ effect: 'light' }">
-                    <template #default="scope">
-                        <span>{{ parseTime(scope.row.endTime, '{y}-{m}-{d} {h}:{i}') }}</span>
-                    </template>
-                </el-table-column>
-                <el-table-column :label="td('common.texts.operation')" v-if="getColumnVisibility(7)" align="center"
-                    class-name="small-padding fixed-width" fixed="right" width="240">
-                    <template #default="scope">
-                        <el-button link type="primary" icon="view" @click="
-                            routeTo('/da/quality/qualityTaskLog/detail', {
-                                ...scope.row,
-                                info: true,
-                            })
-                            " v-hasPermi="['dp:qualityLog:edit']">{{ td('common.button.details') }}</el-button>
-                        <!-- <el-button link type="primary" style="padding-left: 14px" @click="sendMessage(scope.row)"
-                            v-hasPermi="['dp:qualityLog:edit']" :disabled="scope.row.status == 1">
-                            <svg-icon iconClass="damessage" style="margin-right: 6px;" />Notification Handling
-                        </el-button> -->
-                    </template>
-                </el-table-column>
+            </template>
 
-                <template #empty>
-                    <div class="emptyBg">
-                        <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
-                        <p>{{td('common.noData')}}</p>
-                    </div>
-                </template>
-            </el-table>
-
-            <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum"
-                v-model:limit="queryParams.pageSize" @pagination="getList" />
-        </div>
+            <template #dictSuccessFlag="{ row }">
+              <qt-dict-tag :options="quality_log_success_flag" :value="row.successFlag" />
+            </template>
+          </qt-table>
+        </qt-wrap>
     </div>
 </template>
 
 <script setup name="DppQualityLog">
 import { listDppQualityLog, doSendMessage } from "@/api/da/quality/qualityTaskLog";
+
 import { useRoute, useRouter } from "vue-router";
+
 import { ref } from "vue";
+
 import useDefaultLang from "@/composables/useDefaultLang";
+
+const listTableRef = ref(null);
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
@@ -139,21 +135,77 @@ const { quality_log_success_flag } = proxy.useDict(
 );
 const DppQualityLogList = ref([]);
 // Column visibility information
-const columns = ref([
-    { key: 0, label: td('da.qualityTaskLog.columnLabels.id'), visible: true },
-    { key: 1, label: td('da.qualityTaskLog.columnLabels.taskName'), visible: true },
-    { key: 2, label: td('da.qualityTaskLog.columnLabels.qualityScore'), visible: true },
-    { key: 3, label: td('da.qualityTaskLog.columnLabels.problemData'), visible: true },
-    { key: 4, label: td('da.qualityTaskLog.columnLabels.executionStatus'), visible: true },
-    { key: 5, label: td('da.qualityTaskLog.columnLabels.startTime'), visible: true },
-    { key: 6, label: td('da.qualityTaskLog.columnLabels.endTime'), visible: true },
-    { key: 7, label: td('common.texts.operation'), visible: true },
-]);
-const getColumnVisibility = (key) => {
-    const column = columns.value.find(col => col.key == key);
-    if (!column) return true;
-    return column.visible;
-};
+const columns = computed(() => reactive([
+  {
+    label: unref(td)('da.qualityTaskLog.columnLabels.id'),
+    align: "center",
+    prop: "id",
+    width: 80,
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.columnLabels.taskName'),
+    align: "center",
+    prop: "name",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.columnLabels.qualityScore'),
+    align: "center",
+    prop: "score",
+    sortable: "custom",
+    columnKey: "score",
+    sortOrders: ['descending', 'ascending'],
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.columnLabels.problemData'),
+    align: "center",
+    prop: "problemData",
+    showOverflowTooltip: { effect: 'light' },
+    width: 300,
+    formatter: formatTableCell,
+    minWidth: 300,
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.columnLabels.executionStatus'),
+    align: "center",
+    columnKey: "successFlag",
+    slot: "dictSuccessFlag",
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.columnLabels.startTime'),
+    align: "center",
+    prop: "startTime",
+    width: 160,
+    sortable: "custom",
+    columnKey: "start_time",
+    sortOrders: ['descending', 'ascending'],
+    showOverflowTooltip: { effect: 'light' },
+    date: "{y}-{m}-{d} {h}:{i}",
+    minWidth: 160,
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.columnLabels.endTime'),
+    align: "center",
+    prop: "endTime",
+    width: 160,
+    sortable: "custom",
+    columnKey: "end_time",
+    sortOrders: ['descending', 'ascending'],
+    showOverflowTooltip: { effect: 'light' },
+    date: "{y}-{m}-{d} {h}:{i}",
+    minWidth: 160,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 const loading = ref(false);
 const showSearch = ref(true);
 const total = ref(0);
@@ -237,4 +289,10 @@ async function sendMessage(row) {
 }
 
 getList();
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
 </script>

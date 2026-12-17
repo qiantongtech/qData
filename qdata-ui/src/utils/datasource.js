@@ -1,4 +1,4 @@
-﻿/*
+/*
  * This file is part of qData.
  *
  * Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
@@ -22,59 +22,73 @@
  * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
  */
 
-// Data source configuration table (icon + label type)
-const DATASOURCE_CONFIG = {
-  DM: { icon: "datasource/img-dm.png" },
-  DM8: { icon: "datasource/img-dm.png" },
-  ORACLE: { icon: "datasource/img-oracle.png" },
-  ORACLE11: { icon: "datasource/img-oracle.png" },
-  MYSQL: { icon: "datasource/img-mysql.png" },
-  HIVE: { icon: "datasource/img-hive.png", tagType: "warning" },
-  SQLERVER: { icon: "datasource/img-sql-server.png", tagType: "warning" },
-  SQLSERVER: { icon: "datasource/img-sql-server.png", tagType: "warning" },
-  KAFKA: { icon: "datasource/img-kafka.png" },
-  HDFS: { icon: "datasource/img-hdfs.png" },
-  SHELL: { icon: "datasource/img-shell.png" },
-  KINGBASE: { icon: "datasource/img-kingbase.png", tagType: "info" },
-  KINGBASE8: { icon: "datasource/img-kingbase.png", tagType: "info" },
-  POSTGRESQL: { icon: "datasource/icon-postgresql.svg", tagType: "info" },
-  SQL_SERVER: { icon: "datasource/icon-sql-server.svg" },
-  SQL_SERVER2008: { icon: "datasource/icon-sql-server.svg" },
-  DORIS: { icon: "datasource/icon-doris.svg" },
-  DB2: { icon: "datasource/icon-db2.svg", tagType: "info" },
-  OSCAR: { icon: "datasource/icon-oscar.svg", tagType: "info" },
-  CLICKHOUSE: { icon: "datasource/icon-clickhouse.svg" },
-  FLINK: { icon: "icon-flink.svg", tagType: "success" },
-  SPARK: { icon: "icon-spark.svg" },
-  SPARKSQL: { icon: "icon-spark.svg" },
-  FLINKBATCH: { icon: "icon-flink.svg", tagType: "success" },
-  FLINKSTREAM: { icon: "icon-flink.svg", tagType: "success" },
-};
+import {
+  DatasourceConfig,
+  getCategoryIcon,
+  getDatasourceIcon,
+  getDatasourceTagType
+} from '@/components/QtDatasource/config'
+
+// 同一种数据库在平台配置里有 key 与 value 两种标识, 一起登记便于反查
+const DATASOURCE_TYPE_INDEX = DatasourceConfig.reduce((index, group) => {
+  Object.values(group.types).forEach((type) => {
+    ;[type.key, type.value].forEach((id) => {
+      if (id) index[String(id).toLowerCase()] = type
+    })
+  })
+  return index
+}, {})
 
 /**
- * Get data source icon
- * @param {string} type data source type
- * @returns {string} Icon URL
+ * 根据数据源类型反查配置
+ * @param {string} datasourceType 数据源类型标识
+ * @returns {Object|undefined} 数据源类型配置
  */
-export const getDatasourceIcon = (type) => {
-  if (!type) return "";
-  const key = type.toUpperCase();
-  const config = DATASOURCE_CONFIG[key];
-  if (!config || !config.icon) return "";
-
-  // Use relative paths to ensure Vite can correctly resolve dynamic URLs
-  // src/utils/datasource.js -> src/assets/images/common/
-  return new URL(`../assets/images/common/${config.icon}`, import.meta.url).href;
-};
+function findDatasourceType(datasourceType = '') {
+  return DATASOURCE_TYPE_INDEX[String(datasourceType).toLowerCase()]
+}
 
 /**
- * Get data source label type
- * @param {string} type data source type
- * @returns {string} tag type (info, warning, success, etc.)
+ * 获取数据源类型展示名称
+ * @param {string} datasourceType 数据源类型标识
+ * @returns {string} 展示名称
  */
-export const getDatasourceTagType = (type) => {
-  if (!type) return "success"; // Returns success by default
-  const key = type.toUpperCase();
-  const config = DATASOURCE_CONFIG[key];
-  return (config && config.tagType) || "success";
-};
+export function getDatasourceTypeLabel(datasourceType = '') {
+  return findDatasourceType(datasourceType)?.label || datasourceType
+}
+
+/**
+ * 获取数据源类型描述
+ * @param {string} datasourceType 数据源类型标识
+ * @returns {string} 类型描述
+ */
+export function getDatasourceTypeDescription(datasourceType = '') {
+  return findDatasourceType(datasourceType)?.description || ''
+}
+
+// 从新的配置文件重新导出
+export { getCategoryIcon, getDatasourceIcon, getDatasourceTagType }
+
+/**
+ * 按分类 key 从 DatasourceConfig 生成分类选项
+ * @param {Array<String>} keys 分类 key 列表, 顺序即展示顺序
+ * @param {Object} [options] 可选项
+ * @param {Object} [options.labelOverrides] 分类名覆盖
+ * @param {Array<String>} [options.disabledKeys] 需要置灰的分类 key
+ * @returns {Array<{value: String, label: String, icon: String, disabled: Boolean|undefined}>}
+ */
+export function getCategoryOptions(keys = [], { labelOverrides = {}, disabledKeys = [] } = {}) {
+  const disabled = new Set(disabledKeys)
+  return keys
+    .map((key) => {
+      const category = DatasourceConfig.find((item) => item.key === key)
+      if (!category) return null
+      return {
+        value: category.key,
+        label: labelOverrides[key] || category.label,
+        icon: category.icon,
+        disabled: disabled.has(key) || undefined
+      }
+    })
+    .filter(Boolean)
+}

@@ -23,6 +23,7 @@
  */
 
 import { createI18n } from 'vue-i18n'
+
 import { useLocaleStoreWithOut } from '@/store/system/locale'
 import { setHtmlPageLang } from './helper'
 

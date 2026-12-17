@@ -23,7 +23,7 @@
 -->
 
 <template>
-  <!-- Asset fields tab -->
+  <!-- 资产字段 tab -->
 
   <qt-wrap
     :columns="tableStore.columns"
@@ -34,7 +34,7 @@
     <qt-table v-bind="tableStore" ref="tableRef">
       <template #elementName="{ row }">
         <TagClamp
-            :tags="
+          :tags="
             Array.isArray(row?.terms)
               ? row.terms
               : row?.terms
@@ -44,25 +44,15 @@
                   .filter(Boolean)
               : []
           "
-            :max-lines="2"
+          :max-lines="2"
         />
       </template>
 
       <template #nullableFlag="scope">
-        <el-switch
-          v-model="scope.row.nullableFlag"
-          active-value="1"
-          inactive-value="0"
-          disabled
-        />
+        <DictTag dict="sys_is_or_not" :value="scope.row.nullableFlag" />
       </template>
       <template #pkFlag="scope">
-        <el-switch
-          v-model="scope.row.pkFlag"
-          active-value="1"
-          inactive-value="0"
-          disabled
-        />
+        <DictTag dict="sys_is_or_not" :value="scope.row.pkFlag" />
       </template>
 
       <template #handle="{ row }">
@@ -72,16 +62,21 @@
           icon="Edit"
           @click="handleUpdate(row)"
           v-hasPermi="['da:assetColumn:edit']"
-          >{{ td('common.button.update') }}</el-button
+          >修改</el-button
         >
-        <el-button link type="primary" icon="Pointer" @click="openBindTerm(row)">
-          {{ td('dpp.column.bindTerm', 'Bind Term') }}
+        <el-button
+          link
+          type="primary"
+          icon="Pointer"
+          @click="openBindTerm(row)"
+        >
+          绑定术语
         </el-button>
       </template>
     </qt-table>
   </qt-wrap>
 
-  <!-- Add or modify data assets dialog box -->
+  <!-- 新增或修改数据资产对话框 -->
   <el-dialog
     :title="title"
     v-model="open"
@@ -94,22 +89,22 @@
         {{ title }}
       </span>
     </template>
-    <el-form ref="daAssetRef" :model="form" :rules="rules" label-width="100px" :label-position="labelPosition">
+    <el-form ref="daAssetRef" :model="form" :rules="rules" label-width="100px">
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.chineseName', 'Chinese Name')" prop="columnComment" :label-position="labelPosition">
+          <el-form-item label="中文名称" prop="columnComment">
             <el-input
               v-model="form.columnComment"
-              :placeholder="td('dpp.column.chineseName', 'Chinese Name')"
+              placeholder="请输入中文名称"
               disabled
             />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.englishName', 'English Name')" prop="columnName" :label-position="labelPosition">
+          <el-form-item label="英文名称" prop="columnName">
             <el-input
               v-model="form.columnName"
-              :placeholder="td('dpp.column.englishName', 'English Name')"
+              placeholder="请输入英文名称"
               disabled
             />
           </el-form-item>
@@ -117,19 +112,19 @@
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.fieldType', 'Field Type')" prop="columnType" :label-position="labelPosition">
+          <el-form-item label="字段类型" prop="columnType">
             <el-input
               v-model="form.columnType"
-              :placeholder="td('dpp.column.fieldType', 'Field Type')"
+              placeholder="请输入字段类型"
               disabled
             />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.fieldLength', 'Field Length')" prop="columnLength" :label-position="labelPosition">
+          <el-form-item label="字段长度" prop="columnLength">
             <el-input
               v-model="form.columnLength"
-              :placeholder="td('dpp.column.fieldLength', 'Field Length')"
+              placeholder="请输入字段长度"
               disabled
             />
           </el-form-item>
@@ -137,7 +132,7 @@
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.decimalPlace', 'Decimal Places')" prop="columnScale" :label-position="labelPosition">
+          <el-form-item label="小数位" prop="columnScale">
             <el-input-number
               :step="1"
               step-strictly
@@ -146,13 +141,13 @@
               controls-position="right"
               :min="0"
               :max="100"
-              :placeholder="td('dpp.column.enterDecimalLength', 'Please enter decimal length')"
+              placeholder="请输入小数长度"
               disabled
             />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.nullable', 'Nullable')" prop="nullableFlag" :label-position="labelPosition">
+          <el-form-item label="是否可空" prop="nullableFlag">
             <el-radio-group v-model="form.nullableFlag">
               <el-radio
                 v-for="dict in dp_model_column_pk_flag"
@@ -167,20 +162,20 @@
       </el-row>
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="td('common.texts.description')" prop="description" :label-position="labelPosition">
+          <el-form-item label="描述" prop="description">
             <el-input
               v-model="form.description"
               type="textarea"
-              :maxlength="500"
+              maxlength="256个字符"
               show-word-limit
-              :placeholder="td('common.form.descriptionPlaceholder')"
+              placeholder="请输入描述"
             />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.primaryKey', 'Primary Key')" prop="pkFlag" :label-position="labelPosition">
+          <el-form-item label="是否主键" prop="pkFlag">
             <el-radio-group v-model="form.pkFlag">
               <el-radio
                 v-for="dict in dp_model_column_pk_flag"
@@ -194,12 +189,12 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.sensitiveLevel', 'Sensitivity Level')" prop="sensitiveLevelId" :label-position="labelPosition">
+          <el-form-item label="敏感等级" prop="sensitiveLevelId">
             <el-select
               v-model="form.sensitiveLevelId"
               filterable
               clearable
-              :placeholder="td('dpp.column.selectSensitiveLevel', 'Please select sensitivity level')"
+              placeholder="请选择敏感等级"
               :value-on-clear="null"
             >
               <el-option
@@ -216,7 +211,7 @@
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.relatedCodeTable', 'Related Code Table')" prop="dataElemCodeFlag" :label-position="labelPosition">
+          <el-form-item label="关联代码表" prop="dataElemCodeFlag">
             <el-radio-group v-model="form.dataElemCodeFlag">
               <el-radio
                 v-for="dict in dp_model_column_pk_flag"
@@ -229,13 +224,13 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.selectCodeTable', 'Select Code Table')" prop="dataElemCodeId" :label-position="labelPosition">
+          <el-form-item label="选择代码表" prop="dataElemCodeId">
             <el-select
               v-model="form.dataElemCodeId"
               :disabled="form.dataElemCodeFlag == '0'"
               clearable
               filterable
-              :placeholder="td('dpp.column.selectCodeTable', 'Select Code Table')"
+              placeholder="选择代码表"
             >
               <el-option
                 v-for="item in codeTableList"
@@ -251,7 +246,7 @@
 
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.relatedDataElem', 'Related Data Element')" prop="relDataElmeFlag" :label-position="labelPosition">
+          <el-form-item label="关联数据元" prop="relDataElmeFlag">
             <el-radio-group v-model="form.relDataElmeFlag">
               <el-radio
                 v-for="dict in dp_model_column_pk_flag"
@@ -264,14 +259,14 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.selectDataElem', 'Please select data element')" prop="elementId" :label-position="labelPosition">
+          <el-form-item label="选择数据元" prop="elementId">
             <el-select
               v-model="form.elementId"
               multiple
               :disabled="form.relDataElmeFlag == '0'"
               clearable
               filterable
-              :placeholder="td('dpp.column.selectDataElem', 'Please select data element')"
+              placeholder="请选择数据元"
             >
               <el-option
                 v-for="item in elementList"
@@ -284,97 +279,86 @@
           </el-form-item>
         </el-col>
       </el-row>
-      <el-row :gutter="20">
-        <el-col :span="24">
-          <el-form-item :label="td('common.texts.remark')" prop="remark" :label-position="labelPosition">
-            <el-input
-              v-model="form.remark"
-              type="textarea"
-              :maxlength="500"
-              show-word-limit
-              :placeholder="td('common.form.remarkPlaceholder')"
-            />
-          </el-form-item>
-        </el-col>
-      </el-row>
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="cancel">{{ td('common.button.cancel') }}</el-button>
-        <el-button type="primary" @click="submitForm">{{ td('common.button.confirm') }}</el-button>
+        <el-button @click="cancel">取 消</el-button>
+        <el-button type="primary" @click="submitForm" :loading="submitLoading"
+          >确 定</el-button
+        >
       </div>
     </template>
   </el-dialog>
 
   <el-dialog
-      :title="td('dpp.column.bindTermTitle', 'Bind Term')"
-      v-model="termDialogVisible"
-      width="600px"
-      :append-to="$refs['app-container']"
-      draggable
-      destroy-on-close
+    title="绑定术语"
+    v-model="termDialogVisible"
+    width="600px"
+    :append-to="$refs['app-container']"
+    draggable
+    destroy-on-close
   >
-    <el-form ref="termFormRef" :model="termForm" :label-position="labelPosition">
+    <el-form ref="termFormRef" :model="termForm">
       <el-col :span="24">
         <el-form-item
-            :label="td('dpp.column.termLabel', 'Term')"
-            prop="termIds"
-            :rules="[
+          label="术语"
+          prop="termIds"
+          :rules="[
             {
               required: true,
-              message: td('dpp.column.selectTerm', 'Please select term'),
+              message: '请选择术语',
               trigger: ['blur', 'change'],
             },
           ]"
-            class="basicAttr hasMsg"
-         :label-position="labelPosition">
+          class="basicAttr hasMsg"
+        >
           <el-select
-              v-model="termForm.termIds"
-              :placeholder="td('dpp.column.selectTerm', 'Please select term')"
-              filterable
-              style="width: calc(100% - 117px)"
+            v-model="termForm.termIds"
+            placeholder="请选择术语"
+            filterable
+            style="width: calc(100% - 117px)"
           >
             <el-option
-                v-for="item in termOptions"
-                :key="item.id + ''"
-                :label="item.name"
-                :value="item.id + ''"
+              v-for="item in termOptions"
+              :key="item.id + ''"
+              :label="item.name"
+              :value="item.id + ''"
             ></el-option>
           </el-select>
           <el-button
-              type="primary"
-              style="margin-left: 14px"
-              plain
-              @click="openAddTerm"
-              @mousedown="(e) => e.preventDefault()"
+            type="primary"
+            style="margin-left: 14px"
+            plain
+            @click="openAddTerm"
+            @mousedown="(e) => e.preventDefault()"
           >
-            <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('dpp.column.addTerm', 'Add Term') }}
+            <i class="iconfont-mini icon-xinzeng mr5"></i>新增术语
           </el-button>
           <span class="msg">
-          {{ td('dpp.column.bindTermDesc', 'Specify a unified business definition for the current data field, showing the field\'s true business meaning') }}
+            为当前数据字段指定统一的业务定义，显示字段的真实业务含义
           </span>
         </el-form-item>
       </el-col>
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="termDialogVisible = false">{{ td('common.button.cancel') }}</el-button>
+        <el-button @click="termDialogVisible = false">取 消</el-button>
         <el-button
-            type="primary"
-            :loading="termSubmitting"
-            @click="submitBindTerm"
-        >{{ td('common.button.confirm') }}</el-button
+          type="primary"
+          :loading="termSubmitting"
+          @click="submitBindTerm"
+          >确 定</el-button
         >
       </div>
     </template>
   </el-dialog>
   <el-dialog
-      :title="termAddTitle"
-      v-model="termAddOpen"
-      width="800px"
-      :append-to="$refs['app-container']"
-      draggable
-      destroy-on-close
+    :title="termAddTitle"
+    v-model="termAddOpen"
+    width="800px"
+    :append-to="$refs['app-container']"
+    draggable
+    destroy-on-close
   >
     <template #header>
       <span role="heading" aria-level="2" class="el-dialog__title">
@@ -382,73 +366,74 @@
       </span>
     </template>
     <el-form
-        ref="termAddRef"
-        :model="termAddForm"
-        :rules="termAddRules"
-        label-width="110px"
-        @submit.prevent
-     :label-position="labelPosition">
+      ref="termAddRef"
+      :model="termAddForm"
+      :rules="termAddRules"
+      label-width="110px"
+      @submit.prevent
+    >
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="td('dpp.column.businessTermCategory', 'Business Term Category')" prop="catCode" :label-position="labelPosition">
+          <el-form-item label="业务术语类目" prop="catCode">
             <el-tree-select
-                filterable
-                v-model="termAddForm.catCode"
-                :data="termCatOptions"
-                :props="{ value: 'code', label: 'name', children: 'children' }"
-                value-key="ID"
-                :placeholder="td('dpp.column.selectBusinessTermCategory', 'Please select business term category')"
-                check-strictly
+              filterable
+              v-model="termAddForm.catCode"
+              :data="termCatOptions"
+              :props="{ value: 'code', label: 'name', children: 'children' }"
+              value-key="ID"
+              placeholder="请选择业务术语类目"
+              check-strictly
             />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="td('dpp.column.termName', 'Term Name')" prop="name" :label-position="labelPosition">
-            <el-input v-model="termAddForm.name" :placeholder="td('dpp.column.enterTermName', 'Please enter term name')" />
+          <el-form-item label="术语名称" prop="name">
+            <el-input v-model="termAddForm.name" placeholder="请输入术语名称" />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="20">
         <el-col :span="24">
           <el-form-item
-              :label="td('dpp.column.nearSynonym', 'Near Synonym')"
-              prop="nearSynonyms"
-              :tip="td('dpp.column.multipleCommaSep')"
-           :label-position="labelPosition">
+            label="近义词"
+            prop="nearSynonyms"
+            tip="如果有多个请用英文逗号分隔"
+          >
             <el-input
-                v-model="termAddForm.nearSynonyms"
-                :placeholder="td('dpp.column.enterNearSynonym', 'Please enter near synonym')"
+              v-model="termAddForm.nearSynonyms"
+              placeholder="请输入近义词"
             />
           </el-form-item>
         </el-col>
         <el-col :span="24">
           <el-form-item
-              :label="td('dpp.column.synonym', 'Synonym')"
-              prop="synonyms"
-              :tip="td('dpp.column.multipleCommaSep')"
-           :label-position="labelPosition">
+            label="同义词"
+            prop="synonyms"
+            tip="如果有多个请用英文逗号分隔"
+          >
             <el-input
-                v-model="termAddForm.synonyms"
-                :placeholder="td('dpp.column.enterSynonym', 'Please enter synonym')"
+              v-model="termAddForm.synonyms"
+              placeholder="请输入同义词"
             />
           </el-form-item>
         </el-col>
         <el-col :span="24">
           <qt-form-item
-              :label="td('common.texts.status')"
-              prop="status"
-              :tip="{
-              content: td('dpp.column.termStatusTip', 'Enabled status means this tag can be used for data term tagging; disabled means it cannot be used, but existing tags are retained.'),
+            label="状态"
+            prop="status"
+            :tip="{
+              content:
+                '启用状态表示该标签可用于打标数据术语；禁用后无法再被使用，但已有标签仍保留。',
             }"
           >
             <el-radio-group v-model="termAddForm.status">
               <el-radio
-                  v-for="dict in dp_model_status"
-                  :key="dict.value"
-                  :label="dict.value"
-              >{{ dict.label }}</el-radio
+                v-for="dict in dp_model_status"
+                :key="dict.value"
+                :label="dict.value"
+                >{{ dict.label }}</el-radio
               >
             </el-radio-group>
           </qt-form-item>
@@ -456,26 +441,13 @@
       </el-row>
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="td('common.texts.description')" prop="description" :label-position="labelPosition">
+          <el-form-item label="描述" prop="description">
             <el-input
-                v-model="termAddForm.description"
-                type="textarea"
-                :placeholder="td('common.form.descriptionPlaceholder')"
-                :maxlength="500"
-                show-word-limit
-            />
-          </el-form-item>
-        </el-col>
-      </el-row>
-      <el-row :gutter="20">
-        <el-col :span="24">
-          <el-form-item :label="td('common.texts.remark')" prop="remark" :label-position="labelPosition">
-            <el-input
-                v-model="termAddForm.remark"
-                type="textarea"
-                :maxlength="500"
-                show-word-limit
-                :placeholder="td('common.form.remarkPlaceholder')"
+              v-model="termAddForm.description"
+              type="textarea"
+              placeholder="请输入描述"
+              maxlength="256个字符"
+              show-word-limit
             />
           </el-form-item>
         </el-col>
@@ -483,19 +455,18 @@
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button size="mini" @click="cancelAddTerm">{{ td('common.button.cancel') }}</el-button>
+        <el-button @click="cancelAddTerm">取 消</el-button>
         <el-button
-            type="primary"
-            size="mini"
-            :loading="termAddSubmitting"
-            @click="submitAddTerm"
-        >{{ td('common.button.confirm') }}</el-button
+          type="primary"
+          :loading="termAddSubmitting"
+          @click="submitAddTerm"
+          >确 定</el-button
         >
       </div>
     </template>
   </el-dialog>
 
-  <!-- Data Asset Details Dialog -->
+  <!-- 数据资产详情对话框 -->
   <el-dialog
     :title="title"
     v-model="openDetail"
@@ -508,17 +479,17 @@
         {{ title }}
       </span>
     </template>
-    <el-form ref="daAssetRef" :model="form" label-width="80px" :label-position="labelPosition">
+    <el-form ref="daAssetRef" :model="form" label-width="80px">
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.chineseName', 'Chinese Name')" prop="columnComment" :label-position="labelPosition">
+          <el-form-item label="中文名称" prop="columnComment">
             <div>
               {{ form.columnComment }}
             </div>
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.englishName', 'English Name')" prop="columnName" :label-position="labelPosition">
+          <el-form-item label="英文名称" prop="columnName">
             <div>
               {{ form.columnName }}
             </div>
@@ -527,14 +498,14 @@
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.fieldType', 'Field Type')" prop="columnType" :label-position="labelPosition">
+          <el-form-item label="字段类型" prop="columnType">
             <div>
               {{ form.columnType }}
             </div>
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.decimalPlace', 'Decimal Places')" prop="columnScale" :label-position="labelPosition">
+          <el-form-item label="小数位" prop="columnScale">
             <div>
               {{ form.columnScale }}
             </div>
@@ -543,30 +514,34 @@
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.nullable', 'Nullable')" prop="nullableFlag" :label-position="labelPosition">
-            <div>
-              {{ form.nullableFlag }}
-            </div>
+          <el-form-item label="是否可空" prop="nullableFlag">
+            <DictTag
+              dict="sys_is_or_not"
+              :value="form.nullableFlag"
+              size="small"
+            />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.primaryKey', 'Primary Key')" prop="pkFlag" :label-position="labelPosition">
-            <div>
-              {{ form.pkFlag }}
-            </div>
+          <el-form-item label="是否主键" prop="pkFlag">
+            <DictTag
+              dict="dp_model_column_pk_flag"
+              :value="form.pkFlag"
+              size="small"
+            />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.sensitiveLevel', 'Sensitivity Level')" prop="sensitiveLevelName" :label-position="labelPosition">
+          <el-form-item label="敏感等级" prop="sensitiveLevelName">
             <div>
               {{ form.sensitiveLevelName }}
             </div>
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.relatedCodeTable', 'Related Code Table')" prop="dataElemCodeFlag" :label-position="labelPosition">
+          <el-form-item label="关联代码表" prop="dataElemCodeFlag">
             <div>
               {{ form.dataElemCodeFlag }}
             </div>
@@ -575,14 +550,14 @@
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.relatedDataElem', 'Related Data Element')" prop="relDataElmeFlag" :label-position="labelPosition">
+          <el-form-item label="关联数据元" prop="relDataElmeFlag">
             <div>
               {{ form.relDataElmeFlag }}
             </div>
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="td('common.texts.description')" prop="description" :label-position="labelPosition">
+          <el-form-item label="描述" prop="description">
             <div>
               {{ form.description }}
             </div>
@@ -591,7 +566,7 @@
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item :label="td('dpp.column.fieldDescription', 'Field Description')" prop="remark" :label-position="labelPosition">
+          <el-form-item label="字段描述" prop="remark">
             <div>
               {{ form.remark }}
             </div>
@@ -601,14 +576,28 @@
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button size="small" @click="cancel">{{ td('common.button.close') }}</el-button>
+        <el-button size="small" @click="cancel">关 闭</el-button>
       </div>
     </template>
   </el-dialog>
 </template>
 
 <script setup name="ComponentOne">
-import useDefaultLang from "@/composables/useDefaultLang"
+const props = defineProps({
+  form1: {
+    type: Object,
+    default: () => {},
+  },
+  showActions: {
+    type: Boolean,
+    default: true,
+  },
+  assetId: {
+    type: [String, Number],
+    default: null,
+  },
+});
+
 import {
   listDaAsset,
   getDaAsset,
@@ -628,22 +617,21 @@ import { listAttTagCat } from "@/api/da/term/tagCat.js";
 import { addTermColumnRel } from "@/api/da/term/termColumnRel.js";
 import { useRoute } from "vue-router";
 import { ref } from "vue";
-import TagClamp from "@/components/TagClamp";
+import TagClamp from "@/components/QtTagClamp/index.vue";
+import DictTag from "@/components/QtDictTag/index.vue";
 
-const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
-const { column_type, dp_model_column_pk_flag, dp_model_column_nullable_flag } =
-  proxy.useDict(
-    "column_type",
-    "dp_model_column_pk_flag",
-    "dp_model_column_nullable_flag"
-  );
+const { column_type, dp_model_column_pk_flag, sys_is_or_not } = proxy.useDict(
+  "column_type",
+  "dp_model_column_pk_flag",
+  "sys_is_or_not"
+);
 const { dp_model_status } = proxy.useDict("dp_model_status");
 const tableRef = ref(null);
 const daAssetColumnList = ref([]);
-const sensitiveLevelList = ref([]);
-const codeTableList = ref([]); //code table
-const elementList = ref([]); //data element
+const sensitiveLevelList = ref([]); //敏感等级
+const codeTableList = ref([]); //代码表
+const elementList = ref([]); //数据元
 const defaultSort = ref({ prop: "createTime", order: "descending" });
 const termDialogVisible = ref(false);
 const termFormRef = ref(null);
@@ -652,7 +640,7 @@ const termOptions = ref([]);
 const currentColumnId = ref(null);
 const termSubmitting = ref(false);
 const termAddOpen = ref(false);
-const termAddTitle = ref(td('dpp.column.addDataAsset', 'Add Data Asset'));
+const termAddTitle = ref("新增术语");
 const termAddRef = ref(null);
 const termCatOptions = ref([]);
 const termAddSubmitting = ref(false);
@@ -670,6 +658,7 @@ const termAddForm = reactive({
 const open = ref(false);
 const openDetail = ref(false);
 const loading = ref(true);
+const submitLoading = ref(false);
 const showSearch = ref(true);
 const ids = ref([]);
 const single = ref(true);
@@ -695,40 +684,41 @@ const data = reactive({
     createTime: null,
   },
   rules: {
-    // columnComment: [{ required: true, message: 'Please enter the Chinese name', trigger: 'blur' }],
-    // columnName: [{ required: true, message: 'Please enter an English name', trigger: 'blur' }],
+    // columnComment: [{ required: true, message: '请输入中文名称', trigger: 'blur' }],
+    // columnName: [{ required: true, message: '请输入英文名称', trigger: 'blur' }],
     dataElemCodeId: [
-      { required: false, message: td('dpp.column.selectCodeTable', 'Select Code Table'), trigger: "blur" },
+      { required: false, message: "请选择代码表", trigger: "blur" },
     ],
-    elementId: [{ required: false, message: td('dpp.column.selectDataElem', 'Please select data element'), trigger: "blur" }],
-    // pkFlag: [{ required: true, message: 'Please select whether it is a primary key', trigger: 'blur' }],
-    // nullableFlag: [{ required: true, message: 'Please select whether it is required', trigger: 'blur' }],
-    // dataElemCodeFlag: [{ required: true, message: 'Please select whether it is required', trigger: 'blur' }],
+    elementId: [{ required: false, message: "请选择数据元", trigger: "blur" }],
+    // pkFlag: [{ required: true, message: '请选择是否主键', trigger: 'blur' }],
+    // nullableFlag: [{ required: true, message: '请选择是是否必填', trigger: 'blur' }],
+    // dataElemCodeFlag: [{ required: true, message: '请选择是是否必填', trigger: 'blur' }],
     // relDataElmeFlag: [
-    //     { required: true, message: 'Please choose whether to associate data elements', trigger: 'blur' }
+    //     { required: true, message: '请选择是是否关联数据元', trigger: 'blur' }
     // ],
     // relCleanFlag: [
-    //     { required: true, message: 'Please select whether to associate cleaning rules', trigger: 'blur' }
+    //     { required: true, message: '请选择是是否关联清洗规则', trigger: 'blur' }
     // ],
     relAuditFlag: [
-      { required: true, message: td('dpp.column.selectAuditRule'), trigger: "blur" },
+      { required: true, message: "请选择是是否关联稽查规则", trigger: "blur" },
     ],
   },
 });
 
 const { queryParams, form, daAssetDetail, rules } = toRefs(data);
 const route = useRoute();
-let assetId = route.query.id || 1;
+
+let assetId = props.assetId || props.form1?.id || route.query.id || 1;
 watch(
-  () => route.query.id,
-  (newId) => {
-    assetId = newId || 1;
+  () => [props.assetId, props.form1?.id, route.query.id],
+  ([newPropId, newForm1Id, newRouteId]) => {
+    assetId = newPropId || newForm1Id || newRouteId || 1;
     getList();
   },
   { immediate: true }
 );
 
-/** Query data asset list */
+/** 查询数据资产列表 */
 function getList() {
   queryParams.value.assetId = assetId;
   if (tableRef.value) {
@@ -736,23 +726,24 @@ function getList() {
   }
 }
 
-/** Get a list of sensitivity levels */
+/** 获取敏感等级列表 */
 function getDaSensitiveLevelList() {
-  return listDaSensitiveLevel({ pageNum: 1, pageSize: -1 }).then((response) => {
+  listDaSensitiveLevel({ pageNum: 1, pageSize: -1 }).then((response) => {
     sensitiveLevelList.value = (response.data.rows || []).map((item) => ({
-      ...item, id: String(item.id),
+      ...item,
+      id: String(item.id),
     }));
   });
 }
 
-// Cancel button
+// 取消按钮
 function cancel() {
   open.value = false;
   openDetail.value = false;
   reset();
 }
 
-// form reset
+// 表单重置
 function reset() {
   form.value = {
     id: null,
@@ -779,101 +770,112 @@ function reset() {
   proxy.resetForm("daAssetRef");
 }
 
-/** Search button action */
+/** 搜索按钮操作 */
 function handleQuery() {
   queryParams.value.pageNum = 1;
   getList();
 }
 
-/** reset button action */
+/** 重置按钮操作 */
 function resetQuery() {
   proxy.resetForm("queryRef");
   handleQuery();
 }
 
-// Multiple selection box selected data
+// 多选框选中数据
 function handleSelectionChange(selection) {
   ids.value = selection.map((item) => item.id);
   single.value = selection.length != 1;
   multiple.value = !selection.length;
 }
 
-/** Sorting trigger event (handled internally by qt-table, placeholder reserved here) */
+/** 排序触发事件（由 qt-table 内部处理，此处保留占位） */
 function handleSortChange() {}
 
-/** Add button operation */
+/** 新增按钮操作 */
 function handleAdd() {
   reset();
   open.value = true;
-  title.value = td('dpp.column.addDataAsset');
+  title.value = "新增数据资产";
 }
 
-/** Modify button actions */
+/** 修改按钮操作 */
 function handleUpdate(row) {
   reset();
   const _id = row.id || ids.value;
   getDaAssetColumn(_id).then((response) => {
     form.value = response.data;
-    form.value.sensitiveLevelId = response.data.sensitiveLevelId == null
-      ? null : String(response.data.sensitiveLevelId);
+    // 敏感等级 id 统一转为字符串，保证下拉回显
+    form.value.sensitiveLevelId =
+      response.data.sensitiveLevelId == null
+        ? null
+        : String(response.data.sensitiveLevelId);
     open.value = true;
-    title.value = td('dpp.column.editDataAsset');
+    title.value = "修改数据资产";
   });
 }
 
-/** Detail button operation */
+/** 详情按钮操作 */
 function handleDetail(row) {
   reset();
   const _id = row.id || ids.value;
   getDaAsset(_id).then((response) => {
     form.value = response.data;
     openDetail.value = true;
-    title.value = td('dpp.column.dataAssetDetail');
+    title.value = "数据资产详情";
   });
 }
 
-/** submit button */
+/** 提交按钮 */
 function submitForm() {
   proxy.$refs["daAssetRef"].validate((valid) => {
     if (valid) {
+      submitLoading.value = true;
       if (form.value.id != null) {
         delete form.value.updateTime;
+
         updateDaAssetColumn(form.value)
           .then((response) => {
-            proxy.$modal.msgSuccess(td('common.message.editSuccess'));
+            proxy.$modal.msgSuccess("修改成功");
             open.value = false;
             if (tableRef.value) tableRef.value.getList();
           })
-          .catch((error) => {});
+          .catch((error) => {})
+          .finally(() => {
+            submitLoading.value = false;
+          });
       } else {
         addDaAsset(form.value)
           .then((response) => {
-            proxy.$modal.msgSuccess(td('common.message.addSuccess'));
+            proxy.$modal.msgSuccess("新增成功");
             open.value = false;
             if (tableRef.value) tableRef.value.getList();
           })
-          .catch((error) => {});
+          .catch((error) => {})
+          .finally(() => {
+            submitLoading.value = false;
+          });
       }
     }
   });
 }
 
-/** Delete button action */
+/** 删除按钮操作 */
 function handleDelete(row) {
   const _ids = row.id || ids.value;
   proxy.$modal
-    .confirm(td('dpp.column.confirmDeleteAsset') + '"' + _ids + '"' + td('dpp.column.confirmDeleteAssetEnd'))
+    .confirm('是否确认删除数据资产编号为"' + _ids + '"的数据项？')
     .then(function () {
       return delDaAsset(_ids);
     })
     .then(() => {
       if (tableRef.value) tableRef.value.getList();
-      proxy.$modal.msgSuccess(td('common.message.deleteSuccess'));
+      proxy.$modal.msgSuccess("删除成功");
     })
     .catch(() => {});
 }
 
-/** Export button action */
+/** 导出按钮操作 */
 function handleExport() {
   proxy.download(
     "da/asset/export",
@@ -884,13 +886,13 @@ function handleExport() {
   );
 }
 
-/** Get a list of data elements */
+/** 获取数据元列表 */
 function getElementList() {
   listDpDataElem({ type: 1 }).then((response) => {
     elementList.value = response.data.rows;
   });
 }
-/** Get a list of code tables */
+/** 获取代码表列表 */
 function getCodeTableList() {
   listDpDataElem({ type: 2 }).then((response) => {
     codeTableList.value = response.data.rows;
@@ -901,33 +903,31 @@ function getCodeTableList() {
 }
 
 function openBindTerm(row) {
-  proxy.$modal.msgWarning(td('da.asset.developing', 'Feature under development'));
+  currentColumnId.value = row.id;
+  Promise.all([getDaAssetColumn(row.id), getTermList()]).then(([detailRes]) => {
+    const detail = detailRes?.data || {};
+    let termId = ""; // 单选用单个值
 
-  // currentColumnId.value = row.id;
-  // Promise.all([getDaAssetColumn(row.id), getTermList()]).then(([detailRes]) => {
-  //   const detail = detailRes?.data || {};
-  //   let termId = ""; // Use a single value for single selection
-  //
-  //   if (Array.isArray(detail.termIds)) {
-  //     termId = detail.termIds[0] || ""; // Take the first one
-  //   } else if (typeof detail.termIds === "string") {
-  //     termId = detail.termIds.split(",")[0] || "";
-  //   } else if (Array.isArray(row.termIds)) {
-  //     termId = row.termIds[0] || "";
-  //   } else if (typeof row.termIds === "string") {
-  //     termId = row.termIds.split(",")[0] || "";
-  //   }
-  //
-  //   termForm.termIds = termId; // Directly assign a single value
-  //   termDialogVisible.value = true;
-  // });
+    if (Array.isArray(detail.termIds)) {
+      termId = detail.termIds[0] || ""; // 取第一个
+    } else if (typeof detail.termIds === "string") {
+      termId = detail.termIds.split(",")[0] || "";
+    } else if (Array.isArray(row.termIds)) {
+      termId = row.termIds[0] || "";
+    } else if (typeof row.termIds === "string") {
+      termId = row.termIds.split(",")[0] || "";
+    }
+
+    termForm.termIds = termId; // 直接赋值单个值
+    termDialogVisible.value = true;
+  });
 }
 
 function getTermList() {
   return listAttTag({ pageSize: 1000 }).then((response) => {
     const rows = response?.data?.rows || response?.data || [];
     termOptions.value = rows.sort(
-        (a, b) => new Date(b.createTime) - new Date(a.createTime)
+      (a, b) => new Date(b.createTime) - new Date(a.createTime)
     );
   });
 }
@@ -937,26 +937,26 @@ function submitBindTerm() {
   termFormRef.value.validate((valid) => {
     if (!valid) return;
 
-    // Single choice judgment
+    // 单选判断
     if (!termForm.termIds) {
-      proxy?.$message?.warning(td('dpp.column.selectTerm', 'Please select term'));
+      proxy?.$message?.warning("请选择术语");
       return;
     }
 
     const payload = {
-      termIds: [termForm.termIds], // If the backend requires an array, wrap it in one layer. If not, just pass termForm.termIds directly.
+      termIds: [termForm.termIds], // 后端如果要数组就包一层，不要就直接传 termForm.termIds
       columnId: currentColumnId.value + "",
     };
 
     termSubmitting.value = true;
     addTermColumnRel(payload)
-        .then(() => {
-          termDialogVisible.value = false;
-          tableRef?.value?.getList?.();
-        })
-        .finally(() => {
-          termSubmitting.value = false;
-        });
+      .then(() => {
+        termDialogVisible.value = false;
+        tableRef?.value?.getList?.();
+      })
+      .finally(() => {
+        termSubmitting.value = false;
+      });
   });
 }
 
@@ -993,7 +993,7 @@ function loadTermCatTree() {
     termCatOptions.value = proxy.handleTree(response.data, "id", "parentId");
     termCatOptions.value = [
       {
-        name: td('dpp.column.businessTermCategory', 'Business Term Category'),
+        name: "业务术语类目",
         value: "",
         id: 0,
         children: termCatOptions.value,
@@ -1008,16 +1008,16 @@ function submitAddTerm() {
     if (!valid) return;
     termAddSubmitting.value = true;
     addAttTag(termAddForm)
-        .then(() => {
-          proxy.$modal.msgSuccess(td('common.message.addSuccess'));
-          termAddOpen.value = false;
-          resetAddTerm();
-          // After adding, only the term list will be refreshed and no automatic selection will be made.
-          return getTermList();
-        })
-        .finally(() => {
-          termAddSubmitting.value = false;
-        });
+      .then(() => {
+        proxy.$modal.msgSuccess("新增成功");
+        termAddOpen.value = false;
+        resetAddTerm();
+        // 新增后仅刷新术语列表，不自动选择
+        return getTermList();
+      })
+      .finally(() => {
+        termAddSubmitting.value = false;
+      });
   });
 }
 
@@ -1025,135 +1025,141 @@ getElementList();
 getCodeTableList();
 getDaSensitiveLevelList();
 
-// qt-table configuration
-const tableStore = reactive({
-  config: {
-    sort: true,
-    table: {
-      stripe: true,
-      rowKey: "id",
-      defaultSort: defaultSort.value,
-    },
-  },
-  columns: [
+// qt-table 配置
+const tableStore = computed(() => {
+  const baseColumns = [
     {
-      label: td('common.texts.number'),
+      label: "编号",
       prop: "id",
       sortable: true,
       width: 60,
     },
 
     {
-      label: td('dpp.column.chineseName', 'Chinese Name'),
+      label: "中文名称",
       prop: "columnComment",
       width: 185,
       showOverflowTooltip: true,
+      align: "left",
     },
     {
-      label: td('dpp.column.englishName', 'English Name'),
+      label: "英文名称",
       prop: "columnName",
       width: 180,
       showOverflowTooltip: true,
+      align: "left",
     },
     {
-      label: td('common.texts.description'),
+      label: "描述",
       prop: "description",
       align: "left",
       width: 240,
       showOverflowTooltip: { effect: "light" },
     },
     {
-      label: td('dpp.column.fieldType', 'Field Type'),
+      label: "字段类型",
       prop: "columnType",
       width: 140,
       showOverflowTooltip: true,
     },
     {
-      label: td('dpp.column.fieldLength', 'Field Length'),
+      label: "字段长度",
       prop: "columnLength",
       width: 80,
       showOverflowTooltip: true,
     },
     {
-      label: td('dpp.column.decimalPlace', 'Decimal Places'),
+      label: "小数位",
       prop: "columnScale",
       width: 80,
       showOverflowTooltip: true,
     },
     {
-      label: td('dpp.column.nullable', 'Nullable'),
+      label: "是否可空",
       prop: "nullableFlag",
       width: 80,
       slot: "nullableFlag",
     },
     {
-      label: td('dpp.column.primaryKey', 'Primary Key'),
+      label: "是否主键",
       prop: "pkFlag",
       width: 100,
       slot: "pkFlag",
     },
 
     {
-      label: td('dpp.column.sensitiveLevel', 'Sensitivity Level'),
+      label: "敏感等级",
       prop: "sensitiveLevelName",
-      width: 100,
+      width: 180,
     },
     {
-      label: td('dpp.column.fieldTerm', 'Field Term'),
+      label: "字段术语",
       align: "left",
       width: 200,
       showOverflowTooltip: { effect: "light" },
       slot: "elementName",
     },
     {
-      label: td('dpp.column.relatedCodeTable', 'Related Code Table'),
+      label: "关联代码表",
       prop: "dataElemCodeName",
       width: 200,
       showOverflowTooltip: { effect: "light" },
-
-      slot: "dataElemCodeName",
     },
     {
-      label: td('dpp.column.relatedDataElem', 'Related Data Element'),
+      label: "关联数据元",
       prop: "relDataElmeName",
       width: 200,
       showOverflowTooltip: { effect: "light" },
     },
     {
-      label: td('common.texts.createdBy'),
+      label: "创建人",
       prop: "createBy",
       width: 120,
     },
     {
-      label: td('common.texts.createdTime'),
+      label: "创建时间",
       prop: "createTime",
       width: 150,
       sortable: true,
       sortableKey: "create_time",
       date: true,
     },
+  ];
 
-    {
-      label: td('common.texts.operation'),
+  if (props.showActions) {
+    baseColumns.push({
+      label: "操作",
       width: 180,
       fixed: "right",
       slot: "handle",
+    });
+  }
+
+  return {
+    config: {
+      sort: true,
+      table: {
+        stripe: true,
+        rowKey: "id",
+        defaultSort: defaultSort.value,
+      },
     },
-  ],
-  func: listDaAssetColumn,
-  params: {
-    assetId: null,
-  },
-  events: {
-    formatParams(params) {
-      if (params.isAsc === "descending") params.isAsc = "desc";
-      if (params.isAsc === "ascending") params.isAsc = "asc";
-      // Default sort key compatible
-      if (params.orderByColumn === "createTime")
-        params.orderByColumn = "create_time";
-      params.assetId = assetId;
-      return params;
+    columns: baseColumns,
+    func: listDaAssetColumn,
+    params: {
+      assetId: null,
     },
-  },
+    events: {
+      formatParams(params) {
+        if (params.isAsc === "descending") params.isAsc = "desc";
+        if (params.isAsc === "ascending") params.isAsc = "asc";
+        // 默认排序键兼容
+        if (params.orderByColumn === "createTime")
+          params.orderByColumn = "create_time";
+        params.assetId = assetId;
+        return params;
+      },
+    },
+  };
 });
 </script>

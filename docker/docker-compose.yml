@@ -23,9 +23,8 @@
 include:
   - path: ./docker-compose-base.yml
   - path: ./docker-compose-dolphinscheduler.yml
-  - path: ./docker-compose-spark.yml
   - path: ./docker-compose-qdata.yml
-  - path: ./docker-compose-hadoop.yml
+  - path: ./docker-compose-seatunnel.yml
   - path: ./docker-compose-demo.yml
 
 version: "3.8"

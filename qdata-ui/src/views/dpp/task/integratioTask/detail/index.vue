@@ -24,102 +24,24 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <div class="pagecont-top" v-show="showSearch" style="padding-bottom:15px">
-      <div class="infotop">
-
-        <div class="infotop-title mb15">
-          <!-- <div class="h2-titles" style="font-weight: 600;">[&nbsp;{{ dpModelDetail.id || '-' }}&nbsp;]&nbsp;&nbsp;{{
-            dpModelDetail.modelComment ||
-            '' }}</div> -->
-          <div class="task-item">
-            <!-- square number -->
-            <div class="task-id">
-              {{ dppEtlTaskDetail.id || '-' }}
-            </div>
-
-            <!-- Name -->
-            <div class="task-name">
-              {{ dppEtlTaskDetail.name || '' }}
-            </div>
-          </div>
-        </div>
-        <el-row :gutter="2">
-          <el-col :span="8">
-            <div class="infotop-row border-top">
-              <div class="infotop-row-lable">{{ td('dpp.integratioTask.responsiblePerson', 'Responsible Person') }}</div>
-              <div class="infotop-row-value">
-                {{ dppEtlTaskDetail?.personChargeName || '-' }}
-              </div>
-            </div>
-          </el-col>
-
-          <el-col :span="8">
-            <div class="infotop-row border-top">
-              <div class="infotop-row-lable">{{ td('dpp.integratioTask.contactNumber', 'Contact Phone') }}</div>
-              <div class="infotop-row-value">
-                {{ dppEtlTaskDetail.contactNumber || '-' }}
-              </div>
-            </div>
-          </el-col>
-
-          <el-col :span="8">
-            <div class="infotop-row border-top">
-              <div class="infotop-row-lable">{{ td('dpp.integratioTask.taskStatus', 'Task Status') }}</div>
-              <div class="infotop-row-value">
-                <el-tag :type="dppEtlTaskDetail.status == '1' ? 'success' : 'danger'">
-                  {{ dppEtlTaskDetail.status == '1' ? td('dpp.integratioTask.on', 'On') : td('dpp.integratioTask.off', 'Off') }}
-                </el-tag>
-              </div>
-            </div>
-          </el-col>
-
-          <el-col :span="8" style="margin: 2px 0;">
-            <div class="infotop-row border-top">
-              <div class="infotop-row-lable">{{ td('dpp.integratioTask.dataIntegrationCategory', 'Data Integration Category') }}</div>
-              <div class="infotop-row-value">
-                {{ dppEtlTaskDetail.catName || '-' }}
-              </div>
-            </div>
-          </el-col>
-
-          <el-col :span="8" style="margin: 2px 0;">
-            <div class="infotop-row border-top">
-              <div class="infotop-row-lable">{{ td('dpp.developTask.scheduleStatus', 'Schedule Status') }}</div>
-              <div class="infotop-row-value">
-                <el-tag :type="dppEtlTaskDetail.schedulerState == '1' ? 'success' : 'danger'">
-                  {{ dppEtlTaskDetail.schedulerState == '1' ? td('dpp.integratioTask.on', 'On') : td('dpp.integratioTask.off', 'Off') }}
-                </el-tag>
-              </div>
-            </div>
-          </el-col>
-
-          <el-col :span="8" style="margin: 2px 0;">
-            <div class="infotop-row border-top">
-              <div class="infotop-row-lable">{{ td('common.texts.createdTime', 'Created Time') }}</div>
-              <div class="infotop-row-value">
-                {{ parseTime(dppEtlTaskDetail.createTime, '{y}-{m}-{d} {h}:{i}') }}
-              </div>
-            </div>
-          </el-col>
-
-          <el-col :span="24" style="margin: 2px 0;">
-            <div class="infotop-row border-top">
-              <div class="infotop-row-lable">{{ td('common.texts.description', 'Description') }}</div>
-              <div class="infotop-row-value">
-                {{ dppEtlTaskDetail.description || '-' }}
-              </div>
-            </div>
-          </el-col>
-        </el-row>
-      </div>
-    </div>
+    <QtDetailInfo
+      :show="showSearch"
+      :data="dppEtlTaskDetail"
+      :header="{
+        className: 'clearfixs',
+        nameKey: 'name',
+        statusKey: 'status',
+        statusOptions: dpp_etl_task_status,
+      }"
+      :items="detailItems"
+    />
 
     <div class="pagecont-bottom" v-loading="loading">
       <el-tabs v-model="activeName" class="demo-tabs" @tab-click="handleClick">
-        <el-tab-pane :label="td('dpp.integratioTask.taskFlow', 'Task Flow')" name="1" key="1">
+        <el-tab-pane label="任务流程" name="1" key="1">
           <process ref="compRef" :dppEtlTaskDetail="dppEtlTaskDetail" />
         </el-tab-pane>
-        <el-tab-pane :label="td('dpp.integratioTask.detailInfo', 'Detail Info')" name="2" key="2">
+        <el-tab-pane label="详细信息" name="2" key="2">
           <info :dppEtlTaskDetail="dppEtlTaskDetail" />
         </el-tab-pane>
       </el-tabs>
@@ -128,37 +50,52 @@
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
 import { etlTask } from "@/api/dpp/task/index.js";
 import { useRoute } from "vue-router";
 import process from "@/views/dpp/task/integratioTask/detail/process.vue";
 import info from "@/views/dpp/task/integratioTask/detail/info.vue";
-import { onActivated, reactive, ref, toRefs, watch, getCurrentInstance } from "vue";
+import {
+  onDeactivated,
+  reactive,
+  ref,
+  computed,
+  toRefs,
+  watch,
+  getCurrentInstance,
+} from "vue";
 
-const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
+const { dpp_etl_task_status } = proxy.useDict("dpp_etl_task_status");
 const activeName = ref("1");
 const showSearch = ref(true);
 const route = useRoute();
 let loading = ref(false);
 const data = reactive({
   dppEtlTaskDetail: {},
-  form: {}
+  form: {},
 });
 let compRef = ref(null);
 const { dppEtlTaskDetail } = toRefs(data);
+const detailItems = computed(() => [
+  { label: "任务类目", key: "catName" },
+  {
+    label: "调度状态",
+    key: "schedulerState",
+    formatter: (val) => (String(val) === "0" ? "关闭" : "开启"),
+  },
+  { label: "责任人", key: "personChargeName" },
+]);
 function getDppEtlTaskDetailById(id) {
   if (!id) return;
   loading.value = true;
-  etlTask(id).then(response => {
+  etlTask(id).then((response) => {
     dppEtlTaskDetail.value = {
       ...response.data,
       ...JSON.parse(response.data.draftJson || "{}"),
-      catName: response.data.catName
+      catName: response.data.catName,
     };
     compRef.value?.updateFlow(dppEtlTaskDetail.value);
     loading.value = false;
-
   });
 }
 watch(
@@ -169,9 +106,8 @@ watch(
   { immediate: true }
 );
 onDeactivated(() => {
-  activeName.value = '1'
+  activeName.value = "1";
   dppEtlTaskDetail.value = { taskConfig: {}, name: null };
-
 });
 const handleClick = (tab, event) => {
   console.log(tab, event);

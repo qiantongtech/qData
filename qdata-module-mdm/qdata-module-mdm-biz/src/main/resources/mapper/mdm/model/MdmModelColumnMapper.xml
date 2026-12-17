@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  This file is part of qData.
+
+  Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+
+  Use, reproduction, modification, and distribution of this file are
+  subject to the terms of the LICENSE file in the project root directory.
+
+  For both commercial and non-commercial use, you must comply with the
+  requirements in LICENSE to retain the qData logo, copyright notices,
+  license notices, and attribution information. Any removal, concealment,
+  obscuring, replacement, or modification of such marks or notices requires
+  a separate commercial license obtained in advance from
+  Jiangsu Qiantong Technology Co., Ltd.
+
+  When reproducing, modifying, or distributing this file or derivative
+  source code, you must retain this file header notice in its entirety.
+
+  This notice is a summary of the license terms. The LICENSE file governs
+  the specific rights and obligations.
+
+  Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+-->
+
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tech.qiantong.qdata.module.mdm.dal.mapper.model.MdmModelColumnMapper">
+
+    <resultMap type="MdmModelColumnDO" id="MdmModelColumnResult">
+        <result property="id" column="ID"/>
+        <result property="modelId" column="MODEL_ID"/>
+        <result property="modelCode" column="MODEL_CODE"/>
+        <result property="engName" column="ENG_NAME"/>
+        <result property="cnName" column="CN_NAME"/>
+        <result property="columnType" column="COLUMN_TYPE"/>
+        <result property="columnLength" column="COLUMN_LENGTH"/>
+        <result property="columnScale" column="COLUMN_SCALE"/>
+        <result property="defaultValue" column="DEFAULT_VALUE"/>
+        <result property="pkFlag" column="PK_FLAG"/>
+        <result property="nullableFlag" column="NULLABLE_FLAG"/>
+        <result property="dataElemId" column="DATA_ELEM_ID"/>
+        <result property="sortOrder" column="SORT_ORDER"/>
+        <result property="codeFlag" column="CODE_FLAG"/>
+        <result property="codeGenType" column="CODE_GEN_TYPE"/>
+        <result property="codeFixedPrefix" column="CODE_FIXED_PREFIX"/>
+        <result property="codeDateFormat" column="CODE_DATE_FORMAT"/>
+        <result property="codeSerialLength" column="CODE_SERIAL_LENGTH"/>
+        <result property="codeRestType" column="CODE_REST_TYPE"/>
+        <result property="presetFlag" column="PRESET_FLAG"/>
+        <result property="validFlag" column="VALID_FLAG"/>
+        <result property="delFlag" column="DEL_FLAG"/>
+        <result property="createBy" column="CREATE_BY"/>
+        <result property="creatorId" column="CREATOR_ID"/>
+        <result property="createTime" column="CREATE_TIME"/>
+        <result property="updateBy" column="UPDATE_BY"/>
+        <result property="updaterId" column="UPDATER_ID"/>
+        <result property="updateTime" column="UPDATE_TIME"/>
+        <result property="description" column="DESCRIPTION"/>
+        <result property="remark" column="REMARK"/>
+    </resultMap>
+
+    <sql id="selectMdmModelColumnVo">
+        select ID, MODEL_ID, MODEL_CODE, ENG_NAME, CN_NAME, COLUMN_TYPE, COLUMN_LENGTH, COLUMN_SCALE, DEFAULT_VALUE,
+        PK_FLAG, NULLABLE_FLAG, DATA_ELEM_ID, SORT_ORDER, CODE_FLAG, CODE_GEN_TYPE, CODE_FIXED_PREFIX, CODE_DATE_FORMAT,
+        CODE_SERIAL_LENGTH, CODE_REST_TYPE, PRESET_FLAG, VALID_FLAG, DEL_FLAG, CREATE_BY, CREATOR_ID, CREATE_TIME,
+        UPDATE_BY, UPDATER_ID, UPDATE_TIME, DESCRIPTION, REMARK from MDM_MODEL_COLUMN
+    </sql>
+
+    <select id="selectMdmModelColumnList" parameterType="MdmModelColumnDO" resultMap="MdmModelColumnResult">
+        <include refid="selectMdmModelColumnVo"/>
+        <where>
+            <if test="modelId != null ">and MODEL_ID = #{modelId}</if>
+            <if test="modelCode != null  and modelCode != ''">and MODEL_CODE = #{modelCode}</if>
+            <if test="engName != null  and engName != ''">and ENG_NAME like concat(concat('%', #{engName}), '%')</if>
+            <if test="cnName != null  and cnName != ''">and CN_NAME like concat(concat('%', #{cnName}), '%')</if>
+            <if test="columnType != null  and columnType != ''">and COLUMN_TYPE = #{columnType}</if>
+            <if test="columnLength != null ">and COLUMN_LENGTH = #{columnLength}</if>
+            <if test="columnScale != null ">and COLUMN_SCALE = #{columnScale}</if>
+            <if test="defaultValue != null  and defaultValue != ''">and DEFAULT_VALUE = #{defaultValue}</if>
+            <if test="pkFlag != null  and pkFlag != ''">and PK_FLAG = #{pkFlag}</if>
+            <if test="nullableFlag != null  and nullableFlag != ''">and NULLABLE_FLAG = #{nullableFlag}</if>
+            <if test="dataElemId != null ">and DATA_ELEM_ID = #{dataElemId}</if>
+            <if test="sortOrder != null ">and SORT_ORDER = #{sortOrder}</if>
+            <if test="codeFlag != null  and codeFlag != ''">and CODE_FLAG = #{codeFlag}</if>
+            <if test="codeGenType != null  and codeGenType != ''">and CODE_GEN_TYPE = #{codeGenType}</if>
+            <if test="codeFixedPrefix != null  and codeFixedPrefix != ''">and CODE_FIXED_PREFIX = #{codeFixedPrefix}
+            </if>
+            <if test="codeDateFormat != null  and codeDateFormat != ''">and CODE_DATE_FORMAT = #{codeDateFormat}</if>
+            <if test="codeSerialLength != null ">and CODE_SERIAL_LENGTH = #{codeSerialLength}</if>
+            <if test="codeRestType != null  and codeRestType != ''">and CODE_REST_TYPE = #{codeRestType}</if>
+            <if test="presetFlag != null  and presetFlag != ''">and PRESET_FLAG = #{presetFlag}</if>
+            <if test="validFlag != null ">and VALID_FLAG = #{validFlag}</if>
+            <if test="createTime != null ">and CREATE_TIME = #{createTime}</if>
+            <if test="description != null  and description != ''">and DESCRIPTION = #{description}</if>
+        </where>
+    </select>
+
+    <select id="selectMdmModelColumnById" parameterType="Long" resultMap="MdmModelColumnResult">
+        <include refid="selectMdmModelColumnVo"/>
+        where ID = #{id}
+    </select>
+
+    <insert id="insertMdmModelColumn" parameterType="MdmModelColumnDO">
+        insert into MDM_MODEL_COLUMN
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">ID,</if>
+            <if test="modelId != null">MODEL_ID,</if>
+            <if test="modelCode != null">MODEL_CODE,</if>
+            <if test="engName != null">ENG_NAME,</if>
+            <if test="cnName != null">CN_NAME,</if>
+            <if test="columnType != null">COLUMN_TYPE,</if>
+            <if test="columnLength != null">COLUMN_LENGTH,</if>
+            <if test="columnScale != null">COLUMN_SCALE,</if>
+            <if test="defaultValue != null">DEFAULT_VALUE,</if>
+            <if test="pkFlag != null">PK_FLAG,</if>
+            <if test="nullableFlag != null">NULLABLE_FLAG,</if>
+            <if test="dataElemId != null">DATA_ELEM_ID,</if>
+            <if test="sortOrder != null">SORT_ORDER,</if>
+            <if test="codeFlag != null">CODE_FLAG,</if>
+            <if test="codeGenType != null">CODE_GEN_TYPE,</if>
+            <if test="codeFixedPrefix != null">CODE_FIXED_PREFIX,</if>
+            <if test="codeDateFormat != null">CODE_DATE_FORMAT,</if>
+            <if test="codeSerialLength != null">CODE_SERIAL_LENGTH,</if>
+            <if test="codeRestType != null">CODE_REST_TYPE,</if>
+            <if test="presetFlag != null">PRESET_FLAG,</if>
+            <if test="validFlag != null">VALID_FLAG,</if>
+            <if test="delFlag != null">DEL_FLAG,</if>
+            <if test="createBy != null">CREATE_BY,</if>
+            <if test="creatorId != null">CREATOR_ID,</if>
+            <if test="createTime != null">CREATE_TIME,</if>
+            <if test="updateBy != null">UPDATE_BY,</if>
+            <if test="updaterId != null">UPDATER_ID,</if>
+            <if test="updateTime != null">UPDATE_TIME,</if>
+            <if test="description != null">DESCRIPTION,</if>
+            <if test="remark != null">REMARK,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="modelId != null">#{modelId},</if>
+            <if test="modelCode != null">#{modelCode},</if>
+            <if test="engName != null">#{engName},</if>
+            <if test="cnName != null">#{cnName},</if>
+            <if test="columnType != null">#{columnType},</if>
+            <if test="columnLength != null">#{columnLength},</if>
+            <if test="columnScale != null">#{columnScale},</if>
+            <if test="defaultValue != null">#{defaultValue},</if>
+            <if test="pkFlag != null">#{pkFlag},</if>
+            <if test="nullableFlag != null">#{nullableFlag},</if>
+            <if test="dataElemId != null">#{dataElemId},</if>
+            <if test="sortOrder != null">#{sortOrder},</if>
+            <if test="codeFlag != null">#{codeFlag},</if>
+            <if test="codeGenType != null">#{codeGenType},</if>
+            <if test="codeFixedPrefix != null">#{codeFixedPrefix},</if>
+            <if test="codeDateFormat != null">#{codeDateFormat},</if>
+            <if test="codeSerialLength != null">#{codeSerialLength},</if>
+            <if test="codeRestType != null">#{codeRestType},</if>
+            <if test="presetFlag != null">#{presetFlag},</if>
+            <if test="validFlag != null">#{validFlag},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="creatorId != null">#{creatorId},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updaterId != null">#{updaterId},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="description != null">#{description},</if>
+            <if test="remark != null">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="updateMdmModelColumn" parameterType="MdmModelColumnDO">
+        update MDM_MODEL_COLUMN
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="modelId != null">MODEL_ID = #{modelId},</if>
+            <if test="modelCode != null">MODEL_CODE = #{modelCode},</if>
+            <if test="engName != null">ENG_NAME = #{engName},</if>
+            <if test="cnName != null">CN_NAME = #{cnName},</if>
+            <if test="columnType != null">COLUMN_TYPE = #{columnType},</if>
+            <if test="columnLength != null">COLUMN_LENGTH = #{columnLength},</if>
+            <if test="columnScale != null">COLUMN_SCALE = #{columnScale},</if>
+            <if test="defaultValue != null">DEFAULT_VALUE = #{defaultValue},</if>
+            <if test="pkFlag != null">PK_FLAG = #{pkFlag},</if>
+            <if test="nullableFlag != null">NULLABLE_FLAG = #{nullableFlag},</if>
+            <if test="dataElemId != null">DATA_ELEM_ID = #{dataElemId},</if>
+            <if test="sortOrder != null">SORT_ORDER = #{sortOrder},</if>
+            <if test="codeFlag != null">CODE_FLAG = #{codeFlag},</if>
+            <if test="codeGenType != null">CODE_GEN_TYPE = #{codeGenType},</if>
+            <if test="codeFixedPrefix != null">CODE_FIXED_PREFIX = #{codeFixedPrefix},</if>
+            <if test="codeDateFormat != null">CODE_DATE_FORMAT = #{codeDateFormat},</if>
+            <if test="codeSerialLength != null">CODE_SERIAL_LENGTH = #{codeSerialLength},</if>
+            <if test="codeRestType != null">CODE_REST_TYPE = #{codeRestType},</if>
+            <if test="presetFlag != null">PRESET_FLAG = #{presetFlag},</if>
+            <if test="validFlag != null">VALID_FLAG = #{validFlag},</if>
+            <if test="delFlag != null">DEL_FLAG = #{delFlag},</if>
+            <if test="createBy != null">CREATE_BY = #{createBy},</if>
+            <if test="creatorId != null">CREATOR_ID = #{creatorId},</if>
+            <if test="createTime != null">CREATE_TIME = #{createTime},</if>
+            <if test="updateBy != null">UPDATE_BY = #{updateBy},</if>
+            <if test="updaterId != null">UPDATER_ID = #{updaterId},</if>
+            <if test="updateTime != null">UPDATE_TIME = #{updateTime},</if>
+            <if test="description != null">DESCRIPTION = #{description},</if>
+            <if test="remark != null">REMARK = #{remark},</if>
+        </trim>
+        where ID = #{id}
+    </update>
+
+    <delete id="deleteMdmModelColumnById" parameterType="Long">
+        delete from MDM_MODEL_COLUMN where ID = #{id}
+    </delete>
+
+    <delete id="deleteMdmModelColumnByIds" parameterType="String">
+        delete from MDM_MODEL_COLUMN where ID in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

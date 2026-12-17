@@ -24,28 +24,20 @@
 
 <template>
   <div class="basicInfo">
-    <DescriptionsInfo
+    <QtDescriptionsInfo
       :title="''"
       :column="2"
       :border="true"
       :data="detailData"
       :items="itemsForDesc"
     >
-      <!-- <template #tags="{ data }">
-        <span v-if="!data?.tags || !data.tags.length">-</span>
-        <template v-else>
-          <el-tag v-for="tag in data.tags" :key="tag" class="mr10">
-            {{ tag }}
-          </el-tag>
-        </template>
-      </template> -->
-    </DescriptionsInfo>
+      <template #tagNames="{ data }">
+        <QtTagGroup type="single" :items="data.tagNames || []" />
+      </template>
+    </QtDescriptionsInfo>
   </div>
 </template>
 <script setup name="BasicInfo">
-import useDefaultLang from "@/composables/useDefaultLang"
-
-const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
 const { table_type } = proxy.useDict("table_type");
 
@@ -76,52 +68,44 @@ const detailData = computed(() => {
 
 const itemsForDesc = computed(() => {
   const commonFields = [
-    { key: "tableType", label: td('dpp.asset.dataType', 'Data Type'), dictOptions: table_type.value },
-    { key: "tagNames", label: td('dpp.asset.dataTag', 'Data Tags'), type: "tags" },
-    { key: "createBy", label: td('common.texts.createdBy', 'Created By') },
-    { key: "createUserPhoneNumber", label: td('dpp.asset.contactNumber', 'Contact Info') },
-    { key: "updateBy", label: td('common.texts.updatedBy', 'Updated By') },
-    { key: "updateUserPhoneNumber", label: td('dpp.asset.contactNumber', 'Contact Info') },
+    { key: "tagNames", label: "数据标签", slot: "tagNames" },
+    { key: "createBy", label: "创建人" },
+    { key: "createUserPhoneNumber", label: "创建人联系方式" },
+    { key: "updateBy", label: "更新人" },
+    { key: "updateUserPhoneNumber", label: "更新人联系方式" },
   ];
 
   if (props.form1.type == 1) {
     return [
-      { key: "datasourceName", label: td('dpp.asset.datasourceName', 'Data Connection Name') },
-      { key: "datasourceType", label: td('dpp.asset.datasourceType', 'Data Connection Type') },
-      { key: "datasourceIp", label: td('dpp.asset.datasourceIp', 'Data Connection IP') },
-      { key: "dataCount", label: td('dpp.asset.rowCount', 'Row Count') },
-      { key: "fieldCount", label: td('dpp.asset.columnCount', 'Column Count') },
+      { key: "datasourceName", label: "数据连接名称" },
+      { key: "datasourceType", label: "数据连接类型" },
+      { key: "datasourceIp", label: "数据连接IP" },
+      { key: "dataCount", label: "行数" },
+      { key: "fieldCount", label: "列数" },
+      { key: "tableType", label: "资产表类型", dictOptions: table_type.value },
       ...commonFields,
     ];
   } else if (props.form1.type == 2) {
     return [
-      { key: "appName", label: td('dpp.asset.appName', 'Application Name') },
-      { key: "developerName", label: td('dpp.asset.developerName', 'Developer') },
-      { key: "url", label: td('dpp.asset.serviceUrl', 'Service URL') },
-      { key: "httpMethod", label: td('dpp.asset.httpMethod', 'Request Type') },
+      { key: "appName", label: "应用名称" },
+      { key: "developerName", label: "开发者" },
+      { key: "url", label: "服务地址" },
+      { key: "httpMethod", label: "请求类型" },
       ...commonFields,
     ];
   } else if (props.form1.type == 7) {
     return [
-      { key: "datasourceName", label: td('dpp.asset.datasourceName', 'Data Connection Name') },
-      { key: "datasourceType", label: td('dpp.asset.datasourceType', 'Data Connection Type') },
-      { key: "fileName", label: td('dpp.asset.fileName', 'File Name') },
-      { key: "fileType", label: td('dpp.asset.fileType', 'File Type') },
-      { key: "fileSize", label: td('dpp.asset.fileSize', 'File Size (bytes)') },
-      { key: "filePath", label: td('dpp.asset.filePath', 'File Path') },
-      { key: "fileLastModified", label: td('common.texts.updatedTime', 'Updated Time'), type: "time" },
+      { key: "datasourceName", label: "数据连接名称" },
+      { key: "datasourceType", label: "数据连接类型" },
+      { key: "fileName", label: "文件名" },
+      { key: "fileType", label: "文件类型" },
+      { key: "fileSize", label: "文件大小" },
+      { key: "filePath", label: "文件路径" },
+      { key: "fileLastModified", label: "更新时间", type: "time" },
       ...commonFields,
     ];
   }
   return [...commonFields];
 });
 </script>
-<style lang="scss" scoped>
-:deep(.base-label) {
-  width: 200px;
 
-  .cell-item {
-    font-weight: 500;
-  }
-}
-</style>

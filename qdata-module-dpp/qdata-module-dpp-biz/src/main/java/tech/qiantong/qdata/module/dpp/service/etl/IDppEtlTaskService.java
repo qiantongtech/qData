@@ -24,16 +24,17 @@
 
 package tech.qiantong.qdata.module.dpp.service.etl;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Collection;
+
 import com.baomidou.mybatisplus.extension.service.IService;
 import tech.qiantong.qdata.common.core.domain.AjaxResult;
 import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.module.dpp.api.etl.dto.DppEtlCompileCheckReqDTO;
 import tech.qiantong.qdata.module.dpp.api.etl.dto.DppEtlTaskRespDTO;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.*;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskDO;
-
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
 
 /**
  * Data Integration Task Service Interface
@@ -51,6 +52,7 @@ public interface IDppEtlTaskService extends IService<DppEtlTaskDO> {
      */
     PageResult<DppEtlTaskDO> getDppEtlTaskPage(DppEtlTaskPageReqVO pageReqVO);
 
+
     /**
      * Create data integration task
      *
@@ -65,6 +67,11 @@ public interface IDppEtlTaskService extends IService<DppEtlTaskDO> {
      * @param updateReqVO Data integration task info
      */
     int updateDppEtlTask(DppEtlTaskSaveReqVO updateReqVO);
+
+    /**
+     * 重命名数据开发任务
+     */
+    void renameDppEtlTask(Long id, String name);
 
     /**
      * Delete data integration task
@@ -108,14 +115,19 @@ public interface IDppEtlTaskService extends IService<DppEtlTaskDO> {
 
     PageResult<DppEtlTaskRespVO> getDppEtlTaskPageList(DppEtlTaskPageReqVO dppEtlTask);
 
-    DppEtlTaskStatisticsRespVO getStatistics(
-            Long projectId, String projectCode, String taskType);
+    /**
+     * 获取数据集成任务统计
+     *
+     * @param projectId 项目 ID
+     * @param projectCode 项目编码
+     * @return 数据集成任务统计
+     */
+    DppEtlTaskStatisticsRespVO getStatistics(Long projectId, String projectCode, String taskType, String processType);
 
     DppEtlTaskSaveReqVO createProcessDefinition(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
 
     Long getNodeUniqueKey(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
 
-    Map<String, Object> updateReleaseTask(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
 
     DppEtlTaskSaveReqVO updateProcessDefinition(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
 
@@ -141,51 +153,74 @@ public interface IDppEtlTaskService extends IService<DppEtlTaskDO> {
 
     List<DppEtlTaskTreeRespVO> getDppEtlTaskListTree(DppEtlTaskPageReqVO dppEtlTask);
 
-    /**
-     * Starts a task.
-     * @param id
-     * @return
-     */
-    AjaxResult startDppEtlTask(Long id);
+    AjaxResult startDppEtlTask(Long id, Long executorId, String executorName);
 
-    /**
-     * Starts a data integration task.
-     * @param id
-     * @return
-     */
-    void startDppEtlTaskDataIntegration(Long id);
-
-    /**
-     * Starts a data development task.
-     *
-     * @param id
-     */
-    void startDppEtlTaskDataDevelopment(Long id);
-
-    List<DppEtlTaskRespVO> getSubTaskStatusList(DppEtlTaskPageReqVO dppEtlTask);
 
     Map<String, Object> updateReleaseJobTask(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
 
     Map<String, Object> updateReleaseSchedule(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
 
-    /**
-     * Create ETL task
-     * @param dppEtlNewNodeSaveReqVO
-     * @return
-     */
-    DppEtlTaskSaveReqVO createEtlTask(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
-
-    /**
-     * Update ETL task
-     * @param dppEtlNewNodeSaveReqVO
-     * @return
-     */
-    DppEtlTaskSaveReqVO updateEtlTask(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
     DppEtlNewNodeSaveReqVO createEtlTaskFront(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
 
     DppEtlTaskSaveReqVO createEtlTaskFrontPostposition(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
 
-    DppEtlTaskUpdateQueryRespVO getupdateQueryFront(Long id);
 
     DppEtlTaskSaveReqVO copyCreateEtl(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
+
+    /**
+     * ds event handle
+     * @param params
+     */
+    void dsEventHandle(String params);
+
+    DppEtlTaskSaveReqVO localUpdateEtlTask(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
+
+    /**
+     * 检查同一 TDengine 数据源和 Topic 下是否已有相同消费组的有效实时任务。
+     */
+    boolean existsTdengineConsumerGroup(Long datasourceId, String topic, String groupId, Long excludeTaskId);
+
+    /**
+     * 脚本编译测试
+     *
+     * @param dppEtlCompileCheckReqDTO
+     */
+    DppEtlCompileCheckRespVO compileCheck(DppEtlCompileCheckReqDTO dppEtlCompileCheckReqDTO);
+
+    /**
+     * 创建数据集成同步任务
+     *
+     * @param dppEtlNewNodeSaveReqVO
+     * @return
+     */
+    DppEtlTaskSaveReqVO createDBSyncTask(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
+
+    /**
+     * 修改数据集成同步任务
+     *
+     * @param dppEtlNewNodeSaveReqVO
+     * @return
+     */
+    DppEtlTaskSaveReqVO updateDBSyncTask(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
+
+    /**
+     * 数据集成同步任务列表
+     * @param dppEtlTask
+     * @return
+     */
+    PageResult<DppEtlTaskRespVO> getDBSyncTaskPage(DppEtlTaskPageReqVO dppEtlTask);
+
+    /**
+     *
+     * @param id
+     * @return
+     */
+    DppEtlDbSyncTaskRespVO getDbSyncTask(Long id);
+
+    /**
+     * 校验批量删除
+     * @param list
+     * @return
+     */
+    Map<String, Object> checkBatchDelete(List<Long> list);
 }

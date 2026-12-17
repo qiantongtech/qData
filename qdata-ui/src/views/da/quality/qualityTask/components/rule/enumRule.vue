@@ -24,9 +24,9 @@
 
 <template>
   <!-- Enum value validation -->
-  <el-form ref="formRef" :model="form" :disabled="falg">
-    <el-row :gutter="20">
-      <el-col :span="8">
+  <el-form ref="formRef" :model="form" label-width="130px" :label-position="labelPosition" :disabled="falg">
+    <el-row :gutter="16">
+      <el-col :span="24" :md="8">
         <el-form-item :label="td('da.qualityTaskRules.ruleCommon.codeTable')" prop="useCodeTable">
           <el-radio-group
             v-model="form.useCodeTable"
@@ -38,7 +38,7 @@
         </el-form-item>
       </el-col>
 
-      <el-col :span="8">
+      <el-col :span="24" :md="8">
         <el-form-item :label="td('da.qualityTaskRules.ruleCommon.ignoreNullValue')" prop="ignoreNullValue">
           <el-radio-group v-model="form.ignoreNullValue">
             <el-radio :value="'1'">{{ td('da.qualityTaskRules.ruleCommon.yes') }}</el-radio>
@@ -47,7 +47,7 @@
         </el-form-item>
       </el-col>
 
-      <el-col :span="8">
+      <el-col :span="24" :md="8">
         <el-form-item :label="td('da.qualityTaskRules.ruleCommon.caseSensitive')" prop="ignoreCase">
           <el-radio-group v-model="form.ignoreCase">
             <el-radio :value="'1'">{{ td('da.qualityTaskRules.ruleCommon.yes') }}</el-radio>
@@ -58,8 +58,8 @@
     </el-row>
 
     <!-- Show when “Associate code table” is “Yes” -->
-    <el-row v-if="form.useCodeTable == '1'" :gutter="20">
-      <el-col :span="8">
+    <el-row v-if="form.useCodeTable == '1'" :gutter="16">
+      <el-col :span="24" :md="8">
         <el-form-item
           :label="td('da.qualityTaskRules.ruleCommon.selectCodeTable')"
           prop="codeTableId"
@@ -96,23 +96,31 @@
     </el-row>
 
     <div v-loading="loadingList">
-      <div class="justify-between mb15">
-        <el-row :gutter="20" class="btn-style">
+      <qt-wrap
+        :columns="tableColumns"
+        :table-ref="sharedTableRef1"
+        :config="{ fullContent: false, actions: { table: { columns: false } } }"
+      >
+        <template #actions-data>
           <template v-if="!falg && form.useCodeTable == 0">
             <el-col :span="1.5">
               <el-button
                 type="primary"
                 icon="Plus"
                 @click="opencodeDialog(undefined)"
-                >{{ td('common.button.add') }}</el-button
-              >
+              >{{ td('common.button.add') }}</el-button>
             </el-col>
           </template>
-        </el-row>
-      </div>
-      <el-table stripe height="200px" :data="form.codeList">
-        <el-table-column :label="td('da.qualityTaskRules.ruleCommon.codeValue')" align="center" prop="codeValue">
-          <template #default="scope">
+        </template>
+        <qt-table
+          :columns="tableColumns"
+          ref="sharedTableRef1"
+          stripe
+          height="200px"
+          :data="form.codeList"
+          :refresh="() => (form.codeList)"
+        >
+          <template #codeValue="scope">
             <template v-if="!falg && form.useCodeTable == 0">
               <el-input
                 v-model="scope.row.codeValue"
@@ -124,10 +132,7 @@
               {{ scope.row.codeValue || "-" }}
             </template>
           </template>
-        </el-table-column>
-
-        <el-table-column :label="td('da.qualityTaskRules.ruleCommon.codeName')" align="center" prop="codeName">
-          <template #default="scope">
+          <template #codeName="scope">
             <template v-if="!falg && form.useCodeTable == 0">
               <el-input
                 v-model="scope.row.codeName"
@@ -139,41 +144,32 @@
               {{ scope.row.codeName || "-" }}
             </template>
           </template>
-        </el-table-column>
-        <el-table-column
-          v-if="!falg && form.useCodeTable == 0"
-          :label="td('common.texts.operation')"
-          align="center"
-          class-name="small-padding fixed-width"
-          fixed="right"
-          width="150"
-        >
-          <template #default="scope">
+          <template #actions="scope">
             <el-button
               link
               type="danger"
               icon="Delete"
               @click="handleDelete(scope.row, scope.$index + 1)"
-              >{{ td('common.button.delete') }}</el-button
-            >
+            >{{ td('common.button.delete') }}</el-button>
           </template>
-        </el-table-column>
-      </el-table>
+        </qt-table>
+      </qt-wrap>
     </div>
-    <el-row> </el-row>
   </el-form>
 </template>
 
 <script setup>
 import useDefaultLang from "@/composables/useDefaultLang"
+
 import { reactive, ref, watch } from "vue";
+
 import { listDpDataElem } from "@/api/dp/dataElem/dataElem";
 import { listDpDataElemCode } from "@/api/dp/dataElem/dataElem";
 
 const { td } = useDefaultLang();
 const props = defineProps({
-  form: Object,
-  dppQualityTaskObjSaveReqVO: Array,
+  form: { type: Object, default: undefined },
+  dppQualityTaskObjSaveReqVO: { type: Array, default: undefined },
   falg: Boolean,
 });
 let loadingList = ref(false);
@@ -295,5 +291,36 @@ function validate() {
 }
 
 defineExpose({ validate });
+
+// Table instances and pagination state for the shared list components.
+const sharedTableRef1 = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableContext = getCurrentInstance();
+
+const tableColumns = computed(() => reactive([
+  {
+    label: unref(td)('da.qualityTaskRules.ruleCommon.codeValue'),
+    align: "center",
+    columnKey: "codeValue",
+    slot: "codeValue",
+  },
+  {
+    label: unref(td)('da.qualityTaskRules.ruleCommon.codeName'),
+    align: "center",
+    columnKey: "codeName",
+    slot: "codeName",
+  },
+  ...(!tableContext.props.falg && form.useCodeTable == 0 ? [{
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 150,
+    slot: "actions",
+    minWidth: 150,
+  }] : [])
+]));
 </script>
+
 <style scoped></style>

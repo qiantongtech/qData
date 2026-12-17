@@ -25,16 +25,12 @@
 package tech.qiantong.qdata.module.dpp.service.etl;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import tech.qiantong.qdata.api.ds.api.etl.DsNodeInstanceLogPageRespDTO;
 import tech.qiantong.qdata.api.ds.api.etl.ds.TaskInstance;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeInstancePageReqVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeInstanceLogDetailRespVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeInstanceRespVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeInstanceSaveReqVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeInstanceStatisticsRespVO;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlNodeInstanceDO;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -54,27 +50,8 @@ public interface IDppEtlNodeInstanceService extends IService<DppEtlNodeInstanceD
      */
     PageResult<DppEtlNodeInstanceDO> getDppEtlNodeInstancePage(DppEtlNodeInstancePageReqVO pageReqVO);
 
-    /**
-     * Create data integration node instance
-     *
-     * @param createReqVO Data integration node instance info
-     * @return Data integration node instance ID
-     */
-    Long createDppEtlNodeInstance(DppEtlNodeInstanceSaveReqVO createReqVO);
 
-    /**
-     * Update data integration node instance
-     *
-     * @param updateReqVO Data integration node instance info
-     */
-    int updateDppEtlNodeInstance(DppEtlNodeInstanceSaveReqVO updateReqVO);
 
-    /**
-     * Delete data integration node instance
-     *
-     * @param idList Data integration node instance ID list
-     */
-    int removeDppEtlNodeInstance(Collection<Long> idList);
 
     /**
      * Get data integration node instance detail
@@ -99,15 +76,6 @@ public interface IDppEtlNodeInstanceService extends IService<DppEtlNodeInstanceD
     Map<Long, DppEtlNodeInstanceDO> getDppEtlNodeInstanceMap();
 
 
-    /**
-     * Import data integration node instance data
-     *
-     * @param importExcelList Data integration node instance data list
-     * @param isUpdateSupport Whether to support update. If already exists, update the data
-     * @param operName        Operator
-     * @return Result
-     */
-    String importDppEtlNodeInstance(List<DppEtlNodeInstanceRespVO> importExcelList, boolean isUpdateSupport, String operName);
 
     /**
      * Create task node instance
@@ -116,14 +84,6 @@ public interface IDppEtlNodeInstanceService extends IService<DppEtlNodeInstanceD
      * @return
      */
     Boolean createNodeInstance(TaskInstance taskInstance);
-
-    /**
-     * 使用独立事务直接创建本地 DataX 节点实例。
-     *
-     * @param nodeInstance 节点实例
-     * @return 是否创建成功
-     */
-    Boolean createLocalDataXNodeInstance(DppEtlNodeInstanceDO nodeInstance);
 
     /**
      * Update task node instance
@@ -144,15 +104,18 @@ public interface IDppEtlNodeInstanceService extends IService<DppEtlNodeInstanceD
     /**
      * Process node instance log
      *
-     * @param taskInstanceId
      * @param processInstanceId
      * @param logStr
      */
-    void taskInstanceLogInsert(String taskInstanceId, String processInstanceId, String logStr);
+    void taskInstanceLogInsert(String processInstanceId, String logStr);
 
-    String getLogByNodeInstanceId(Long nodeInstanceId);
+    /**
+     * 从指定行偏移读取一页日志。nodeInstanceId 为 DolphinScheduler 节点实例 ID。
+     */
+    DsNodeInstanceLogPageRespDTO getLogByNodeInstanceId(Long nodeInstanceId, int skipLineNum, int limit);
 
-    DppEtlNodeInstanceLogDetailRespVO getLogDetailByNodeInstanceId(Long nodeInstanceId);
-
-    DppEtlNodeInstanceStatisticsRespVO getStatistics(Long projectId, String projectCode, String taskType);
+    /**
+     * 分页读取 DolphinScheduler 节点实例的完整日志。
+     */
+    String getFullNodeInstanceLog(DppEtlNodeInstanceDO nodeInstance);
 }

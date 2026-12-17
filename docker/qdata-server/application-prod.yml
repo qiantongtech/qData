@@ -58,19 +58,6 @@ spring:
         max-active: 8
         # Maximum blocking wait time for the connection pool (use a negative value for no limit)
         max-wait: -1ms
-  rabbitmq:
-    host: rabbitmq
-    port: 5672
-    username: admin
-    password: Ej^iUNFLp9MQouc1
-    #    listener:
-    #      direct:
-    #        auto-startup: false
-    #      simple:
-    #        auto-startup: false
-    #        acknowledge-mode: manual
-    #        concurrency: 1
-    #        max-concurrency: 10
     listener:
       simple:
         acknowledge-mode: manual
@@ -183,38 +170,16 @@ ds:
   # DolphinScheduler project code for metadata collection tasks
   http_mc_projectCode: 173198624561952
   token: b07f0e57c4818043a57ba05a28da291a
-  temp_table_data_source: "{\"ip\":\"192.168.0.5\",\"datasourceType\":\"DM8\",\"port\":5236,\"datasourceConfig\":\"{\\\"username\\\":\\\"TEMP\\\",\\\"password\\\":\\\"InC3tmU4bijT4vkl\\\",\\\"dbname\\\":\\\"TEMP\\\",\\\"sid\\\":\\\"helowin\\\"}\"}"
   resource_url: /dolphinscheduler/
-  spark:
-    # Spark master address
-    master_url: spark://spark:7077
-    # JAR package path in DolphinScheduler
-    main_jar: file:/dolphinscheduler/default/resources/spark-jar/qdata-executor-etl.jar
-    # JAR main entry point
-    main_class: tech.qiantong.qdata.spark.etl.EtlApplication
-  hdfs:
-    url: hdfs://namenode:8020
-  redis:
-    # Address
-    host: redis
-    # Port, defaults to 6379
-    port: 6379
-    # Database index
-    database: 0
-    # Password
-    password: J98%FHF#9h@e88h9fre9
 
 path:
   quality_url: http://qdata-service-quality:8083/quality/qualityTaskExecutor
   mc_url: http://qdata-api:8080/mc/taskExecutor
-datax:
-  # DataX根目录，可通过 QDATA_DATAX_HOME 覆盖
-  home: ${user.dir}/datax/
-  # Python命令；
-  python-command: python3
-  # datax.py调用文件路径
-  datax-py-path: ${user.dir}/datax/bin/datax.py
-  # DataX lib目录
-  lib-dir: ${user.dir}/datax/lib
-  # qData生成DataX Job JSON的目录
-  job-dir: ${user.dir}/upload/datax/job
+
+#seatunnel相关配置
+seatunnel:
+  baseUrl: http://seatunnel_master:8080
+  #账号，可空
+  username:
+  #账号，可空
+  password:

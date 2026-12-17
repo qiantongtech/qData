@@ -47,9 +47,9 @@ export default [
         children: [
             {
                 path: '',
-                component: () => import('@/views/dp/model/detail/index.vue'),
+                component: () => import('@/views/dm/materializedModel/detail/index.vue'),
                 name: 'materializedModelDetail',
-                meta: { title: 'Published Model Details', activeMenu: '/dm/model/materializedModel', lang: 'public.publishedModelDetail' }
+                meta: { title: 'Published Model Details', activeMenu: '/dm/materializedModel', lang: 'public.publishedModelDetail' }
             }
         ]
     },

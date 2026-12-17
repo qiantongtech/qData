@@ -33,14 +33,13 @@
     <div class="flex-row">
       <!-- tree on left -->
       <div class="left-col">
-        <DeptTree
+        <QtTree
+          preset="simple"
           :deptOptions="deptOptions"
-          :leftWidth="leftWidth"
-          :placeholder="td('dpp.cleanRule.inputStandardDataElemCat', 'Please enter standard data element category')"
+          leftWidth="260"
+          placeholder="请输入标准数据元类目"
           @node-click="handleNodeClick"
           ref="DeptTreeRef"
-          :showFilter="false"
-          :show-background="false"
           style="height: 650px"
         />
       </div>
@@ -62,14 +61,14 @@
         >
           <el-table-column
             v-if="getColumnVisibility(0)"
-            :label="td('common.texts.number', 'No.')"
+            label="编号"
             align="left"
             prop="id"
             width="80"
           />
           <el-table-column
             v-if="getColumnVisibility(1)"
-            :label="td('dpp.cleanRule.chineseName', 'Chinese Name')"
+            label="中文名称"
             :show-overflow-tooltip="{ effect: 'light' }"
             width="80"
             align="left"
@@ -79,7 +78,7 @@
           </el-table-column>
           <el-table-column
             v-if="getColumnVisibility(2)"
-            :label="td('dpp.cleanRule.englishName', 'English Name')"
+            label="英文名称"
             :show-overflow-tooltip="{ effect: 'light' }"
             width="80"
             align="left"
@@ -89,7 +88,7 @@
           </el-table-column>
           <el-table-column
             v-if="getColumnVisibility(3)"
-            :label="td('dpp.cleanRule.type', 'Type')"
+            label="类型"
             align="left"
             prop="type"
           >
@@ -98,7 +97,7 @@
           <el-table-column
             v-if="getColumnVisibility(6)"
             width="140"
-            :label="td('dpp.cleanRule.metaDescription', 'Meta Description')"
+            label="元描述"
             align="left"
             prop="description"
             :show-overflow-tooltip="{ effect: 'light' }"
@@ -108,7 +107,7 @@
             }}</template>
           </el-table-column>
           <el-table-column
-            :label="td('common.texts.operation', 'Operation')"
+            label="操作"
             align="center"
             class-name="small-padding fixed-width"
             fixed="right"
@@ -120,22 +119,31 @@
                 type="primary"
                 icon="view"
                 @click="showDialog(scope.row)"
-                v-hasPermi="['dp:dataElem:dataelem:edit']"
-                >{{ td('dpp.cleanRule.view', 'View') }}
+                v-hasPermi="['dp:dataElem:edit']"
+                >查看
               </el-button>
             </template>
           </el-table-column>
+          <!--          <template #empty>-->
+          <!--            <div class="emptyBg">-->
+          <!--              <img-->
+          <!--                src="../../../../../../../../assets/common/images/empty-state/empty-nodata.png"-->
+          <!--                alt=""-->
+          <!--              />-->
+          <!--              <p>无数据</p>-->
+          <!--            </div>-->
+          <!--          </template>-->
           <template #empty>
             <div class="emptyBg">
               <img
-                src="../../../../../../../../assets/images/system/no_data/empty-nodata.png"
+                src="@/assets/common/images/empty-state/empty-nodata.png"
                 alt=""
               />
-              <p>{{ td('dpp.cleanRule.noData', 'No Data') }}</p>
+              <p>暂无记录</p>
             </div>
           </template>
         </el-table>
-        <!-- Pagination -->
+        <!-- 分页 -->
         <div
           class="pagination-wrapper"
           style="margin-top: 10px; text-align: right"
@@ -153,14 +161,14 @@
     <!-- bottom button -->
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="handleCancel">{{ td('common.button.cancel', 'Cancel') }}</el-button>
+        <el-button @click="handleCancel">取 消</el-button>
         <el-button
           type="primary"
           @click="handleConfirm"
           :disabled="!selectedRow"
           :loading="loading"
         >
-          {{ td('common.button.save', 'Save') }}
+          保 存
         </el-button>
       </div>
     </template>
@@ -169,10 +177,8 @@
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
 import { ref, reactive } from "vue";
 const emit = defineEmits(["confirm"]);
-import DeptTree from "@/components/DeptTree/tree.vue";
 import { listDpDataElem } from "@/api/dp/dataElem/dataElem.js";
 import { listDpDataElemCode } from "@/api/dp/dataElem/dataElem.js";
 import { deptUserTree } from "@/api/system/system/user.js";
@@ -180,8 +186,6 @@ import { listAttDataElemCat } from "@/api/att/cat/dataElemCat/dataElemCat.js";
 const { proxy } = getCurrentInstance();
 const { dp_data_elem_code_type } = proxy.useDict("dp_data_elem_code_type");
 import CodeValueInput from "./dataElemDetail.vue";
-
-const { td } = useDefaultLang();
 const deptOptions = ref(undefined);
 const leftWidth = ref(240); // Initial left width
 const isResizing = ref(false); // Determine whether dragging is in progress
@@ -196,12 +200,12 @@ const dpDataElemRuleRelList = ref([]);
 
 // Show hidden information
 const columns = ref([
-  { key: 1, label: td('dpp.cleanRule.chineseName', 'Chinese Name'), visible: true },
-  { key: 2, label: td('dpp.cleanRule.englishName', 'English Name'), visible: true },
-  { key: 3, label: td('dpp.cleanRule.type', 'Type'), visible: true },
-  { key: 4, label: td('dpp.cleanRule.standardDataElemCat', 'Standard Data Element Category'), visible: true },
-  { key: 5, label: td('common.texts.status', 'Status'), visible: true },
-  { key: 6, label: td('dpp.cleanRule.metaDescription', 'Meta Description'), visible: true },
+  { key: 1, label: "中文名称", visible: true },
+  { key: 2, label: "英文名称", visible: true },
+  { key: 3, label: "类型", visible: true },
+  { key: 4, label: "标准数据元类目", visible: true },
+  { key: 5, label: "当前状态", visible: true },
+  { key: 6, label: "元描述", visible: true },
 ]);
 const dialogRef = ref();
 function handleQuery() {
@@ -213,9 +217,9 @@ function showDialog(row) {
 }
 const getColumnVisibility = (key) => {
   const column = columns.value.find((col) => col.key === key);
-  // If the corresponding column configuration is not found, it will be displayed by default.
+  // 如果没有找到对应列配置，默认显示
   if (!column) return true;
-  // If the corresponding column configuration is found, the display is controlled based on the visible attribute.
+  // 如果找到对应列配置，根据visible属性来控制显示
   return column.visible;
 };
 
@@ -255,7 +259,10 @@ function getList() {
 }
 // tree component pass value
 function handleNodeClick(data) {
-  queryParams.value.catCode = data.code;
+  // DeptTree 对一级节点 emit 原始 data，对子节点 emit 包装对象 {type,payload,parent,...}
+  const raw = data && data.payload ? data.payload : data;
+  // 根节点字段是 value（空字符串代表无过滤），子节点字段是 code
+  queryParams.value.catCode = raw?.code ?? raw?.value ?? "";
   handleQuery();
 }
 
@@ -305,7 +312,7 @@ function getDeptTree() {
     deptOptions.value = proxy.handleTree(response.data, "id", "parentId");
     deptOptions.value = [
       {
-        name: td('dpp.cleanRule.standardDataElemCat', 'Standard Data Element Category'),
+        name: "标准数据元类目",
         value: "",
         id: 0,
         children: deptOptions.value,
@@ -319,7 +326,7 @@ const visible = ref(false);
  * Open pop-up window
  * @param {String} dialogTitle pop-up window title
  */
-function openDialog(dialogTitle = td('dpp.cleanRule.selectData', 'Select Data')) {
+function openDialog(dialogTitle = "选择数据") {
   title.value = dialogTitle;
   visible.value = true;
   getDeptTree();
@@ -332,7 +339,7 @@ function handleRowClick(row) {
   if (tableRef.value) {
     tableRef.value.setCurrentRow(row); // Highlight
   }
-  console.log("Selected row data:", row);
+  console.log("选中行数据:", row);
 }
 /**
  * Cancel
@@ -357,7 +364,7 @@ async function ElemCode(id) {
     });
     return response.data.rows || [];
   } catch (error) {
-    console.error("Request failed", error);
+    console.error("请求失败", error);
     return [];
   } finally {
     loading.value = false;
@@ -369,7 +376,7 @@ async function ElemCode(id) {
  */
 async function handleConfirm() {
   if (!selectedRow.value) {
-    proxy.$modal.msgWarning(td('dpp.cleanRule.selectRecord', 'Please select a record'));
+    proxy.$modal.msgWarning("请选择一条记录");
     return;
   }
   // const list = await ElemCode(selectedRow.value.id);
@@ -393,8 +400,8 @@ defineExpose({ openDialog });
 
 .divider {
   width: 1px;
-  background-color: #dcdfe6;
-  margin: 0 20px;
+  background-color: var(--qt-divider-color);
+  margin: 0 var(--qt-space-5);
   height: 700px;
 }
 
@@ -403,7 +410,7 @@ defineExpose({ openDialog });
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding-right: 20px;
+  padding-right: var(--qt-space-5);
 }
 
 .el-table {
@@ -421,6 +428,7 @@ defineExpose({ openDialog });
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: var(--qt-space-5);
+  color: var(--qt-text-secondary);
 }
 </style>

@@ -24,7 +24,7 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <DetailInfo
+    <qt-detail-header
       :show="showSearch"
       :data="ruleDetail"
       :items="detailItems"
@@ -55,7 +55,9 @@
 <script setup name="DesensitizationRuleDetail">
 import useDefaultLang from "@/composables/useDefaultLang"
 import { getDesensitizeRules } from "@/api/dg/safety/desensitizeRules";
+
 import { useRoute } from "vue-router";
+
 import {
   getCurrentInstance,
   ref,
@@ -65,6 +67,7 @@ import {
   computed,
   unref,
 } from "vue";
+
 import { selectTreeDataCategory } from "@/api/dg/safety/dataCategory/dataCategory";
 import asset from "@/views/dg/safety/desensitizationRules/detail/asset.vue";
 import info from "@/views/dg/safety/desensitizationRules/detail/info.vue";

@@ -85,10 +85,8 @@
         </template>
 
         <template #validFlag="{ row }">
-          <el-switch
+          <el-switch style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949;"
             v-model="row.validFlag"
-            active-color="#13ce66"
-            inactive-color="#ff4949"
             :active-value="true"
             :inactive-value="false"
             @change="(e) => handleStatusChange(row.id, row, e)"
@@ -147,20 +145,26 @@
         :rules="rules"
         label-width="110px"
         @submit.prevent
-       :label-position="labelPosition">
+        :label-position="labelPosition"
+      >
         <AssetColumnSelect v-model="form" />
         <qt-form-item :label="td('common.texts.status')" prop="validFlag">
           <el-radio-group v-model="form.validFlag">
             <el-radio
               v-for="opt in validFlagOptions"
               :key="opt.label"
-              :label="opt.value"
+              :value="opt.value"
             >
               {{ opt.label }}
             </el-radio>
           </el-radio-group>
         </qt-form-item>
-        <el-form-item :label="td('common.texts.description')" prop="assetDescription" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.description')"
+          prop="assetDescription"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <el-input
             v-model="form.assetDescription"
             type="textarea"
@@ -170,7 +174,12 @@
             maxlength="500"
           />
         </el-form-item>
-        <el-form-item :label="td('common.texts.remark')" prop="remark" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.remark')"
+          prop="remark"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <el-input
             v-model="form.remark"
             type="textarea"
@@ -205,8 +214,9 @@
         ref="sensitiveDetailRef"
         :model="form"
         label-width="110px"
+        :label-position="labelPosition"
         class="column-form"
-       :label-position="labelPosition">
+      >
         <el-form-item :label="td('common.texts.number') + ':'" prop="id" :label-position="labelPosition">
           <div class="form-readonly">{{ form.id ?? "-" }}</div>
         </el-form-item>
@@ -237,16 +247,24 @@
         </el-form-item>
         <el-form-item :label="td('common.texts.status')" prop="validFlag" :label-position="labelPosition">
           <el-tag v-if="form.validFlag === true" type="primary">{{ td('dg.sensitiveList.enabled') }}</el-tag>
-          <el-tag v-else-if="form.validFlag === false" type="danger"
-            >{{ td('dg.sensitiveList.disabled') }}</el-tag
-          >
+          <el-tag v-else-if="form.validFlag === false" type="danger">{{ td('dg.sensitiveList.disabled') }}</el-tag>
         </el-form-item>
-        <el-form-item :label="td('common.texts.description')" prop="assetDescription" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.description')"
+          prop="assetDescription"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <div class="form-readonly textarea">
             {{ form.assetDescription ?? "-" }}
           </div>
         </el-form-item>
-        <el-form-item :label="td('common.texts.remark')" prop="remark" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.remark')"
+          prop="remark"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <div class="form-readonly textarea">{{ form.remark ?? "-" }}</div>
         </el-form-item>
         <el-form-item :label="td('common.texts.createdBy')" prop="createBy" :label-position="labelPosition">
@@ -288,10 +306,12 @@ import {
   updateDgDesensitizeList,
   delDgDesensitizeList,
 } from "@/api/dg/safety/DgDesensitizeList";
-import AssetColumnSelect from "./components/AssetColumnSelect.vue";
+import AssetColumnSelect from "./components/assetColumnSelect.vue";
 import { selectTreeDataCategory } from "@/api/dg/safety/dataCategory/dataCategory";
-import LevelBadge from "@/views/dg/safety/dataLevel/components/LevelBadge.vue";
+import LevelBadge from "@/views/dg/safety/dataLevel/components/levelBadge.vue";
+
 import { getCurrentInstance, onMounted, reactive, ref, toRefs } from "vue";
+
 import {delDesensitizeWhitelist} from "@/api/dg/safety/whitelist/desensitizeWhitelist.js";
 
 const { td } = useDefaultLang();
@@ -459,7 +479,7 @@ const searchStore = reactive({
 });
 
 function handleQueryClick() {
-  tableRef.value.getList();
+  tableRef.value?.resetQuery();
 }
 function handleResetQueryClick() {
   tableRef.value.resetQuery();

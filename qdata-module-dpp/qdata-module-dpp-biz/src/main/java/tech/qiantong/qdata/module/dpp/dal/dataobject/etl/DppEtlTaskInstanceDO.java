@@ -26,10 +26,14 @@ package tech.qiantong.qdata.module.dpp.dal.dataobject.etl;
 
 import com.baomidou.mybatisplus.annotation.*;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
+import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Data Integration Task Instance DO - DPP_ETL_TASK_INSTANCE
@@ -50,23 +54,48 @@ public class DppEtlTaskInstanceDO extends BaseEntity {
     private static final long serialVersionUID = 1L;
 
     /**
-     * ID
      */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /**
-     * Category ID
-     */
+    /** Category ID */
     private Long catId;
 
-    /**
-     * Category code
-     */
+    /** Category code */
     private String catCode;
 
+    /** 类目名称 */
+    @TableField(exist = false)
+    private String catName;
+
+    /** 创建人手机号 */
+    @TableField(exist = false)
+    private String createPhone;
+
+    @TableField(exist = false)
+    private String sourceLabel;
+
+    @TableField(exist = false)
+    private String sourceType;
+
+    @TableField(exist = false)
+    private String sinkLabel;
+
+    @TableField(exist = false)
+    private String sinkType;
+
+    @TableField(exist = false)
+    private Integer sourceTableTotal;
+
+    @TableField(exist = false)
+    private Integer targetTableTotal;
+
+    /** 来源表与目标表的指标对照，由实例详情计算。 */
+    @TableField(exist = false)
+    private List<Map<String, String>> tableMappings;
+
     /**
-     * Task type; 1: Offline task 2: Real-time task 3: Data development task 4: Job task
+     * Task type; 1: Offline task 2: Real-time task 3: Data development task 4: Job task 5:整库同步
      */
     private String taskType;
 
@@ -105,7 +134,6 @@ public class DppEtlTaskInstanceDO extends BaseEntity {
      */
     @TableField(exist = false)
     private String personChargeName;
-
 
     /**
      * Contact number
@@ -165,7 +193,8 @@ public class DppEtlTaskInstanceDO extends BaseEntity {
     private String subTaskFlag;
 
     /**
-     * Status
+     *
+     * Status;0：提交成功 1：正在执行 2:准备暂停 3：暂停 4：准备停止 5：停止 6：失败 7：成功 9：kill 12：延时执行  14：串行等待  15 ：准备锁定 16：锁定
      */
     private String status;
 
@@ -184,24 +213,77 @@ public class DppEtlTaskInstanceDO extends BaseEntity {
      */
     private Long dsId;
 
+    /** job-id */
+    private String jobId;
+
+    /** 读取字节数 */
+    private Long receivedBytes;
+
+    /** 写入字节数 */
+    private Long writeBytes;
+
+    /** 读取条数 */
+    private Long receivedCount;
+
+    /** 写入条数 */
+    private Long writeCount;
+
+    /** 读取QPS */
+    private BigDecimal receivedQps;
+
+    /** 写入QPS */
+    private BigDecimal writeQps;
+
+    /** 读取字节/秒 */
+    private BigDecimal receivedBytesPerSecond;
+
+    /** 写入字节/秒 */
+    private BigDecimal writeBytesPerSecond;
+
+    /** Sink 已提交行数 */
+    private Long committedCount;
+
+    /** Sink 已提交速率（行/秒） */
+    private BigDecimal committedQps;
+
+    /** Sink 已提交字节数 */
+    private Long committedBytes;
+
+    /** Sink 已提交速率（字节/秒） */
+    private BigDecimal committedBytesPerSecond;
+
+    /** 中间队列积压条数 */
+    private Long intermediateQueueSize;
+
+    /** SeaTunnel 分表指标快照，含发现表数时以 JSON 对象保存。 */
+    private String tableMetricsJson;
+
     /**
      * Valid flag
      */
     private Boolean validFlag;
 
-    /** Execution duration. */
+    /**
+     * Execution duration.
+     */
     @TableField(exist = false)
     private String duration;
 
-    /** Current status display name. */
+    /**
+     * Current status display name.
+     */
     @TableField(exist = false)
     private String currentStatusName;
 
-    /** Current semantic status. */
+    /**
+     * Current semantic status.
+     */
     @TableField(exist = false)
     private String currentStatus;
 
-    /** Current executing node. */
+    /**
+     * Current executing node.
+     */
     @TableField(exist = false)
     private String currentNode;
 

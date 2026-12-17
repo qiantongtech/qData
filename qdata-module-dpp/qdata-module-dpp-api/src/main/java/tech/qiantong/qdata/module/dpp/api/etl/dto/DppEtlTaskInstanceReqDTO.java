@@ -24,10 +24,10 @@
 
 package tech.qiantong.qdata.module.dpp.api.etl.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
-import lombok.Data;
-
+import java.math.BigDecimal;
 import java.util.Date;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.*;
 
 /**
  * Data Integration Task Instance DTO - DPP_ETL_TASK_INSTANCE
@@ -92,6 +92,51 @@ public class DppEtlTaskInstanceReqDTO {
 
     /** DolphinScheduler ID */
     private Long dsId;
+
+    /** job-id */
+    private String jobId;
+
+    /** 读取字节数 */
+    private Long receivedBytes;
+
+    /** 写入字节数 */
+    private Long writeBytes;
+
+    /** 读取条数 */
+    private Long receivedCount;
+
+    /** 写入条数 */
+    private Long writeCount;
+
+    /** 读取QPS */
+    private BigDecimal receivedQps;
+
+    /** 写入QPS */
+    private BigDecimal writeQps;
+
+    /** 读取字节/秒 */
+    private BigDecimal receivedBytesPerSecond;
+
+    /** 写入字节/秒 */
+    private BigDecimal writeBytesPerSecond;
+
+    /** Sink 已提交行数 */
+    private Long committedCount;
+
+    /** Sink 已提交速率（行/秒） */
+    private BigDecimal committedQps;
+
+    /** Sink 已提交字节数 */
+    private Long committedBytes;
+
+    /** Sink 已提交速率（字节/秒） */
+    private BigDecimal committedBytesPerSecond;
+
+    /** 中间队列积压条数 */
+    private Long intermediateQueueSize;
+
+    /** SeaTunnel 分表指标快照，保存为 JSON 数组字符串。 */
+    private String tableMetricsJson;
 
     /** Whether the record is active */
     private Boolean validFlag;

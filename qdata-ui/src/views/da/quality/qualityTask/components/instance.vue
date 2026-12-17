@@ -32,104 +32,34 @@
     style="width: 1200px"
     destroy-on-close
   >
-    <el-table
-      stripe
-      height="380px"
-      v-loading="loading"
-      :data="jobLogList"
-      :default-sort="defaultSort"
-      @sort-change="handleSortChange"
+    <qt-wrap
+      :columns="tableColumns"
+      :table-ref="sharedTableRef1"
+      :config="{ fullContent: false, actions: { show: false } }"
     >
-      <el-table-column
-        :label="td('common.texts.number')"
-        align="center"
-        prop="id"
-        width="80"
-      />
-      <el-table-column
-        :label="td('da.qualityTaskLog.columnLabels.taskName')"
-        align="center"
-        prop="name"
+      <qt-table
+        :columns="tableColumns"
+        ref="sharedTableRef1"
+        stripe
+        height="380px"
+        :loading="loading"
+        :data="jobLogList"
+        :default-sort="defaultSort"
+        @sort-change="handleSortChange"
+        :refresh="getList"
+        v-model:page="queryParams.pageNum"
+        v-model:limit="queryParams.pageSize"
+        :total="total"
+        @pagination="getList"
       >
-        <template #default="scope">
-          {{ scope.row.name || "-" }}
-        </template>
-      </el-table-column>
-      <el-table-column
-        :label="td('da.qualityTaskLog.columnLabels.qualityScore')"
-        align="center"
-        prop="score"
-        width="80"
-      >
-        <template #default="scope">
-          {{ scope.row.score || "-" }}
-        </template>
-      </el-table-column>
-      <el-table-column
-        :label="td('da.qualityTaskLog.columnLabels.executionStatus')"
-        align="center"
-        prop="successFlag"
-      >
-        <template #default="scope">
-          <dict-tag
-            :options="quality_log_success_flag"
-            :value="scope.row.successFlag"
-          />
-        </template>
-      </el-table-column>
-      <el-table-column
-        :label="td('da.qualityTaskLog.columnLabels.problemData')"
-        align="center"
-        prop="problemData"
-      >
-        <template #default="scope">
-          {{ scope.row.problemData || "-" }}
-        </template>
-      </el-table-column>
-      <el-table-column
-        :label="td('da.qualityTaskLog.columnLabels.startTime')"
-        align="center"
-        prop="startTime"
-        width="160"
-        sortable="custom"
-        column-key="start_time"
-        :sort-orders="['descending', 'ascending']"
-      >
-        <template #default="scope">
-          <span>{{
-            parseTime(scope.row.startTime, "{y}-{m}-{d} {h}:{i}")
-          }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column
-        :label="td('da.qualityTaskLog.columnLabels.endTime')"
-        align="center"
-        prop="endTime"
-        width="160"
-        sortable="custom"
-        column-key="end_time"
-        :sort-orders="['descending', 'ascending']"
-      >
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.endTime, "{y}-{m}-{d} {h}:{i}") }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column
-        :label="td('common.texts.operation')"
-        align="center"
-        class-name="small-padding fixed-width"
-        fixed="right"
-        width="200"
-      >
-        <template #default="scope">
+        <template #actions="scope">
           <el-button
             link
             type="primary"
             icon="View"
             @click="logDetailCatList(scope.row)"
             v-hasPermi="['monitor:job:query']"
-            >{{ td("da.qualityTask.instanceComponent.view") }}</el-button
-          >
+          >{{ td("da.qualityTask.instanceComponent.view") }}</el-button>
           <!-- <el-button link type="warning" @click="handleExport(scope.row)" @mousedown="(e) => e.preventDefault()">
             <i class="iconfont-mini icon-download-line mr5"></i>Download
           </el-button> -->
@@ -138,30 +68,26 @@
             type="primary"
             icon="view"
             @click="
-              routeTo('/da/quality/qualityTaskLog/detail', {
+              routeTo('/dg/quality/qualityTaskLog/detail', {
                 ...scope.row,
                 info: true,
               })
             "
-            >{{ td("common.button.details") }}</el-button
-          >
+          >{{ td("common.button.details") }}</el-button>
         </template>
-      </el-table-column>
+        <template #empty>
+          <div class="empty-bg">
+            <span class="empty-bg-image" aria-hidden="true"></span>
+            <p>{{ td("common.noData") }}</p>
+          </div>
+        </template>
 
-      <template #empty>
-        <div class="emptyBg">
-          <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
-          <p>{{ td("common.noData") }}</p>
-        </div>
-      </template>
-    </el-table>
-    <pagination
-      v-show="total > 0"
-      :total="total"
-      v-model:page="queryParams.pageNum"
-      v-model:limit="queryParams.pageSize"
-      @pagination="getList"
-    />
+        <template #dictSuccessFlag="{ row }">
+          <qt-dict-tag :options="quality_log_success_flag" :value="row.successFlag" />
+        </template>
+      </qt-table>
+    </qt-wrap>
+
     <!-- <template #footer>
             <div style="text-align: right">
         <el-button @click="closeDialog">Close</el-button>
@@ -189,18 +115,15 @@
 
 <script setup>
 import { defineProps, defineEmits, ref, computed, watch } from "vue";
+
 import { useRoute, useRouter } from "vue-router";
+
 import useDefaultLang from "@/composables/useDefaultLang";
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
 const defaultSort = ref({ columnKey: "start_time", order: "desc" });
-const { sys_common_status, sys_job_group, quality_log_success_flag } =
-  proxy.useDict(
-    "sys_common_status",
-    "sys_job_group",
-    "quality_log_success_flag"
-  );
+const { sys_common_status, sys_job_group } = proxy.useDict("sys_common_status", "sys_job_group");
 import {
   listDppQualityLog,
   getDppQualityLog,
@@ -267,7 +190,9 @@ async function logDetailCatList(row) {
       form.value = response.content;
       open.value = true;
     }
-  } catch (error) {}
+  } catch (error) {
+    // Keep the existing dialog state when the request fails.
+  }
 }
 
 const total = ref(0);
@@ -319,4 +244,83 @@ const saveData = () => {
   emit("confirm", localNode.value); // Submit local data to parent
   emit("update:visible", false);
 };
+
+// Table instances and pagination state for the shared list components.
+const sharedTableRef1 = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
+
+const tableColumns = computed(() => reactive([
+  {
+    label: unref(td)('common.texts.number'),
+    align: "center",
+    prop: "id",
+    width: 80,
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.columnLabels.taskName'),
+    align: "center",
+    prop: "name",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.columnLabels.qualityScore'),
+    align: "center",
+    prop: "score",
+    width: 80,
+    formatter: formatTableCell,
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.columnLabels.executionStatus'),
+    align: "center",
+    columnKey: "successFlag",
+    slot: "dictSuccessFlag",
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.columnLabels.problemData'),
+    align: "center",
+    prop: "problemData",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.columnLabels.startTime'),
+    align: "center",
+    prop: "startTime",
+    width: 160,
+    sortable: "custom",
+    columnKey: "start_time",
+    sortOrders: ['descending', 'ascending'],
+    date: "{y}-{m}-{d} {h}:{i}",
+    minWidth: 160,
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.columnLabels.endTime'),
+    align: "center",
+    prop: "endTime",
+    width: 160,
+    sortable: "custom",
+    columnKey: "end_time",
+    sortOrders: ['descending', 'ascending'],
+    date: "{y}-{m}-{d} {h}:{i}",
+    minWidth: 160,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 200,
+    slot: "actions",
+    minWidth: 200,
+  }
+]));
+
+// Keep dictionary refs in the page while using configured table columns.
+const { quality_log_success_flag } = getCurrentInstance().proxy.useDict("quality_log_success_flag");
 </script>

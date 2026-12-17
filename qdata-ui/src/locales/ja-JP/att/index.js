@@ -173,6 +173,7 @@ export default {
     }
   },
   auditRule: {
+    listHint: '監査ルールは、必須項目の欠落、日付形式の誤り、主キーの重複など、データ品質の問題を検出します。',
     table: {
       code: '番号',
       name: 'ルール名',
@@ -223,6 +224,7 @@ export default {
     }
   },
   cleanRule: {
+    listHint: 'クレンジングルールは、欠損値の補完、日付形式の統一、主キーに基づく重複の排除などにより、データを修正・標準化します。',
     table: {
       code: '番号',
       name: 'ルール名',

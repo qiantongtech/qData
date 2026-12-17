@@ -30,5 +30,11 @@ import tech.qiantong.qdata.module.att.api.cat.dto.AttTaskCatRespDTO;
 import java.util.List;
 
 public interface IAttTaskCatApiService {
+
+    /**
+     * 查询任务类目列表，沿用任务类目管理的筛选和排序规则。
+     */
+    List<AttTaskCatRespDTO> getAttTaskCatList(AttTaskCatReqDTO reqDTO);
+
     List<AttTaskCatRespDTO> getAttTaskCatApiList(AttTaskCatReqDTO attTaskCatReqDTO);
 }

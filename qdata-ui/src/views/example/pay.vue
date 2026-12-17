@@ -28,15 +28,30 @@
     <form @submit.prevent="submitPayment">
       <div class="form-group">
         <label for="orderId">订单ID:</label>
-        <input v-model="orderId" type="text" id="orderId" required />
+        <input
+          v-model="orderId"
+          type="text"
+          id="orderId"
+          required
+        />
       </div>
       <div class="form-group">
         <label for="amount">支付金额 (元):</label>
-        <input v-model="amount" type="text" id="amount" required />
+        <input
+          v-model="amount"
+          type="text"
+          id="amount"
+          required
+        />
       </div>
       <div class="form-group">
         <label for="description">商品描述:</label>
-        <input v-model="description" type="text" id="description" required />
+        <input
+          v-model="description"
+          type="text"
+          id="description"
+          required
+        />
       </div>
       <div class="form-group">
         <label for="paymentType">支付方式:</label>
@@ -53,6 +68,7 @@
 
 <script>
 import axios from 'axios';
+
 import {pay} from "@/api/example/pay.js";
 
 export default {
@@ -101,7 +117,7 @@ export default {
 .payment-container {
   max-width: 500px;
   margin: 0 auto;
-  padding: 20px;
+  padding: var(--qt-space-5);
   border: 1px solid #ccc;
   border-radius: 10px;
   background-color: #f9f9f9;
@@ -114,15 +130,15 @@ export default {
 .form-group label {
   display: block;
   margin-bottom: 5px;
-  font-weight: bold;
+  font-weight: var(--qt-font-weight-bold);
 }
 
 .form-group input,
 .form-group select {
   width: 100%;
-  padding: 8px;
+  padding: var(--qt-space-2);
   box-sizing: border-box;
-  border-radius: 4px;
+  border-radius: var(--qt-radius-medium);
   border: 1px solid #ccc;
 }
 
@@ -130,7 +146,7 @@ button {
   width: 100%;
   padding: 10px;
   background-color: #28a745;
-  color: white;
+  color: var(--qt-text-inverse);
   border: none;
   border-radius: 5px;
   cursor: pointer;

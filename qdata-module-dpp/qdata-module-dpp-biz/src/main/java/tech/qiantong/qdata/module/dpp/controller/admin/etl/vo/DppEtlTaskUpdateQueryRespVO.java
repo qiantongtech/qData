@@ -45,7 +45,7 @@ import java.util.stream.Collectors;
  * @author qdata
  * @date 2025-02-13
  */
-@Schema(description = "Data Integration Task Response VO")
+@Schema(description = "数据集成任务 Response VO")
 @Data
 public class DppEtlTaskUpdateQueryRespVO implements Serializable {
 
@@ -55,131 +55,124 @@ public class DppEtlTaskUpdateQueryRespVO implements Serializable {
     @Schema(description = "ID")
     private Long id;
 
-    @Schema(description = "Category ID", example = "")
+    @Schema(description = "类目id", example = "")
     private Long catId;
 
-    @Schema(description = "Category Code", example = "")
-    @Size(max = 256, message = "Category Code length cannot exceed 256 characters")
+    @Schema(description = "类目编码", example = "")
+    @Size(max = 256, message = "类目编码长度不能超过256个字符")
     private String catCode;
+
+    @TableField(exist = false)
+    private String catName;
+
 
 
     /**
      * @see DppEtlTaskDO#type
      */
-    @Excel(name = "Task Type")
-    @Schema(description = "Task Type", example = "")
+    @Excel(name = "任务类型")
+    @Schema(description = "任务类型", example = "")
     private String type;
 
-    @Excel(name = "Task Name")
-    @Schema(description = "Task Name", example = "")
+    @Excel(name = "任务名称")
+    @Schema(description = "任务名称", example = "")
     private String name;
 
-    @Excel(name = "Task Code")
-    @Schema(description = "Task Code", example = "")
+    @Excel(name = "任务编码")
+    @Schema(description = "任务编码", example = "")
     private String code;
 
-    @Excel(name = "Task Version")
-    @Schema(description = "Task Version", example = "")
+    @Excel(name = "任务版本")
+    @Schema(description = "任务版本", example = "")
     private Long version;
 
-    @Excel(name = "Project ID")
-    @Schema(description = "Project ID", example = "")
+    @Excel(name = "项目id")
+    @Schema(description = "项目id", example = "")
     private Long projectId;
 
-    @Excel(name = "Project Code")
-    @Schema(description = "Project Code", example = "")
+    @Excel(name = "项目编码")
+    @Schema(description = "项目编码", example = "")
     private String projectCode;
 
-    @Excel(name = "Person in Charge")
-    @Schema(description = "Person in Charge", example = "")
+    @Excel(name = "责任人")
+    @Schema(description = "责任人", example = "")
     private String personCharge;
 
-    @Excel(name = "Person in Charge Name")
-    @Schema(description = "Person in Charge Name", example = "")
+    @Excel(name = "责任人名称")
+    @Schema(description = "责任人名称", example = "")
     private String personChargeName;
 
-    @Excel(name = "Contact Number")
-    @Schema(description = "Contact Number", example = "")
+    @Excel(name = "联系电话")
+    @Schema(description = "联系电话", example = "")
     private String contactNumber;
 
-    @Excel(name = "Node Coordinate Info")
-    @Schema(description = "Node Coordinate Info", example = "")
+    @Excel(name = "节点坐标信息")
+    @Schema(description = "节点坐标信息", example = "")
     private List<Map<String, Object>> locations;
 
-    @Excel(name = "Description")
-    @Schema(description = "Description", example = "")
+    @Excel(name = "描述")
+    @Schema(description = "描述", example = "")
     private String description;
 
-    @Schema(description = "Task Execution Strategy", example = "")
+    @Schema(description = "任务的执行策略", example = "")
     private String executionType;
 
-    @Schema(description = "调度器", example = "")
-    private String scheduler;
-
-    @Schema(description = "执行器", example = "")
-    private String actuator;
-
-    @Excel(name = "Timeout")
-    @Schema(description = "Timeout", example = "")
+    @Excel(name = "超时时间")
+    @Schema(description = "超时时间", example = "")
     private Long timeout;
 
-    @Excel(name = "Extraction Count")
-    @Schema(description = "Extraction Count", example = "")
+    @Excel(name = "抽取量")
+    @Schema(description = "抽取量", example = "")
     private Long extractionCount;
 
-    @Excel(name = "Write Count")
-    @Schema(description = "Write Count", example = "")
+    @Excel(name = "写入量")
+    @Schema(description = "写入量", example = "")
     private Long writeCount;
 
-    @Excel(name = "Task Status")
-    @Schema(description = "Task Status", example = "")
+    @Excel(name = "任务状态")
+    @Schema(description = "任务状态", example = "")
     private String status;
 
-    @Excel(name = "DolphinScheduler ID")
-    @Schema(description = "DolphinScheduler ID", example = "")
+    @Excel(name = "DolphinScheduler的id")
+    @Schema(description = "DolphinScheduler的id", example = "")
     private Long dsId;
 
-    // Return the Quartz job ID in edit details so the UI can inspect the schedule binding without another query.
-    @Excel(name = "Quartz调度任务id")
-    @Schema(description = "Quartz调度任务id", example = "")
-    private Long quartzId;
-
-    @Excel(name = "Valid")
-    @Schema(description = "Valid", example = "")
+    @Excel(name = "是否有效")
+    @Schema(description = "是否有效", example = "")
     private Boolean validFlag;
 
-    @Excel(name = "Delete Flag")
-    @Schema(description = "Delete Flag", example = "")
+    @Excel(name = "删除标志")
+    @Schema(description = "删除标志", example = "")
     private Boolean delFlag;
 
-    @Excel(name = "Created By")
-    @Schema(description = "Created By", example = "")
+    @Excel(name = "创建人")
+    @Schema(description = "创建人", example = "")
     private String createBy;
 
-    @Excel(name = "Creator ID")
-    @Schema(description = "Creator ID", example = "")
+    @Excel(name = "创建人id")
+    @Schema(description = "创建人id", example = "")
     private Long creatorId;
 
-    @Excel(name = "Create Time", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
-    @Schema(description = "Create Time", example = "")
+    @Excel(name = "创建时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
+    @Schema(description = "创建时间", example = "")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date createTime;
 
-    @Excel(name = "Updated By")
-    @Schema(description = "Updated By", example = "")
+    @Excel(name = "更新人")
+    @Schema(description = "更新人", example = "")
     private String updateBy;
 
-    @Excel(name = "Updater ID")
-    @Schema(description = "Updater ID", example = "")
+    @Excel(name = "更新人id")
+    @Schema(description = "更新人id", example = "")
     private Long updaterId;
 
-    @Excel(name = "Update Time", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
-    @Schema(description = "Update Time", example = "")
+    @Excel(name = "更新时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
+    @Schema(description = "更新时间", example = "")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date updateTime;
 
-    @Excel(name = "Remark")
-    @Schema(description = "Remark", example = "")
+    @Excel(name = "备注")
+    @Schema(description = "备注", example = "")
     private String remark;
 
     /**
@@ -198,8 +191,11 @@ public class DppEtlTaskUpdateQueryRespVO implements Serializable {
     @TableField(exist = false)
     List<Map<String, Object>> taskRelationJson;
 
-    @Schema(description = "Draft Task Config", example = "")
+    @Schema(description = "草稿任务配置信息", example = "")
     private String draftJson;
+
+    @Schema(description = "执行方式 1:Cron表单式 2:手动执行", example = "")
+    private String runMode;
 
     /** Last Execution Time */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
@@ -220,6 +216,7 @@ public class DppEtlTaskUpdateQueryRespVO implements Serializable {
         this.id = dppEtlTaskDO.getId();
         this.catId = dppEtlTaskDO.getCatId();
         this.catCode = dppEtlTaskDO.getCatCode();
+        this.catName = dppEtlTaskDO.getCatName();
         this.type = dppEtlTaskDO.getType();
         this.name = dppEtlTaskDO.getName();
         this.code = dppEtlTaskDO.getCode();
@@ -232,13 +229,10 @@ public class DppEtlTaskUpdateQueryRespVO implements Serializable {
         this.locations = parseList(dppEtlTaskDO.getLocations());
         this.description = dppEtlTaskDO.getDescription();
         this.executionType = dppEtlTaskDO.getExecutionType();
-        // Copy the Quartz job ID stored on the task into the edit details.
-        this.quartzId = dppEtlTaskDO.getQuartzId();
-        this.scheduler = dppEtlTaskDO.getScheduler();
-        this.actuator = dppEtlTaskDO.getActuator();
         this.timeout = dppEtlTaskDO.getTimeout();
         this.extractionCount = dppEtlTaskDO.getExtractionCount();
         this.writeCount = dppEtlTaskDO.getWriteCount();
+        this.runMode = dppEtlTaskDO.getRunMode();
         this.status = dppEtlTaskDO.getStatus();
         this.dsId = dppEtlTaskDO.getDsId();
         this.validFlag = dppEtlTaskDO.getValidFlag();
@@ -349,8 +343,6 @@ public class DppEtlTaskUpdateQueryRespVO implements Serializable {
         taskConfig.put("description", this.description); // Get description from itself
         taskConfig.put("name", this.name); // Get task name from itself
         taskConfig.put("executionType", this.executionType); // Get execution type from itself
-        taskConfig.put("scheduler", this.scheduler);
-        taskConfig.put("actuator", this.actuator);
         taskConfig.put("crontab", this.crontab); // Fixed crontab expression
         taskConfig.put("personCharge", this.personCharge); // Person in charge
         taskConfig.put("contactNumber", this.contactNumber); // Contact number

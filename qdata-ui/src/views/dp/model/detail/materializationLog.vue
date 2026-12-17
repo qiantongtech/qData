@@ -37,9 +37,9 @@
         v-hasPermi="['dp:model:edit']"
         @mousedown="(e) => e.preventDefault()"
       >
-        <svg-icon
+        <qt-svg-icon
           iconClass="wh"
-          style="font-size: 14px; margin-right: 6px"
+          style="font-size: var(--qt-font-size-base); margin-right: 6px"
           :class="{
             'icon-disabled': single,
             'icon-normal': !single,
@@ -70,7 +70,8 @@
       :model="form"
       :rules="rules"
       label-width="80px"
-     :label-position="labelPosition">
+      :label-position="labelPosition"
+    >
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="td('dp.materializedModel.modelCode')" prop="modelName" :label-position="labelPosition">
@@ -95,9 +96,8 @@
               <el-radio
                 v-for="dict in dp_template_build_log_build_status"
                 :key="dict.value"
-                :label="dict.value"
-                >{{ dict.label }}</el-radio
-              >
+                :value="dict.value"
+              >{{ dict.label }}</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-col>
@@ -145,8 +145,8 @@
         <el-col :span="12">
           <el-form-item :label="td('dp.materializedModel.releaseMode')" prop="releaseMode" :label-position="labelPosition">
             <el-radio-group v-model="form.releaseMode">
-              <el-radio label="1">{{ td('dp.materializedModel.deleteAndRecreate') }}</el-radio>
-              <el-radio label="2">{{ td('dp.materializedModel.incrementalRelease') }}</el-radio>
+              <el-radio value="1">{{ td('dp.materializedModel.deleteAndRecreate') }}</el-radio>
+              <el-radio value="2">{{ td('dp.materializedModel.incrementalRelease') }}</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-col>
@@ -166,10 +166,8 @@
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button size="mini" @click="cancel">{{ td('common.button.cancel') }}</el-button>
-        <el-button type="primary" size="mini" @click="submitForm"
-          >{{ td('common.button.confirm') }}</el-button
-        >
+        <el-button size="default" @click="cancel">{{ td('common.button.cancel') }}</el-button>
+        <el-button type="primary" size="default" @click="submitForm">{{ td('common.button.confirm') }}</el-button>
       </div>
     </template>
   </el-dialog>
@@ -182,7 +180,12 @@
     :append-to="$refs['app-container']"
     draggable
   >
-    <el-form ref="dpModelMaterializedRef" :model="form" label-width="80px" :label-position="labelPosition">
+    <el-form
+      ref="dpModelMaterializedRef"
+      :model="form"
+      label-width="80px"
+      :label-position="labelPosition"
+    >
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="td('dp.materializedModel.modelCode')" prop="modelName" :label-position="labelPosition">
@@ -209,7 +212,7 @@
         </el-col>
         <el-col :span="12">
           <el-form-item :label="td('common.texts.status')" prop="status" :label-position="labelPosition">
-            <dict-tag
+            <qt-dict-tag
               :options="dp_template_build_log_build_status"
               :value="form.status"
             />
@@ -258,12 +261,8 @@
         </el-col>
         <el-col :span="12">
           <el-form-item :label="td('dp.materializedModel.releaseMode')" prop="releaseMode" :label-position="labelPosition">
-            <el-tag v-if="form.releaseMode == '1'" type="danger"
-              >{{ td('dp.materializedModel.deleteAndRecreate') }}</el-tag
-            >
-            <el-tag v-else-if="form.releaseMode == '2'" type="success"
-              >{{ td('dp.materializedModel.incrementalRelease') }}</el-tag
-            >
+            <el-tag v-if="form.releaseMode == '1'" type="danger">{{ td('dp.materializedModel.deleteAndRecreate') }}</el-tag>
+            <el-tag v-else-if="form.releaseMode == '2'" type="success">{{ td('dp.materializedModel.incrementalRelease') }}</el-tag>
             <span v-else>{{ form.releaseMode }}</span>
           </el-form-item>
         </el-col>
@@ -287,7 +286,7 @@
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button size="mini" @click="cancel">{{ td('common.button.close') }}</el-button>
+        <el-button size="default" @click="cancel">{{ td('common.button.close') }}</el-button>
       </div>
     </template>
   </el-dialog>
@@ -583,6 +582,4 @@ function handleExport() {
     `dpModelMaterialized_${new Date().getTime()}.xlsx`
   );
 }
-
-getList();
 </script>

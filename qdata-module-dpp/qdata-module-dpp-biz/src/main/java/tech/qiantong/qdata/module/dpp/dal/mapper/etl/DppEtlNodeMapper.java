@@ -24,16 +24,20 @@
 
 package tech.qiantong.qdata.module.dpp.dal.mapper.etl;
 
-import tech.qiantong.qdata.common.core.page.PageResult;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodePageReqVO;
+import org.apache.ibatis.annotations.Param;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlNodeDO;
-import tech.qiantong.qdata.mybatis.core.mapper.BaseMapperX;
-import tech.qiantong.qdata.mybatis.core.query.LambdaQueryWrapperX;
 
 import java.util.Arrays;
+
+import tech.qiantong.qdata.common.core.page.PageResult;
+
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+
+import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodePageReqVO;
+import tech.qiantong.qdata.mybatis.core.mapper.BaseMapperX;
+import tech.qiantong.qdata.mybatis.core.query.LambdaQueryWrapperX;
 
 /**
  * Data Integration Node Mapper
@@ -48,8 +52,7 @@ public interface DppEtlNodeMapper extends BaseMapperX<DppEtlNodeDO> {
         Set<String> allowedColumns = new HashSet<>(Arrays.asList("id", "create_time", "update_time"));
 
         // Build dynamic query conditions
-        return selectPage(reqVO, new LambdaQueryWrapperX<DppEtlNodeDO>()
-                .eqIfPresent(DppEtlNodeDO::getType, reqVO.getType())
+        return selectPage(reqVO, new LambdaQueryWrapperX<DppEtlNodeDO>().eqIfPresent(DppEtlNodeDO::getType, reqVO.getType())
                 .likeIfPresent(DppEtlNodeDO::getName, reqVO.getName())
                 .eqIfPresent(DppEtlNodeDO::getCode, reqVO.getCode())
                 .eqIfPresent(DppEtlNodeDO::getVersion, reqVO.getVersion())
@@ -73,4 +76,23 @@ public interface DppEtlNodeMapper extends BaseMapperX<DppEtlNodeDO> {
     }
 
     void removeOldDppEtlNode(List<String> code);
+
+    /**
+     * 根据节点类型及子任务编码进行数量统计
+     *
+     * @param type
+     * @return
+     */
+    Long countByTypeAndTaskCode(@Param("type") String type, @Param("taskCode") String taskCode);
+
+    /**
+     * 根据节点类型及子任务编码获取任务编码列表
+     *
+     * @param type
+     * @return
+     */
+    List<String> listTaskCodeByTypeAndTaskCode(@Param("type") String type, @Param("taskCode") String taskCode);
+
+    /** 查询其他有效实时任务中的 TDengine 输入节点参数。 */
+    List<String> selectActiveTdengineReaderParameters(@Param("excludeTaskId") Long excludeTaskId);
 }

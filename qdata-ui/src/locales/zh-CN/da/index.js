@@ -152,6 +152,7 @@ export default {
     executeOnce: '执行一次',
     executionLog: '执行记录',
     schedulePeriodLabel: '调度周期',
+    deleteTask: '删除任务',
     catRootName: '数据质量类目',
     offline: '下线',
     online: '上线',

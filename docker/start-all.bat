@@ -168,7 +168,7 @@ for %%F in (
     %QDATA_DEMO_FILES%
     nginx\dist\index.html nginx\nginx.conf nginx\sites\qdata.conf
     qdata-server\application-prod.yml qdata-service-quality\application-prod.yml qdata-service-ai\application-prod.yml
-    dolphinscheduler\sql\dolphinscheduler_dump.sql
+    dolphinscheduler\sql\dolphinscheduler_dump.sql dolphinscheduler\jvm_args_env.sh
     seatunnel\config\log4j2.properties seatunnel\config\jvm_client_options
     seatunnel\config\hazelcast-client.yaml seatunnel\config\seatunnel-env.sh
 ) do (

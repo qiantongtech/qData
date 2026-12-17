@@ -349,7 +349,7 @@ require_files() {
 
 # Verify that all artifacts required by the selected mode and database exist.
 check_package() {
-    require_files dolphinscheduler/sql/dolphinscheduler_dump.sql \
+    require_files dolphinscheduler/sql/dolphinscheduler_dump.sql dolphinscheduler/jvm_args_env.sh \
         seatunnel/config/log4j2.properties seatunnel/config/jvm_client_options \
         seatunnel/config/hazelcast-client.yaml seatunnel/config/seatunnel-env.sh
 

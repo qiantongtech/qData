@@ -54,12 +54,12 @@ services:
     environment:
       MASTER_MAX_CPU_LOAD_AVG: 100
       WORKER_TENANT_AUTO_CREATE: 'true'
-      # Cap glibc malloc arenas; the image's own JVM options are left unchanged.
     ports:
       - "12345:12345"
     profiles: [ "light" ]
     env_file: .env
     volumes:
+      - ./dolphinscheduler/jvm_args_env.sh:/opt/dolphinscheduler/bin/jvm_args_env.sh:ro
       - ./seatunnel/config/jvm_client_options:/opt/soft/seatunnel/config/jvm_client_options:ro
       - ./seatunnel/config/hazelcast-client.yaml:/opt/soft/seatunnel/config/hazelcast-client.yaml:ro
       - ./seatunnel/config/seatunnel-env.sh:/opt/soft/seatunnel/config/seatunnel-env.sh:ro

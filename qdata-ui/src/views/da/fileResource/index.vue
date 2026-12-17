@@ -340,8 +340,7 @@ import { saveAs } from "file-saver";
 import ConnectionStatusBar from "./components/ConnectionStatusBar.vue";
 import FileResourceTree from "./components/FileResourceTree.vue";
 import BatchUploadResultDialog from "./components/BatchUploadResultDialog.vue";
-import request from "@/utils/request";
-import handleFilePreview from "@/utils/filePreview.js";
+import { openFilePreview } from "@/utils/filePreview.js";
 import { formatFileSize } from "@/utils";
 import { batchDelete } from "@/utils/batchDelete";
 import { getFileResourceStatistics } from "@/api/da/fileResource/fileResource";
@@ -827,19 +826,18 @@ async function handlePreview(row) {
 
   loading.action = true;
   try {
-    // 调用后端接口获取文件预览地址
-    const response = await request({
-      url: "/da/fileResource/kk-preview",
-      method: "get",
-      params: {
-        datasourceId: selectedDatasourceId.value,
-        path: row.path,
-      },
+    // 下载文件流后在浏览器内预览
+    const data = await downloadFileResource({
+      id: row.id,
+      datasourceId: selectedDatasourceId.value,
+      path: row.path,
     });
-
-    if (response?.data?.fileUrl) {
-      handleFilePreview(response.data.fileUrl);
+    if (!(data instanceof Blob) || data.type?.includes("application/json")) {
+      const response = data instanceof Blob ? JSON.parse((await data.text()) || "{}") : data;
+      ElMessage.error(response?.msg || "文件预览失败");
+      return;
     }
+    openFilePreview({ blob: data, fileName: row.name });
   } finally {
     loading.action = false;
   }

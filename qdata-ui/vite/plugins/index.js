@@ -28,6 +28,7 @@ import createAutoImport from "./auto-import";
 import createSvgIcon from "./svg-icon";
 import createCompression from "./compression";
 import createSetupExtend from "./setup-extend";
+import createPdfjsAssets from "./pdfjs-assets";
 // import { visualizer } from "rollup-plugin-visualizer";
 
 export default function createVitePlugins(viteEnv, isBuild = false) {
@@ -35,6 +36,7 @@ export default function createVitePlugins(viteEnv, isBuild = false) {
   vitePlugins.push(createAutoImport());
   vitePlugins.push(createSetupExtend());
   vitePlugins.push(createSvgIcon(isBuild));
+  vitePlugins.push(createPdfjsAssets());
   // vitePlugins.push(
   //   visualizer({
   //     gzipSize: true,

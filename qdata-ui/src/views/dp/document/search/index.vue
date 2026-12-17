@@ -92,7 +92,7 @@
                 <div class="item-title-right">
                   <div
                     class="form-btn"
-                    @click="handleFilePreview(item.fileUrl)"
+                    @click="handleFilePreview(item.fileUrl, item.fileName)"
                   >
                     <!-- <img src="@/assets/modules/dp/icons/standardSearch/icon-two.svg" alt="" /> -->
                     <span>{{ td('common.button.view') }}</span>

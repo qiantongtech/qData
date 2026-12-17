@@ -209,6 +209,12 @@ export default {
     thinking: '考え中...',
     copySuccess: 'コピー成功！'
   },
+  filePreview: {
+    loading: 'ファイルを読み込み中…',
+    retry: '再試行',
+    loadFailed: 'ファイルの読み込みに失敗しました：{reason}',
+    notFound: 'ファイルが存在しないか、削除されています'
+  },
   sqlEditorConsole: {
     fetchLatestData: '最新データを取得',
     checkJob: 'ジョブを確認',

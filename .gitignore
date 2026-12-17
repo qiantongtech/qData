@@ -102,6 +102,8 @@ docker/dolphinscheduler/resource/default/resources/spark-jar/qdata-executor-etl-
 docker/dolphinscheduler/resource/default/resources/spark-jar/qdata-executor-etl.jar
 docker/dolphinscheduler/soft/flink
 docker/dolphinscheduler/soft/spark
+docker/neo4j/data/
+docker/neo4j/logs/
 docker/nginx/dist
 docker/qdata-service-quality/job-log
 docker/qdata-server/logs

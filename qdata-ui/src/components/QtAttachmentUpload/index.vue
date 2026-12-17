@@ -87,6 +87,7 @@ import { ElMessage } from 'element-plus'
 import { getToken } from '@/utils/auth'
 
 import { Document, Download, Delete } from '@element-plus/icons-vue'
+import handleFilePreview from '@/utils/filePreview.js'
 
 const { t } = useI18n();
 
@@ -184,32 +185,8 @@ function handleDelete(index) {
     fileList.value.splice(index, 1)
     emit('update:modelValue', fileList.value.map((f) => f.url).join(','))
 }
-const base64Encode = (str) => {
-    return btoa(
-        encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, function (match, p1) {
-            return String.fromCharCode("0x" + p1);
-        })
-    );
-};
-const handleView = (row) => {
-    const rpUrl = import.meta.env.VITE_RP_VIEW_URL;
-    const baseUrl = import.meta.env.VITE_APP_BASE_API;
-    const fullUrl = `${baseUrl}${row.url.trim()}`;
-    console.log(fullUrl);
-    // Get screen size
-    const screenWidth = window.screen.width;
-    const screenHeight = window.screen.height;
-    // Set the window size to a fraction of the screen size, e.g. 60%
-    const width = screenWidth * 0.7;
-    const height = screenHeight * 0.7;
-    // Calculate the position of the upper left corner when the window is centered
-    const left = (screenWidth - width) / 2;
-    const top = (screenHeight - height) / 2;
-    // Open new window and center
-    const newWindow = window.open(rpUrl + "/onlinePreview?url=" + encodeURIComponent(base64Encode(fullUrl)), "", `scrollbars=yes, width=${width}, height=${height}, top=${top}, left=${left}`);
-    if (window.focus) {
-        newWindow.focus();
-    }
+const handleView = (file) => {
+    handleFilePreview(file.url, getFileName(file.name || file.url));
 };
 function handleDownload(file) {
     const baseUrl = import.meta.env.VITE_APP_BASE_API;

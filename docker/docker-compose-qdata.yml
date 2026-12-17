@@ -35,7 +35,6 @@ services:
       # SerialGC returns idle heap to the OS; ActiveProcessorCount keeps JVM/library
       # thread pools from sizing to every host CPU; MALLOC_ARENA_MAX caps glibc arenas.
       - _JAVA_OPTIONS=-Xms128m -Xmx512m -XX:+UseSerialGC -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=30 -XX:ActiveProcessorCount=4
-      - MALLOC_ARENA_MAX=2
 #    ports:
 #      - "8080:8080"
     volumes:
@@ -60,7 +59,6 @@ services:
     environment:
       - TZ=Asia/Shanghai
       - _JAVA_OPTIONS=-Xms128m -Xmx512m -XX:+UseSerialGC -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=30 -XX:ActiveProcessorCount=4
-      - MALLOC_ARENA_MAX=2
 #    ports:
 #      - "8083:8083"
     volumes:
@@ -86,7 +84,6 @@ services:
     environment:
       - TZ=Asia/Shanghai
       - _JAVA_OPTIONS=-Xms128m -Xmx512m -XX:+UseSerialGC -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=30 -XX:ActiveProcessorCount=4
-      - MALLOC_ARENA_MAX=2
     #    ports:
     #      - "8087:8087"
     volumes:

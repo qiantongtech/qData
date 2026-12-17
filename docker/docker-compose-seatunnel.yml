@@ -32,7 +32,6 @@ services:
       - JAVA_OPTS=-Xms256m -Xmx16g -Doracle.jdbc.timezoneAsRegion=false -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai
       - TZ=Asia/Shanghai
       - ST_DOCKER_MEMBER_LIST=seatunnel_master:5801
-      - MALLOC_ARENA_MAX=2
     entrypoint: >
       /bin/sh -c "
       /opt/seatunnel/bin/seatunnel-cluster.sh -r master_and_worker

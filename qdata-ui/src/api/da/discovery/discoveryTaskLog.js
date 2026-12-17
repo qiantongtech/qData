@@ -49,7 +49,6 @@ export function downloadLog(query) {
   })
 }
 
-
 // Query data discovery task log details
 export function getDaDiscoveryTaskLog(id) {
   return request({

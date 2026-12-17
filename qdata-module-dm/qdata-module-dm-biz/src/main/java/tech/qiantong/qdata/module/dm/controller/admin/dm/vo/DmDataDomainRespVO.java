@@ -25,14 +25,15 @@
 package tech.qiantong.qdata.module.dm.controller.admin.dm.vo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import lombok.*;
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
 import tech.qiantong.qdata.common.annotation.Excel;
-import java.util.Date;
+
 import java.io.Serializable;
+import java.util.Date;
 
 /**
- * Data Domain Response VO - DM_DATA_DOMAIN
+ * 数据域管理 Response VO 对象 DM_DATA_DOMAIN
  *
  * @author FXB
  * @date 2026-03-24

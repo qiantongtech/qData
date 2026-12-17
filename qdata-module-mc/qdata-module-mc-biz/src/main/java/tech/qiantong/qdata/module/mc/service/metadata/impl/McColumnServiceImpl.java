@@ -135,11 +135,24 @@ public class McColumnServiceImpl extends ServiceImpl<McColumnMapper, McColumnDO>
 
     @Override
     public int updateMcColumn(McColumnSaveReqVO updateReqVO) {
-        // Related verification
+        McColumnDO column = BeanUtils.toBean(updateReqVO, McColumnDO.class);
+        boolean updateCodeTable = column.getDataElemCodeFlag() != null;
+        boolean updateDataElements = column.getRelDataElmeFlag() != null;
+        if ("0".equals(column.getDataElemCodeFlag())) {
+            column.setDataElemCodeId(null);
+        }
+        if (updateDataElements) {
+            column.setDataElemId(null);
+            if ("0".equals(column.getRelDataElmeFlag()) || StringUtils.isBlank(column.getDataElemIds())) {
+                column.setDataElemIds(null);
+            }
+        }
 
-        // Update metadata field information
-        McColumnDO updateMcColumnDO = BeanUtils.toBean(updateReqVO, McColumnDO.class);
-        return mcColumnMapper.updateById(updateMcColumnDO);
+        return mcColumnMapper.update(column, Wrappers.lambdaUpdate(McColumnDO.class)
+                .eq(McColumnDO::getId, column.getId())
+                .set(updateCodeTable && column.getDataElemCodeId() == null, McColumnDO::getDataElemCodeId, null)
+                .set(updateDataElements, McColumnDO::getDataElemId, null)
+                .set(updateDataElements && column.getDataElemIds() == null, McColumnDO::getDataElemIds, null));
     }
 
     @Override

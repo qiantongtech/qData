@@ -24,41 +24,36 @@
 
 package tech.qiantong.qdata.module.dpp.service.etl.impl;
 
+import cn.hutool.http.HttpRequest;
+import cn.hutool.http.HttpResponse;
 import com.alibaba.fastjson2.JSONObject;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
-import cn.hutool.core.date.DateUtil;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import tech.qiantong.qdata.api.ds.api.etl.DsNodeInstanceLogPageRespDTO;
 import tech.qiantong.qdata.api.ds.api.etl.ds.TaskInstance;
 import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.common.enums.TaskExecutionStatus;
 import tech.qiantong.qdata.common.exception.ServiceException;
-import tech.qiantong.qdata.common.utils.MessageUtils;
-import tech.qiantong.qdata.common.utils.DateUtils;
+import tech.qiantong.qdata.common.httpClient.constants.QianTongDCApiType;
 import tech.qiantong.qdata.common.utils.StringUtils;
-import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import tech.qiantong.qdata.module.att.api.project.IAttProjectApi;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeInstancePageReqVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeInstanceLogDetailRespVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeInstanceRespVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeInstanceSaveReqVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeInstanceStatisticsRespVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskInstanceLogLineRespVO;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.*;
 import tech.qiantong.qdata.module.dpp.dal.mapper.etl.DppEtlNodeInstanceMapper;
 import tech.qiantong.qdata.module.dpp.service.etl.*;
+import tech.qiantong.qdata.module.dpp.service.instance.IDppTaskInstanceStatService;
 import tech.qiantong.qdata.module.dpp.utils.TaskConverter;
 import tech.qiantong.qdata.redis.service.IRedisService;
 
 import javax.annotation.Resource;
 import java.util.*;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -71,6 +66,14 @@ import java.util.stream.Collectors;
 @Service
 @Transactional(rollbackFor = Exception.class)
 public class DppEtlNodeInstanceServiceImpl extends ServiceImpl<DppEtlNodeInstanceMapper, DppEtlNodeInstanceDO> implements IDppEtlNodeInstanceService {
+
+    private static final Pattern SEATUNNEL_JOB_ID_PATTERN = Pattern.compile("Submit job finished, job id:\\s*(\\d+)");
+
+    // Worker 也会整行打印嵌套的 JSON / HOCON 配置，连同包含凭据的配置行一起屏蔽。
+    private static final Pattern WORKER_CREDENTIAL_LINE = Pattern.compile(
+            "(?im)^[^\\r\\n]*?(?:password|passwd|pwd|secret[._-]?key|access[._-]?key|token|client[._-]?secret)"
+                    + "[\\\\\"']*[ \\t]*[:=][^\\r\\n]*");
+
     @Resource
     private DppEtlNodeInstanceMapper dppEtlNodeInstanceMapper;
 
@@ -90,41 +93,27 @@ public class DppEtlNodeInstanceServiceImpl extends ServiceImpl<DppEtlNodeInstanc
     private IRedisService redisService;
 
     @Resource
-    private IDppEtlTaskInstanceLogService dppEtlTaskInstanceLogService;
+    private RabbitTemplate rabbitTemplate;
 
     @Resource
-    private IDppEtlNodeInstanceLogService dppEtlNodeInstanceLogService;
+    private IDppTaskInstanceStatService dppTaskInstanceStatService;
+
+    @Value("${ds.base_url}")
+    private String dsBaseUrl;
+
+    @Value("${ds.token}")
+    private String dsToken;
+
+    @Value("${ds.http_projectCode}")
+    private String httpProjectCode;
 
     @Override
     public PageResult<DppEtlNodeInstanceDO> getDppEtlNodeInstancePage(DppEtlNodeInstancePageReqVO pageReqVO) {
-        PageResult<DppEtlNodeInstanceDO> page = dppEtlNodeInstanceMapper.selectPage(pageReqVO);
-        if (page != null && page.getRows() != null) {
-            page.getRows().forEach(this::fillInstanceDisplayFields);
-        }
-        return page;
+        return dppEtlNodeInstanceMapper.selectPage(pageReqVO);
     }
 
-    @Override
-    public Long createDppEtlNodeInstance(DppEtlNodeInstanceSaveReqVO createReqVO) {
-        DppEtlNodeInstanceDO dictType = BeanUtils.toBean(createReqVO, DppEtlNodeInstanceDO.class);
-        dppEtlNodeInstanceMapper.insert(dictType);
-        return dictType.getId();
-    }
 
-    @Override
-    public int updateDppEtlNodeInstance(DppEtlNodeInstanceSaveReqVO updateReqVO) {
-        // Validate
 
-        // Update data integration node instance
-        DppEtlNodeInstanceDO updateObj = BeanUtils.toBean(updateReqVO, DppEtlNodeInstanceDO.class);
-        return dppEtlNodeInstanceMapper.updateById(updateObj);
-    }
-
-    @Override
-    public int removeDppEtlNodeInstance(Collection<Long> idList) {
-        // Batch delete data integration node instance
-        return dppEtlNodeInstanceMapper.deleteBatchIds(idList);
-    }
 
     @Override
     public DppEtlNodeInstanceDO getDppEtlNodeInstanceById(Long id) {
@@ -140,96 +129,20 @@ public class DppEtlNodeInstanceServiceImpl extends ServiceImpl<DppEtlNodeInstanc
     public Map<Long, DppEtlNodeInstanceDO> getDppEtlNodeInstanceMap() {
         List<DppEtlNodeInstanceDO> dppEtlNodeInstanceList = dppEtlNodeInstanceMapper.selectList();
         return dppEtlNodeInstanceList.stream()
-                .collect(Collectors.toMap(
-                        DppEtlNodeInstanceDO::getId,
-                        dppEtlNodeInstanceDO -> dppEtlNodeInstanceDO,
+                .collect(Collectors.toMap(DppEtlNodeInstanceDO::getId, dppEtlNodeInstanceDO -> dppEtlNodeInstanceDO,
                         // Keep existing value
-                        (existing, replacement) -> existing
-                ));
+                        (existing, replacement) -> existing));
     }
 
 
-    /**
-     * Import data integration node instance data
-     *
-     * @param importExcelList data integration node instance data list
-     * @param isUpdateSupport whether to support update; if already exists, update the data
-     * @param operName        operator user
-     * @return result
-     */
-    @Override
-    public String importDppEtlNodeInstance(List<DppEtlNodeInstanceRespVO> importExcelList, boolean isUpdateSupport, String operName) {
-        if (StringUtils.isNull(importExcelList) || importExcelList.size() == 0) {
-            throw new ServiceException("dpp.error.import.empty", "Import data cannot be empty!");
-        }
-
-        int successNum = 0;
-        int failureNum = 0;
-        List<String> successMessages = new ArrayList<>();
-        List<String> failureMessages = new ArrayList<>();
-
-        for (DppEtlNodeInstanceRespVO respVO : importExcelList) {
-            try {
-                DppEtlNodeInstanceDO dppEtlNodeInstanceDO = BeanUtils.toBean(respVO, DppEtlNodeInstanceDO.class);
-                Long dppEtlNodeInstanceId = respVO.getId();
-                if (isUpdateSupport) {
-                    if (dppEtlNodeInstanceId != null) {
-                        DppEtlNodeInstanceDO existingDppEtlNodeInstance = dppEtlNodeInstanceMapper.selectById(dppEtlNodeInstanceId);
-                        if (existingDppEtlNodeInstance != null) {
-                            dppEtlNodeInstanceMapper.updateById(dppEtlNodeInstanceDO);
-                            successNum++;
-                            successMessages.add(MessageUtils.messageWithFallback("dpp.import.update.success",
-                                    "Data update successful, ID {0} {1} record.", dppEtlNodeInstanceId, MessageUtils.messageWithFallback("dpp.entity.etl.node.instance", "Data integration node instance")));
-                        } else {
-                            failureNum++;
-                            failureMessages.add(MessageUtils.messageWithFallback("dpp.import.update.fail",
-                                    "Data update failed, ID {0} {1} record does not exist.", dppEtlNodeInstanceId, MessageUtils.messageWithFallback("dpp.entity.etl.node.instance", "Data integration node instance")));
-                        }
-                    } else {
-                        failureNum++;
-                        failureMessages.add(MessageUtils.messageWithFallback("dpp.import.update.id.missing",
-                                "Data update failed, record ID does not exist."));
-                    }
-                } else {
-                    QueryWrapper<DppEtlNodeInstanceDO> queryWrapper = new QueryWrapper<>();
-                    queryWrapper.eq("id", dppEtlNodeInstanceId);
-                    DppEtlNodeInstanceDO existingDppEtlNodeInstance = dppEtlNodeInstanceMapper.selectOne(queryWrapper);
-                    if (existingDppEtlNodeInstance == null) {
-                        dppEtlNodeInstanceMapper.insert(dppEtlNodeInstanceDO);
-                        successNum++;
-                        successMessages.add(MessageUtils.messageWithFallback("dpp.import.insert.success",
-                                "Data insert successful, ID {0} {1} record.", dppEtlNodeInstanceId, MessageUtils.messageWithFallback("dpp.entity.etl.node.instance", "Data integration node instance")));
-                    } else {
-                        failureNum++;
-                        failureMessages.add(MessageUtils.messageWithFallback("dpp.import.insert.fail",
-                                "Data insert failed, ID {0} {1} record already exists.", dppEtlNodeInstanceId, MessageUtils.messageWithFallback("dpp.entity.etl.node.instance", "Data integration node instance")));
-                    }
-                }
-            } catch (Exception e) {
-                failureNum++;
-                String errorMsg = MessageUtils.messageWithFallback("dpp.import.error.detail",
-                "Data import failed, error: {0}", e.getMessage());
-                failureMessages.add(errorMsg);
-                log.error(errorMsg, e);
-            }
-        }
-        StringBuilder resultMsg = new StringBuilder();
-        if (failureNum > 0) {
-            String failureDetails = String.join("<br/>", failureMessages);
-            resultMsg.append(MessageUtils.messageWithFallback("dpp.import.result.fail",
-                    "Import failed! {0} records have incorrect format, errors:<br/>{1}",
-                    failureNum, failureDetails));
-            throw new ServiceException("dpp.error.import.fail", resultMsg.toString(), resultMsg.toString());
-        } else {
-            resultMsg.append(MessageUtils.messageWithFallback("dpp.import.result.success",
-                    "Congratulations! All data imported! Total: {0} records.", successNum));
-        }
-        return resultMsg.toString();
-    }
 
     @Override
     public Boolean createNodeInstance(TaskInstance taskInstance) {
         log.info(JSONObject.toJSONString(taskInstance));
+        //判断是否是数据发现 是直接抛弃
+        if (StringUtils.equals(httpProjectCode, String.valueOf(taskInstance.getProjectCode()))) {
+            return true;
+        }
         DppEtlNodeLogDO dppEtlNodeRespDTO = dppEtlNodeLogService.getByNodeCodeAndVersion(taskInstance.getTaskCode(), taskInstance.getTaskDefinitionVersion());
         if (dppEtlNodeRespDTO == null) {
             return true;
@@ -265,18 +178,13 @@ public class DppEtlNodeInstanceServiceImpl extends ServiceImpl<DppEtlNodeInstanc
         return this.save(dppEtlTaskInstanceDO);
     }
 
-    /**
-     * 独立提交本地 DataX 节点实例，避免被 DataX 执行长事务延迟到任务结束。
-     */
-    @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
-    public Boolean createLocalDataXNodeInstance(DppEtlNodeInstanceDO nodeInstance) {
-        return this.save(nodeInstance);
-    }
-
     @Override
     public Boolean updateNodeInstance(TaskInstance taskInstance) {
         log.info(JSONObject.toJSONString(taskInstance));
+        //判断是否是数据发现 是直接抛弃
+        if (StringUtils.equals(httpProjectCode, String.valueOf(taskInstance.getProjectCode()))) {
+            return true;
+        }
         DppEtlNodeInstanceDO old = this.getById(taskInstance.getId());
         if (old == null) {
             return true;
@@ -287,7 +195,9 @@ public class DppEtlNodeInstanceServiceImpl extends ServiceImpl<DppEtlNodeInstanc
                 .endTime(taskInstance.getEndTime())
                 .executePath(taskInstance.getExecutePath())
                 .logPath(taskInstance.getLogPath())
-                .status(String.valueOf(taskInstance.getState().getCode()))
+                .status(taskInstance.getState()
+                        .getCode() == TaskExecutionStatus.KILL.getCode() ? "7" : String.valueOf(taskInstance.getState()
+                                                                                                .getCode()))
                 .build();
         return this.saveOrUpdate(dppEtlTaskInstanceDO);
     }
@@ -299,202 +209,144 @@ public class DppEtlNodeInstanceServiceImpl extends ServiceImpl<DppEtlNodeInstanc
     }
 
     @Override
-    public void taskInstanceLogInsert(String taskInstanceId, String processInstanceId, String logStr) {
-        String taskInstanceLogKey = TaskConverter.TASK_INSTANCE_LOG_KEY + taskInstanceId;
+    public void taskInstanceLogInsert(String processInstanceId, String logStr) {
         String processInstanceLogKey = TaskConverter.PROCESS_INSTANCE_LOG_KEY + processInstanceId;
-        // Check if current task instance exists
-        if (processInstanceId == null || StringUtils.equals("null", processInstanceId) || (!redisService.hasKey(processInstanceLogKey) && dppEtlTaskInstanceService.count(Wrappers.lambdaQuery(DppEtlTaskInstanceDO.class)
+        String processInstanceRunKey = TaskConverter.PROCESS_INSTANCE_RUN_KEY + processInstanceId;
+
+        //Check if current task instance exists
+        if (processInstanceId == null || StringUtils.equals("null", processInstanceId)) {
+            return;
+        }
+
+        //是否存在实例日志key
+        Boolean hasProcessInstanceLogKey = redisService.hasKey(processInstanceLogKey);
+        //是否存在实例在运行
+        Boolean hasProcessInstanceRunKey= redisService.hasKey(processInstanceRunKey);
+        //是否存在实例数据
+        Long count = dppEtlTaskInstanceService.count(Wrappers.lambdaQuery(DppEtlTaskInstanceDO.class)
+                .eq(DppEtlTaskInstanceDO::getId, Long.parseLong(processInstanceId)));
+
+        //不存在hasProcessInstanceLogKey、也没有实例、也没有实例在运行就直接结束这个消息
+        if (!hasProcessInstanceLogKey && count == 0 && !hasProcessInstanceRunKey) {
+            return;
+        }
+
+        //不存在hasProcessInstanceLogKey、也没有实例 但是有实例在运行这个消息就需要重新消费
+        if (!hasProcessInstanceLogKey && count == 0 && hasProcessInstanceRunKey) {
+            throw new ServiceException("暂时还没有实例生成需等待实例创建后再进行消费");
+        }
+
+        if (processInstanceId == null || StringUtils.equals("null", processInstanceId)
+                || (!redisService.hasKey(processInstanceLogKey) && dppEtlTaskInstanceService.count(Wrappers.lambdaQuery(DppEtlTaskInstanceDO.class)
                 .eq(DppEtlTaskInstanceDO::getId, Long.parseLong(processInstanceId))) == 0)) {
             return;
         }
-        String taskInstanceLog = redisService.get(taskInstanceLogKey);
-        String processInstanceLog = redisService.get(processInstanceLogKey);
-        if (taskInstanceLog == null) {
-            taskInstanceLog = "";
+        if (processInstanceId != null) {
+            //获取实例信息
+            DppEtlTaskInstanceDO dppEtlTaskInstanceDO = dppEtlTaskInstanceService.getById(Long.parseLong(processInstanceId));
+            //判断是否是数据集成
+            if (dppEtlTaskInstanceDO != null && StringUtils.equalsAny(dppEtlTaskInstanceDO.getTaskType(), "1", "2", "5")) {
+                Matcher matcher = SEATUNNEL_JOB_ID_PATTERN.matcher(logStr);
+                if (matcher.find()) {
+                    //更新实例数据
+                    dppEtlTaskInstanceService.update(Wrappers.lambdaUpdate(DppEtlTaskInstanceDO.class)
+                            .eq(DppEtlTaskInstanceDO::getId, Long.parseLong(processInstanceId))
+                            .set(DppEtlTaskInstanceDO::getJobId, matcher.group(1)));
+                    //开启定时任务（使用rabbitmq实现）
+                    Map<String, Object> deadLetterParams = new HashMap<>();
+                    deadLetterParams.put("jobId", matcher.group(1));
+                    deadLetterParams.put("taskInstanceId", processInstanceId);
+                    rabbitTemplate.convertAndSend("ds.exchange.taskInstance.dead",
+                            "ds.queue.taskInstance.dead", deadLetterParams);
+                }
+                return;
+            }
         }
+        String processInstanceLog = redisService.get(processInstanceLogKey);
         if (processInstanceLog == null) {
             processInstanceLog = "";
         }
-        taskInstanceLog += logStr + (logStr.matches(".*\r?\n.*") ? "" : "\n");
-        processInstanceLog += logStr + (logStr.matches(".*\r?\n.*") ? "" : "\n");
-        redisService.set(taskInstanceLogKey, taskInstanceLog);
-        redisService.set(processInstanceLogKey, processInstanceLog);
-
-        // Check if session is finished
-        if (StringUtils.indexOf(logStr, "FINALIZE_SESSION") > -1) {
-            // Check if current task instance is finished
+        if (logStr.indexOf("PROCESS_FINALIZE") == -1) {
+            processInstanceLog += logStr + (logStr.matches(".*\r?\n.*") ? "" : "\n");
+            redisService.set(processInstanceLogKey, processInstanceLog);
+        } else {
+            //Check if current task instance is finished
             DppEtlTaskInstanceDO dppEtlTaskInstanceDO = dppEtlTaskInstanceService.getById(Long.parseLong(processInstanceId));
-            // Check status: 5=stopped, 6=failed, 7=succeeded
-            if (dppEtlTaskInstanceDO != null && Arrays.asList("5", "6", "7").contains(dppEtlTaskInstanceDO.getStatus())) {
-                // Write log
-                redisService.delete(processInstanceLogKey);
-                // Check if it is data integration
-                if (StringUtils.equals("1", dppEtlTaskInstanceDO.getTaskType())) {
-                    // Write log
-                    dppEtlTaskInstanceLogService.saveOrUpdate(DppEtlTaskInstanceLogDO.builder()
-                            .taskInstanceId(dppEtlTaskInstanceDO.getId())
-                            .tm(new Date())
-                            .taskType(dppEtlTaskInstanceDO.getTaskType())
-                            .taskId(dppEtlTaskInstanceDO.getTaskId())
-                            .taskCode(dppEtlTaskInstanceDO.getTaskCode())
-                            .logContent(processInstanceLog)
-                            .build());
+            String finalizedProcessLog = processInstanceLog + logStr
+                    + (logStr.matches(".*\r?\n.*") ? "" : "\n");
+            try {
+                dppTaskInstanceStatService.updateTaskInstanceMetrics(
+                        dppEtlTaskInstanceDO.getId(), finalizedProcessLog);
+            } catch (Exception e) {
+                log.error("更新任务实例抽取/写入量失败，taskInstanceId={}",
+                        dppEtlTaskInstanceDO.getId(), e);
+            }
+            // 作业的停止状态还包括 9；PROCESS_FINALIZE 到达时状态消息可能尚未完成同步，作业仍需保存整场日志。
+            boolean jobTask = StringUtils.equals("4", dppEtlTaskInstanceDO.getTaskType());
+            if (jobTask || Arrays.asList("5", "6", "7", "9").contains(dppEtlTaskInstanceDO.getStatus())) {
+                // 数据集成和作业保留整场日志，用于补充节点启动前的调度异常。
+                if (StringUtils.equalsAny(dppEtlTaskInstanceDO.getTaskType(), "1", "5") || jobTask) {
+                    redisService.set(processInstanceLogKey, finalizedProcessLog, 60 * 5);
+                } else {
+                    redisService.delete(processInstanceLogKey);
                 }
             }
-
-            // Get current node instance
-            DppEtlNodeInstanceDO dppEtlNodeInstanceDO = this.getById(Long.parseLong(taskInstanceId));
-            // Write log, 5-minute expiry for compatibility when node status hasn't changed
-            redisService.delete(taskInstanceLogKey);
-            redisService.set(taskInstanceLogKey, taskInstanceLog, 60 * 5);
-            dppEtlNodeInstanceLogService.save(DppEtlNodeInstanceLogDO.builder()
-                    .nodeInstanceId(dppEtlNodeInstanceDO.getId())
-                    .tm(new Date())
-                    .taskType(dppEtlNodeInstanceDO.getTaskType())
-                    .nodeId(dppEtlNodeInstanceDO.getNodeId())
-                    .nodeCode(dppEtlNodeInstanceDO.getNodeCode())
-                    .taskInstanceId(dppEtlNodeInstanceDO.getTaskInstanceId())
-                    .logContent(taskInstanceLog)
-                    .build());
         }
     }
 
     @Override
-    public String getLogByNodeInstanceId(Long nodeInstanceId) {
-        DppEtlNodeInstanceDO dppEtlNodeInstanceDO = this.getDppEtlNodeInstanceById(nodeInstanceId);
-        if (dppEtlNodeInstanceDO == null) {
-            throw new ServiceException("Node instance does not exist");
-        }
-        String content = "";
-        String taskInstanceLogKey = TaskConverter.TASK_INSTANCE_LOG_KEY + dppEtlNodeInstanceDO.getId();
-        if (redisService.hasKey(taskInstanceLogKey)) {
-            content += redisService.get(taskInstanceLogKey) + "\n";
-        } else {
-            // Get logs from the table
-            String logContent = dppEtlNodeInstanceLogService.getLog(dppEtlNodeInstanceDO.getId());
-            if (logContent != null) {
-                content += logContent + "\n";
+    public DsNodeInstanceLogPageRespDTO getLogByNodeInstanceId(Long nodeInstanceId, int skipLineNum, int limit) {
+        String path = QianTongDCApiType.GET_TASK_INSTANCE_LOG.getUrl();
+        try (HttpResponse response = HttpRequest.get(dsBaseUrl + path)
+                .header("token", dsToken)
+                .timeout(10000)
+                .form("taskInstanceId", nodeInstanceId)
+                .form("skipLineNum", skipLineNum)
+                .form("limit", limit)
+                .execute()) {
+            if (!response.isOk()) {
+                throw new ServiceException("节点日志已过期或被清理，无法查看", 601);
             }
+            JSONObject result = JSONObject.parseObject(response.body());
+            if (result == null || !Integer.valueOf(0).equals(result.getInteger("code"))
+                    || result.getJSONObject("data") == null) {
+                throw new ServiceException("节点日志已过期或被清理，无法查看", 601);
+            }
+            JSONObject data = result.getJSONObject("data");
+            // 仅对日志正文脱敏，保留 DS 返回的分页行数。
+            String message = StringUtils.defaultString(data.getString("message"));
+            return new DsNodeInstanceLogPageRespDTO(data.getInteger("lineNum"), message);
         }
-        return content;
     }
 
     @Override
-    public DppEtlNodeInstanceLogDetailRespVO getLogDetailByNodeInstanceId(Long nodeInstanceId) {
-        DppEtlNodeInstanceDO nodeInstance = this.getById(nodeInstanceId);
-        if (nodeInstance == null) {
-            throw new ServiceException("Node instance does not exist");
+    public String getFullNodeInstanceLog(DppEtlNodeInstanceDO nodeInstance) {
+        // 早期调度实例将 DS 节点实例 ID 保存为 DPP 主键，可能没有单独保存 dsId。
+        Long nodeInstanceId = nodeInstance.getDsId() == null ? nodeInstance.getId() : nodeInstance.getDsId();
+        int pageSize = 1000;
+        int offset = 0;
+        StringBuilder logContent = new StringBuilder();
+        while (true) {
+            String message = getLogByNodeInstanceId(nodeInstanceId, offset, pageSize).getMessage();
+            if (StringUtils.isEmpty(message)) {
+                break;
+            }
+            logContent.append(message);
+
+            // DS 首页附加日志路径和主机信息，分页偏移只计算文件中的行。
+            int lines = (int) message.chars().filter(character -> character == '\n').count();
+            if (!message.endsWith("\n")) {
+                lines++;
+            }
+            if (offset == 0 && message.startsWith("[LOG-PATH]:")) {
+                lines--;
+            }
+            if (lines < pageSize) {
+                break;
+            }
+            offset += lines;
         }
-        String logContent = getLogByNodeInstanceId(nodeInstanceId);
-        List<DppEtlTaskInstanceLogLineRespVO> logLines = new ArrayList<>();
-        for (String line : logContent.split("\\r?\\n")) {
-            if (StringUtils.isBlank(line)) continue;
-            DppEtlTaskInstanceLogLineRespVO item = new DppEtlTaskInstanceLogLineRespVO();
-            item.setLineNo(logLines.size() + 1);
-            item.setLevel(guessLogLevel(line));
-            item.setContent(line);
-            item.setDetailContent(line);
-            logLines.add(item);
-        }
-        DppEtlNodeInstanceLogDetailRespVO result = new DppEtlNodeInstanceLogDetailRespVO();
-        result.setNodeInstanceId(nodeInstanceId);
-        result.setTaskName(nodeInstance.getName());
-        result.setStatus(nodeInstance.getStatus());
-        result.setStatusName(getInstanceStatusName(nodeInstance.getStatus()));
-        result.setCurrentStatus(getInstanceCurrentStatus(nodeInstance.getStatus()));
-        result.setStartTime(nodeInstance.getStartTime());
-        result.setRefreshTime(new Date());
-        result.setDuration(getNodeInstanceDuration(nodeInstance));
-        result.setLogList(logLines);
-        result.setLog(logContent);
-        return result;
+        return logContent.toString();
     }
 
-    @Override
-    public DppEtlNodeInstanceStatisticsRespVO getStatistics(
-            Long projectId, String projectCode, String taskType) {
-        Date now = new Date();
-        Date beginOfDay = DateUtil.beginOfDay(now);
-        Date endOfDay = DateUtil.endOfDay(now);
-        long allCount = this.count(buildStatisticsQuery(projectId, projectCode, taskType));
-        long runningCount = this.count(buildStatisticsQuery(projectId, projectCode, taskType)
-                .in(DppEtlNodeInstanceDO::getStatus, "0", "1", "12"));
-        long successCount = this.count(buildStatisticsQuery(projectId, projectCode, taskType)
-                .eq(DppEtlNodeInstanceDO::getStatus, "7"));
-        long failCount = this.count(buildStatisticsQuery(projectId, projectCode, taskType)
-                .eq(DppEtlNodeInstanceDO::getStatus, "6"));
-        long todayExecuteCount = this.count(buildStatisticsQuery(projectId, projectCode, taskType)
-                .ge(DppEtlNodeInstanceDO::getStartTime, beginOfDay)
-                .le(DppEtlNodeInstanceDO::getStartTime, endOfDay));
-        long todayErrorCount = this.count(buildStatisticsQuery(projectId, projectCode, taskType)
-                .eq(DppEtlNodeInstanceDO::getStatus, "6")
-                .ge(DppEtlNodeInstanceDO::getStartTime, beginOfDay)
-                .le(DppEtlNodeInstanceDO::getStartTime, endOfDay));
-        long todaySuccessCount = this.count(buildStatisticsQuery(projectId, projectCode, taskType)
-                .eq(DppEtlNodeInstanceDO::getStatus, "7")
-                .ge(DppEtlNodeInstanceDO::getStartTime, beginOfDay)
-                .le(DppEtlNodeInstanceDO::getStartTime, endOfDay));
-        long todayCompletedCount = todaySuccessCount + todayErrorCount;
-        BigDecimal successRate = todayCompletedCount == 0
-                ? BigDecimal.ZERO
-                : BigDecimal.valueOf(todaySuccessCount).multiply(BigDecimal.valueOf(100))
-                .divide(BigDecimal.valueOf(todayCompletedCount), 2, RoundingMode.HALF_UP);
-        DppEtlNodeInstanceStatisticsRespVO result = new DppEtlNodeInstanceStatisticsRespVO();
-        result.setAllCount(allCount);
-        result.setRunningCount(runningCount);
-        result.setSuccessCount(successCount);
-        result.setFailCount(failCount);
-        result.setTodayErrorCount(todayErrorCount);
-        result.setTodayExecuteCount(todayExecuteCount);
-        result.setTodaySuccessRate(successRate);
-        result.setRefreshTime(now);
-        return result;
-    }
-
-    private LambdaQueryWrapper<DppEtlNodeInstanceDO> buildStatisticsQuery(
-            Long projectId, String projectCode, String taskType) {
-        return Wrappers.lambdaQuery(DppEtlNodeInstanceDO.class)
-                .eq(projectId != null, DppEtlNodeInstanceDO::getProjectId, projectId)
-                .eq(StringUtils.isNotBlank(projectCode), DppEtlNodeInstanceDO::getProjectCode, projectCode)
-                .eq(StringUtils.isNotBlank(taskType), DppEtlNodeInstanceDO::getTaskType, taskType);
-    }
-
-    private void fillInstanceDisplayFields(DppEtlNodeInstanceDO instance) {
-        instance.setCurrentStatus(getInstanceCurrentStatus(instance.getStatus()));
-        instance.setCurrentStatusName(getInstanceStatusName(instance.getStatus()));
-        instance.setDuration(getNodeInstanceDuration(instance));
-    }
-
-    private String getNodeInstanceDuration(DppEtlNodeInstanceDO instance) {
-        if (instance == null || instance.getStartTime() == null) return null;
-        Date endTime = isRunningInstanceStatus(instance.getStatus()) ? new Date() : instance.getEndTime();
-        if (endTime == null) return null;
-        return DateUtils.format2Duration(Math.max(0L, endTime.getTime() - instance.getStartTime().getTime()));
-    }
-
-    private boolean isRunningInstanceStatus(String status) {
-        return "0".equals(status) || "1".equals(status) || "12".equals(status);
-    }
-
-    private String getInstanceCurrentStatus(String status) {
-        if (isRunningInstanceStatus(status)) return "running";
-        if ("7".equals(status)) return "success";
-        if ("6".equals(status)) return "failed";
-        return "idle";
-    }
-
-    private String getInstanceStatusName(String status) {
-        if (isRunningInstanceStatus(status)) return "Running";
-        if ("7".equals(status)) return "Success";
-        if ("6".equals(status)) return "Failed";
-        if ("5".equals(status)) return "Stopped";
-        return "Idle";
-    }
-
-    private String guessLogLevel(String content) {
-        if (StringUtils.containsIgnoreCase(content, "ERROR")) return "ERROR";
-        if (StringUtils.containsIgnoreCase(content, "WARN")) return "WARN";
-        if (StringUtils.containsIgnoreCase(content, "DEBUG")) return "DEBUG";
-        return "INFO";
-    }
 }

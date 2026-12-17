@@ -23,7 +23,12 @@
 -->
 
 <template>
-    <el-form ref="form2" :model="form2" label-width="100px" :label="td('ds.api.apiDetail.parameter.fieldList') + '：'">
+    <el-form
+      ref="form2"
+      :model="form2"
+      label-width="100px"
+      :label="td('ds.api.apiDetail.parameter.fieldList') + '：'"
+    >
         <template v-if="form2.apiServiceType != 3">
             <div class="clearfix header-text">
                 <div class="header-left">
@@ -32,85 +37,57 @@
                 </div>
             </div>
 
-            <el-table :data="form2.reqParams" max-height="250" stripe>
-                <el-table-column :label="td('common.display.index')" width="80" align="center">
-                    <template #default="scope">
-                        <span>{{ scope.$index + 1 }}</span>
-                    </template>
-                </el-table-column>
-                <el-table-column prop="paramName" :label="td('ds.api.apiDetail.parameter.paramName')" align="center"
-                    :show-overflow-tooltip="{ effect: 'light' }" />
-                <el-table-column prop="nullable" :label="td('ds.api.apiDetail.parameter.nullable')" align="center"
-                    :show-overflow-tooltip="{ effect: 'light' }">
-                    <template #default="scope">
-                        <el-checkbox disabled v-model="scope.row.nullable" true-label="1" false-label="0" />
-                    </template>
-                </el-table-column>
-                <el-table-column prop="paramComment" :label="td('common.texts.description')" align="center">
-                    <template #default="scope">
-                        {{ scope.row.paramComment || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column prop="paramType" :label="td('ds.api.apiDetail.parameter.paramType')" align="center">
-                    <template #default="scope">
-                        <dict-tag :options="ds_api_param_type" :value="scope.row.paramType" />
-                    </template>
-                </el-table-column>
-                <el-table-column
-                  prop="whereType"
-                  :label="td('ds.api.apiDetail.parameter.operator')"
-                  align="center"
-                  v-if="splReult !== true"
-                >
-                  <template #default="scope">
-                    <dict-tag :options="da_api_param_operator" :value="scope.row.whereType" />
-                  </template>
-                </el-table-column>
-                <el-table-column prop="exampleValue" :label="td('ds.api.apiDetail.parameter.exampleValue')" align="center"
-                    :show-overflow-tooltip="{ effect: 'light' }">
-                    <template #default="scope">
-                        {{ scope.row.exampleValue || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column prop="defaultValue" :label="td('ds.api.apiDetail.parameter.defaultValue')" align="center"
-                    :show-overflow-tooltip="{ effect: 'light' }">
-                    <template #default="scope">
-                        {{ scope.row.defaultValue || '-' }}
-                    </template>
-                </el-table-column>
-            </el-table>
+            <qt-wrap
+              :columns="tableColumns"
+              :table-ref="sharedTableRef1"
+              :config="{ fullContent: false, actions: { show: false } }"
+            >
+              <qt-table
+                :columns="tableColumns"
+                ref="sharedTableRef1"
+                :data="form2.reqParams"
+                max-height="250"
+                stripe
+                :refresh="() => (form2.reqParams)"
+              >
+                <template #nullable="scope">
+                    <el-checkbox
+                      disabled
+                      v-model="scope.row.nullable"
+                      true-value="1"
+                      false-value="0"
+                    />
+                </template>
+
+                <template #dictParamType="{ row }">
+                  <qt-dict-tag :options="ds_api_param_type" :value="row.paramType" />
+                </template>
+                <template #dictWhereType="{ row }">
+                  <qt-dict-tag :options="da_api_param_operator" :value="row.whereType" />
+                </template>
+              </qt-table>
+            </qt-wrap>
             <div class="clearfix header-text">
                 <div class="header-left">
                     <div class="blue-bar"></div>
                     {{td('ds.api.apiDetail.parameter.returnFields')}}
                 </div>
             </div>
-            <el-table :data="form2.resParams" stripe>
-                <el-table-column :label="td('common.display.index')" width="80" align="center">
-                    <template #default="scope">
-                        <span>{{ scope.$index + 1 }}</span>
-                    </template>
-                </el-table-column>
-                <el-table-column prop="fieldName" :label="td('ds.api.apiDetail.parameter.chineseName')" align="center"
-                    :show-overflow-tooltip="{ effect: 'light' }" />
-                <el-table-column prop="fieldComment" :label="td('common.texts.description')" align="center"
-                    :show-overflow-tooltip="{ effect: 'light' }">
-                    <template #default="scope">
-                        {{ scope.row.fieldComment || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column prop="dataType" :label="td('ds.api.apiDetail.parameter.dataType')" align="center" :show-overflow-tooltip="{ effect: 'light' }">
-                    <template #default="scope">
-                        {{ scope.row.dataType || '-' }}
-                    </template>
-                </el-table-column>
-                <el-table-column prop="exampleValue" :label="td('ds.api.apiDetail.parameter.exampleValue')" align="center"
-                    :show-overflow-tooltip="{ effect: 'light' }">
-                    <template #default="scope">
-                        {{ scope.row.exampleValue || '-' }}
-                    </template>
-                </el-table-column>
-            </el-table>
+            <qt-wrap
+              :columns="tableColumns2"
+              :table-ref="sharedTableRef2"
+              :config="{ fullContent: false, actions: { show: false } }"
+            >
+              <qt-table
+                :columns="tableColumns2"
+                ref="sharedTableRef2"
+                :data="form2.resParams"
+                stripe
+                :refresh="() => (form2.resParams)"
+              >
+
+              </qt-table>
+            </qt-wrap>
         </template>
         <template v-if="form2.apiServiceType == 3">
             <div class="clearfix header-text">
@@ -119,74 +96,42 @@
                     {{td('ds.api.apiDetail.parameter.requestData')}}
                 </div>
             </div>
-            <el-form :model="form2.reqParams" :rules="rules" ref="inputForm" label-width="0">
+            <el-form
+              :model="form2.reqParams"
+              :rules="rules"
+              ref="inputForm"
+              label-width="0"
+            >
                 <el-row>
                     <el-col :span="24">
-                        <el-table :data="form2.reqParams" class="tableStyle" row-key="id" stripe default-expand-all
-                            :tree-props="{ children: 'daAssetApiParamList', hasChildren: 'hasChildren' }">
-                            <el-table-column :label="td('common.display.index')" width="80" align="center" fixed="left">
-                                <template #default="{ $index }">
-                                    {{ $index + 1 }}
-                                </template>
-                            </el-table-column>
-
-                            <el-table-column :label="td('ds.api.apiDetail.parameter.paramName')" fixed="left" align="center" prop="name"
-                                :show-overflow-tooltip="{ effect: 'light' }">
-                                <template #default="{ row }">
-                                    {{ row?.name || '' }}
-                                </template>
-                            </el-table-column>
-
-                            <el-table-column :label="td('common.texts.description')" fixed="left" align="center" prop="remark"
-                                :show-overflow-tooltip="{ effect: 'light' }">
-                                <template #default="{ row }">
-                                    {{ row?.remark || '' }}
-                                </template>
-                            </el-table-column>
-
-                            <el-table-column :label="td('ds.api.apiDetail.parameter.nullable')" width="100" fixed="left" align="center" prop="requestFlag"
-                                :show-overflow-tooltip="{ effect: 'light' }">
-                                <template #default="{ row }">
-                                    <el-form-item>
-                                        <el-checkbox v-model="row.requestFlag" disabled :true-label="'1'"
-                                            :false-label="'0'"> </el-checkbox>
-                                    </el-form-item>
-                                </template>
-                            </el-table-column>
-
-                            <el-table-column :label="td('ds.api.apiDetail.parameter.columnType')" fixed="left" align="center" prop="columnType"
-                                :show-overflow-tooltip="{ effect: 'light' }">
-                                <template #default="{ row }">
-                                    {{ row?.columnType || '' }}
-                                </template>
-                            </el-table-column>
-
-                            <el-table-column :label="td('ds.api.apiDetail.parameter.exampleValue')" fixed="left" align="center" prop="exampleValue"
-                                :show-overflow-tooltip="{ effect: 'light' }">
-                                <template #default="{ row }">
-                                    <!-- <el-form-item
-                                        :prop="`form2.reqParams[${findPosi(form2.reqParams, row.id)}].exampleValue`"
-                                        :rules="hasChildren(row) ? rules.fieldDefault : []">
-                                        <el-input v-model="row.fieldDefault" placeholder="Please enter a sample value"
-                                            :disabled="hasChildren(row)" />
-                                    </el-form-item> -->
-                                    {{ row.reqParams }}
-                                </template>
-                            </el-table-column>
-
-                            <el-table-column :label="td('ds.api.apiDetail.parameter.defaultValue')" fixed="left" align="center" prop="defaultValue"
-                                :show-overflow-tooltip="{ effect: 'light' }">
-                                <template #default="{ row }">
-                                    <!-- <el-form-item
-                                        :prop="`form2.reqParams[${findPosi(form2.reqParams, row.id)}].defaultValue`"
-                                        :rules="hasChildren(row) ? rules.defaultValue : []">
-                                        <el-input v-model="row.defaultValue" placeholder="Please enter the default value"
-                                            :disabled="hasChildren(row)" />
-                                    </el-form-item> -->
-                                    {{ row.defaultValue }}
-                                </template>
-                            </el-table-column>
-                        </el-table>
+                        <qt-wrap
+                          :columns="tableColumns3"
+                          :table-ref="sharedTableRef3"
+                          :config="{ fullContent: false, actions: { show: false } }"
+                        >
+                          <qt-table
+                            :columns="tableColumns3"
+                            ref="sharedTableRef3"
+                            :data="form2.reqParams"
+                            row-key="id"
+                            stripe
+                            default-expand-all
+                            :tree-props="{ children: 'daAssetApiParamList', hasChildren: 'hasChildren' }"
+                            class="table-style"
+                            :refresh="() => (form2.reqParams)"
+                          >
+                            <template #requestFlag="{ row }">
+                                <el-form-item>
+                                    <el-checkbox
+                                      v-model="row.requestFlag"
+                                      disabled
+                                      :true-value="'1'"
+                                      :false-value="'0'"
+                                    > </el-checkbox>
+                                </el-form-item>
+                            </template>
+                          </qt-table>
+                        </qt-wrap>
                     </el-col>
                 </el-row>
             </el-form>
@@ -196,51 +141,33 @@
                     {{td('ds.api.apiDetail.parameter.returnParams')}}
                 </div>
             </div>
-            <el-form :model="form2.resParams" :rules="rules" ref="inputForm" label-width="0">
+            <el-form
+              :model="form2.resParams"
+              :rules="rules"
+              ref="inputForm"
+              label-width="0"
+            >
                 <el-row>
                     <el-col :span="24">
-                        <el-table :data="form2.resParams" class="tableStyle" row-key="id" stripe default-expand-all
-                            :tree-props="{ children: 'daAssetApiParamList', hasChildren: 'hasChildren' }">
-                            <el-table-column :label="td('common.display.index')" width="80" align="center" fixed="left">
-                                <template #default="{ $index }">
-                                    {{ $index + 1 }}
-                                </template>
-                            </el-table-column>
+                        <qt-wrap
+                          :columns="tableColumns4"
+                          :table-ref="sharedTableRef4"
+                          :config="{ fullContent: false, actions: { show: false } }"
+                        >
+                          <qt-table
+                            :columns="tableColumns4"
+                            ref="sharedTableRef4"
+                            :data="form2.resParams"
+                            row-key="id"
+                            stripe
+                            default-expand-all
+                            :tree-props="{ children: 'daAssetApiParamList', hasChildren: 'hasChildren' }"
+                            class="table-style"
+                            :refresh="() => (form2.resParams)"
+                          >
 
-                            <el-table-column :label="td('ds.api.apiDetail.parameter.paramName')" fixed="left" align="center" prop="name"
-                                :show-overflow-tooltip="{ effect: 'light' }">
-                                <template #default="{ row }">
-                                    {{ row?.name || '' }}
-                                </template>
-                            </el-table-column>
-
-                            <el-table-column :label="td('common.texts.description')" fixed="left" align="center" prop="remark"
-                                :show-overflow-tooltip="{ effect: 'light' }">
-                                <template #default="{ row }">
-                                    {{ row?.remark || '' }}
-                                </template>
-                            </el-table-column>
-
-                            <el-table-column :label="td('ds.api.apiDetail.parameter.columnType')" fixed="left" align="center" prop="columnType"
-                                :show-overflow-tooltip="{ effect: 'light' }">
-                                <template #default="{ row }">
-                                    {{ row?.columnType || '' }}
-                                </template>
-                            </el-table-column>
-
-                            <el-table-column :label="td('ds.api.apiDetail.parameter.exampleValue')" fixed="left" align="center" prop="exampleValue"
-                                :show-overflow-tooltip="{ effect: 'light' }">
-                                <template #default="{ row }">
-                                    <!-- <el-form-item
-                                        :prop="`form2.reqParams[${findPosi(form2.reqParams, row.id)}].exampleValue`"
-                                        :rules="hasChildren(row) ? rules.fieldDefault : []">
-                                        <el-input v-model="row.fieldDefault" placeholder="Please enter a sample value"
-                                            :disabled="hasChildren(row)" />
-                                    </el-form-item> -->
-                                    {{ row.reqParams }}
-                                </template>
-                            </el-table-column>
-                        </el-table>
+                          </qt-table>
+                        </qt-wrap>
                     </el-col>
                 </el-row>
             </el-form>
@@ -254,27 +181,13 @@ import { listDsApi, getDsApi, delDsApi, addDsApi, updateDsApi } from '@/api/ds/a
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
-const {
-    ds_api_log_status,
-    ds_api_bas_info_api_service_type,
-    ds_api_bas_info_api_method_type,
-    ds_api_bas_info_res_data_type,
-    da_api_param_operator,
-    ds_api_param_type,
-} = proxy.useDict(
-    'ds_api_log_status',
-    'ds_api_bas_info_api_service_type',
-    'ds_api_bas_info_api_method_type',
-    'ds_api_bas_info_res_data_type',
-    "da_api_param_operator",
-    "ds_api_param_type",
-);
+const { ds_api_log_status, ds_api_bas_info_api_service_type, ds_api_bas_info_api_method_type, ds_api_bas_info_res_data_type } = proxy.useDict('ds_api_log_status', 'ds_api_bas_info_api_service_type', 'ds_api_bas_info_api_method_type', 'ds_api_bas_info_res_data_type');
 
 const dsApiList = ref([]);
 const props = defineProps({
     form2: {
         type: Object,
-        default: {}
+        default: () => ({})
     }
 });
 
@@ -309,7 +222,7 @@ const { queryParams, form, dsApiDetail, rules } = toRefs(data);
 function getList() {
     loading.value = true;
     queryParams.value.params = {};
-    if (null != daterangeCreateTime && '' != daterangeCreateTime) {
+    if (daterangeCreateTime.value?.length === 2) {
         queryParams.value.params['beginCreateTime'] = daterangeCreateTime.value[0];
         queryParams.value.params['endCreateTime'] = daterangeCreateTime.value[1];
     }
@@ -465,19 +378,233 @@ function handleExport() {
 }
 
 getList();
+
+// Table instances and pagination state for the shared list components.
+const sharedTableRef1 = ref(null);
+const sharedTableRef2 = ref(null);
+const sharedTableRef3 = ref(null);
+const sharedTableRef4 = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableContext = getCurrentInstance();
+
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
+
+const tableColumns = computed(() => reactive([
+  {
+    label: unref(td)('common.display.index'),
+    width: 80,
+    align: "center",
+    type: "index",
+    index: (index) => (index + 1),
+    minWidth: 80,
+  },
+  {
+    prop: "paramName",
+    label: unref(td)('ds.api.apiDetail.parameter.paramName'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+  },
+  {
+    label: unref(td)('ds.api.apiDetail.parameter.nullable'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "nullable",
+    slot: "nullable",
+  },
+  {
+    prop: "paramComment",
+    label: unref(td)('common.texts.description'),
+    align: "center",
+    formatter: formatTableCell,
+  },
+  {
+    columnKey: "paramType",
+    label: unref(td)('ds.api.apiDetail.parameter.paramType'),
+    align: "center",
+    slot: "dictParamType",
+  },
+  ...(tableContext.proxy.splReult !== true ? [{
+    columnKey: "whereType",
+    label: unref(td)('ds.api.apiDetail.parameter.operator'),
+    align: "center",
+    slot: "dictWhereType",
+  }] : []),
+  {
+    prop: "exampleValue",
+    label: unref(td)('ds.api.apiDetail.parameter.exampleValue'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+  },
+  {
+    prop: "defaultValue",
+    label: unref(td)('ds.api.apiDetail.parameter.defaultValue'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+  }
+]));
+
+const tableColumns2 = computed(() => reactive([
+  {
+    label: unref(td)('common.display.index'),
+    width: 80,
+    align: "center",
+    type: "index",
+    index: (index) => (index + 1),
+    minWidth: 80,
+  },
+  {
+    prop: "fieldName",
+    label: unref(td)('ds.api.apiDetail.parameter.chineseName'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+  },
+  {
+    prop: "fieldComment",
+    label: unref(td)('common.texts.description'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+  },
+  {
+    prop: "dataType",
+    label: unref(td)('ds.api.apiDetail.parameter.dataType'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+  },
+  {
+    prop: "exampleValue",
+    label: unref(td)('ds.api.apiDetail.parameter.exampleValue'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+  }
+]));
+
+const tableColumns3 = computed(() => reactive([
+  {
+    label: unref(td)('common.display.index'),
+    width: 80,
+    align: "center",
+    fixed: "left",
+    type: "index",
+    index: (index) => (index + 1),
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('ds.api.apiDetail.parameter.paramName'),
+    fixed: "left",
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "name",
+    formatter: (row) => (row?.name || ''),
+  },
+  {
+    label: unref(td)('common.texts.description'),
+    fixed: "left",
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "remark",
+    formatter: (row) => (row?.remark || ''),
+  },
+  {
+    label: unref(td)('ds.api.apiDetail.parameter.nullable'),
+    width: 100,
+    fixed: "left",
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "requestFlag",
+    slot: "requestFlag",
+    minWidth: 100,
+  },
+  {
+    label: unref(td)('ds.api.apiDetail.parameter.columnType'),
+    fixed: "left",
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "columnType",
+    formatter: (row) => (row?.columnType || ''),
+  },
+  {
+    label: unref(td)('ds.api.apiDetail.parameter.exampleValue'),
+    fixed: "left",
+    align: "center",
+    prop: "reqParams",
+    showOverflowTooltip: { effect: 'light' },
+  },
+  {
+    label: unref(td)('ds.api.apiDetail.parameter.defaultValue'),
+    fixed: "left",
+    align: "center",
+    prop: "defaultValue",
+    showOverflowTooltip: { effect: 'light' },
+  }
+]));
+
+const tableColumns4 = computed(() => reactive([
+  {
+    label: unref(td)('common.display.index'),
+    width: 80,
+    align: "center",
+    fixed: "left",
+    type: "index",
+    index: (index) => (index + 1),
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('ds.api.apiDetail.parameter.paramName'),
+    fixed: "left",
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "name",
+    formatter: (row) => (row?.name || ''),
+  },
+  {
+    label: unref(td)('common.texts.description'),
+    fixed: "left",
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "remark",
+    formatter: (row) => (row?.remark || ''),
+  },
+  {
+    label: unref(td)('ds.api.apiDetail.parameter.columnType'),
+    fixed: "left",
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    columnKey: "columnType",
+    formatter: (row) => (row?.columnType || ''),
+  },
+  {
+    label: unref(td)('ds.api.apiDetail.parameter.exampleValue'),
+    fixed: "left",
+    align: "center",
+    prop: "reqParams",
+    showOverflowTooltip: { effect: 'light' },
+  }
+]));
+
+// Keep dictionary refs in the page while using configured table columns.
+const { ds_api_param_type, da_api_param_operator } = getCurrentInstance().proxy.useDict("ds_api_param_type", "da_api_param_operator");
 </script>
 
 <style scoped lang="scss">
 .blue-bar {
-    background-color: #2666fb;
+    background-color: var(--qt-primary);
     width: 5px;
     height: 20px;
     margin-right: 10px;
-    border-radius: 2px;
+    border-radius: var(--qt-radius-small);
 }
 
 .header-text {
-    margin: 12px 0
+    margin: var(--qt-space-3) 0
 }
 
 .header-left {

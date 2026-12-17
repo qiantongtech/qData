@@ -25,143 +25,147 @@
 <template>
   <div class="app-container" ref="app-container">
 
-    <GuideTip tip-id="dp/dpDataElem.list" />
+    <qt-guide-tip tip-id="dp/dpDataElem.list" />
 
     <el-container style="90%">
-      <DeptTree :deptOptions="deptOptions" :leftWidth="leftWidth" :placeholder="td('dp.dataElem.treePlaceholder')"
-        @node-click="handleNodeClick" />
+      <qt-tree
+        :deptOptions="deptOptions"
+        :leftWidth="leftWidth"
+        :placeholder="td('dp.dataElem.treePlaceholder')"
+        @node-click="handleNodeClick"
+      />
 
       <el-main>
-        <div class="pagecont-top" v-show="showSearch">
-          <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true"
-            v-show="showSearch" @submit.prevent>
-            <el-form-item :label="td('dp.dataElem.nameZh')" prop="name" :label-position="labelPosition">
-              <el-input class="el-form-input-width" v-model="queryParams.name" :placeholder="td('dp.dataElem.nameZhPlaceholder')" clearable
-                @keyup.enter="handleQuery" />
-            </el-form-item>
-            <el-form-item :label="td('dp.dataElem.nameEn')" prop="engName" :label-position="labelPosition">
-              <el-input class="el-form-input-width" v-model="queryParams.engName" :placeholder="td('dp.dataElem.nameEnPlaceholder')" clearable
-                @keyup.enter="handleQuery" />
-            </el-form-item>
-            <el-form-item>
-              <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-                <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('dp.common.query') }}
+        <qt-wrap
+          :table-ref="listTableRef"
+          :columns="columns"
+          v-model:show-search="showSearch"
+        >
+          <template #search>
+            <qt-search-bar
+              :params="queryParams"
+              ref="queryRef"
+              :config="{ form: { class: 'btn-style' } }"
+              @query="handleQuery"
+              @reset="resetQuery"
+            >
+              <template #fields>
+                <el-form-item :label="td('dp.dataElem.nameZh')" prop="name" :label-position="labelPosition">
+                  <el-input
+                    class="el-form-input-width"
+                    v-model="queryParams.name"
+                    :placeholder="td('dp.dataElem.nameZhPlaceholder')"
+                    clearable
+                    @keyup.enter="handleQuery"
+                  />
+                </el-form-item>
+                <el-form-item :label="td('dp.dataElem.nameEn')" prop="engName" :label-position="labelPosition">
+                  <el-input
+                    class="el-form-input-width"
+                    v-model="queryParams.engName"
+                    :placeholder="td('dp.dataElem.nameEnPlaceholder')"
+                    clearable
+                    @keyup.enter="handleQuery"
+                  />
+                </el-form-item>
+              </template>
+            </qt-search-bar>
+          </template>
+          <template #actions-data>
+            <el-button
+              type="primary"
+              plain
+              @click="handleAdd"
+              v-hasPermi="['dp:dataElem:add']"
+              @mousedown="(e) => e.preventDefault()"
+            >
+              <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('dp.common.add') }}
+            </el-button>
+          </template>
+          <qt-table
+            :columns="columns"
+            ref="listTableRef"
+            stripe
+            :data="dpDataElemList"
+            @selection-change="handleSelectionChange"
+            :default-sort="defaultSort"
+            @sort-change="handleSortChange"
+            :refresh="getList"
+            :loading="loading"
+            v-model:page="queryParams.pageNum"
+            v-model:limit="queryParams.pageSize"
+            :total="total"
+            @pagination="getList"
+          >
+            <template #status="scope">
+              <el-switch style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949;"
+                v-model="scope.row.status"
+                active-value="1"
+                inactive-value="0"
+                @change="
+                  (e) => handleStatusChange(scope.row.id, scope.row, e)
+                "
+              />
+            </template>
+            <template #actions="scope">
+              <el-button
+                link
+                type="primary"
+                icon="view"
+                @click="handleDetail(scope.row)"
+                v-hasPermi="['dp:dataElem:edit']"
+              >{{ td('dp.common.details') }}
               </el-button>
-              <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
-                <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('dp.common.reset') }}
+              <el-button
+                link
+                type="primary"
+                icon="Edit"
+                @click="handleUpdate(scope.row)"
+                v-hasPermi="['dp:dataElem:edit']"
+              >{{ td('dp.common.edit') }}
               </el-button>
-            </el-form-item>
-          </el-form>
-        </div>
-        <div class="pagecont-bottom">
-          <div class="justify-between mb15">
-            <el-row :gutter="15" class="btn-style">
-              <el-col :span="1.5">
-                <el-button type="primary" plain @click="handleAdd" v-hasPermi="['dp:dataElem:add']"
-                  @mousedown="(e) => e.preventDefault()">
-                  <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('dp.common.add') }}
-                </el-button>
-              </el-col>
-            </el-row>
-            <div class="justify-end top-right-btn">
-              <right-toolbar v-model:showSearch="showSearch" @queryTable="getList" :columns="columns"></right-toolbar>
-            </div>
-          </div>
-          <el-table stripe v-loading="loading" :data="dpDataElemList" @selection-change="handleSelectionChange"
-            :default-sort="defaultSort" @sort-change="handleSortChange">
-            <el-table-column v-if="getColumnVisibility(0)" :label="td('common.texts.number')" align="left" prop="id" width="50" />
-            <el-table-column v-if="getColumnVisibility(1)" :label="td('dp.dataElem.nameZh')" :show-overflow-tooltip="{ effect: 'light' }"
-              align="left" prop="name" width="200">
-              <template #default="scope">
-                {{ scope.row.name || "-" }}
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(2)" :label="td('dp.dataElem.nameEn')" :show-overflow-tooltip="{ effect: 'light' }"
-              align="left" prop="engName" width="200">
-              <template #default="scope">
-                {{ scope.row.engName || "-" }}
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(7)" width="240" :label="td('common.texts.description')" align="left" prop="description"
-              :show-overflow-tooltip="{ effect: 'light' }">
-              <template #default="scope">
-                {{ scope.row.description || "-" }}
-              </template>
-            </el-table-column>
-<!--            <el-table-column v-if="getColumnVisibility(3)" width="100" :label="td('dp.dataElem.type')" align="center" prop="type">
-              <template #default="scope">
-                <dict-tag :options="dp_data_elem_code_type" :value="scope.row.type" />
-              </template>
-            </el-table-column>-->
-            <el-table-column v-if="getColumnVisibility(4)" :label="td('dp.dataElem.catCode')" width="180"
-              :show-overflow-tooltip="{ effect: 'light' }" align="left" prop="catCode">
-              <template #default="scope">
-                {{ scope.row.catName || "-" }}
-              </template>
-            </el-table-column>
-
-            <el-table-column v-if="getColumnVisibility(10)" :label="td('common.texts.createdBy')" :show-overflow-tooltip="{ effect: 'light' }"
-              align="left" prop="createBy" width="140">
-              <template #default="scope">
-                {{ scope.row.createBy || "-" }}
-              </template>
-            </el-table-column>
-            <!--  sortable="custom" column-key="create_time" :sort-orders="['descending', 'ascending']" -->
-            <el-table-column v-if="getColumnVisibility(11)" :label="td('common.texts.createdTime')" align="left" prop="createTime" width="150">
-              <template #default="scope"> <span>{{ parseTime(scope.row.createTime, "{y}-{m}-{d} {h}:{i}") || "-"
-                  }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(5)" width="80" :label="td('common.texts.status')" align="left" prop="status">
-              <template #default="scope">
-                <el-switch v-model="scope.row.status" active-color="#13ce66" inactive-color="#ff4949" active-value="1"
-                  inactive-value="0" @change="
-                    (e) => handleStatusChange(scope.row.id, scope.row, e)
-                  " />
-              </template>
-            </el-table-column>
-            <el-table-column :label="td('common.texts.remark')" align="left" prop="remark" :show-overflow-tooltip="{ effect: 'light' }"
-              v-if="getColumnVisibility(15)">
-              <template #default="scope">
-                {{ scope.row.remark || "-" }}
-              </template>
-            </el-table-column>
-            <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width" fixed="right" width="200">
-              <template #default="scope">
-                <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)"
-                  v-hasPermi="['dp:dataElem:edit']">{{ td('dp.common.edit') }}
-                </el-button>
-                <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" :disabled="scope.row.status === '1'"
-                  v-hasPermi="['dp:dataElem:remove']">{{ td('dp.common.delete') }}
-                </el-button>
-                <el-button link type="primary" icon="view" @click="handleDetail(scope.row)"
-                  v-hasPermi="['dp:dataElem:edit']">{{ td('dp.common.details') }}
-                </el-button>
-              </template>
-            </el-table-column>
-
+              <el-button
+                link
+                type="danger"
+                icon="Delete"
+                @click="handleDelete(scope.row)"
+                :disabled="scope.row.status === '1'"
+                v-hasPermi="['dp:dataElem:remove']"
+              >{{ td('dp.common.delete') }}
+              </el-button>
+            </template>
             <template #empty>
-              <div class="emptyBg">
-                <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
+              <div class="empty-bg">
+                <span class="empty-bg-image" aria-hidden="true"></span>
                 <p>{{td('common.noData')}}</p>
               </div>
             </template>
-          </el-table>
-
-          <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum"
-            v-model:limit="queryParams.pageSize" @pagination="getList" />
-        </div>
+          </qt-table>
+        </qt-wrap>
       </el-main>
     </el-container>
 
     <!-- Add or modify data element dialog box -->
-    <el-dialog :title="title" v-model="open" width="800px" :append-to="$refs['app-container']" draggable>
+    <el-dialog
+      :title="title"
+      v-model="open"
+      width="800px"
+      :append-to="$refs['app-container']"
+      draggable
+    >
       <template #header="{ close, titleId, titleClass }">
         <span role="heading" aria-level="2" class="el-dialog__title">
           {{ title }}
         </span>
       </template>
-      <el-form ref="dpDataElemRef" :model="form" :rules="rules" label-width="100px" @submit.prevent :label-position="labelPosition">
+      <el-form
+        ref="dpDataElemRef"
+        :model="form"
+        :rules="rules"
+        label-width="100px"
+        @submit.prevent
+        :label-position="labelPosition"
+      >
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('dp.dataElem.nameZh')" prop="name">
@@ -179,16 +183,26 @@
           <el-col :span="12">
             <el-form-item :label="td('dp.dataElem.columnType')" prop="columnType" :label-position="labelPosition">
               <el-select v-model="form.columnType" :placeholder="td('dp.dataElem.columnTypePlaceholder')">
-                <el-option v-for="dict in column_type" :key="dict.value" :label="dict.label"
-                  :value="dict.value"></el-option>
+                <el-option
+                  v-for="dict in column_type"
+                  :key="dict.value"
+                  :label="dict.label"
+                  :value="dict.value"
+                ></el-option>
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item :label="td('dp.dataElem.catCode')" prop="catCode" :label-position="labelPosition">
-              <el-tree-select filterable v-model="form.catCode" :data="deptOptions"
-                :props="{ value: 'code', label: 'name', children: 'children' }" value-key="id" :placeholder="td('dp.dataElem.catCodePlaceholder')"
-                check-strictly />
+              <el-tree-select
+                filterable
+                v-model="form.catCode"
+                :data="deptOptions"
+                :props="{ value: 'code', label: 'name', children: 'children' }"
+                value-key="id"
+                :placeholder="td('dp.dataElem.catCodePlaceholder')"
+                check-strictly
+              />
             </el-form-item>
           </el-col>
         </el-row>
@@ -203,18 +217,37 @@
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('dp.dataElem.documentType')" prop="description" :label-position="labelPosition">
-              <el-select class="el-form-input-width" v-model="form.documentType" :placeholder="td('dp.dataElem.documentTypePlaceholder')" clearable
-                @change="fetchSecondLevelDocs" style="width: 100%;">
-                <el-option v-for="dict in dp_document_type" :key="dict.value" :label="dict.label"
-                  :value="dict.value"></el-option>
+              <el-select
+                class="el-form-input-width"
+                v-model="form.documentType"
+                :placeholder="td('dp.dataElem.documentTypePlaceholder')"
+                clearable
+                @change="fetchSecondLevelDocs"
+                style="width: 100%;"
+              >
+                <el-option
+                  v-for="dict in dp_document_type"
+                  :key="dict.value"
+                  :label="dict.label"
+                  :value="dict.value"
+                ></el-option>
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item :label="td('dp.dataElem.documentId')" prop="documentId" :label-position="labelPosition">
-              <el-select class="el-form-input-width" v-model="form.documentId" :placeholder="td('dp.dataElem.documentIdPlaceholder')"
-                style="width: 100%;">
-                <el-option v-for="doc in secondLevelDocs" :key="doc.value" :label="doc.label" :value="doc.value">
+              <el-select
+                class="el-form-input-width"
+                v-model="form.documentId"
+                :placeholder="td('dp.dataElem.documentIdPlaceholder')"
+                style="width: 100%;"
+              >
+                <el-option
+                  v-for="doc in secondLevelDocs"
+                  :key="doc.value"
+                  :label="doc.label"
+                  :value="doc.value"
+                >
                 </el-option>
               </el-select>
             </el-form-item>
@@ -224,9 +257,18 @@
           <el-col :span="12">
             <el-form-item :label="td('dp.dataElem.personCharge')" prop="personCharge" :label-position="labelPosition">
               <!--                <el-input v-model="form.managerId" placeholder="Please select the person in charge" />-->
-              <el-select v-model="form.personCharge" @change="handleChange" filterable :placeholder="td('dp.dataElem.personChargePlaceholder')">
-                <el-option v-for="item in managerOptions" :key="String(item.userId)" :label="item.nickName"
-                  :value="item.userId">
+              <el-select
+                v-model="form.personCharge"
+                @change="handleChange"
+                filterable
+                :placeholder="td('dp.dataElem.personChargePlaceholder')"
+              >
+                <el-option
+                  v-for="item in managerOptions"
+                  :key="String(item.userId)"
+                  :label="item.nickName"
+                  :value="item.userId"
+                >
                 </el-option>
               </el-select>
             </el-form-item>
@@ -249,7 +291,7 @@
           <el-col :span="12">
             <el-form-item :label="td('common.texts.status')" prop="status" :label-position="labelPosition">
               <el-radio-group v-model="form.status">
-                <el-radio v-for="dict in sys_disable" :key="dict.value" :label="dict.value">{{ dict.label }}
+                <el-radio v-for="dict in sys_disable" :key="dict.value" :value="dict.value">{{ dict.label }}
                 </el-radio>
               </el-radio-group>
             </el-form-item>
@@ -258,25 +300,50 @@
         <el-row :gutter="20">
           <el-col :span="24">
             <el-form-item :label="td('common.texts.remark')" :label-position="labelPosition">
-              <el-input type="textarea" :placeholder="td('common.form.remarkPlaceholder')" v-model="form.remark" :min-height="192" />
+              <el-input
+                type="textarea"
+                :placeholder="td('common.form.remarkPlaceholder')"
+                v-model="form.remark"
+                :min-height="192"
+              />
             </el-form-item>
           </el-col>
         </el-row>
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button size="mini" @click="cancel">{{ td('dp.common.cancel') }}</el-button>
-          <el-button type="primary" size="mini" :loading="submitLoading" @click="submitForm">{{ td('dp.common.confirm') }}</el-button>
+          <el-button size="default" @click="cancel">{{ td('dp.common.cancel') }}</el-button>
+          <el-button
+            type="primary"
+            size="default"
+            :loading="submitLoading"
+            @click="submitForm"
+          >{{ td('dp.common.confirm') }}</el-button>
         </div>
       </template>
     </el-dialog>
 
     <!-- User import dialog -->
-    <el-dialog :title="upload.title" v-model="upload.open" width="800px" :append-to="$refs['app-container']" draggable
-      destroy-on-close>
-      <el-upload ref="uploadRef" :limit="1" accept=".xlsx, .xls" :headers="upload.headers"
-        :action="upload.url + '?updateSupport=' + upload.updateSupport" :disabled="upload.isUploading"
-        :on-progress="handleFileUploadProgress" :on-success="handleFileSuccess" :auto-upload="false" drag>
+    <el-dialog
+      :title="upload.title"
+      v-model="upload.open"
+      width="800px"
+      :append-to="$refs['app-container']"
+      draggable
+      destroy-on-close
+    >
+      <el-upload
+        ref="uploadRef"
+        :limit="1"
+        accept=".xlsx, .xls"
+        :headers="upload.headers"
+        :action="upload.url + '?updateSupport=' + upload.updateSupport"
+        :disabled="upload.isUploading"
+        :on-progress="handleFileUploadProgress"
+        :on-success="handleFileSuccess"
+        :auto-upload="false"
+        drag
+      >
         <el-icon class="el-icon--upload">
           <upload-filled />
         </el-icon>
@@ -287,8 +354,12 @@
               <el-checkbox v-model="upload.updateSupport" />{{ td('common.upload.updateExistingData') }}
             </div>
             <span>{{ td('common.upload.fileFormat') }}</span>
-            <el-link type="primary" :underline="false" style="font-size: 12px; vertical-align: baseline"
-              @click="importTemplate">{{ td('common.upload.downloadTemplate') }}
+            <el-link
+              type="primary"
+              :underline="false"
+              @click="importTemplate"
+              style="font-size: 12px; vertical-align: baseline"
+            >{{ td('common.upload.downloadTemplate') }}
             </el-link>
           </div>
         </template>
@@ -305,7 +376,7 @@
 </template>
 
 <script setup name="DpDataElem">
-import DeptTree from "@/components/DeptTree";
+import QtTree from "@/components/QtTree";
 import {
   listDpDataElem,
   getDpDataElem,
@@ -318,6 +389,8 @@ import { deptUserTree } from "@/api/system/system/user.js";
 import { listAttDataElemCat } from "@/api/att/cat/dataElemCat/dataElemCat";
 import { getToken } from "@/utils/auth.js";
 import useDefaultLang from "@/composables/useDefaultLang";
+
+const listTableRef = ref(null);
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
@@ -339,18 +412,93 @@ const dpDataElemList = ref([]);
 const dpDataElemRuleRelList = ref([]);
 
 // Show hidden information
-const columns = ref([
-  { key: 0, label: td('common.texts.number'), visible: true },
-  { key: 1, label: td('dp.dataElem.nameZh'), visible: true },
-  { key: 2, label: td('dp.dataElem.nameEn'), visible: true },
-  { key: 7, label: td('common.texts.description'), visible: true },
-  { key: 3, label: td('dp.dataElem.type'), visible: true },
-  { key: 4, label: td('dp.dataElem.catCode'), visible: true },
-  { key: 10, label: td('common.texts.createdBy'), visible: true },
-  { key: 11, label: td('common.texts.createdTime'), visible: true },
-  { key: 5, label: td('common.texts.status'), visible: true },
-  { key: 6, label: td('common.texts.description'), visible: true },
-]);
+const columns = computed(() => reactive([
+  {
+    label: unref(td)('common.texts.number'),
+    align: "left",
+    prop: "id",
+    width: 50,
+    minWidth: 50,
+  },
+  {
+    label: unref(td)('dp.dataElem.nameZh'),
+    showOverflowTooltip: { effect: 'light' },
+    align: "left",
+    prop: "name",
+    link: { external: handleDetail },
+    width: 200,
+    formatter: formatTableCell,
+    minWidth: 200,
+  },
+  {
+    label: unref(td)('dp.dataElem.nameEn'),
+    showOverflowTooltip: { effect: 'light' },
+    align: "left",
+    prop: "engName",
+    width: 200,
+    formatter: formatTableCell,
+    minWidth: 200,
+  },
+  {
+    width: 240,
+    label: unref(td)('common.texts.description'),
+    align: "left",
+    prop: "description",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+    minWidth: 240,
+  },
+  {
+    label: unref(td)('dp.dataElem.catCode'),
+    width: 180,
+    showOverflowTooltip: { effect: 'light' },
+    align: "left",
+    prop: "catName",
+    formatter: formatTableCell,
+    minWidth: 180,
+  },
+  {
+    label: unref(td)('common.texts.createdBy'),
+    showOverflowTooltip: { effect: 'light' },
+    align: "left",
+    prop: "createBy",
+    width: 140,
+    formatter: formatTableCell,
+    minWidth: 140,
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "left",
+    prop: "createTime",
+    width: 150,
+    date: "{y}-{m}-{d} {h}:{i}",
+    minWidth: 150,
+  },
+  {
+    width: 80,
+    label: unref(td)('common.texts.status'),
+    align: "left",
+    columnKey: "status",
+    slot: "status",
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('common.texts.remark'),
+    align: "left",
+    prop: "remark",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 200,
+    slot: "actions",
+    minWidth: 200,
+  }
+]));
 let secondLevelDocs = ref([]);
 const btnloading = ref(false); // loading state
 
@@ -384,15 +532,6 @@ const fetchSecondLevelDocs = async (type, preserveSelection = false) => {
     btnloading.value = false;
   }
 }
-
-
-const getColumnVisibility = (key) => {
-  const column = columns.value.find((col) => col.key === key);
-  // If the corresponding column configuration is not found, it will be displayed by default.
-  if (!column) return true;
-  // If the corresponding column configuration is found, the display is controlled based on the visible attribute.
-  return column.visible;
-};
 
 const open = ref(false);
 const loading = ref(true);
@@ -603,9 +742,9 @@ function handleUpdate(row) {
 /** Detail button operation */
 function handleDetail(row) {
   if (row.type == 1) {
-    routeTo("/dp/dataElem/column/detail", row);
+    routeTo("/dm/dataElem/column/detail", row);
   } else {
-    routeTo("/dp/dataElem/dict/detail", row);
+    routeTo("/dm/dataElem/dict/detail", row);
   }
 }
 
@@ -781,15 +920,21 @@ function routeTo(link, row) {
 }
 getDeptTree();
 getList();
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
 </script>
+
 <style scoped lang="scss">
-::v-deep {
-  .selectlist .el-tag.el-tag--info {
+
+  :deep(.selectlist .el-tag.el-tag--info) {
     background: #f3f8ff !important;
     border: 0px solid #6ba7ff !important;
-    color: #2666fb !important;
+    color: var(--qt-primary) !important;
   }
-}
 
 .app-container {
   margin: 13px 15px;
@@ -801,14 +946,13 @@ getList();
 }
 
 //Upload attachment style adjustment
-::v-deep {
 
   // .el-upload-list{
   //    display: flex;
   // }
-  .el-upload-list__item {
+  :deep(.el-upload-list__item) {
     width: 100%;
     height: 25px;
   }
-}
+
 </style>

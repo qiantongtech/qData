@@ -23,8 +23,8 @@
 -->
 
 <template>
-  <div class="basicInfo">
-    <DescriptionsInfo
+  <div class="basic-info">
+    <qt-descriptions
       :column="2"
       :data="ruleDetail"
       :items="items"
@@ -44,6 +44,7 @@
 
 <script setup name="DesensitizationRuleInfo">
 import useDefaultLang from "@/composables/useDefaultLang"
+
 import { computed } from "vue";
 
 const { td } = useDefaultLang();
@@ -65,8 +66,8 @@ const items = computed(() => [
 
 <style scoped lang="scss">
 .section-title {
-  font-size: 14px;
-  font-weight: bold;
+  font-size: var(--qt-font-size-base);
+  font-weight: var(--qt-font-weight-bold);
   color: #303133;
   position: relative;
   padding-left: 10px;

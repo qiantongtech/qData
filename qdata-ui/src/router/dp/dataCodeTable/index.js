@@ -26,34 +26,34 @@ import Layout from '@/layout/index.vue';
 
 export default [
     {
-        path: '/dp/dataCodeTable/dict/detail',
+        path: '/dm/dataCodeTable/dict/detail',
         component: Layout,
         hidden: true,
         children: [
             {
                 path: '',
-                component: () => import('@/views/dp/dataCodeTable/detail/dict'),
+                component: () => import('@/views/dp/dataElem/detail/dict'),
                 name: 'DataCodeTableDetail',
                 meta: {
                     title: 'Data Code Table Details',
-                    activeMenu: '/dp/dataCodeTable',
+                    activeMenu: '/dm/dataElem/dataCodeTable',
                     lang: 'public.dataElementDetail'
                 }
             }
         ]
     },
     {
-        path: '/dp/dataCodeTable/column/detail',
+        path: '/dm/dataCodeTable/column/detail',
         component: Layout,
         hidden: true,
         children: [
             {
                 path: '',
-                component: () => import('@/views/dp/dataCodeTable/detail/column'),
+                component: () => import('@/views/dp/dataElem/detail/column'),
                 name: 'DataCodeTableColumnDetail',
                 meta: {
                     title: 'Data Code Table Details',
-                    activeMenu: '/dp/dataCodeTable',
+                    activeMenu: '/dm/dataElem/dataCodeTable',
                     lang: 'public.dataElementDetail'
                 }
             }

@@ -120,27 +120,23 @@
             }
         ],
         components: shallowRef({
-            a1: defineAsyncComponent(() => import('./components/view-a1.vue')),
-            a2: defineAsyncComponent(() => import('./components/view-a2.vue')),
-            a3: defineAsyncComponent(() => import('./components/view-a3.vue')),
-            a4: defineAsyncComponent(() => import('./components/view-a4.vue')),
-            b: defineAsyncComponent(() => import('./components/view-b.vue')),
-            c1: defineAsyncComponent(() => import('./components/view-c1.vue')),
-            c2: defineAsyncComponent(() => import('./components/view-c2.vue')),
-            c3: defineAsyncComponent(() => import('./components/view-c3.vue')),
-            c4: defineAsyncComponent(() => import('./components/view-c4.vue')),
-            c5: defineAsyncComponent(() => import('./components/view-c5.vue')),
-            c6: defineAsyncComponent(() => import('./components/view-c6.vue')),
-            c7: defineAsyncComponent(() => import('./components/view-c7.vue')),
-            d: defineAsyncComponent(() => import('./components/view-d.vue')),
-            e: defineAsyncComponent(() => import('./components/view-e.vue'))
+            a1: defineAsyncComponent(() => import('./components/viewA1.vue')),
+            a2: defineAsyncComponent(() => import('./components/viewA2.vue')),
+            a3: defineAsyncComponent(() => import('./components/viewA3.vue')),
+            a4: defineAsyncComponent(() => import('./components/viewA4.vue')),
+            b: defineAsyncComponent(() => import('./components/viewB.vue')),
+            c1: defineAsyncComponent(() => import('./components/viewC1.vue')),
+            c2: defineAsyncComponent(() => import('./components/viewC2.vue')),
+            c3: defineAsyncComponent(() => import('./components/viewC3.vue')),
+            c4: defineAsyncComponent(() => import('./components/viewC4.vue')),
+            c5: defineAsyncComponent(() => import('./components/viewC5.vue')),
+            c6: defineAsyncComponent(() => import('./components/viewC6.vue')),
+            c7: defineAsyncComponent(() => import('./components/viewC7.vue')),
+            d: defineAsyncComponent(() => import('./components/viewD.vue')),
+            e: defineAsyncComponent(() => import('./components/viewE.vue'))
         }),
         defaultActive: 'a1',
         defaultOpeneds: ['a']
     };
 </script>
-
-
-
-
 

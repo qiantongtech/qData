@@ -448,8 +448,9 @@ public final class QualitySelectSql {
             }
             if (expression instanceof InExpression) {
                 InExpression check = (InExpression) expression;
-                if (check.getRightItemsList() instanceof ExpressionList) {
-                    List<Expression> items = ((ExpressionList) check.getRightItemsList()).getExpressions();
+                Expression right = check.getRightExpression();
+                if (right instanceof ExpressionList<?>) {
+                    ExpressionList<?> items = (ExpressionList<?>) right;
                     if (!items.isEmpty()) {
                         return value(check.getLeftExpression()) + (check.isNot() ? " NOT IN (" : " IN (")
                                 + items.stream().map(this::literal).collect(Collectors.joining(", ")) + ")";

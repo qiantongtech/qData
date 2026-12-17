@@ -23,19 +23,20 @@
 -->
 
 <template>
-  <div class="basicInfo">
-    <DescriptionsInfo
+  <div class="basic-info">
+    <qt-descriptions
       :column="2"
       :data="daDiscoveryTaskDetail"
       :items="items"
       :border="true"
     >
       <template #tableType="{ data }">
-        <dict-tag :options="table_type" :value="data.tableType" />
+        <qt-dict-tag :options="table_type" :value="data.tableType" />
       </template>
-    </DescriptionsInfo>
+    </qt-descriptions>
   </div>
 </template>
+
 <script setup name="BasicInfo">
 import useDefaultLang from "@/composables/useDefaultLang"
 import {

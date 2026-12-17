@@ -24,155 +24,110 @@
 
 <template>
     <div class="app-container">
-        <div class="pagecont-top" v-show="showSearch">
-            <el-form
-                class="btn-style"
-                :model="queryParams"
-                ref="queryRef"
-                :inline="true"
-
+        <qt-wrap
+          :columns="tableColumns"
+          :table-ref="listTableRef"
+          v-model:show-search="showSearch"
+          :config="{ actions: { table: { columns: false } } }"
+        >
+          <template #search>
+            <qt-search-bar
+              :params="queryParams"
+              ref="queryRef"
+              :config="{ form: { class: 'btn-style' } }"
+              @query="handleQuery"
+              @reset="resetQuery"
             >
+              <template #fields>
                 <el-form-item :label="td('sys.system.message.msgType')" prop="category">
                     <el-select
-                        v-model="queryParams.category"
-                        :placeholder="td('sys.system.message.msgTypePlaceholder')"
-                        clearable
-                        class="el-form-input-width"
+                      v-model="queryParams.category"
+                      :placeholder="td('sys.system.message.msgTypePlaceholder')"
+                      clearable
+                      class="el-form-input-width"
                     >
                         <el-option
-                            v-for="dict in message_category"
-                            :key="dict.value"
-                            :label="dict.label"
-                            :value="dict.value"
+                          v-for="dict in message_category"
+                          :key="dict.value"
+                          :label="dict.label"
+                          :value="dict.value"
                         />
                     </el-select>
                 </el-form-item>
 
                 <el-form-item :label="td('common.texts.createdTime')">
                     <el-date-picker
-                        class="el-form-input-width"
-                        v-model="queryParams.dateRange"
-                        value-format="YYYY-MM-DD"
-                        type="daterange"
-                        range-separator="-"
-                        :start-placeholder="td('common.form.startDatePlaceholder')"
-                        :end-placeholder="td('common.form.endDatePlaceholder')"
+                      class="el-form-input-width"
+                      v-model="queryParams.dateRange"
+                      value-format="YYYY-MM-DD"
+                      type="daterange"
+                      range-separator="-"
+                      :start-placeholder="td('common.form.startDatePlaceholder')"
+                      :end-placeholder="td('common.form.endDatePlaceholder')"
                     ></el-date-picker>
                 </el-form-item>
-                <el-form-item>
-                    <el-button
-                        plain
-                        type="primary"
-                        @click="handleQuery"
-                        @mousedown="(e) => e.preventDefault()"
-                    >
-                        <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-                    </el-button>
-                    <el-button
-                        @click="resetQuery"
-                        @mousedown="(e) => e.preventDefault()"
-                    >
-                        <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-                    </el-button>
-                </el-form-item>
-            </el-form>
-        </div>
-        <div  class="pagecont-bottom">
-
-            <div class="justify-between mb15">
-                <el-row :gutter="10" class="btn-style">
-                    <el-col :span="1.5">
-                        <el-button @click="readAllMsg" plain>
-                            <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('sys.system.message.setAllRead') }}
-                        </el-button>
-                    </el-col>
-                </el-row>
-                <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
-            </div>
-
-            <el-table stripe v-loading="loading" :data="msgList">
-                <el-table-column
-                    :label="td('sys.system.message.msgTitle')"
-                    align="center"
-                    key="title"
-                    prop="title"
+              </template>
+            </qt-search-bar>
+          </template>
+          <template #actions-data>
+            <el-button @click="readAllMsg" plain>
+                <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('sys.system.message.setAllRead') }}
+            </el-button>
+          </template>
+          <qt-table
+            :columns="tableColumns"
+            ref="listTableRef"
+            stripe
+            :data="msgList"
+            :refresh="getList"
+            :loading="loading"
+            v-model:page="queryParams.pageNum"
+            v-model:limit="queryParams.pageSize"
+            :total="total"
+            @pagination="getList"
+          >
+            <template #content="{ row }">
+              <div class="message-content">{{ row.content }}</div>
+            </template>
+            <template #column2="scope">
+                <qt-dict-tag
+                    :options="message_category"
+                    :value="scope.row.category"
                 />
-                <el-table-column
-                    :label="td('sys.system.message.msgContent')"
-                    align="center"
-                    key="content"
-                    prop="content"
+            </template>
+            <template #column3="scope">
+                <el-tag :type="scope.row.hasRead ? 'success' : 'danger'">
+                    {{ scope.row.hasRead ? td('sys.system.message.read') : td('sys.system.message.unread') }}
+                </el-tag>
+            </template>
+            <template #actions="scope">
+                <el-button
+                  link
+                  type="primary"
+                  icon="View"
+                  @click="handleView(scope.row)"
                 >
-                    <template #default="{ row }">
-                        <div class="message-content">{{ row.content }}</div>
-                    </template>
-                </el-table-column>
-                <el-table-column :label="td('sys.system.message.msgType')" align="center" key="category">
-                    <template #default="scope">
-                        <dict-tag
-                            :options="message_category"
-                            :value="scope.row.category"
-                        />
-                    </template>
-                </el-table-column>
-                <el-table-column :label="td('sys.system.message.isRead')" align="center" key="hasRead">
-                    <template #default="scope">
-                        <el-tag :type="scope.row.hasRead ? 'success' : 'danger'">
-                            {{ scope.row.hasRead ? td('sys.system.message.read') : td('sys.system.message.unread') }}
-                        </el-tag>
-                    </template>
-                </el-table-column>
-
-                <el-table-column
-                    :label="td('common.texts.createdTime')"
-                    align="center"
-                    key="createTime"
-                    prop="createTime"
-                />
-
-                <el-table-column
-                    :label="td('common.texts.operation')"
-                    align="center"
-                    class-name="small-padding fixed-width"
-                    fixed="right"
-                    width="240"
+                    {{ td('common.button.details') }}
+                </el-button>
+                <el-button
+                  link
+                  type="danger"
+                  icon="Delete"
+                  @click="deleteMsg(scope.row.id)"
                 >
-                    <template #default="scope">
-                        <el-button
-                            link
-                            type="primary"
-                            icon="View"
-                            @click="handleView(scope.row)"
-                        >
-                            {{ td('common.button.details') }}
-                        </el-button>
-                        <el-button
-                            link
-                            type="danger"
-                            icon="Delete"
-                            @click="deleteMsg(scope.row.id)"
-                        >
-                            {{ td('common.button.delete') }}
-                        </el-button>
-                    </template>
-                </el-table-column>
-            </el-table>
-            <pagination
-                v-show="total > 0"
-                :total="total"
-                v-model:page="queryParams.pageNum"
-                v-model:limit="queryParams.pageSize"
-                @pagination="getList"
-            />
-        </div>
+                    {{ td('common.button.delete') }}
+                </el-button>
+            </template>
+          </qt-table>
+        </qt-wrap>
 
         <el-dialog
-            :title="td('sys.system.message.msgDetail')"
-            v-model="openView"
-            width="800px"
-            draggable
-            destroy-on-close
-            class="msg-dialog"
+          :title="td('sys.system.message.msgDetail')"
+          v-model="openView"
+          width="800px"
+          draggable
+          destroy-on-close
+          class="msg-dialog"
         >
             <el-form label-width="100px" :label-position="labelPosition">
                 <el-row :gutter="20">
@@ -187,7 +142,7 @@
                     <el-col :span="12">
                         <el-form-item :label="td('sys.system.message.typeLabel')" :label-position="labelPosition">
                             <div class="form-value-ifon">
-                                <dict-tag
+                                <qt-dict-tag
                                     :options="message_category"
                                     :value="viewData.category"
                                 />
@@ -234,8 +189,11 @@
 
 <script setup name="Message">
 import { getCurrentInstance, ref } from "vue"
+
 import useDefaultLang from "@/composables/useDefaultLang";
 import useUserStore from "@/store/system/user";
+
+const listTableRef = ref(null);
 
 const { td } = useDefaultLang();
 import {
@@ -339,6 +297,45 @@ function deleteMsg(id) {
 //     row.hasRead = '1'
 //     updateMessage(row);
 // }
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableColumns = computed(() => reactive([
+  {
+    label: unref(td)('sys.system.message.msgTitle'),
+    align: "center",
+    prop: "title",
+  },
+  {
+    label: unref(td)('sys.system.message.msgContent'),
+    align: "center",
+    columnKey: "content",
+    slot: "content",
+  },
+  {
+    label: unref(td)('sys.system.message.msgType'),
+    align: "center",
+    slot: "column2",
+  },
+  {
+    label: unref(td)('sys.system.message.isRead'),
+    align: "center",
+    slot: "column3",
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "center",
+    prop: "createTime",
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 </script>
 
 <style scoped lang="scss">

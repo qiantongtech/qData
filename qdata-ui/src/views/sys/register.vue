@@ -24,7 +24,12 @@
 
 <template>
   <div class="register">
-    <el-form ref="registerRef" :model="registerForm" :rules="registerRules" class="register-form">
+    <el-form
+      ref="registerRef"
+      :model="registerForm"
+      :rules="registerRules"
+      class="register-form"
+    >
       <h3 class="title">{{ td('sys.register.title') }}</h3>
       <el-form-item prop="username">
         <el-input
@@ -34,7 +39,7 @@
           auto-complete="off"
           :placeholder="td('sys.register.account')"
         >
-          <template #prefix><svg-icon icon-class="user" class="el-input__icon input-icon" /></template>
+          <template #prefix><qt-svg-icon icon-class="user" class="el-input__icon input-icon" /></template>
         </el-input>
       </el-form-item>
       <el-form-item prop="password">
@@ -46,7 +51,7 @@
           :placeholder="td('sys.register.password')"
           @keyup.enter="handleRegister"
         >
-          <template #prefix><svg-icon icon-class="password" class="el-input__icon input-icon" /></template>
+          <template #prefix><qt-svg-icon icon-class="password" class="el-input__icon input-icon" /></template>
         </el-input>
       </el-form-item>
       <el-form-item prop="confirmPassword">
@@ -58,7 +63,7 @@
           :placeholder="td('sys.register.confirmPassword')"
           @keyup.enter="handleRegister"
         >
-          <template #prefix><svg-icon icon-class="password" class="el-input__icon input-icon" /></template>
+          <template #prefix><qt-svg-icon icon-class="password" class="el-input__icon input-icon" /></template>
         </el-input>
       </el-form-item>
       <el-form-item prop="code" v-if="captchaEnabled">
@@ -70,10 +75,10 @@
           style="width: 63%"
           @keyup.enter="handleRegister"
         >
-          <template #prefix><svg-icon icon-class="validCode" class="el-input__icon input-icon" /></template>
+          <template #prefix><qt-svg-icon icon-class="valid-code" class="el-input__icon input-icon" /></template>
         </el-input>
         <div class="register-code">
-          <img :src="codeUrl" @click="getCode" class="register-code-img"/>
+          <img :src="codeUrl" @click="getCode" class="register-code-img" />
         </div>
       </el-form-item>
       <el-form-item style="width:100%;">
@@ -81,8 +86,8 @@
           :loading="loading"
           size="large"
           type="primary"
-          style="width:100%;"
           @click.prevent="handleRegister"
+          style="width:100%;"
         >
           <span v-if="!loading">{{ td('sys.register.registerBtn') }}</span>
           <span v-else>{{ td('sys.register.registering') }}</span>
@@ -101,7 +106,9 @@
 
 <script setup>
 import useDefaultLang from "@/composables/useDefaultLang";
+
 import { ElMessageBox } from "element-plus";
+
 import { getCodeImg, register } from "@/api/system/login.js";
 
 const { td } = useDefaultLang();
@@ -160,7 +167,7 @@ function handleRegister() {
         }).catch(() => {});
       }).catch(() => {
         loading.value = false;
-        if (captchaEnabled) {
+        if (captchaEnabled.value) {
           getCode();
         }
       });
@@ -187,7 +194,7 @@ getCode();
   justify-content: center;
   align-items: center;
   height: 100%;
-  background-image: url("../../assets/images/system/bg-login.jpg");
+  background-image: url("@/assets/modules/sys/images/bg-login.jpg");
   background-size: cover;
 }
 .title {
@@ -198,7 +205,7 @@ getCode();
 
 .register-form {
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--qt-surface-background);
   width: 400px;
   padding: 25px 25px 5px 25px;
   .el-input {
@@ -234,13 +241,13 @@ getCode();
   bottom: 0;
   width: 100%;
   text-align: center;
-  color: #fff;
+  color: var(--qt-text-inverse);
   font-family: Arial;
   font-size: 12px;
   letter-spacing: 1px;
 }
 .register-code-img {
   height: 40px;
-  padding-left: 12px;
+  padding-left: var(--qt-space-3);
 }
 </style>

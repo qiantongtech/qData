@@ -301,6 +301,7 @@ export default {
       contact: '联系人',
       contactNumber: '联系电话',
       caseConvention: '命名大小写',
+      belongInfo: '归属信息',
       contactInfo: '联系方式'
     }
   },
@@ -415,7 +416,7 @@ export default {
     publishing: '发布中',
     confirmDeleteRecreate: '确认选择删除重建吗？将清空原表数据并重新创建物理表结构。此操作不可逆转，请谨慎操作！',
     confirmIncremental: '确认选择增量发布吗？保留原表数据，仅追加新增的字段列。适用于非破坏性的安全变更。',
-    incrementalSupportedTypes: '增量发布暂只支持oracle、MySqL、DM8这三种类型',
+    incrementalSupportedTypes: '增量发布暂只支持 Oracle、MySQL、DM8 这三种类型',
     modelCode: '模型编码',
     modelName: '模型名称',
     modelTableId: '模型表id',
@@ -500,7 +501,7 @@ export default {
     provincialStandard: '地方标准',
     groupStandard: '团体标准',
     standard: '标准',
-    logicalModel: '逻辑模型',
+    logicalModel: '关联逻辑模型',
     dataElement: '数据元',
     codeTable: '代码表',
     detailInfo: '详细信息',

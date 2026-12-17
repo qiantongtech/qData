@@ -26,12 +26,14 @@ package tech.qiantong.qdata.module.dpp.controller.admin.qa.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Pattern;
+import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Size;
+import java.util.Date;
 import java.util.List;
+
+import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 /**
  * Data Quality Task Create/Update Request VO DPP_QUALITY_TASK
@@ -39,7 +41,7 @@ import java.util.List;
  * @author Chaos
  * @date 2025-07-21
  */
-@Schema(description = "Data Quality Task Save Request VO")
+@Schema(description = "数据质量任务 Response VO")
 @Data
 public class DppQualityTaskSaveReqVO extends BaseEntity {
 
@@ -61,8 +63,6 @@ public class DppQualityTaskSaveReqVO extends BaseEntity {
     private String contact;
 
     @Schema(description = "联系人ID", example = "")
-    @NotBlank(message = "责任人不能为空")
-    @Pattern(regexp = "^[1-9]\\d*$", message = "责任人不能为空")
     @Size(max = 256, message = "联系人ID长度不能超过256个字符")
     private String contactId;
 

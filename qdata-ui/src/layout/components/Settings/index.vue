@@ -23,26 +23,49 @@
 -->
 
 <template>
-  <el-drawer v-model="showSettings" :withHeader="false" direction="rtl" size="300px">
+  <el-drawer
+    v-model="showSettings"
+    :withHeader="false"
+    direction="rtl"
+    size="300px"
+  >
     <div class="setting-drawer-title">
       <h3 class="drawer-title">{{ t('components.settings.themeSettings') }}</h3>
     </div>
     <div class="setting-drawer-block-checbox">
       <div class="setting-drawer-block-checbox-item" @click="handleTheme('theme-dark')">
-        <img src="@/assets/images/system/icon-theme-dark.svg" alt="dark" />
-        <div v-if="sideTheme === 'theme-dark'" class="setting-drawer-block-checbox-selectIcon" style="display: block;">
+        <img src="@/assets/common/icons/theme/icon-theme-dark.svg" alt="dark" />
+        <div v-if="sideTheme === 'theme-dark'" class="setting-drawer-block-checkbox-select-icon" style="display: block;">
           <i aria-label="图标: check" class="anticon anticon-check">
-            <svg viewBox="64 64 896 896" data-icon="check" width="1em" height="1em" :fill="theme" aria-hidden="true" focusable="false" class>
+            <svg
+              viewBox="64 64 896 896"
+              data-icon="check"
+              width="1em"
+              height="1em"
+              :fill="theme"
+              aria-hidden="true"
+              focusable="false"
+              class
+            >
               <path d="M912 190h-69.9c-9.8 0-19.1 4.5-25.1 12.2L404.7 724.5 207 474a32 32 0 0 0-25.1-12.2H112c-6.7 0-10.4 7.7-6.3 12.9l273.9 347c12.8 16.2 37.4 16.2 50.3 0l488.4-618.9c4.1-5.1.4-12.8-6.3-12.8z" />
             </svg>
           </i>
         </div>
       </div>
       <div class="setting-drawer-block-checbox-item" @click="handleTheme('theme-light')">
-        <img src="@/assets/images/system/icon-theme-light.svg" alt="light" />
-        <div v-if="sideTheme === 'theme-light'" class="setting-drawer-block-checbox-selectIcon" style="display: block;">
+        <img src="@/assets/common/icons/theme/icon-theme-light.svg" alt="light" />
+        <div v-if="sideTheme === 'theme-light'" class="setting-drawer-block-checkbox-select-icon" style="display: block;">
           <i aria-label="图标: check" class="anticon anticon-check">
-            <svg viewBox="64 64 896 896" data-icon="check" width="1em" height="1em" :fill="theme" aria-hidden="true" focusable="false" class>
+            <svg
+              viewBox="64 64 896 896"
+              data-icon="check"
+              width="1em"
+              height="1em"
+              :fill="theme"
+              aria-hidden="true"
+              focusable="false"
+              class
+            >
               <path d="M912 190h-69.9c-9.8 0-19.1 4.5-25.1 12.2L404.7 724.5 207 474a32 32 0 0 0-25.1-12.2H112c-6.7 0-10.4 7.7-6.3 12.9l273.9 347c12.8 16.2 37.4 16.2 50.3 0l488.4-618.9c4.1-5.1.4-12.8-6.3-12.8z" />
             </svg>
           </i>
@@ -52,7 +75,7 @@
     <div class="drawer-item">
       <span>{{ t('components.settings.themeColor') }}</span>
       <span class="comp-style">
-        <el-color-picker v-model="theme" :predefine="predefineColors" @change="themeChange"/>
+        <el-color-picker v-model="theme" :predefine="predefineColors" @change="themeChange" />
       </span>
     </div>
     <el-divider />
@@ -97,7 +120,12 @@
     <el-divider />
 
     <div class="drawer-btns">
-        <el-button type="primary" plain icon="DocumentAdd" @click="saveSetting">{{ t('components.settings.saveSettings') }}</el-button>
+        <el-button
+          type="primary"
+          plain
+          icon="DocumentAdd"
+          @click="saveSetting"
+        >{{ t('components.settings.saveSettings') }}</el-button>
         <el-button plain icon="Refresh" @click="resetSetting">{{ t('components.settings.resetSettings') }}</el-button>
     </div>
   </el-drawer>
@@ -105,14 +133,15 @@
 </template>
 
 <script setup>
-import variables from '@/assets/styles/system/variables.module.scss'
 import axios from 'axios'
 import { ElLoading, ElMessage } from 'element-plus'
+
 import { useDynamicTitle } from '@/utils/dynamicTitle'
 import useAppStore from '@/store/system/app'
 import useSettingsStore from '@/store/system/settings'
 import usePermissionStore from '@/store/system/permission'
 import { handleThemeStyle } from '@/utils/theme'
+
 import { useI18n } from 'vue-i18n'
 
 const { proxy } = getCurrentInstance();
@@ -176,12 +205,12 @@ defineExpose({
 
 <style lang='scss' scoped>
 .setting-drawer-title {
-  margin-bottom: 12px;
+  margin-bottom: var(--qt-space-3);
   color: rgba(0, 0, 0, 0.85);
   line-height: 22px;
-  font-weight: bold;
+  font-weight: var(--qt-font-weight-bold);
   .drawer-title {
-    font-size: 14px;
+    font-size: var(--qt-font-size-base);
   }
 }
 .setting-drawer-block-checbox {
@@ -189,12 +218,12 @@ defineExpose({
   justify-content: flex-start;
   align-items: center;
   margin-top: 10px;
-  margin-bottom: 20px;
+  margin-bottom: var(--qt-space-5);
 
   .setting-drawer-block-checbox-item {
     position: relative;
-    margin-right: 16px;
-    border-radius: 2px;
+    margin-right: var(--qt-space-4);
+    border-radius: var(--qt-radius-small);
     cursor: pointer;
 
     img {
@@ -209,7 +238,7 @@ defineExpose({
       box-shadow: 1px 1px 2px #898484;
     }
 
-    .setting-drawer-block-checbox-selectIcon {
+    .setting-drawer-block-checkbox-select-icon {
       position: absolute;
       top: 0;
       right: 0;
@@ -218,20 +247,20 @@ defineExpose({
       padding-top: 15px;
       padding-left: 24px;
       color: #1890ff;
-      font-weight: 700;
-      font-size: 14px;
+      font-weight: var(--qt-font-weight-bold);
+      font-size: var(--qt-font-size-base);
     }
   }
 }
 
 .drawer-item {
   color: rgba(0, 0, 0, 0.65);
-  padding: 12px 0;
-  font-size: 14px;
+  padding: var(--qt-space-3) 0;
+  font-size: var(--qt-font-size-base);
 
   .comp-style {
     float: right;
-    margin: -3px 8px 0px 0px;
+    margin: -3px var(--qt-space-2) 0px 0px;
   }
 }
 
@@ -240,7 +269,7 @@ defineExpose({
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
-  margin-top: 20px;
+  margin-top: var(--qt-space-5);
   .el-button {
     width: 100%;
   }

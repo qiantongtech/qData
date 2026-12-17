@@ -63,6 +63,7 @@ import tech.qiantong.qdata.module.att.dal.dataobject.project.AttProjectUserRelDO
 import tech.qiantong.qdata.module.att.dal.mapper.project.AttProjectMapper;
 import tech.qiantong.qdata.module.att.dal.mapper.project.AttProjectUserRelMapper;
 import tech.qiantong.qdata.module.att.service.project.IAttProjectService;
+import tech.qiantong.qdata.module.dpp.api.service.etl.DppEtlTaskService;
 import tech.qiantong.qdata.module.system.domain.SysRoleMenu;
 import tech.qiantong.qdata.module.system.domain.SysUserRole;
 import tech.qiantong.qdata.module.system.mapper.SysRoleMapper;
@@ -103,6 +104,8 @@ public class IAttProjectServiceImpl extends ServiceImpl<AttProjectMapper, AttPro
     private SysRoleMenuMapper sysRoleMenuMapper;
     @Resource
     private IDsProjectService dsProjectService;
+    @Resource
+    private DppEtlTaskService dppEtlTaskService;
 
     @Override
     public PageResult<AttProjectDO> getAttProjectPage(AttProjectPageReqVO pageReqVO) {
@@ -159,9 +162,15 @@ public class IAttProjectServiceImpl extends ServiceImpl<AttProjectMapper, AttPro
                         sRole.setMenuCheckStrictly(role.isMenuCheckStrictly());
                         sRole.setDeptCheckStrictly(role.isDeptCheckStrictly());
                         sRole.setStatus(role.getStatus());
+                        sRole.setRemark(role.getRemark());
                         sysRoleList.add(sRole);
                     }
                     sysRoleMapper.insertRoleList(sysRoleList);
+                    SysRole newProjectRoleQuery = new SysRole();
+                    newProjectRoleQuery.setProjectId(dictType.getId());
+                    Map<String, Long> newProjectRoleIdMap = sysRoleMapper.selectRoleList(newProjectRoleQuery).stream()
+                            .collect(Collectors.toMap(SysRole::getRoleKey, SysRole::getRoleId, (oldValue, newValue) -> oldValue));
+                    sysRoleList.forEach(role -> role.setRoleId(newProjectRoleIdMap.get(role.getRoleKey())));
                     List<SysRole> sysRoleGlyList = sysRoleList.stream().filter(sysRole1 -> "gly".equals(sysRole1.getRoleKey())).collect(Collectors.toList());
                     for (SysRole role : sysRoleGlyList) {
                         SysUserRole sysUserRole = new SysUserRole();
@@ -232,27 +241,17 @@ public class IAttProjectServiceImpl extends ServiceImpl<AttProjectMapper, AttPro
         if (CollectionUtils.isEmpty(idList)) {
             return 0;
         }
-        List<AttProjectDO> projectDOList = attProjectMapper.selectList(
-                new QueryWrapper<AttProjectDO>().in("id", idList));
-
-        // A newly created project has an implicit member relationship for its
-        // manager.  That relationship alone must not prevent deletion; only
-        // additional project members should block the operation.
-        QueryWrapper<AttProjectUserRelDO> projectWrapper = new QueryWrapper<>();
-        projectWrapper.in("project_id", idList);
-        List<AttProjectUserRelDO> attProjectUserRelDOList = attProjectUserRelMapper.selectList(projectWrapper);
-        Map<Long, Long> managerByProject = projectDOList.stream()
-                .filter(project -> project.getManagerId() != null)
-                .collect(Collectors.toMap(AttProjectDO::getId, AttProjectDO::getManagerId, (left, right) -> left));
-        boolean hasAdditionalMembers = attProjectUserRelDOList.stream()
-                .anyMatch(rel -> !Objects.equals(rel.getUserId(), managerByProject.get(rel.getProjectId())));
-        if (hasAdditionalMembers) {
-            return -1;
+        List<AttProjectDO> projectDOList = attProjectMapper.selectBatchIds(idList);
+        if (projectDOList.isEmpty()) {
+            return 0;
         }
-
-        // Remove the implicit manager relationships together with the project
-        // so no orphan records remain in ATT_PROJECT_USER_REL.
-        attProjectUserRelMapper.delete(projectWrapper);
+        // 批量操作先完成全部校验，任何项目有研发任务都不执行删除。
+        for (AttProjectDO project : projectDOList) {
+            if (dppEtlTaskService.hasTasksInProject(project.getId())) {
+                throw new ServiceException("删除失败，项目【" + project.getName()
+                        + "】下存在数据研发任务，请先删除相关任务。");
+            }
+        }
         int i = attProjectMapper.deleteBatchIds(idList);
         for (AttProjectDO attProjectDO : projectDOList) {
             DsProjectDeleteRespDTO dsProjectDeleteRespDTO = dsProjectService.deleteProject(Long.valueOf(attProjectDO.getCode()));
@@ -300,7 +299,7 @@ public class IAttProjectServiceImpl extends ServiceImpl<AttProjectMapper, AttPro
     @Override
     public String importAttProject(List<AttProjectRespVO> importExcelList, boolean isUpdateSupport, String operName) {
         if (StringUtils.isNull(importExcelList) || importExcelList.size() == 0) {
-            throw new ServiceException("att.error.import.empty", "Import data cannot be empty!");
+            throw new ServiceException("导入数据不能为空！");
         }
 
         int successNum = 0;
@@ -318,17 +317,14 @@ public class IAttProjectServiceImpl extends ServiceImpl<AttProjectMapper, AttPro
                         if (existingAttProject != null) {
                             attProjectMapper.updateById(attProjectDO);
                             successNum++;
-                            successMessages.add(MessageUtils.messageWithFallback("att.import.update.success",
-                                    "Data update successful, ID {0} {1} record.", attProjectId, MessageUtils.messageWithFallback("att.entity.project", "Project")));
+                            successMessages.add("数据更新成功，ID为 " + attProjectId + " 的项目记录。");
                         } else {
                             failureNum++;
-                            failureMessages.add(MessageUtils.messageWithFallback("att.import.update.fail",
-                                    "Data update failed, ID {0} {1} record does not exist.", attProjectId, MessageUtils.messageWithFallback("att.entity.project", "Project")));
+                            failureMessages.add("数据更新失败，ID为 " + attProjectId + " 的项目记录不存在。");
                         }
                     } else {
                         failureNum++;
-                        failureMessages.add(MessageUtils.messageWithFallback("att.import.update.id.missing",
-                                "Data update failed, record ID does not exist."));
+                        failureMessages.add("数据更新失败，某条记录的ID不存在。");
                     }
                 } else {
                     QueryWrapper<AttProjectDO> queryWrapper = new QueryWrapper<>();
@@ -337,32 +333,26 @@ public class IAttProjectServiceImpl extends ServiceImpl<AttProjectMapper, AttPro
                     if (existingAttProject == null) {
                         attProjectMapper.insert(attProjectDO);
                         successNum++;
-                        successMessages.add(MessageUtils.messageWithFallback("att.import.insert.success",
-                                "Data insert successful, ID {0} {1} record.", attProjectId, MessageUtils.messageWithFallback("att.entity.project", "Project")));
+                        successMessages.add("数据插入成功，ID为 " + attProjectId + " 的项目记录。");
                     } else {
                         failureNum++;
-                        failureMessages.add(MessageUtils.messageWithFallback("att.import.insert.fail",
-                                "Data insert failed, ID {0} {1} record already exists.", attProjectId, MessageUtils.messageWithFallback("att.entity.project", "Project")));
+                        failureMessages.add("数据插入失败，ID为 " + attProjectId + " 的项目记录已存在。");
                     }
                 }
             } catch (Exception e) {
                 failureNum++;
-                String errorMsg = MessageUtils.messageWithFallback("att.import.error.detail",
-                "Data import failed, error: {0}", e.getMessage());
+                String errorMsg = "数据导入失败，错误信息：" + e.getMessage();
                 failureMessages.add(errorMsg);
                 log.error(errorMsg, e);
             }
         }
         StringBuilder resultMsg = new StringBuilder();
         if (failureNum > 0) {
-            String failureDetails = String.join("<br/>", failureMessages);
-            resultMsg.append(MessageUtils.messageWithFallback("att.import.result.fail",
-                    "Import failed! {0} records have incorrect format, errors:<br/>{1}",
-                    failureNum, failureDetails));
-            throw new ServiceException("att.error.import.fail", resultMsg.toString(), resultMsg.toString());
+            resultMsg.append("很抱歉，导入失败！共 ").append(failureNum).append(" 条数据格式不正确，错误如下：");
+            resultMsg.append("<br/>").append(String.join("<br/>", failureMessages));
+            throw new ServiceException(resultMsg.toString());
         } else {
-            resultMsg.append(MessageUtils.messageWithFallback("att.import.result.success",
-                    "Congratulations! All data imported successfully! Total: {0} records.", successNum));
+            resultMsg.append("恭喜您，数据已全部导入成功！共 ").append(successNum).append(" 条。");
         }
         return resultMsg.toString();
     }
@@ -426,6 +416,7 @@ public class IAttProjectServiceImpl extends ServiceImpl<AttProjectMapper, AttPro
         }
         QueryWrapper<AttProjectUserRelDO> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("user_id", userId);
+        queryWrapper.eq("valid_flag", "1");
         List<AttProjectUserRelDO> userRelDOList = attProjectUserRelMapper.selectList(queryWrapper);
         List<Long> projectIds = userRelDOList.stream()
                 .map(AttProjectUserRelDO::getProjectId)
@@ -449,8 +440,8 @@ public class IAttProjectServiceImpl extends ServiceImpl<AttProjectMapper, AttPro
         List<Long> userIdList = projectUserRelDOList.stream()
                 .map(AttProjectUserRelDO::getUserId)
                 .collect(Collectors.toList());
-        //AttProjectDO projectDO = attProjectMapper.selectById(user.getProjectId());
-        //userIdList.add(projectDO.getManagerId());
+        AttProjectDO projectDO = attProjectMapper.selectById(user.getProjectId());
+        userIdList.add(projectDO.getManagerId());
         userIdList.add(1L);
         SysUser sysUser = new SysUser();
         sysUser.setUserIdList(userIdList);
@@ -477,5 +468,12 @@ public class IAttProjectServiceImpl extends ServiceImpl<AttProjectMapper, AttPro
             return attProjectDO.getId();
         }
         return null;
+    }
+
+    @Override
+    public AttProjectRespDTO getProjectByProjectCode(String projectCode) {
+        AttProjectDO project = baseMapper.selectOne(Wrappers.lambdaQuery(AttProjectDO.class)
+                .eq(AttProjectDO::getCode, projectCode));
+        return BeanUtils.toBean(project, AttProjectRespDTO.class);
     }
 }

@@ -24,20 +24,27 @@
 
 <template>
 
-    <div class="app-container" style="background-color: #f0f2f5;" ref="app-container">
+    <div class="app-container" style="background-color: var(--qt-page-background);" ref="app-container">
         <div class="custom-card">
             <div class="steps-inner">
                 <ul class="zl-step" style="width: 100%">
-                    <li v-for="(item, index) in stepsList" :key="index" :id="'li' + item.id" :class="{
-                        statusEnd: activeReult === index,
-                        prevStep: index < activeReult,
+                    <li
+                      v-for="(item, index) in stepsList"
+                      :key="index"
+                      :id="'li' + item.id"
+                      :class="{
+                        'status-end': activeReult === index,
+                        'prev-step': index < activeReult,
                         cur: index > activeReult
-                    }" :style="{ width: 100 / stepsList.length + '%' }">
+                    }"
+                      :style="{ width: 100 / stepsList.length + '%' }"
+                    >
                         <!-- circle -->
                         <div class="step-circle" :class="{
                             active: activeReult === index,
                             prev: index < activeReult
-                        }">
+                        }"
+                        >
                             <span style="margin-top:-2px;">
                                 {{ index + 1 }}
                             </span>
@@ -48,10 +55,11 @@
 
                         <!-- arrow -->
                         <div v-if="index < stepsList.length - 1" :id="'div' + item.id" :class="{
-                            titleItem: activeReult === index,
-                            prevJiao: index < activeReult,
-                            jiaoActive: index > activeReult
-                        }"></div>
+                            'title-item': activeReult === index,
+                            'prev-jiao': index < activeReult,
+                            'jiao-active': index > activeReult
+                        }"
+                        ></div>
 
                         <div class="interval"></div>
                     </li>
@@ -60,33 +68,70 @@
             </div>
         </div>
 
-        <div class="pagecont-top" v-loading="loading" v-show="showSearch" style="padding-bottom: 15px">
+        <div
+          class="pagecont-top"
+          v-loading="loading"
+          v-show="showSearch"
+          style="padding-bottom: 15px"
+        >
             <div class="infotop">
                 <div class="main">
 
-                    <Base ref="base" v-if="activeReult === 0" :form1="form1" :rules1="rules1"
-                        style="padding-right: 116px;" :reqMethodOptions="reqMethodOptions"
-                        :resTypeOptions="resTypeOptions" :whetherOptions="whetherOptions" :statusOptions="statusOptions"
-                        :isChange="true" :treeOptions="treeOptions" :typeNames="typeName" />
-                    <Parameter ref="parameter" v-show="splReult === true || activeReult === 1" :form2="form2"
-                        :rules="rules2" :configTypeOptions="configTypeOptions" :sourceOptions="sourceOptions"
-                        :paramTypeOptions="paramTypeOptions" :whereTypeOptions="whereTypeOptions" :splReult="splReult"
-                        :activeReult="activeReult" />
-                    <Test ref="test" v-if="activeReult == 2 && form1.apiServiceType != 3" :form="form1"
-                        :resTypeOptions="resTypeOptions" :whetherOptions="whetherOptions"
-                        :statusOptions="statusOptions" />
-                    <testapi ref="test" v-if="activeReult == 2 && form1.apiServiceType == 3" :data="form1"
-                        :resTypeOptions="resTypeOptions" :whetherOptions="whetherOptions"
-                        :statusOptions="statusOptions" />
+                    <Base
+                      v-if="activeReult === 0"
+                      ref="base"
+                      v-model:form1="form1"
+                      :rules1="rules1"
+                      :reqMethodOptions="reqMethodOptions"
+                      :resTypeOptions="resTypeOptions"
+                      :whetherOptions="whetherOptions"
+                      :statusOptions="statusOptions"
+                      :isChange="true"
+                      :treeOptions="treeOptions"
+                      :typeNames="typeName"
+                      style="padding-right: 116px;"
+                    />
+                    <Parameter
+                      v-show="splReult === true || activeReult === 1"
+                      ref="parameter"
+                      v-model:form2="form2"
+                      :rules="rules2"
+                      :configTypeOptions="configTypeOptions"
+                      :sourceOptions="sourceOptions"
+                      :paramTypeOptions="paramTypeOptions"
+                      :whereTypeOptions="whereTypeOptions"
+                      v-model:splReult="splReult"
+                      :activeReult="activeReult"
+                    />
+                    <Test
+                      v-if="activeReult == 2 && form1.apiServiceType != 3"
+                      ref="test"
+                      v-model:form="form1"
+                      :resTypeOptions="resTypeOptions"
+                      :whetherOptions="whetherOptions"
+                      :statusOptions="statusOptions"
+                    />
+                    <testapi
+                      v-if="activeReult == 2 && form1.apiServiceType == 3"
+                      ref="test"
+                      v-model:data="form1"
+                      :resTypeOptions="resTypeOptions"
+                      :whetherOptions="whetherOptions"
+                      :statusOptions="statusOptions"
+                    />
                 </div>
-                <div slot="footer" class="button-style">
+                <div class="button-style">
                     <el-button type="primary" @click="handleSuccess">{{ td('ds.apiEdit.returnToList') }}</el-button>
                     <el-button v-if="activeReult !== 0" @click="handleLastStep">{{ td('common.button.previousStep') }}
                     </el-button>
                     <el-button v-if="activeReult !== 2" @click="handleNextStep">{{ td('common.button.nextStep') }}
                     </el-button>
-                    <el-button type="primary" v-if="activeReult === 2" @click="submitForm"
-                        :loading="loadingOptions.loading">{{ td('ds.apiEdit.confirmAndExit') }}
+                    <el-button
+                      type="primary"
+                      v-if="activeReult === 2"
+                      @click="submitForm"
+                      :loading="loadingOptions.loading"
+                    >{{ td('ds.apiEdit.confirmAndExit') }}
                     </el-button>
                 </div>
             </div>
@@ -106,11 +151,15 @@ import {
     getDaDatasourceList,
     getTablesByDataSourceId
 } from '@/api/da/dataSource/dataSource.js';
+
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
+
 import Base from '@/views/ds/api/edit/components/base.vue';
 import Parameter from '@/views/ds/api/edit/components/parameter.vue';
 import Test from '@/views/ds/api/edit/components/simulation.vue';
+
 import { getCurrentInstance, reactive, ref, toRefs, watch } from 'vue';
+
 import testapi from '@/views/ds/api/edit/components/testApi.vue';
 import useDefaultLang from "@/composables/useDefaultLang";
 
@@ -306,11 +355,11 @@ function handleNextStep() {
                 ...form1.value,
                 apiId: form2.value?.apiId,
                 transmitType: form2.value?.transmitType,
-                sourceId: form2.sourceId,
-                dbType: form2.sourceId,
-                dbName: form2.sourceId,
-                sid: form2.sourceId,
-                executeConfig: form2,
+                sourceId: form2.value.sourceId,
+                dbType: form2.value.sourceId,
+                dbName: form2.value.sourceId,
+                sid: form2.value.sourceId,
+                executeConfig: form2.value,
                 isIntegrate: '0',
                 reqParams: form2.value.reqParams,
                 resParams: form2.value.resParams,
@@ -432,7 +481,7 @@ function getDataApiById(id) {
         form2.value = {};
         activeReult.value = 0;
         form1.value.rateLimit = { enable: '0' };
-        form1.status = 0;
+        form1.value.status = 0;
         return;
     }
     getDsApi(id).then(async (response) => {
@@ -444,8 +493,8 @@ function getDataApiById(id) {
             form1.value.resParams = JSON.parse(form1.value.resParams);
             form1.value.headerJson = JSON.parse(form1.value.headerJson);
             form2.value = form1.value.executeConfig;
-            form2.reqParams = form1.value.reqParams;
-            form2.resParams = form1.value.resParams;
+            form2.value.reqParams = form1.value.reqParams;
+            form2.value.resParams = form1.value.resParams;
             form2.value.headerJson = form1.value.headerJson;
             if (form2.value.apiServiceType != '3') {
                 await getTablesByDataSourceId({
@@ -460,7 +509,7 @@ function getDataApiById(id) {
                     }
                 });
             }
-            const targetObject = typeOption.value.find((item) => item.id == form1.typeId);
+            const targetObject = typeOption.value.find((item) => item.id == form1.value.typeId);
             if (targetObject) {
                 const { fullPath, idArray } = getFullPathAndIdArray(typeOption, targetObject);
                 // Set typeName and idArray
@@ -505,18 +554,19 @@ onBeforeRouteLeave((to, from) => {
     }
 });
 </script>
+
 <style lang="scss" scoped>
-.el-card ::v-deep .el-card__body {
+.el-card :deep(.el-card__body) {
     overflow-y: auto;
 }
 
 .steps-wrap {
     height: 80px;
-    padding: 20px 20px;
+    padding: var(--qt-space-5) var(--qt-space-5);
     step-height: 40px;
-    border-radius: 4px;
-    border: 0px solid #ebeef5;
-    background-color: #fff;
+    border-radius: var(--qt-radius-medium);
+    border: 0px solid var(--qt-element-fixed-table-border);
+    background-color: var(--qt-surface-background);
     margin: 15px 15px -34px 15px;
 }
 
@@ -524,17 +574,17 @@ onBeforeRouteLeave((to, from) => {
     width: 100%;
     height: 100px;
     padding: 34px 177px 26px 189px;
-    background: #fff;
+    background: var(--qt-surface-background);
     box-sizing: border-box;
     margin-bottom: 15px;
 
     .steps-inner {
         padding: 0 10px;
-        padding-left: 20px;
+        padding-left: var(--qt-space-5);
         display: flex;
         width: auto;
         color: #303133;
-        transition: 0.3s;
+        transition: var(--qt-motion-duration);
         transform: translateZ(0);
 
         &::-webkit-scrollbar {
@@ -546,7 +596,7 @@ onBeforeRouteLeave((to, from) => {
             width: 100%;
             height: 20px;
             padding: 0;
-            margin: 20px auto;
+            margin: var(--qt-space-5) auto;
             cursor: pointer;
             display: flex;
             align-items: flex-end;
@@ -560,8 +610,8 @@ onBeforeRouteLeave((to, from) => {
                 justify-content: center;
                 background: #d7d8da;
                 color: #666;
-                font-weight: 500;
-                transition: background 0.3s;
+                font-weight: var(--qt-font-weight-medium);
+                transition: background var(--qt-motion-duration);
 
                 &:first-child {
                     z-index: 2;
@@ -580,7 +630,7 @@ onBeforeRouteLeave((to, from) => {
                         top: 0;
                         width: 20px;
                         height: 100%;
-                        background: #fff;
+                        background: var(--qt-surface-background);
                         clip-path: polygon(0 0, 100% 50%, 0 100%);
                         z-index: 2;
                     }
@@ -598,28 +648,28 @@ onBeforeRouteLeave((to, from) => {
                         top: 0;
                         width: 20px;
                         height: 100%;
-                        background: #fff;
+                        background: var(--qt-surface-background);
                         clip-path: polygon(0 0, 100% 50%, 0 100%);
                         z-index: 2;
                     }
                 }
 
-                &.statusEnd {
-                    background: linear-gradient(270deg, #e9effe 0%, #5589FA 100%);
-                    color: #2666FB !important;
+                &.status-end {
+                    background: linear-gradient(270deg, var(--qt-primary-light) 0%, #5589FA 100%);
+                    color: var(--qt-primary) !important;
                 }
 
-                &.prevStep {
-                    background: #E9EFFE !important;
-                    font-weight: normal;
+                &.prev-step {
+                    background: var(--qt-primary-light) !important;
+                    font-weight: var(--qt-font-weight-regular);
                     font-size: 16px !important;
-                    color: #2666FB !important;
+                    color: var(--qt-primary) !important;
                 }
 
                 &.cur {
-                    background: #F1F1F5;
+                    background: var(--qt-element-fixed-table-header-background);
                     color: #404040;
-                    font-weight: 500;
+                    font-weight: var(--qt-font-weight-medium);
                 }
             }
         }
@@ -628,33 +678,33 @@ onBeforeRouteLeave((to, from) => {
             width: 26px;
             height: 26px;
             border-radius: 50%;
-            background: #f1f1f5;
+            background: var(--qt-element-fixed-table-header-background);
             display: inline-flex;
             align-items: center;
             justify-content: center;
             font-size: 18px;
-            font-weight: bold;
+            font-weight: var(--qt-font-weight-bold);
             margin-right: 11px;
             border: 1px solid #b2b2b2;
             flex-shrink: 0;
-            transition: all 0.3s;
+            transition: all var(--qt-motion-duration);
 
             &.active {
-                background: #2666fb;
-                color: #fff;
-                border: 1px solid #fff;
+                background: var(--qt-primary);
+                color: var(--qt-text-inverse);
+                border: 1px solid var(--qt-text-inverse);
             }
 
             &.prev {
-                background: #f1f1f5 !important;
-                border: 1px solid #2666fb !important;
-                color: #2666fb !important;
+                background: var(--qt-element-fixed-table-header-background) !important;
+                border: 1px solid var(--qt-primary) !important;
+                color: var(--qt-primary) !important;
             }
         }
 
         .step-name {
             font-family: PingFang SC, PingFang SC;
-            font-weight: 500;
+            font-weight: var(--qt-font-weight-medium);
             font-size: 16px;
         }
     }
@@ -662,7 +712,7 @@ onBeforeRouteLeave((to, from) => {
 
 .button-style {
     padding: 15px 35px 0px 0px;
-    background: #fff;
+    background: var(--qt-surface-background);
     text-align: right;
     z-index: 10;
 }
@@ -670,7 +720,7 @@ onBeforeRouteLeave((to, from) => {
 .main {
     flex: 1;
     // margin: 15px;
-    background-color: white;
+    background-color: var(--qt-surface-background);
     padding: 10px 25px 0;
 }
 
@@ -720,6 +770,6 @@ onBeforeRouteLeave((to, from) => {
     border-width: 3px;
     /* line thickness */
     border-style: solid;
-    border-color: transparent #2666FB #2666FB transparent;
+    border-color: transparent var(--qt-primary) var(--qt-primary) transparent;
 }
 </style>

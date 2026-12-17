@@ -24,149 +24,197 @@
 
 <!-- problemData.vue -->
 <template>
-    <el-dialog v-model="visible" :title="td('da.qualityTaskLog.problemData.title')" class="medium-dialog" destroy-on-close>
-        <div class="dialog-header">
-            <el-form :inline="true" @selection-change="handleSelectionChange"
-                style="display: inline-block; text-align: left;" :label-position="labelPosition">
-                <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true"
-                    @submit.prevent :label-position="labelPosition">
-                    <el-form-item v-for="(fieldName, index) in visibleFields" :key="index"
-                        :label="getFieldLabel(fieldName)" :prop="'keyWordData.' + fieldName" :label-position="labelPosition">
-                        <el-input v-model="queryParams.keyWordData[fieldName]"
-                            :placeholder="`${td('da.qualityTaskLog.inputPlaceholder')} ${getFieldLabel(fieldName)}`" clearable class="el-form-input-width" />
+    <el-dialog
+      v-model="visible"
+      :title="td('da.qualityTaskLog.problemData.title')"
+      class="medium-dialog"
+      destroy-on-close
+    >
+        <qt-wrap
+          :columns="tableColumns"
+          :table-ref="sharedTableRef1"
+          :config="{ fullContent: false, search: true, actions: { table: { columns: false } } }"
+        >
+          <template #search>
+            <qt-search-bar
+              :params="queryParams"
+              ref="queryRef"
+              :config="{ form: { class: 'btn-style', labelPosition: labelPosition } }"
+            >
+              <template #fields>
+                <el-form-item
+                  v-for="(fieldName, index) in visibleFields"
+                  :key="index"
+                  :label="getFieldLabel(fieldName)"
+                  :prop="'keyWordData.' + fieldName"
+                  :label-position="labelPosition"
+                >
+                    <el-input
+                      v-model="queryParams.keyWordData[fieldName]"
+                      :placeholder="`${td('da.qualityTaskLog.inputPlaceholder')} ${getFieldLabel(fieldName)}`"
+                      clearable
+                      class="el-form-input-width"
+                    />
+                </el-form-item>
+                <template v-if="showMoreFields">
+                    <el-form-item
+                      v-for="(fieldName, index) in moreFields"
+                      :key="'more-' + index"
+                      :label="getFieldLabel(fieldName)"
+                      :prop="'keyWordData.' + fieldName"
+                      :label-position="labelPosition"
+                    >
+                        <el-input
+                          v-model="queryParams.keyWordData[fieldName]"
+                          :placeholder="`${td('da.qualityTaskLog.inputPlaceholder')} ${getFieldLabel(fieldName)}`"
+                          clearable
+                          class="el-form-input-width"
+                        />
                     </el-form-item>
-
-                    <template v-if="showMoreFields">
-                        <el-form-item v-for="(fieldName, index) in moreFields" :key="'more-' + index"
-                            :label="getFieldLabel(fieldName)" :prop="'keyWordData.' + fieldName" :label-position="labelPosition">
-                            <el-input v-model="queryParams.keyWordData[fieldName]"
-                                :placeholder="`${td('da.qualityTaskLog.inputPlaceholder')} ${getFieldLabel(fieldName)}`" clearable
-                                class="el-form-input-width" />
-                        </el-form-item>
-                    </template>
-                    <!-- More/collapse button -->
-                    <el-form-item v-if="columnFields.length > 3" :label-position="labelPosition">
-                        <el-button type="text" @click="toggleMore">
-                            {{ showMoreFields ? td('da.qualityTaskLog.problemData.collapse') : td('da.qualityTaskLog.problemData.more') }}
-                            <el-icon>
-                                <ArrowUp v-if="showMoreFields" />
-                                <ArrowDown v-else />
-                            </el-icon>
-                        </el-button>
-                    </el-form-item>
-
-                    <!-- Query/reset buttons -->
-                    <el-form-item :label-position="labelPosition">
-                        <el-button plain type="primary" @click="handleQuery" @mousedown.prevent>
-                            <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-                        </el-button>
-                        <el-button @click="resetQuery" @mousedown.prevent>
-                            <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-                        </el-button>
-                    </el-form-item>
-                </el-form>
-            </el-form>
-            <el-row align="middle" justify="space-between" style="width: 100%">
-                <el-col :span="12">
-                    <el-space>
-                        <el-button link type="danger" :icon="SemiSelect" :disabled="selectedRows.length === 0"
-                            @click="addIgnore">
-                            {{ td('da.qualityTaskLog.problemData.batchIgnore') }}
-                        </el-button>
-                        <el-button link type="info" :icon="SemiSelect">{{ td('da.qualityTaskLog.problemData.batchReFix') }}</el-button>
-                        <el-button link type="info" :icon="RefreshLeft">{{ td('da.qualityTaskLog.problemData.batchRevokeIgnored') }}</el-button>
-                        <el-button link type="info" :icon="RefreshLeft">{{ td('da.qualityTaskLog.problemData.batchRevokeDeferred') }}</el-button>
-                        <el-button link type="info" :icon="RefreshLeft">{{ td('da.qualityTaskLog.problemData.batchReturn') }}</el-button>
-                    </el-space>
-                </el-col>
-            </el-row>
-        </div>
-
-        <el-table :data="filteredData" border style="width: 100%; " @selection-change="handleSelectionChange"
-            height="55vh" v-loading="loading">
-            <el-table-column type="selection" width="50" align="center" />
-            <el-table-column :label="td('da.qualityTaskLog.problemData.problemData')" align="center" width="300" :show-overflow-tooltip="{effect: 'light'}">
-                <template #default="scope">
-                    <div class="data-field" :title="td('da.qualityTaskLog.problemData.viewAll')" @click="openDetails(scope.row)">
-                        <div v-for="(item, index) in getLabelAndValueFromStr(obj.columnName, obj.rule, scope.row.dataJsonStr)"
-                            :key="index">
-                            {{ item }}
-                        </div>
-                    </div>
                 </template>
-            </el-table-column>
-            <!-- Evaluation field columns -->
-            <el-table-column :label="td('da.qualityTaskLog.problemData.evaluationField')" align="center" :show-overflow-tooltip="{effect: 'light'}" width="300">
-                <template #default="scope">
+                <!-- More/collapse button -->
+                <!-- Query/reset buttons -->
+              </template>
+              <template #actions>
+                <el-form-item v-if="columnFields.length > 3" :label-position="labelPosition">
+                    <el-button type="primary" link @click="toggleMore">
+                        {{ showMoreFields ? td('da.qualityTaskLog.problemData.collapse') : td('da.qualityTaskLog.problemData.more') }}
+                        <el-icon>
+                            <ArrowUp v-if="showMoreFields" />
+                            <ArrowDown v-else />
+                        </el-icon>
+                    </el-button>
+                </el-form-item>
+                <el-form-item :label-position="labelPosition">
+                    <el-button
+                      plain
+                      type="primary"
+                      @click="handleQuery"
+                      @mousedown.prevent
+                    >
+                        <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
+                    </el-button>
+                    <el-button @click="resetQuery" @mousedown.prevent>
+                        <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
+                    </el-button>
+                </el-form-item>
+              </template>
+            </qt-search-bar>
+          </template>
+          <template #actions-data>
+            <div class="dialog-header">
+
+                        <el-row align="middle" justify="space-between" style="width: 100%">
+                            <el-col :span="12">
+                                <el-space>
+                                    <el-button
+                                      link
+                                      type="danger"
+                                      :icon="SemiSelect"
+                                      :disabled="selectedRows.length === 0"
+                                      @click="addIgnore"
+                                    >
+                                        {{ td('da.qualityTaskLog.problemData.batchIgnore') }}
+                                    </el-button>
+                                    <el-button link type="info" :icon="SemiSelect">{{ td('da.qualityTaskLog.problemData.batchReFix') }}</el-button>
+                                    <el-button link type="info" :icon="RefreshLeft">{{ td('da.qualityTaskLog.problemData.batchRevokeIgnored') }}</el-button>
+                                    <el-button link type="info" :icon="RefreshLeft">{{ td('da.qualityTaskLog.problemData.batchRevokeDeferred') }}</el-button>
+                                    <el-button link type="info" :icon="RefreshLeft">{{ td('da.qualityTaskLog.problemData.batchReturn') }}</el-button>
+                                </el-space>
+                            </el-col>
+                        </el-row>
+                    </div>
+          </template>
+          <qt-table
+            :columns="tableColumns"
+            ref="sharedTableRef1"
+            :data="filteredData"
+            border
+            style="width: 100%; "
+            @selection-change="handleSelectionChange"
+            height="55vh"
+            :loading="loading"
+            :refresh="getList"
+            v-model:page="queryParams.pageNum"
+            v-model:limit="queryParams.pageSize"
+            :total="total"
+            @pagination="getList"
+          >
+            <template #column2="scope">
+                <div class="data-field" :title="td('da.qualityTaskLog.problemData.viewAll')" @click="openDetails(scope.row)">
                     <div v-for="(item, index) in getLabelAndValueFromStr(obj.columnName, obj.rule, scope.row.dataJsonStr)"
-                        :key="index">
+                        :key="index"
+                    >
                         {{ item }}
                     </div>
-                </template>
-            </el-table-column>
-            <el-table-column :label="td('da.qualityTaskLog.problemData.severity')" align="center" prop="warningLevel" :show-overflow-tooltip="{effect: 'light'}">
-                <template #default="scope">
-                    <dict-tag :options="quality_warning_status" :value="obj?.rule?.warningLevel" />
-                </template>
+                </div>
+            </template>
+            <template #column3="scope">
+                <div v-for="(item, index) in getLabelAndValueFromStr(obj.columnName, obj.rule, scope.row.dataJsonStr)"
+                    :key="index"
+                >
+                    {{ item }}
+                </div>
+            </template>
+            <template #warningLevel="scope">
+                <qt-dict-tag :options="quality_warning_status" :value="obj?.rule?.warningLevel" />
+            </template>
+            <template #actions="scope">
+                <el-button
+                  v-if="scope.row.repair != 2"
+                  link
+                  type="primary"
+                  icon="CircleClose"
+                  @click="addIgnore(scope.row)"
+                >
+                    {{ td('da.qualityTaskLog.problemData.ignore') }}
+                </el-button>
 
-            </el-table-column>
-            <el-table-column :label="td('da.qualityTaskLog.problemData.isFixed')" align="center" prop="repair" :show-overflow-tooltip="{effect: 'light'}">
-                <template #default="scope">
-                    <dict-tag :options="quality_log_data_repair" :value="scope.row.repair" /></template>
-            </el-table-column>
-            <el-table-column :label="td('da.qualityTaskLog.problemData.errorDesc')" align="center" prop="errDescription" :show-overflow-tooltip="{effect: 'light'}" width="300">
-                <template #default="scope">
+                <el-button
+                  link
+                  type="primary"
+                  icon="Edit"
+                  @click="addComment(scope.row)"
+                >
+                    {{ td('da.qualityTaskLog.problemData.addRemark') }}
+                </el-button>
 
-                    {{ obj.rule.errDescription || '-' }}
-                </template>
-            </el-table-column>
+                <el-button
+                  v-if="scope.row.repair == 0"
+                  link
+                  type="primary"
+                  icon="Tools"
+                  @click="openupDetails(scope.row)"
+                >
+                    {{ td('da.qualityTaskLog.problemData.handle') }}
+                </el-button>
+            </template>
 
-            <el-table-column :label="td('da.qualityTaskLog.problemData.fixSuggestion')" align="center" prop="suggestion" :show-overflow-tooltip="{effect: 'light'}" width="300">
-                <template #default="scope">
-                    {{ obj.rule?.suggestion || '-' }}
-                </template>
-            </el-table-column>
+            <template #dictRepair="{ row }">
+              <qt-dict-tag :options="quality_log_data_repair" :value="row.repair" />
+            </template>
+          </qt-table>
+        </qt-wrap>
 
-            <el-table-column :label="td('da.qualityTaskLog.problemData.evaluationDate')" align="center" prop="time" width="100">
-                <template #default="scope">
-                    {{ scope.row.time ? moment(scope.row.time).format('YYYY-MM-DD') : '-' }}
-                </template>
-            </el-table-column>
-            <el-table-column :label="td('common.texts.remark')" align="center" prop="remark" :show-overflow-tooltip="{effect: 'light'}" width="300">
-                <template #default="scope">
-                    {{ scope.row.remark || '-' }}
-                </template>
-            </el-table-column>
-            <el-table-column :label="td('common.texts.operation')" align="center" width="240" fixed="right">
-                <template #default="scope">
-                    <el-button link type="primary" v-if="scope.row.repair != 2" @click="addIgnore(scope.row)"
-                        icon="CircleClose">
-                        {{ td('da.qualityTaskLog.problemData.ignore') }}
-                    </el-button>
-
-                    <el-button link type="primary" @click="addComment(scope.row)" icon="Edit">
-                        {{ td('da.qualityTaskLog.problemData.addRemark') }}
-                    </el-button>
-
-                    <el-button link type="primary" @click="openupDetails(scope.row)" icon="Tools"
-                        v-if="scope.row.repair == 0">
-                        {{ td('da.qualityTaskLog.problemData.handle') }}
-                    </el-button>
-                </template>
-
-            </el-table-column>
-        </el-table>
-        <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum"
-            v-model:limit="queryParams.pageSize" @pagination="getList" />
         <template #footer>
             <el-button @click="close">{{ td('common.button.close') }}</el-button>
         </template>
         <ProblemDataDetailDialog ref="detailDialogRef" />
         <updateDataDialog ref="updateDialogRef" @ok="onSave" />
-        <el-dialog v-model="commentDialogVisible" :title="td('da.qualityTaskLog.problemData.remarkTitle')" width="800px" @close="resetComment">
+        <el-dialog
+          v-model="commentDialogVisible"
+          :title="td('da.qualityTaskLog.problemData.remarkTitle')"
+          width="800px"
+          @close="resetComment"
+        >
             <el-form :model="commentForm" label-width="80px" :label-position="labelPosition">
                 <el-form-item :label="td('common.texts.remark')" :label-position="labelPosition">
-                    <el-input type="textarea" v-model="commentForm.comment" rows="4" :placeholder="td('da.qualityTaskLog.problemData.remarkPlaceholder')" />
+                    <el-input
+                      type="textarea"
+                      v-model="commentForm.comment"
+                      rows="4"
+                      :placeholder="td('da.qualityTaskLog.problemData.remarkPlaceholder')"
+                    />
                 </el-form-item>
             </el-form>
             <template #footer>
@@ -180,6 +228,7 @@
 
 <script setup>
 import useDefaultLang from "@/composables/useDefaultLang"
+
 import {
     SemiSelect,
     RefreshLeft,
@@ -189,17 +238,16 @@ import {
     InfoFilled,
 } from '@element-plus/icons-vue'
 import moment from 'moment'
+
 import { ref, computed, getCurrentInstance } from 'vue'
+
 import updateDataDialog from './problemDataEdit.vue'
 import ProblemDataDetailDialog from './problemDataDetail.vue'
 import { pageErrorData, updateErrorData } from "@/api/da/quality/qualityTaskLog"
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance()
-const { quality_warning_status, quality_log_data_repair } = proxy.useDict(
-    'quality_warning_status',
-    'quality_log_data_repair'
-)
+const { quality_warning_status } = proxy.useDict('quality_warning_status');
 // Parse columnName to array
 const columnFields = computed(() => {
     return obj.value.columnName
@@ -448,6 +496,100 @@ const filteredData = computed(() => {
 
 // Expose methods
 defineExpose({ open, close })
+
+// Table instances and pagination state for the shared list components.
+const sharedTableRef1 = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
+
+const tableColumns = computed(() => reactive([
+  {
+    type: "selection",
+    width: 50,
+    align: "center",
+    minWidth: 50,
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.problemData.problemData'),
+    align: "center",
+    width: 300,
+    showOverflowTooltip: {effect: 'light'},
+    slot: "column2",
+    minWidth: 300,
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.problemData.evaluationField'),
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+    width: 300,
+    slot: "column3",
+    minWidth: 300,
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.problemData.severity'),
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+    columnKey: "warningLevel",
+    slot: "warningLevel",
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.problemData.isFixed'),
+    align: "center",
+    columnKey: "repair",
+    showOverflowTooltip: {effect: 'light'},
+    slot: "dictRepair",
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.problemData.errorDesc'),
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+    width: 300,
+    columnKey: "errDescription",
+    formatter: () => (unref(obj).rule.errDescription || '-'),
+    minWidth: 300,
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.problemData.fixSuggestion'),
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+    width: 300,
+    columnKey: "suggestion",
+    formatter: () => (unref(obj).rule?.suggestion || '-'),
+    minWidth: 300,
+  },
+  {
+    label: unref(td)('da.qualityTaskLog.problemData.evaluationDate'),
+    align: "center",
+    width: 100,
+    columnKey: "time",
+    formatter: (row) => (row.time ? unref(moment)(row.time).format('YYYY-MM-DD') : '-'),
+    minWidth: 100,
+  },
+  {
+    label: unref(td)('common.texts.remark'),
+    align: "center",
+    prop: "remark",
+    showOverflowTooltip: {effect: 'light'},
+    width: 300,
+    formatter: formatTableCell,
+    minWidth: 300,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    width: 240,
+    fixed: "right",
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
+
+// Keep dictionary refs in the page while using configured table columns.
+const { quality_log_data_repair } = getCurrentInstance().proxy.useDict("quality_log_data_repair");
 </script>
 
 <style scoped>
@@ -455,7 +597,7 @@ defineExpose({ open, close })
     display: flex;
     flex-direction: column;
     align-items: center;
-    color: #333;
+    color: var(--qt-text-primary);
     cursor: pointer;
     max-height: 80px;
     overflow-y: scroll;
@@ -463,7 +605,7 @@ defineExpose({ open, close })
     -ms-overflow-style: none;
     background-color: #c3dcfd;
     border-radius: 5px;
-    padding: 8px;
+    padding: var(--qt-space-2);
     box-sizing: border-box;
     text-align: center;
 }
@@ -483,8 +625,8 @@ defineExpose({ open, close })
 .popover-line {
     line-height: 24px;
     border-bottom: 1px solid #eee;
-    padding: 4px 0;
-    color: #333;
+    padding: var(--qt-space-1) 0;
+    color: var(--qt-text-primary);
 }
 
 .popover-line:last-child {
@@ -492,12 +634,12 @@ defineExpose({ open, close })
 }
 
 .dialog-header {
-    padding-bottom: 12px;
-    border-bottom: 1px solid #ebeef5;
+    padding-bottom: var(--qt-space-3);
+    border-bottom: 1px solid var(--qt-element-fixed-table-border);
 }
 
 .advanced-filters {
-    margin-top: 8px;
+    margin-top: var(--qt-space-2);
 }
 
 .filter-form {

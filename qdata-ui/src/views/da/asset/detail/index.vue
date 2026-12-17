@@ -24,220 +24,66 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <div class="pagecont-top" v-show="showSearch" style="padding-bottom: 15px">
-      <div class="infotop">
-        <div class="infotop-title mb15">
-          {{ daAssetDetail?.name }}
+    <DetailInfo
+      :show="showSearch"
+      :data="daAssetDetail"
+      :header="{
+        className: 'clearfixs',
+        idKey: 'id',
+        nameKey: 'name',
+        statusKey: 'status',
+        statusOptions: da_assets_status,
+      }"
+      :items="detailItems"
+      :mode="'free'"
+    >
+      <template #belongInfo="{ data }">
+        <div class="flex-center text-ellipsis">
+          <img :src="getAssetIconPath(data.themeDomainIcon, 'data-section-default-icon-small.svg')" alt="" width="16" class="mr5 ml5">
+          <span class="mr5">{{ data.dataSectionName || '-' }}</span>
+          <span class="mr5"> / </span>
+          <span>{{ data.themeDomainName || '-' }}</span>
         </div>
-        <el-row :gutter="2">
-          <el-col :span="8">
-            <div class="infotop-row border-top">
-              <div class="infotop-row-lable">{{ td('common.texts.number') }}</div>
-              <div class="infotop-row-value">
-                {{ daAssetDetail.id || "-" }}
-              </div>
-            </div>
-          </el-col>
-          <el-col :span="desc.span || 8" v-for="desc in descList" :key="desc.label" style="margin-bottom: 2px">
-            <div class="infotop-row border-top">
-              <div class="infotop-row-lable">{{ desc.label }}</div>
-              <div class="infotop-row-value">
-                <span v-if="desc.key == 'daAssetThemeRelList'">{{desc.value.length > 0 ? desc.value.map((ele) =>
-                  ele.themeName).join(", ") : "-"}}</span>
-                <span v-else-if="desc.key == 'status'"><dict-tag :options="da_assets_status"
-                    :value="desc.value" /></span>
-                <span class="li-type" v-else-if="desc.key == 'type'"
-                  :style="{ color: desc.value == 2 ? '#c0d043' : desc.value == 1 ? '#21a3dd' : desc.value == 7 ? '#edce2e' : '' }">
-                  <img v-if="desc.value == 2" src="@/assets/images/da/asset/icon-ds-api-one.svg" alt="" />
-                  <img v-if="desc.value == 1" src="@/assets/images/da/asset/icon-ds-api-three.svg" alt="" />
-                  <img v-if="desc.value == 7" src="@/assets/images/da/asset/icon-ds-api-five.svg" alt="" />
-                  {{ desc.value == 2 ? "api" : desc.value == 1 ? td('da.assetDetail.detail.dbTable') : desc.value == 7 ? td('da.assetDetail.detail.file') : "-" }}
-                </span>
-                <span v-else>{{ desc.value || "-" }}</span>
-              </div>
-            </div>
-          </el-col>
-        </el-row>
-        <el-col :span="24">
-          <div class="infotop-row border-top">
-            <div class="infotop-row-lable">{{ td('common.texts.description') }}</div>
-            <div class="infotop-row-value">
-              <span class="ellipsis-2">
-                {{ daAssetDetail.description || "-" }}
-              </span>
-            </div>
-          </div>
-        </el-col>
-        <el-row :gutter="2" v-if="daAssetDetail.type == 1">
-          <template v-if="daAssetDetail.type == 1">
-            <el-col :span="8" style="margin: 2px 0;">
-              <div class="infotop-row border-top">
-                <div class="infotop-row-lable">{{ td('da.assetDetail.detail.datasource') }}</div>
-                <div class="infotop-row-value">
-                  {{ daAssetDetail.datasourceName || "-" }}
-                </div>
-              </div>
-            </el-col>
-            <el-col :span="8">
-              <div class="infotop-row border-top" style="margin: 2px 0;">
-                <div class="infotop-row-lable">{{ td('da.assetDetail.detail.tableDesc') }}</div>
-                <div class="infotop-row-value">
-                  {{ daAssetDetail.tableComment || "-" }}
-                </div>
-              </div>
-            </el-col>
-          </template>
-          <el-col :span="8">
-            <div class="infotop-row border-top" style="margin: 2px 0;">
-              <div class="infotop-row-lable">{{ td('da.assetDetail.detail.englishName') }}</div>
-              <div class="infotop-row-value">{{ daAssetDetail.tableName }}</div>
-            </div>
-          </el-col>
-          <template v-if="daAssetDetail.type == 2">
-            <el-col :span="8" style="margin: 2px 0;">
-              <div class="infotop-row border-top">
-                <div class="infotop-row-lable">{{ td('da.assetDetail.detail.appName') }}</div>
-                <div class="infotop-row-value">
-                  {{ daAssetDetail?.daAssetApi?.appName || "-" }}
-                </div>
-              </div>
-            </el-col>
-            <el-col :span="8">
-              <div class="infotop-row border-top">
-                <div class="infotop-row-lable">{{ td('da.assetDetail.detail.developer') }}</div>
-                <div class="infotop-row-value">
-                  {{ daAssetDetail?.daAssetApi?.developerName || "-" }}
-                </div>
-              </div>
-            </el-col>
-            <el-col :span="8">
-              <div class="infotop-row border-top">
-                <div class="infotop-row-lable">{{ td('da.assetDetail.detail.serviceUrl') }}</div>
-                <div class="infotop-row-value">
-                  {{ daAssetDetail?.daAssetApi?.url || "-" }}
-                </div>
-              </div>
-            </el-col>
-            <el-col :span="8" style="margin: 2px 0;">
-              <div class="infotop-row border-top">
-                <div class="infotop-row-lable">{{ td('da.assetDetail.detail.requestType') }}</div>
-                <div class="infotop-row-value">
-                  <dict-tag :options="da_asset_api_method" :value="daAssetDetail.daAssetApi.httpMethod" />
-                </div>
-              </div>
-            </el-col>
-          </template>
-          <template v-if="daAssetDetail.type == 3">
-            <el-col :span="8" style="margin: 2px 0;">
-              <div class="infotop-row border-top">
-                <div class="infotop-row-lable">{{ td('da.assetDetail.detail.serviceType') }}</div>
-                <div class="infotop-row-value">
-                  <dict-tag :options="da_asset_gis_type" :value="daAssetDetail?.daAssetGis?.type" />
-                </div>
-              </div>
-            </el-col>
-            <el-col :span="8">
-              <div class="infotop-row border-top">
-                <div class="infotop-row-lable">{{ td('da.assetDetail.detail.serviceUrl') }}</div>
-                <div class="infotop-row-value">
-                  {{ daAssetDetail?.daAssetGis?.url || "-" }}
-                </div>
-              </div>
-            </el-col>
-          </template>
-          <template v-if="daAssetDetail.type == 4">
-            <el-col :span="8" style="margin: 2px 0;">
-              <div class="infotop-row border-top">
-                <div class="infotop-row-lable">{{ td('da.assetDetail.detail.fileType') }}</div>
-                <div class="infotop-row-value">
-                  {{ daAssetDetail?.daAssetGeo?.fileType || "-" }}
-                </div>
-              </div>
-            </el-col>
-            <el-col :span="8">
-              <div class="infotop-row border-top">
-                <div class="infotop-row-lable">{{ td('da.assetDetail.detail.uploadFile') }}</div>
-                <div class="infotop-row-value">
-                  {{ daAssetDetail.daAssetGeo?.fileUrl || "-" }}
-                </div>
-              </div>
-            </el-col>
-          </template>
-          <template v-if="daAssetDetail.type == 5">
-            <el-col :span="8" style="margin: 2px 0;">
-              <div class="infotop-row border-top">
-                <div class="infotop-row-lable">{{ td('da.assetDetail.detail.platform') }}</div>
-                <div class="infotop-row-value">
-                  {{ daAssetDetail?.daAssetVideo?.platform || "-" }}
-                </div>
-              </div>
-            </el-col>
-            <el-col :span="8">
-              <div class="infotop-row border-top">
-                <div class="infotop-row-lable">{{ td('da.assetDetail.detail.platformIp') }}</div>
-                <div class="infotop-row-value">
-                  {{ daAssetDetail?.daAssetVideo?.ip || "-" }}
-                </div>
-              </div>
-            </el-col>
-            <el-col :span="8">
-              <div class="infotop-row border-top">
-                <div class="infotop-row-lable">{{ td('da.assetDetail.detail.platformPort') }}</div>
-                <div class="infotop-row-value">
-                  {{ daAssetDetail?.daAssetVideo?.port || "-" }}
-                </div>
-              </div>
-            </el-col>
-            <el-col :span="8" style="margin: 2px 0;">
-              <div class="infotop-row border-top">
-                <div class="infotop-row-lable">{{ td('da.assetDetail.detail.cameraCode') }}</div>
-                <div class="infotop-row-value">
-                  {{ daAssetDetail?.daAssetVideo?.config?.cameraCode || "-" }}
-                </div>
-              </div>
-            </el-col>
-            <el-col :span="8">
-              <div class="infotop-row border-top">
-                <div class="infotop-row-lable">{{ td('da.assetDetail.detail.cameraName') }}</div>
-                <div class="infotop-row-value">
-                  {{ daAssetDetail?.daAssetVideo?.config?.cameraName || "-" }}
-                </div>
-              </div>
-            </el-col>
-            <el-col :span="8">
-              <div class="infotop-row border-top">
-                <div class="infotop-row-lable">{{ td('da.assetDetail.detail.publicKey') }}</div>
-                <div class="infotop-row-value">
-                  {{ daAssetDetail?.daAssetVideo?.config?.appkey || "-" }}
-                </div>
-              </div>
-            </el-col>
-            <el-col :span="8" style="margin: 2px 0;">
-              <div class="infotop-row border-top">
-                <div class="infotop-row-lable">{{ td('da.assetDetail.detail.privateKey') }}</div>
-                <div class="infotop-row-value">
-                  {{ daAssetDetail?.daAssetVideo?.config?.appSecret || "-" }}
-                </div>
-              </div>
-            </el-col>
-          </template>
-        </el-row>
-      </div>
-    </div>
+      </template>
+      <template #dataSection="{ data }">
+        <div class="flex-center text-ellipsis">
+          <img :src="getAssetIconPath(data.dataSectionIcon, 'data-section-default-icon-small.svg')" alt="" width="16" class="mr5">
+          <span>{{ data.dataSectionName || '-' }}</span>
+        </div>
+      </template>
+    </DetailInfo>
     <div class="pagecont-bottom">
-      <el-tabs v-model="activeName" class="demo-tabs" @tab-click="handleClick"
-        v-if="!daAssetDetail.daAssetFiles || ['.xlsx', '.xls', '.csv'].includes(daAssetDetail.daAssetFiles.type)">
-        <el-tab-pane v-for="pane in tabPanes" :key="pane.name" :label="pane.label" :name="pane.name">
-          <component v-if="activeName === pane.name" :is="pane.component" :form1="daAssetDetail" />
-        </el-tab-pane>
+      <el-tabs
+        v-model="activeName"
+        class="demo-tabs"
+        v-if="
+          !daAssetDetail.daAssetFiles ||
+          ['.xlsx', '.xls', '.csv'].includes(daAssetDetail.daAssetFiles.type)
+        "
+      >
+        <qt-tab-pane
+          v-for="pane in tabPanes"
+          :key="pane.name"
+          :label="pane.label"
+          :name="pane.name"
+          :tip="pane.tip"
+        >
+          <component
+            v-if="activeName === pane.name"
+            :is="pane.component"
+            v-bind="pane.props || {}"
+            :form1="daAssetDetail"
+          />
+        </qt-tab-pane>
       </el-tabs>
     </div>
   </div>
 </template>
 <script setup name="DaAsset">
-import useDefaultLang from "@/composables/useDefaultLang"
 import { getDaAsset } from "@/api/da/asset/asset";
 import { useRoute } from "vue-router";
+import { ElMessage } from "element-plus";
+import DetailInfo from "@/components/QtDetailHeader/index.vue";
 import ComponentOne from "./table/column.vue";
 import DataQualityControl from "./table/quality.vue";
 import ComponentTwo from "./table/preview.vue";
@@ -245,101 +91,238 @@ import ComponentThree from "./api/simulation.vue";
 import authParams from "./api/authParams";
 import RequestParamsForm from "./api/requestParamsForm";
 import ResponseFormatConfig from "./api/responseFormatConfig";
-import lineage from "./table/lineage.vue";
 import info from "./info.vue";
+import { formatHierarchyDisplayName, getTableTypeIconPath, getAssetIconPath, formatTableTypeDictWithIcon } from "@/utils/dm/utils";
+import {
+  ref,
+  reactive,
+  computed,
+  getCurrentInstance,
+  watch,
+  onMounted,
+  onBeforeUnmount,
+  toRefs,
+  onActivated,
+} from "vue";
 
-const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
-const { da_assets_status, da_asset_gis_type, da_asset_api_method } = proxy.useDict("da_assets_status", "da_asset_gis_type", "da_asset_api_method");
+const {
+  da_assets_status,
+  da_asset_gis_type,
+  da_asset_api_method,
+  da_asset_type,
+  dm_table_type,
+  dm_model_data_timeliness,
+} = proxy.useDict(
+  "da_assets_status",
+  "da_asset_gis_type",
+  "da_asset_api_method",
+  "da_asset_type",
+  "dm_table_type",
+  "dm_model_data_timeliness"
+  );
+
+const tableTypeDict = computed(() => formatTableTypeDictWithIcon(dm_table_type.value || []));
+
 const activeName = ref("0");
-function handleClick(tab) {
-  // Custom logic can be applied as needed
-  console.log("Tab clicked:", tab);
-}
 
-const descList = ref([
-  {
-    key: "catName",
-    label: td('da.assetDetail.detail.belongCat'),
-    value: "",
-  },
-  {
-    key: "type",
-    label: td('da.assetDetail.detail.type'),
-    value: "",
-  },
-  {
-    key: "daAssetThemeRelList",
-    label: td('da.assetDetail.detail.belongTopic'),
-    value: "",
-  },
-  {
-    key: "tag",
-    label: td('da.assetDetail.detail.dataTag'),
-    value: "",
-  },
-  {
-    key: "status",
-    label: td('common.texts.status'),
-    value: "",
-  },
+const detailItems = computed(() => {
+  const data = daAssetDetail.value;
+  const type = String(data.type);
 
-]);
+  if (type === "1") {
+    // 数据库表
+    return [
+      { label: "表名称", key: "tableName", ellipsisClass: "ellipsis" },
+      {
+        label: "资产类型",
+        key: "type",
+        dictOptions: da_asset_type.value,
+        ellipsisClass: "ellipsis",
+      },
+      {
+        label: "归属信息",
+        key: "belongInfo",
+        slot: "belongInfo",
+        ellipsisClass: "ellipsis",
+      },
+      { label: "描述", key: "description", span: 24, ellipsisClass: "ellipsis",className: "mt2 mb2", },
+      {
+        label: "表类型",
+        key: "tableType",
+        dictOptions: tableTypeDict.value,
+        ellipsisClass: "ellipsis",
+      },
+      {
+        label: "数据时效",
+        key: "dataTimeliness",
+        dictOptions: dm_model_data_timeliness.value,
+        ellipsisClass: "ellipsis",
+      },
+      { label: "更新时间", key: "updateTime", ellipsisClass: "ellipsis" },
+    ];
+  } else if (type === "2") {
+    // API
+    return [
+      { label: "应用名称", key: "appName", ellipsisClass: "ellipsis" },
+      {
+        label: "业务板块",
+        key: "dataSection",
+        slot: "dataSection",
+        ellipsisClass: "ellipsis",
+      },
+      { label: "主题域", key: "themeDomainName", ellipsisClass: "ellipsis" },
+      { label: "描述", key: "description", span: 24, ellipsisClass: "ellipsis" ,className: "mt2 mb2",},
+      { label: "创建人", key: "createBy", ellipsisClass: "ellipsis" },
+      { label: "创建时间", key: "createTime", ellipsisClass: "ellipsis" },
+      { label: "更新时间", key: "updateTime", ellipsisClass: "ellipsis" },
+    ];
+  } else if (type === "7" || type === "4") {
+    // 文件
+    return [
+      { label: "文件名称", key: "name", ellipsisClass: "ellipsis" },
+      {
+        label: "业务板块",
+        key: "dataSection",
+        slot: "dataSection",
+        ellipsisClass: "ellipsis",
+      },
+      { label: "主题域", key: "themeDomainName", ellipsisClass: "ellipsis" },
+      { label: "描述", key: "description", span: 24, ellipsisClass: "ellipsis" ,className: "mt2 mb2",},
+      { label: "创建人", key: "createBy", ellipsisClass: "ellipsis" },
+      { label: "创建时间", key: "createTime", ellipsisClass: "ellipsis" },
+      { label: "更新时间", key: "updateTime", ellipsisClass: "ellipsis" },
+    ];
+  }
 
-// Computed property to generate tab pane array
+  // 默认展示
+  return [
+    { label: "所属类目", key: "catName", ellipsisClass: "ellipsis" },
+    {
+      label: "资产类型",
+      key: "type",
+      dictOptions: da_asset_type.value,
+      ellipsisClass: "ellipsis",
+    },
+    {
+      label: "所属主题",
+      formatter: (_, data) =>
+        Array.isArray(data?.daAssetThemeRelList) &&
+        data.daAssetThemeRelList.length
+          ? data.daAssetThemeRelList.map((ele) => ele.themeName).join(", ")
+          : "-",
+      ellipsisClass: "ellipsis",
+    },
+  ];
+});
+
+// 计算属性生成 tab pane 数组
 const tabPanes = computed(() => {
-  console.log("🚀 ~ tabPanes ~ daAssetDetail.value.type:", daAssetDetail.value.type);
+  console.log(
+    "🚀 ~ tabPanes ~ daAssetDetail.value.type:",
+    daAssetDetail.value.type
+  );
   switch (daAssetDetail.value.type) {
     case "1":
       return [
-        { label: td('da.assetDetail.detail.assetFields'), name: "0", component: ComponentOne },
-        { label: td('da.assetDetail.detail.assetPreview'), name: "2", component: ComponentTwo },
-        { label: td('da.assetDetail.detail.assetQuality'), name: '3', component: DataQualityControl },
-        // { label: 'Asset Lineage', name: '4', component: lineage },
-        { label: td('da.assetDetail.detail.assetOverview'), name: "5", component: info },
+        {
+          label: "资产字段",
+          name: "0",
+          component: ComponentOne,
+          tip: {
+            content:
+              "查看和编辑该资产的所有字段信息，包括中文名、英文名、类型、长度等",
+          },
+        },
+        {
+          label: "资产预览",
+          name: "2",
+          component: ComponentTwo,
+          tip: { content: "查看该资产的实时数据样例，帮助理解数据内容" },
+        },
+        {
+          label: "资产质量",
+          name: "3",
+          component: DataQualityControl,
+          tip: {
+            content: "查看该资产的数据质量指标，如完整性、准确性、一致性等",
+          },
+        },
+        {
+          label: "资产概览",
+          name: "5",
+          component: info,
+          tip: {
+            content: "查看该资产的整体信息，如创建时间 、责任人、访问次数等",
+          },
+        },
       ];
     case "2":
       return [
-        { label: td('da.assetDetail.detail.authParams'), name: "0", component: authParams },
-        { label: td('da.assetDetail.detail.requestParams'), name: "1", component: RequestParamsForm },
-        { label: td('da.assetDetail.detail.responseFormat'), name: "2", component: ResponseFormatConfig },
-        { label: td('da.assetDetail.detail.previewData'), name: "3", component: ComponentThree },
-        { label: td('da.assetDetail.detail.assetOverview'), name: "4", component: info },
-
+        {
+          label: "鉴权参数",
+          name: "0",
+          component: authParams,
+          tip: {
+            content:
+              "查看调用该接口所需的认证信息，如 Token、AppKey、签名算法等",
+          },
+        },
+        {
+          label: "请求参数",
+          name: "1",
+          component: RequestParamsForm,
+          tip: {
+            content: "查看调用该接口时需要传入的参数，如 key、location 等",
+          },
+        },
+        {
+          label: "返回格式",
+          name: "2",
+          component: ResponseFormatConfig,
+          tip: {
+            content:
+              "查看接口返回的数据结构，如 JSON、XML 格式，包含字段名、类型、示例等",
+          },
+        },
+        {
+          label: "预览数据",
+          name: "3",
+          component: ComponentThree,
+          tip: { content: "查看该接口的实际返回数据样例，帮助理解数据内容" },
+        },
+        {
+          label: "资产概览",
+          name: "4",
+          component: info,
+          tip: {
+            content: "查看该资产的整体信息，如创建时间、责任人、访问次数等",
+          },
+        },
       ];
     case "3":
-      return [{ label: td('da.assetDetail.detail.assetOverview'), name: "0", component: info }];
+      return [{ label: "资产概览", name: "0", component: info }];
     case "4":
       return [
-        { label: td('da.assetDetail.detail.assetOverview'), name: "0", component: info },
-        { label: td('da.assetDetail.detail.assetPreview'), name: "1", component: ComponentTwo },
-      ];
-    case "5":
-      return [{ label: td('da.assetDetail.detail.assetOverview'), name: "0", component: info }];
-    case "6":
-      return [
-        { label: td('da.assetDetail.detail.assetOverview'), name: "0", component: info },
-        { label: td('da.assetDetail.detail.assetFields'), name: "1", component: ComponentOne },
-        { label: td('da.assetDetail.detail.assetPreview'), name: "2", component: ComponentTwo },
+        { label: "资产概览", name: "0", component: info },
+        { label: "资产预览", name: "1", component: ComponentTwo },
       ];
     case "7":
-      return [{ label: td('da.assetDetail.detail.assetOverview'), name: "0", component: info }];
+      return [{ label: "资产概览", name: "0", component: info }];
     default:
   }
 });
 const showSearch = ref(true);
 const route = useRoute();
 let id = route.query.id || null;
-// Watch id changes
+// 监听 id 变化
 watch(
   () => route.query.id,
   (newId) => {
-    if (route.path == '/da/asset/detail') {
-      id = newId || null; // If ID is empty, use default value 1
-      getDaAssetDetailById();
-    }
+    id = newId || null; // 如果 id 为空，使用默认值 1
+    getDaAssetDetailById();
   },
-  { immediate: true } // `immediate` for true means that when the page is loaded, watch
+  { immediate: true } // `immediate` 为 true 表示页面加载时也会立即执行一次 watch
 );
 const data = reactive({
   daAssetDetail: {},
@@ -348,7 +331,7 @@ const data = reactive({
 
 const { daAssetDetail } = toRefs(data);
 
-/** Complex detail page top form query */
+/** 复杂详情页面上方表单查询 */
 function getDaAssetDetailById() {
   if (!id) {
     return;
@@ -356,27 +339,19 @@ function getDaAssetDetailById() {
   const _id = id;
   getDaAsset(_id).then((response) => {
     daAssetDetail.value = response.data;
-    descList.value.forEach((item) => {
-      item.value = response.data[item.key];
-    });
-    if (response.data.type == "5") {
-      daAssetDetail.value.daAssetVideo.config = JSON.parse(response.data.daAssetVideo.config);
-    }
   });
 }
 
 onActivated(() => {
   activeName.value = "0";
   getDaAssetDetailById();
-  // listDaAssetColumn();
 });
 onBeforeUnmount(() => {
-  // Clear parameters or reset state
+  // 清空参数或重置状态
   data.daAssetDetail = {};
   data.form = {};
-  activeName.value = "0"; // Reset tab page
+  activeName.value = "0"; // 重置tab页
 });
-// listDaAssetColumn();
 </script>
 <style lang="scss" scoped>
 .li-type {
@@ -387,6 +362,8 @@ onBeforeUnmount(() => {
     width: 18px;
     margin: 0 5px;
   }
-
+}
+.pagecont-bottom {
+  min-height: calc(100vh - 340px) !important;
 }
 </style>

@@ -21,7 +21,6 @@
  *
  * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
  */
-
 package tech.qiantong.qdata.common.database.dialect;
 
 
@@ -38,8 +37,7 @@ import tech.qiantong.qdata.common.database.core.DbColumn;
 import tech.qiantong.qdata.common.database.core.DbName;
 import tech.qiantong.qdata.common.database.core.DbTable;
 import tech.qiantong.qdata.common.database.exception.DataQueryException;
-import tech.qiantong.qdata.common.database.utils.DatabaseUtil;
-import tech.qiantong.qdata.common.utils.MessageUtils;
+import tech.qiantong.qdata.common.database.utils.*;
 
 import javax.sql.DataSource;
 import java.security.Security;
@@ -47,13 +45,12 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
  * <P>
- * Purpose:
+ * 用途:
  * </p>
  *
  * @author: FXB
@@ -61,6 +58,92 @@ import java.util.stream.Collectors;
  **/
 @Slf4j
 public class DM8Dialect extends AbstractDbDialect {
+
+    @Override
+    public String getPrimaryKeys(DbQueryProperty property) {
+        // 批量读取主键约束，兼容目录中约束类型的大小写。
+        return "SELECT k.TABLE_NAME AS TABLENAME, k.COLUMN_NAME AS COLNAME " +
+                "FROM ALL_CONSTRAINTS c JOIN ALL_CONS_COLUMNS k " +
+                "ON k.OWNER = c.OWNER AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME " +
+                "AND k.TABLE_NAME = c.TABLE_NAME " +
+                "WHERE UPPER(c.CONSTRAINT_TYPE) = 'P' AND UPPER(c.OWNER) = UPPER(:dbName) " +
+                "AND k.TABLE_NAME IN (:tableNames) ORDER BY k.TABLE_NAME, k.POSITION";
+    }
+
+    /**
+     * 返回当前数据库使用的 JDBC 驱动类名。
+     */
+    @Override
+    public String getDriver() {
+        return "dm.jdbc.driver.DmDriver";
+    }
+
+    @Override
+    public String formatDateTimeLiteral(String value) {
+        // 达梦兼容 Oracle，同样受 NLS 会话参数影响，使用 TO_DATE 显式指定格式
+        return "TO_DATE('" + value + "', 'YYYY-MM-DD HH24:MI:SS')";
+    }
+
+    private static String escapeSqlLiteral(String value) {
+        return value == null ? "" : value.replace("'", "''");
+    }
+
+    @Override
+    public DbColumn toStandardColumn(DbColumn column) {
+        String type = normalizeTypeName(column == null ? null : column.getDataType());
+        switch (type) {
+            case "CHAR":
+            case "NCHAR":
+                return toStandardColumn(column, "CHAR");
+            case "VARCHAR":
+            case "VARCHAR2":
+            case "NVARCHAR":
+            case "NVARCHAR2":
+                return toStandardColumn(column, "VARCHAR2");
+            case "TEXT":
+            case "CLOB":
+            case "NCLOB":
+            case "LONG":
+            case "XML":
+                return toStandardColumn(column, "TEXT");
+            case "TINYINT":
+            case "SMALLINT":
+            case "INT":
+            case "INTEGER":
+            case "BIGINT":
+            case "DECIMAL":
+            case "NUMERIC":
+            case "NUMBER":
+                return toStandardColumn(column, "NUMBER");
+            case "FLOAT":
+            case "REAL":
+                return toStandardColumn(column, "FLOAT");
+            case "DOUBLE":
+                return toStandardColumn(column, "DOUBLE");
+            case "BIT":
+            case "BOOLEAN":
+                return toStandardColumn(column, "TINYINT");
+            case "DATE":
+                return toStandardColumn(column, "DATE");
+            case "TIME":
+                return toStandardColumn(column, "TIMESTAMP");
+            case "DATETIME":
+            case "TIMESTAMP":
+                return toStandardColumn(column, "DATETIME");
+            case "VARBINARY":
+            case "RAW":
+            case "LONG VARBINARY":
+            case "BLOB":
+            case "IMAGE":
+                return toStandardColumn(column, "BLOB");
+            case "JSON":
+                return toStandardColumn(column, "TEXT");
+            case "UUID":
+                return toStandardColumn(column, "VARCHAR2");
+            default:
+                return super.toStandardColumn(column);
+        }
+    }
 
     @Override
     public String metadataSchema(Connection connection, DbQueryProperty property)
@@ -85,12 +168,12 @@ public class DM8Dialect extends AbstractDbDialect {
                 "acc.COMMENTS AS COLCOMMENT " +
                 "FROM " +
                 "ALL_TAB_COLUMNS atc " +
-                "INNER JOIN ALL_COL_COMMENTS acc ON acc.COLUMN_NAME = atc.COLUMN_NAME AND acc.Table_Name = atc.Table_Name AND acc.OWNER = atc.OWNER " +
-                "LEFT JOIN DBA_CONS_COLUMNS dcc ON dcc.COLUMN_NAME = atc.COLUMN_NAME AND dcc.Table_Name = atc.Table_Name AND dcc.OWNER = atc.OWNER " +
+                "LEFT JOIN ALL_COL_COMMENTS acc ON acc.COLUMN_NAME = atc.COLUMN_NAME AND acc.Table_Name = atc.Table_Name AND acc.OWNER = atc.OWNER " +
+                "LEFT JOIN ALL_CONS_COLUMNS dcc ON dcc.COLUMN_NAME = atc.COLUMN_NAME AND dcc.Table_Name = atc.Table_Name AND dcc.OWNER = atc.OWNER " +
                 "LEFT JOIN ALL_CONSTRAINTS ac ON ac.CONSTRAINT_NAME = dcc.CONSTRAINT_NAME AND ac.Table_Name = atc.Table_Name AND ac.OWNER = atc.OWNER " +
                 "WHERE " +
-                "atc.OWNER =  '" + dbName + "'" +
-                "AND atc.TABLE_NAME = '" + tableName + "' " +
+                "UPPER(atc.OWNER) = UPPER('" + escapeSqlLiteral(dbName) + "') " +
+                "AND UPPER(atc.TABLE_NAME) = UPPER('" + escapeSqlLiteral(tableName) + "') " +
                 "ORDER BY atc.COLUMN_ID ASC";
     }
 //
@@ -132,17 +215,17 @@ public class DM8Dialect extends AbstractDbDialect {
                 "MAX(CASE WHEN ac.CONSTRAINT_TYPE = 'p' THEN 1 ELSE 0 END) AS COLKEY, " +
                 "acc.COMMENTS AS COLCOMMENT " +
                 "FROM ALL_TAB_COLUMNS atc " +
-                "INNER JOIN ALL_COL_COMMENTS acc ON acc.COLUMN_NAME = atc.COLUMN_NAME " +
+                "LEFT JOIN ALL_COL_COMMENTS acc ON acc.COLUMN_NAME = atc.COLUMN_NAME " +
                 "AND acc.Table_Name = atc.Table_Name " +
                 "AND acc.OWNER = atc.OWNER " +
-                "LEFT JOIN DBA_CONS_COLUMNS dcc ON dcc.COLUMN_NAME = atc.COLUMN_NAME " +
+                "LEFT JOIN ALL_CONS_COLUMNS dcc ON dcc.COLUMN_NAME = atc.COLUMN_NAME " +
                 "AND dcc.Table_Name = atc.Table_Name " +
                 "AND dcc.OWNER = atc.OWNER " +
                 "LEFT JOIN ALL_CONSTRAINTS ac ON ac.CONSTRAINT_NAME = dcc.CONSTRAINT_NAME " +
                 "AND ac.Table_Name = atc.Table_Name " +
                 "AND ac.OWNER = atc.OWNER " +
-                "WHERE atc.OWNER = '" + dbQueryProperty.getDbName() + "' " +
-                "AND atc.TABLE_NAME = '" + tableName + "' " +
+                "WHERE UPPER(atc.OWNER) = UPPER('" + escapeSqlLiteral(dbQueryProperty.getDbName()) + "') " +
+                "AND UPPER(atc.TABLE_NAME) = UPPER('" + escapeSqlLiteral(tableName) + "') " +
                 "GROUP BY atc.COLUMN_NAME, atc.COLUMN_ID, atc.DATA_DEFAULT, atc.NULLABLE, " +
                 "atc.DATA_TYPE, atc.DATA_LENGTH, atc.DATA_PRECISION, atc.DATA_SCALE, acc.COMMENTS " +
                 "ORDER BY atc.COLUMN_ID ASC";
@@ -163,7 +246,7 @@ public class DM8Dialect extends AbstractDbDialect {
                 "MAX(CASE WHEN ac.CONSTRAINT_TYPE = 'p' THEN 1 ELSE 0 END) AS COLKEY, " +
                 "acc.COMMENTS AS COLCOMMENT " +
                 "FROM ALL_TAB_COLUMNS atc " +
-                "INNER JOIN ALL_COL_COMMENTS acc ON acc.COLUMN_NAME = atc.COLUMN_NAME " +
+                "LEFT JOIN ALL_COL_COMMENTS acc ON acc.COLUMN_NAME = atc.COLUMN_NAME " +
                 "AND acc.Table_Name = atc.Table_Name " +
                 "AND acc.OWNER = atc.OWNER " +
                 "LEFT JOIN DBA_CONS_COLUMNS dcc ON dcc.COLUMN_NAME = atc.COLUMN_NAME " +
@@ -172,7 +255,7 @@ public class DM8Dialect extends AbstractDbDialect {
                 "LEFT JOIN ALL_CONSTRAINTS ac ON ac.CONSTRAINT_NAME = dcc.CONSTRAINT_NAME " +
                 "AND ac.Table_Name = atc.Table_Name " +
                 "AND ac.OWNER = atc.OWNER " +
-                "WHERE atc.OWNER = '" + dbQueryProperty.getDbName() + "' " +
+                "WHERE UPPER(atc.OWNER) = UPPER('" + escapeSqlLiteral(dbQueryProperty.getDbName()) + "') " +
                 "GROUP BY atc.TABLE_NAME, atc.COLUMN_NAME, atc.COLUMN_ID, atc.DATA_DEFAULT, atc.NULLABLE, " +
                 "atc.DATA_TYPE, atc.DATA_LENGTH, atc.DATA_PRECISION, atc.DATA_SCALE, acc.COMMENTS " +
                 "ORDER BY atc.COLUMN_ID ASC";
@@ -181,7 +264,7 @@ public class DM8Dialect extends AbstractDbDialect {
 
     @Override
     public String generateCheckTableExistsSQL(DbQueryProperty dbQueryProperty, String tableName) {
-        return "SELECT COUNT(*) FROM all_tables WHERE owner = '" + dbQueryProperty.getDbName() + "' AND table_name = '" + tableName.toUpperCase() + "'";
+        return "SELECT COUNT(*) FROM all_tables WHERE UPPER(owner) = UPPER('" + escapeSqlLiteral(dbQueryProperty.getDbName()) + "') AND UPPER(table_name) = UPPER('" + escapeSqlLiteral(tableName) + "')";
 
     }
 
@@ -192,7 +275,7 @@ public class DM8Dialect extends AbstractDbDialect {
 
     @Override
     public String buildTableNameByDbType(DbQueryProperty dbQueryProperty, String tableName) {
-        if(StringUtils.isNotEmpty(dbQueryProperty.getDbName())){
+        if (StringUtils.isNotEmpty(dbQueryProperty.getDbName())) {
             return quoteNamespace(dbQueryProperty.getDbName()) + "." + tableName;
         }
 
@@ -201,35 +284,28 @@ public class DM8Dialect extends AbstractDbDialect {
 
     @Override
     public List<String> someInternalSqlGenerator(DbQueryProperty dbQueryProperty, String tableName, String tableComment, List<DbColumn> dbColumnList) {
-        tableName = buildTableNameByDbType(dbQueryProperty, tableName);
-        List<String> sqlList = generateDmCreateSql(tableName, tableComment, dbColumnList);
+        List<String> sqlList = generateDmCreateSql(getTableName(dbQueryProperty, tableName), tableComment, dbColumnList);
 
         return sqlList;
     }
 
     private List<String> generateDmCreateSql(String tableName, String tableComment, List<DbColumn> columns) {
-        // Dameng is similar to Oracle in syntax, but there are also differences
+        // 达梦在语法上与 Oracle 类似，但也有差异
         List<String> sqlList = new ArrayList<>();
         StringBuilder createSql = new StringBuilder();
 
         createSql.append("CREATE TABLE ").append(tableName).append(" (");
         List<String> pkList = new ArrayList<>();
         for (DbColumn col : columns) {
-            createSql.append("\n  ").append(col.getColName()).append(" ");
+            createSql.append("\n  ").append(quoteIdentifier(col.getColName())).append(" ");
             createSql.append(mapDmColumnType(col));
 
-            // N false cannot be empty Y true can be empty
+            // N false 不能为空  Y true 可以为空
             if (!col.getNullable()) {
                 createSql.append(" NOT NULL");
             }
             if (StringUtils.isNotEmpty(col.getDataDefault())) {
-                createSql.append(" DEFAULT ").append(col.getDataDefault());
-//                String columnType = col.getDataType();
-//                if (isStringTypeSwitchDEFAULT(columnType)) {
-//                    createSql.append(" DEFAULT '").append(DatabaseUtil.escapeSingleQuotes(col.getDataDefault())).append("'");
-//                } else {
-//                    createSql.append(" DEFAULT ").append(col.getDataDefault());
-//                }
+                appendDmDefaultClause(createSql, col.getDataType(), col.getDataDefault());
             }
             if (col.getColKey()) {
                 pkList.add(col.getColName());
@@ -242,7 +318,7 @@ public class DM8Dialect extends AbstractDbDialect {
         if (!pkList.isEmpty()) {
             createSql.append(",\n  PRIMARY KEY(");
             for (String pk : pkList) {
-                createSql.append(pk).append(",");
+                createSql.append(quoteIdentifier(pk)).append(",");
             }
             createSql.deleteCharAt(createSql.length() - 1);
             createSql.append(")");
@@ -256,7 +332,7 @@ public class DM8Dialect extends AbstractDbDialect {
         }
         for (DbColumn col : columns) {
             if (StringUtils.isNotEmpty(col.getColComment())) {
-                String colCmt = "COMMENT ON COLUMN " + tableName + "." + col.getColName()
+                String colCmt = "COMMENT ON COLUMN " + tableName + "." + quoteIdentifier(col.getColName())
                         + " IS '" + DatabaseUtil.escapeSingleQuotes(col.getColComment()) + "'";
                 sqlList.add(colCmt);
             }
@@ -265,7 +341,8 @@ public class DM8Dialect extends AbstractDbDialect {
     }
 
     private static boolean isStringTypeSwitchDEFAULT(String columnType) {
-        switch (columnType) {
+        String type = columnType == null ? "" : columnType.trim().toUpperCase();
+        switch (type) {
             case "VARCHAR":
             case "VARCHAR2":
             case "CHAR":
@@ -277,8 +354,59 @@ public class DM8Dialect extends AbstractDbDialect {
         }
     }
 
+    private static void appendDmDefaultClause(StringBuilder sql, String dataType, String defaultValue) {
+        if (StringUtils.isBlank(defaultValue)) {
+            return;
+        }
+        sql.append(" DEFAULT ").append(dmDefaultExpression(dataType, defaultValue));
+    }
+
+    private static String dmDefaultExpression(String dataType, String defaultValue) {
+        String def = normalizeSqlDefaultValue(defaultValue);
+        if (StringUtils.isBlank(def)
+                || isQuotedSqlDefault(def)
+                || isNumericSqlDefault(def)
+                || isKeywordOrFunctionSqlDefault(def)) {
+            return def;
+        }
+        if (isStringTypeSwitchDEFAULT(dataType)) {
+            return "'" + DatabaseUtil.escapeSingleQuotes(def) + "'";
+        }
+        return def;
+    }
+
+    private static String normalizeSqlDefaultValue(String defaultValue) {
+        String def = defaultValue == null ? "" : defaultValue.trim();
+        while (def.length() >= 2 && def.startsWith("(") && def.endsWith(")")) {
+            def = def.substring(1, def.length() - 1).trim();
+        }
+        return def;
+    }
+
+    private static boolean isQuotedSqlDefault(String defaultValue) {
+        return defaultValue.length() >= 2 && defaultValue.startsWith("'") && defaultValue.endsWith("'");
+    }
+
+    private static boolean isNumericSqlDefault(String defaultValue) {
+        return defaultValue.matches("^-?\\d+(\\.\\d+)?$");
+    }
+
+    private static boolean isKeywordOrFunctionSqlDefault(String defaultValue) {
+        String def = defaultValue.trim().toUpperCase(Locale.ROOT);
+        return "CURRENT_TIMESTAMP".equals(def)
+                || "CURRENT_DATE".equals(def)
+                || "CURRENT_TIME".equals(def)
+                || "SYSDATE".equals(def)
+                || "SYSTIMESTAMP".equals(def)
+                || "SYS_GUID".equals(def)
+                || "NULL".equals(def)
+                || "TRUE".equals(def)
+                || "FALSE".equals(def)
+                || (def.endsWith(")") && def.contains("("));
+    }
+
     private static String mapDmColumnType(DbColumn col) {
-        // Similar to Oracle
+        // 类似 Oracle
         String type = col.getDataType();
         Long length = DatabaseUtil.getStringToLong(col.getDataLength());
         Long scale = DatabaseUtil.getStringToLong(col.getDataScale());
@@ -288,9 +416,9 @@ public class DM8Dialect extends AbstractDbDialect {
             case "varchar2":
             case "VARCHAR":
             case "VARCHAR2":
-                return "VARCHAR2(" + (length != null ? length : 255) + ")";
+                return "VARCHAR2(" + (length != null ? (length > 32767 ? 32767 : length) : 255) + ")";
             case "CHAR":
-                return "CHAR(" + (length != null ? length : 1) + ")";
+                return "CHAR(" + (length != null ? (length > 8188 ? 8188 : length) : 1) + ")";
             case "INT":
             case "INTEGER":
                 return "INT";
@@ -307,7 +435,7 @@ public class DM8Dialect extends AbstractDbDialect {
                 return "TIMESTAMP";
             case "TEXT":
             case "CLOB":
-                return "TEXT"; // Dameng can also use CLOB
+                return "TEXT"; // 达梦也可使用 CLOB
             default:
                 return type;
         }
@@ -318,25 +446,72 @@ public class DM8Dialect extends AbstractDbDialect {
         return "SELECT at.TABLE_NAME AS TABLENAME, atc.COMMENTS AS TABLECOMMENT " +
                 "FROM ALL_TABLES at " +
                 "LEFT JOIN ALL_TAB_COMMENTS atc ON atc.TABLE_NAME = at.TABLE_NAME AND atc.OWNER = at.OWNER " +
-                "WHERE at.OWNER = '" + dbName + "' ";
+                "WHERE UPPER(at.OWNER) = UPPER('" + escapeSqlLiteral(dbName) + "') ";
     }
 
     @Override
     public String tables(DbQueryProperty dbQueryProperty) {
+        return tables(dbQueryProperty, false, false);
+    }
+
+    @Override
+    public String tables(DbQueryProperty dbQueryProperty, boolean includeView) {
+        return tables(dbQueryProperty, includeView, false);
+    }
+
+    @Override
+    public String tables(DbQueryProperty dbQueryProperty, boolean includeView, boolean includeColumnCount) {
+        // 关闭统计时不访问字段目录，保持原表列表查询的开销。
+        String columnCountSql = includeColumnCount
+                ? ", (SELECT COUNT(*) FROM ALL_TAB_COLUMNS cols WHERE cols.OWNER = at.OWNER AND cols.TABLE_NAME " +
+                        "= at.TABLE_NAME) AS COLUMNCOUNT"
+                : "";
+        String columnCountSql2 = includeColumnCount
+                ? ", (SELECT COUNT(*) FROM ALL_TAB_COLUMNS cols WHERE cols.OWNER = av.OWNER AND cols.TABLE_NAME " +
+                        "= av.VIEW_NAME) AS COLUMNCOUNT"
+                : "";
+        if (!includeView) {
+            return "SELECT at.TABLE_NAME AS TABLENAME, atc.COMMENTS AS TABLECOMMENT" +
+                    columnCountSql +
+                    " FROM ALL_TABLES at LEFT JOIN ALL_TAB_COMMENTS atc ON atc.TABLE_NAME = at.TABLE_NAME AND " +
+                    "atc.OWNER = " +
+                    "at.OWNER WHERE UPPER(at.OWNER) = UPPER('" +
+                    escapeSqlLiteral(dbQueryProperty.getDbName()) +
+                    "') ";
+        }
+
+        String owner = escapeSqlLiteral(dbQueryProperty.getDbName());
+        return "SELECT at.TABLE_NAME AS TABLENAME, atc.COMMENTS AS TABLECOMMENT" +
+                columnCountSql +
+                ", 'TABLE' AS TABLETYPE FROM ALL_TABLES at LEFT JOIN ALL_TAB_COMMENTS atc ON atc.TABLE_NAME = " +
+                "at.TABLE_NAME AND atc.OWNER = at.OWNER WHERE UPPER(at.OWNER) = UPPER('" +
+                owner +
+                "') UNION ALL SELECT av.VIEW_NAME AS TABLENAME, atc.COMMENTS AS TABLECOMMENT" +
+                columnCountSql2 +
+                ", 'VIEW' AS TABLETYPE FROM ALL_VIEWS av LEFT JOIN ALL_TAB_COMMENTS atc ON atc.TABLE_NAME = " +
+                "av.VIEW_NAME " +
+                "AND atc.OWNER = av.OWNER WHERE UPPER(av.OWNER) = UPPER('" +
+                owner +
+                "') ORDER BY TABLENAME";
+    }
+
+    @Override
+    public String table(DbQueryProperty dbQueryProperty, String tableName) {
         return "SELECT at.TABLE_NAME AS TABLENAME, atc.COMMENTS AS TABLECOMMENT " +
                 "FROM ALL_TABLES at " +
                 "LEFT JOIN ALL_TAB_COMMENTS atc ON atc.TABLE_NAME = at.TABLE_NAME AND atc.OWNER = at.OWNER " +
-                "WHERE at.OWNER = '" + dbQueryProperty.getDbName() + "' ";
+                "WHERE UPPER(at.OWNER) = UPPER('" + escapeSqlLiteral(dbQueryProperty.getDbName()) + "')  " +
+                "AND UPPER(at.TABLE_NAME) = UPPER('" + escapeSqlLiteral(tableName) + "')  ";
     }
 
     @Override
     public String buildQuerySqlFields(List<DbColumn> columns, String tableName, DbQueryProperty dbQueryProperty) {
-        // If no fields are passed in, * will be used by default to query all fields.
+        // 如果没有传入字段，则默认使用 * 查询所有字段
         if (columns == null || columns.isEmpty()) {
             return "SELECT * FROM " + tableName;
         }
 
-        // Get all field names based on the passed in DbColumn list, separated by commas
+        // 根据传入的 DbColumn 列表获取所有字段名，并用逗号分隔
         String fields = columns.stream()
                 .map(DbColumn::getColName)
                 .collect(Collectors.joining(", "));
@@ -357,12 +532,13 @@ public class DM8Dialect extends AbstractDbDialect {
 
     @Override
     public String getDbName(DbName dbName) {
-        int level =  dbName == null ? 1 : dbName.getLevel()+1;
+        int level = dbName == null ? 1 : dbName.getLevel() + 1;
         if (level == 1) {
+            // SYSAUDIT 为内置审计用户，与 SYSAUDITOR 一并隐藏。
             return "SELECT USERNAME AS DBNAME, 1 AS TOTALLEVELS\n" +
                     "FROM ALL_USERS\n" +
                     "WHERE USERNAME NOT IN ('SYSDBA','SYSAUDITOR','SYS','PUBLIC','OUTLN','DBSNMP','MDDATA',\n" +
-                    "                       'SYSSSO','SYSSSO_AUDIT')\n" +
+                    "                       'SYSSSO','SYSSSO_AUDIT','SYSAUDIT')\n" +
                     "ORDER BY DBNAME;";
         }
         throw new UnsupportedOperationException("DM8 only supports one-level namespace (schema=user)");
@@ -400,6 +576,11 @@ public class DM8Dialect extends AbstractDbDialect {
             DbTable entity = new DbTable();
             entity.setTableName(rs.getString("TABLENAME"));
             entity.setTableComment(rs.getString("TABLECOMMENT"));
+            // 未开启统计时结果集没有该列；SQL NULL 不能映射成零。
+            if (DatabaseUtil.hasColumn(rs, "COLUMNCOUNT")) {
+                int columnCount = rs.getInt("COLUMNCOUNT");
+                entity.setColumnCount(rs.wasNull() ? null : columnCount);
+            }
             return entity;
         };
     }
@@ -417,8 +598,8 @@ public class DM8Dialect extends AbstractDbDialect {
                 dbQueryProperty.getPassword())) {
             return conn.isValid(0);
         } catch (SQLException e) {
-            log.error("Database connection failed", e);
-            throw new DataQueryException("db.error.connection.retry", "Database connection failed, please try again later");
+            log.error("数据库连接失败", e);
+            throw new DataQueryException("数据库连接失败,稍后重试");
         }
     }
 
@@ -435,43 +616,38 @@ public class DM8Dialect extends AbstractDbDialect {
     }
 
     /**
-     * Verify that table names, table comments, and fields comply with DM8 database specifications
+     * 检验表名、表注释和字段是否符合 DM8 数据库规范
      *
-     * @param tableName table name
-     * @param tableComment table comment
-     * @param columns field list
-     * @return If there is an error, return an error message list; if there is no error, return an empty list
+     * @param tableName    表名
+     * @param tableComment 表注释
+     * @param columns      字段列表
+     * @return 如果有错误，则返回错误信息列表；若无错误则返回空列表
      */
     public static List<String> validateDm8Specification(String tableName, String tableComment, List<DbColumn> columns) {
         List<String> errors = new ArrayList<>();
 
-        // 1. Verification table name
+        // 1. 校验表名
         if (tableName == null || tableName.trim().isEmpty()) {
-            errors.add(MessageUtils.messageWithFallback(
-                    "db.error.dm8.table.name.empty", "Table name cannot be empty"));
+            errors.add("表名不能为空");
         } else {
             String tn = tableName.trim();
-            // DM8 specification: Table names must start with an uppercase letter and can only contain uppercase letters, numbers, and underscores
+            // DM8 规范：表名必须以大写字母开头，只能包含大写字母、数字和下划线
             if (!tn.matches("^[A-Z][A-Z0-9_]*$")) {
-                errors.add(MessageUtils.messageWithFallback("db.error.dm8.table.name.invalid",
-                        "The table name must start with an uppercase letter and contain only uppercase letters, numbers, and underscores"));
+                errors.add("表名格式不符合DM8规范，必须以大写字母开头，且只能包含大写字母、数字和下划线");
             }
             if (tn.length() > 30) {
-                errors.add(MessageUtils.messageWithFallback(
-                        "db.error.dm8.table.name.length", "Table name cannot exceed 30 characters"));
+                errors.add("表名长度不能超过30个字符");
             }
         }
 
-        // 2. Checklist comments
+        // 2. 校验表注释
         if (tableComment == null || tableComment.trim().isEmpty()) {
-            errors.add(MessageUtils.messageWithFallback(
-                    "db.error.dm8.table.comment.empty", "Table comment cannot be empty"));
+            errors.add("表注释不能为空");
         }
 
-        // 3. Check field list
+        // 3. 校验字段列表
         if (columns == null || columns.isEmpty()) {
-            errors.add(MessageUtils.messageWithFallback(
-                    "db.error.dm8.table.columns.empty", "The table must contain at least one column"));
+            errors.add("表必须至少包含一个字段");
         } else {
             for (DbColumn column : columns) {
                 List<String> strings = DM8FieldType.validateColumn(column);
@@ -484,88 +660,15 @@ public class DM8Dialect extends AbstractDbDialect {
     }
 
     @Override
-    public String getFlinkCDCSQL(DbQueryProperty property, String flinkTableName, String tableName, String tableFieldName) {
-        String sql = "CREATE TABLE ${flinkTableName} (${tableFieldName}) " +
-                "WITH ( 'connector' = 'dm-cdc'," +
-                "'hostname' = '${host}' ," +
-                "'port' = '${port}' ," +
-                "'username' = '${username}' ," +
-                "'password' = '${password}'," +
-                "'database-name' = 'DAMENG' ," +//The following TODO can be dynamically passed by adding a configuration item in the data connection.
-                "'schema-name' = '${dbName}'," +
-                "'table-name' = '${tableName}' ," +
-                " 'scan.startup.mode' = 'initial'," +
-                " 'debezium.database.tablename.case.insensitive' =  'false'," +
-                " 'debezium.lob.enabled' = 'true'" +
-                ")";
-        sql = StringUtils
-                .replace(sql, "${flinkTableName}", flinkTableName)
-                .replace("${tableName}", tableName)
-                .replace("${host}", property.getHost())
-                .replace("${tableFieldName}", tableFieldName)
-                .replace("${port}", String.valueOf(property.getPort()))
-                .replace("${dbName}", property.getDbName())
-                .replace("${username}", property.getUsername())
-                .replace("${password}", property.getPassword());
-        return sql;
-    }
-
-    @Override
-    public String getFlinkSQL(DbQueryProperty property, String flinkTableName, String tableName, String tableFieldName) {
-        String sql = "CREATE TABLE ${flinkTableName} (${tableFieldName}) " +
-                "WITH ( 'connector' = 'jdbc'," +
-                "'url' = 'jdbc:dm://${host}:${port}/${dbName}?STU&zeroDateTimeBehavior=convertToNull&useUnicode=true&characterEncoding=utf-8&schema=${dbName}&serverTimezone=Asia/Shanghai'," +
-                "'table-name' = '${tableName}'," +
-                "'username' = '${username}'," +
-                "'password' = '${password}')";
-
-        sql = StringUtils
-                .replace(sql, "${flinkTableName}", flinkTableName)
-                .replace("${tableName}", tableName)
-                .replace("${host}", property.getHost())
-                .replace("${tableFieldName}", tableFieldName)
-                .replace("${port}", String.valueOf(property.getPort()))
-                .replace("${dbName}", property.getDbName())
-                .replace("${username}", property.getUsername())
-                .replace("${password}", property.getPassword());
-        return sql;
-    }
-
-    @Override
-    public String getFlinkSinkSQL(DbQueryProperty property, JSONObject config, String flinkTableName, String tableName, String tableFieldName) {
-        String sql = "CREATE TABLE ${flinkTableName} (${tableFieldName}) " +
-                "WITH ( 'connector' = 'jdbc'," +
-                "'url' = 'jdbc:dm://${host}:${port}/${dbName}?STU&zeroDateTimeBehavior=convertToNull&useUnicode=true&characterEncoding=utf-8&schema=${dbName}&serverTimezone=Asia/Shanghai'," +
-                "'table-name' = '${tableName}'," +
-                "'username' = '${username}'," +
-                "'password' = '${password}'," +
-                "'sink.buffer-flush.max-rows' = '${batchSize}'," +
-                "'sink.buffer-flush.interval' = '1s'" +
-                ")";
-
-        sql = StringUtils
-                .replace(sql, "${flinkTableName}", flinkTableName)
-                .replace("${tableName}", tableName)
-                .replace("${host}", property.getHost())
-                .replace("${tableFieldName}", tableFieldName)
-                .replace("${port}", String.valueOf(property.getPort()))
-                .replace("${dbName}", property.getDbName())
-                .replace("${username}", property.getUsername())
-                .replace("${password}", property.getPassword())
-                .replace("${batchSize}", String.valueOf(config.getIntValue("batchSize", 100)));
-        return sql;
-    }
-
-    @Override
     public String trainToJdbcUrl(DbQueryProperty property) {
         String url = DbType.getDbType(property.getDbType()).getUrl();
         if (org.springframework.util.StringUtils.isEmpty(url)) {
-            throw new DataQueryException("db.error.invalid.dbtype", "Invalid database type");
+            throw new DataQueryException("无效数据库类型!");
         }
         url = url.replace("${host}", property.getHost());
         url = url.replace("${port}", String.valueOf(property.getPort()));
         url = url.replace("${dbName}", property.getDbName());
-        //Determine whether to enable ssl
+        //判断是否开启ssl
         if (checkUseSSL(property)) {
             Security.addProvider(new BouncyCastleProvider());
             JSONObject sslConfig = (JSONObject) property.getDatasourceConfig().get("sslConfig");
@@ -578,7 +681,6 @@ public class DM8Dialect extends AbstractDbDialect {
         return url;
     }
 
-
     @Override
     public String updateTableComment(DbQueryProperty dbQueryProperty, String tableName, String tableComment) {
         String fullTableName = getTableName(dbQueryProperty, tableName);
@@ -589,7 +691,7 @@ public class DM8Dialect extends AbstractDbDialect {
     @Override
     public String dropColumn(DbQueryProperty dbQueryProperty, String tableName, String colName) {
         String fullTableName = getTableName(dbQueryProperty, tableName);
-        return "ALTER TABLE " + fullTableName + " DROP COLUMN " + colName;
+        return "ALTER TABLE " + fullTableName + " DROP COLUMN " + quoteIdentifier(colName);
     }
 
     @Override
@@ -599,7 +701,7 @@ public class DM8Dialect extends AbstractDbDialect {
 
         StringBuilder sql = new StringBuilder();
         sql.append("ALTER TABLE ").append(fullTableName).append(" MODIFY ");
-        sql.append(column.getColName()).append(" ");
+        sql.append(quoteIdentifier(column.getColName())).append(" ");
         sql.append(mapDmColumnType(column));
 
         if (!column.getNullable()) {
@@ -607,7 +709,7 @@ public class DM8Dialect extends AbstractDbDialect {
         }
 
         if (StringUtils.isNotEmpty(column.getDataDefault())) {
-            sql.append(" DEFAULT ").append(column.getDataDefault());
+            appendDmDefaultClause(sql, column.getDataType(), column.getDataDefault());
         }
 
         sqlList.add(sql.toString());
@@ -622,7 +724,7 @@ public class DM8Dialect extends AbstractDbDialect {
 
         StringBuilder sql = new StringBuilder();
         sql.append("ALTER TABLE ").append(fullTableName).append(" ADD ");
-        sql.append(column.getColName()).append(" ");
+        sql.append(quoteIdentifier(column.getColName())).append(" ");
         sql.append(mapDmColumnType(column));
 
         if (!column.getNullable()) {
@@ -630,13 +732,13 @@ public class DM8Dialect extends AbstractDbDialect {
         }
 
         if (StringUtils.isNotEmpty(column.getDataDefault())) {
-            sql.append(" DEFAULT ").append(column.getDataDefault());
+            appendDmDefaultClause(sql, column.getDataType(), column.getDataDefault());
         }
 
         sqlList.add(sql.toString());
 
         if (StringUtils.isNotEmpty(column.getColComment())) {
-            sqlList.add("COMMENT ON COLUMN " + fullTableName + "." + column.getColName()
+            sqlList.add("COMMENT ON COLUMN " + fullTableName + "." + quoteIdentifier(column.getColName())
                     + " IS '" + DatabaseUtil.escapeSingleQuotes(column.getColComment()) + "'");
         }
 
@@ -648,31 +750,31 @@ public class DM8Dialect extends AbstractDbDialect {
         List<String> sqlList = new ArrayList<>();
         String fullTableName = getTableName(dbQueryProperty, tableName);
 
-        // First delete the existing primary key constraint
+        // 首先删除现有的主键约束
         sqlList.add("ALTER TABLE " + fullTableName + " DROP PRIMARY KEY CASCADE");
 
-        // If a new primary key field list is provided, add a new primary key constraint
+        // 如果提供了新的主键字段列表，则添加新的主键约束
         if (colKeyDbColumnList != null && !colKeyDbColumnList.isEmpty()) {
             StringBuilder addSql = new StringBuilder();
             addSql.append("ALTER TABLE ").append(fullTableName).append(" ADD CONSTRAINT ");
 
-            // Generate constraint name: table name_primary key field combination
+            // 生成约束名：表名_主键字段组合
             StringBuilder constraintName = new StringBuilder();
             constraintName.append(tableName.toUpperCase());
             for (DbColumn col : colKeyDbColumnList) {
                 constraintName.append("_").append(col.getColName().toUpperCase());
             }
-            // Dameng constraint name length is limited to 128 characters
+            // 达梦约束名长度限制为128个字符
             String finalConstraintName = constraintName.length() > 128 ?
                     constraintName.substring(0, 128) : constraintName.toString();
 
-            addSql.append(finalConstraintName);
+            addSql.append(quoteIdentifier(finalConstraintName));
             addSql.append(" PRIMARY KEY (");
             for (int i = 0; i < colKeyDbColumnList.size(); i++) {
                 if (i > 0) {
                     addSql.append(", ");
                 }
-                addSql.append(colKeyDbColumnList.get(i).getColName());
+                addSql.append(quoteIdentifier(colKeyDbColumnList.get(i).getColName()));
             }
             addSql.append(")");
             sqlList.add(addSql.toString());

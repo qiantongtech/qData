@@ -24,129 +24,118 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <div class="pagecont-top" v-show="showSearch">
-      <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true">
-        <el-form-item :label="td('sys.system.messageTemplate.msgTitle')" prop="title" :label-position="labelPosition">
-          <el-input
-              class="el-form-input-width"
-              v-model="queryParams.title"
-              :placeholder="td('sys.system.messageTemplate.msgTitlePlaceholder')"
-              clearable
-              @keyup.enter="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item :label="td('sys.system.messageTemplate.msgCategory')" prop="category" :label-position="labelPosition">
-          <el-select v-model="queryParams.category" :placeholder="td('sys.system.messageTemplate.selectPlaceholder')" class="el-form-input-width">
-            <el-option
-                v-for="dict in message_category"
-                :key="dict.value"
-                :label="dict.label"
-                :value="dict.value"
-            ></el-option>
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="td('sys.system.messageTemplate.msgLevel')" prop="msgLevel">
-          <el-select v-model="queryParams.msgLevel" :placeholder="td('sys.system.messageTemplate.selectPlaceholder')" class="el-form-input-width">
-            <el-option
-                v-for="dict in message_level"
-                :key="dict.value"
-                :label="dict.label"
-                :value="dict.value"
-            ></el-option>
-          </el-select>
-        </el-form-item>
-
-        <el-form-item>
-          <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-            <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-          </el-button>
-          <el-button @click="resetQuery" @mousedown="e => e.preventDefault()">
-            <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-          </el-button>
-        </el-form-item>
-      </el-form>
-    </div>
-    <div  class="pagecont-bottom">
-      <div class="justify-between mb15">
-        <el-row :gutter="15" class="justify-end btn-style">
-          <el-col :span="1.5">
-            <el-button
-                type="primary"
-                plain
-                @click="handleAdd"
-                v-hasPermi="['system:messageTemplate:add']"
-                @mousedown="e => e.preventDefault()"
-            >
-              <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
-            </el-button>
-          </el-col>
-        </el-row>
-        <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
-      </div>
-
-      <el-table stripe height="60vh" v-loading="loading" :data="messageTemplateList" >
-        <el-table-column :label="td('sys.system.messageTemplate.templateId')" align="center" prop="id" />
-        <el-table-column :label="td('sys.system.messageTemplate.msgTitle')" align="center" prop="title">
-          <template #default="scope">
-            {{ scope.row.title || '-' }}
+    <qt-wrap
+      :columns="tableColumns"
+      :table-ref="listTableRef"
+      v-model:show-search="showSearch"
+      :config="{ actions: { table: { columns: false } } }"
+    >
+      <template #search>
+        <qt-search-bar
+          :params="queryParams"
+          ref="queryRef"
+          :config="{ form: { class: 'btn-style' } }"
+          @query="handleQuery"
+          @reset="resetQuery"
+        >
+          <template #fields>
+            <el-form-item :label="td('sys.system.messageTemplate.msgTitle')" prop="title" :label-position="labelPosition">
+              <el-input
+                class="el-form-input-width"
+                v-model="queryParams.title"
+                :placeholder="td('sys.system.messageTemplate.msgTitlePlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('sys.system.messageTemplate.msgCategory')" prop="category" :label-position="labelPosition">
+              <el-select v-model="queryParams.category" :placeholder="td('sys.system.messageTemplate.selectPlaceholder')" class="el-form-input-width">
+                <el-option
+                  v-for="dict in message_category"
+                  :key="dict.value"
+                  :label="dict.label"
+                  :value="dict.value"
+                ></el-option>
+              </el-select>
+            </el-form-item>
+            <el-form-item :label="td('sys.system.messageTemplate.msgLevel')" prop="msgLevel">
+              <el-select v-model="queryParams.msgLevel" :placeholder="td('sys.system.messageTemplate.selectPlaceholder')" class="el-form-input-width">
+                <el-option
+                  v-for="dict in message_level"
+                  :key="dict.value"
+                  :label="dict.label"
+                  :value="dict.value"
+                ></el-option>
+              </el-select>
+            </el-form-item>
           </template>
-        </el-table-column>
-        <el-table-column :label="td('sys.system.messageTemplate.msgTemplateContent')" align="center" prop="content" width="180"  :show-overflow-tooltip="true">
-          <template #default="scope">
-            {{ scope.row.content || '-' }}
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('sys.system.messageTemplate.msgCategory')" align="center" prop="category">
-          <template #default="scope">
-            <dict-tag :options="message_category" :value="scope.row.category" />
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('sys.system.messageTemplate.msgLevel')" align="center" prop="msgLevel">
-          <template #default="scope">
-            <dict-tag :options="message_level" :value="scope.row.msgLevel" />
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('common.texts.createdBy')" align="center" prop="createBy">
-          <template #default="scope">
-            {{ scope.row.createBy || '-' }}
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('common.texts.createdTime')" align="center" prop="createTime" width="180">
-          <template #default="scope">
-            <span>{{ parseTime(scope.row.createTime, '{y}-{m}-{d}') }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('common.texts.remark')" align="center" prop="remark">
-          <template #default="scope">
-            {{ scope.row.remark || '-' }}
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width" fixed="right" width="240">
-          <template #default="scope">
-            <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:messageTemplate:edit']">{{ td('common.button.update') }}</el-button>
-            <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['system:messageTemplate:remove']">{{ td('common.button.delete') }}</el-button>
-          </template>
-        </el-table-column>
-
+        </qt-search-bar>
+      </template>
+      <template #actions-data>
+        <el-button
+          type="primary"
+          plain
+          @click="handleAdd"
+          v-hasPermi="['system:messageTemplate:add']"
+          @mousedown="e => e.preventDefault()"
+        >
+          <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
+        </el-button>
+      </template>
+      <qt-table
+        :columns="tableColumns"
+        ref="listTableRef"
+        stripe
+        height="60vh"
+        :data="messageTemplateList"
+        :refresh="getList"
+        :loading="loading"
+        v-model:page="queryParams.pageNum"
+        v-model:limit="queryParams.pageSize"
+        :total="total"
+        @pagination="getList"
+      >
+        <template #actions="scope">
+          <el-button
+            link
+            type="primary"
+            icon="Edit"
+            @click="handleUpdate(scope.row)"
+            v-hasPermi="['system:messageTemplate:edit']"
+          >{{ td('common.button.update') }}</el-button>
+          <el-button
+            link
+            type="danger"
+            icon="Delete"
+            @click="handleDelete(scope.row)"
+            v-hasPermi="['system:messageTemplate:remove']"
+          >{{ td('common.button.delete') }}</el-button>
+        </template>
         <template #empty>
-          <div class="emptyBg">
-            <img src="@/assets/images/system/no_data/empty-nodata.png" alt="">
+          <div class="empty-bg">
+            <span class="empty-bg-image" aria-hidden="true"></span>
             <p>{{ td('sys.system.messageTemplate.noRecord') }}</p>
           </div>
         </template>
-      </el-table>
 
-      <pagination
-        v-show="total>0"
-        :total="total"
-        v-model:page="queryParams.pageNum"
-        v-model:limit="queryParams.pageSize"
-        @pagination="getList"
-      />
-    </div>
+        <template #dictCategory="{ row }">
+          <qt-dict-tag :options="message_category" :value="row.category" />
+        </template>
+        <template #dictMsgLevel="{ row }">
+          <qt-dict-tag :options="message_level" :value="row.msgLevel" />
+        </template>
+      </qt-table>
+    </qt-wrap>
 
     <!-- Add or modify message template dialog box -->
-    <el-dialog :title="title" v-model="open" width="800px" :append-to="$refs['app-container']" draggable destroy-on-close>
+    <el-dialog
+      :title="title"
+      v-model="open"
+      width="800px"
+      :append-to="$refs['app-container']"
+      draggable
+      destroy-on-close
+    >
       <!-- <template #header="{ close, titleId, titleClass }">
         <span role="heading" aria-level="2" class="el-dialog__title">
           {{ title }}
@@ -179,7 +168,13 @@
             </svg></i>
         </button>
       </template> -->
-      <el-form ref="messageTemplateRef" :model="form" :rules="rules" label-width="80px" :label-position="labelPosition">
+      <el-form
+        ref="messageTemplateRef"
+        :model="form"
+        :rules="rules"
+        label-width="80px"
+        :label-position="labelPosition"
+      >
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('sys.system.messageTemplate.msgTitle')" prop="title">
@@ -190,10 +185,10 @@
             <el-form-item :label="td('sys.system.messageTemplate.msgCategory')" prop="category" :label-position="labelPosition">
               <el-select v-model="form.category" :placeholder="td('sys.system.messageTemplate.selectPlaceholder')">
                 <el-option
-                    v-for="dict in message_category"
-                    :key="dict.value"
-                    :label="dict.label"
-                    :value="parseInt(dict.value)"
+                  v-for="dict in message_category"
+                  :key="dict.value"
+                  :label="dict.label"
+                  :value="parseInt(dict.value)"
                 ></el-option>
               </el-select>
             </el-form-item>
@@ -218,10 +213,10 @@
             <el-form-item :label="td('sys.system.messageTemplate.msgLevel')" prop="level" :label-position="labelPosition">
               <el-select v-model="form.msgLevel" :placeholder="td('sys.system.messageTemplate.selectPlaceholder')">
                 <el-option
-                    v-for="dict in message_level"
-                    :key="dict.value"
-                    :label="dict.label"
-                    :value="parseInt(dict.value)"
+                  v-for="dict in message_level"
+                  :key="dict.value"
+                  :label="dict.label"
+                  :value="parseInt(dict.value)"
                 ></el-option>
               </el-select>
             </el-form-item>
@@ -245,8 +240,13 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button size="mini" @click="cancel">{{ td('common.button.cancel') }}</el-button>
-          <el-button type="primary" size="mini" :loading="submitLoading" @click="submitForm">{{ td('common.button.confirm') }}</el-button>
+          <el-button size="default" @click="cancel">{{ td('common.button.cancel') }}</el-button>
+          <el-button
+            type="primary"
+            size="default"
+            :loading="submitLoading"
+            @click="submitForm"
+          >{{ td('common.button.confirm') }}</el-button>
         </div>
       </template>
     </el-dialog>
@@ -256,6 +256,8 @@
 <script setup name="MessageTemplate">
 import useDefaultLang from "@/composables/useDefaultLang";
 import { listMessageTemplate, getMessageTemplate, delMessageTemplate, addMessageTemplate, updateMessageTemplate } from "@/api/system/system/message/messageTemplate";
+
+const listTableRef = ref(null);
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
@@ -400,7 +402,7 @@ function submitForm() {
 /** Delete button action */
 function handleDelete(row) {
   const _ids = row.id || ids.value;
-  proxy.$modal.confirm(td('sys.system.messageTemplate.confirmDelete', { id: _ids })).then(function() {
+  proxy.$modal.confirm(td('sys.system.messageTemplate.confirmDelete', '', { id: _ids })).then(function() {
     return delMessageTemplate(_ids);
   }).then(() => {
     getList();
@@ -416,4 +418,74 @@ function handleExport() {
 }
 
 getList();
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
+
+const tableColumns = computed(() => reactive([
+  {
+    label: unref(td)('sys.system.messageTemplate.templateId'),
+    align: "center",
+    prop: "id",
+  },
+  {
+    label: unref(td)('sys.system.messageTemplate.msgTitle'),
+    align: "center",
+    prop: "title",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('sys.system.messageTemplate.msgTemplateContent'),
+    align: "center",
+    prop: "content",
+    width: 180,
+    showOverflowTooltip: true,
+    formatter: formatTableCell,
+    minWidth: 180,
+  },
+  {
+    label: unref(td)('sys.system.messageTemplate.msgCategory'),
+    align: "center",
+    columnKey: "category",
+    slot: "dictCategory",
+  },
+  {
+    label: unref(td)('sys.system.messageTemplate.msgLevel'),
+    align: "center",
+    columnKey: "msgLevel",
+    slot: "dictMsgLevel",
+  },
+  {
+    label: unref(td)('common.texts.createdBy'),
+    align: "center",
+    prop: "createBy",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 180,
+    date: "{y}-{m}-{d}",
+    minWidth: 180,
+  },
+  {
+    label: unref(td)('common.texts.remark'),
+    align: "center",
+    prop: "remark",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 </script>

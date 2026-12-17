@@ -26,12 +26,15 @@ package tech.qiantong.qdata.neo4j.rel;
 
 import lombok.Builder;
 import lombok.Data;
-import org.springframework.data.neo4j.core.schema.*;
+import org.springframework.data.neo4j.core.schema.GeneratedValue;
+import org.springframework.data.neo4j.core.schema.Id;
+import org.springframework.data.neo4j.core.schema.RelationshipProperties;
+import org.springframework.data.neo4j.core.schema.TargetNode;
 import tech.qiantong.qdata.neo4j.node.TaskNode;
 
 /**
  * <P>
- * Purpose:
+ * 用途:
  * </p>
  *
  * @author: FXB
@@ -46,26 +49,29 @@ public class TableToTaskRel {
     private Long id;
 
     /**
-     * Task id
+     * 任务id
      */
     private Long taskId;
 
+    /** 任务类型；1：离线任务，2：实时任务，3：数据开发任务，4：作业任务，5：整库同步，6：数据服务。 */
+    private String type;
+
     /**
-     * Task coding
+     * 任务编码
      */
     private String taskCode;
 
     /**
-     * Fully qualified table name For example: sales_db.dwh.orders
+     * 全限定表名 例如：sales_db.dwh.orders
      */
     private String tableName;
 //    /**
-// * Data source id
+//     * 数据源 id
 //     */
 //    private Long datasourceId;
 
     /**
-     * Data source ip:port
+     * 数据源ip:port
      */
     private String datasourceHostPort;
 

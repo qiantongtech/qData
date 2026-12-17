@@ -38,7 +38,7 @@
 </template>
 
 <script setup name="TagCat">
-import CatPage from "../components/CatPage.vue";
+import CatPage from "../components/catPage.vue";
 import {
   listAttTagCat,
   getAttTagCat,

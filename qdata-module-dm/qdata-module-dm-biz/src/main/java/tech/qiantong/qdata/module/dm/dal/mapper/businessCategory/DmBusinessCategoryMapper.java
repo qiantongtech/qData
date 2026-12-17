@@ -39,7 +39,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Business Category Mapper Interface
+ * 业务分类Mapper接口
  *
  * @author qdata
  * @date 2026-04-08
@@ -47,7 +47,7 @@ import java.util.Set;
 public interface DmBusinessCategoryMapper extends BaseMapperX<DmBusinessCategoryDO> {
 
     default PageResult<DmBusinessCategoryDO> selectPage(DmBusinessCategoryPageReqVO reqVO) {
-        // Define sortable fields (prevent SQL injection, must match database column names)
+        // 定义排序的字段（防止 SQL 注入，与数据库字段名称一致）
         Set<String> allowedColumns = new HashSet<>(Arrays.asList("id", "create_time", "update_time"));
         MPJLambdaWrapperX<DmBusinessCategoryDO> lambdaWrapper = new MPJLambdaWrapperX<>();
         lambdaWrapper.selectAll(DmBusinessCategoryDO.class)
@@ -64,21 +64,21 @@ public interface DmBusinessCategoryMapper extends BaseMapperX<DmBusinessCategory
                 )
                 .eq(reqVO.getDomainId() != null, "t4.ID", reqVO.getDomainId());
 
-        // Sort by createTime descending
+        // 按照 createTime 字段降序排序
 //                .orderByStr(StringUtils.isNotBlank(reqVO.getOrderByColumn()),
 //                        StringUtils.equals("asc", reqVO.getIsAsc()), StringUtils.isNotBlank(reqVO.getOrderByColumn()) ? Arrays.asList(reqVO.getOrderByColumn().split(",")) : null);
 //                .orderByStr(
-//                    StringUtils.isNotBlank(reqVO.getOrderByColumn()), // Condition: sort only when sort field is not empty
-//                    StringUtils.equals("asc", reqVO.getIsAsc()),       // Sort direction: true=ASC, false=DESC
-//                    reqVO.getOrderByColumn(),                           // Sort field (database underscore format, e.g. create_time)
-//                    allowedColumns                                      // Allowed field whitelist, prevent SQL injection
+//                    StringUtils.isNotBlank(reqVO.getOrderByColumn()), // 条件：排序字段不为空时才排序
+//                    StringUtils.equals("asc", reqVO.getIsAsc()),       // 排序方向：true=ASC，false=DESC
+//                    reqVO.getOrderByColumn(),                           // 排序字段（数据库下划线格式，如 create_time）
+//                    allowedColumns                                      // 允许的字段白名单，防SQL注入
 //                );
         lambdaWrapper.orderBy(StringUtils.isNotBlank(reqVO.getOrderByColumn()), !"asc".equals(reqVO.getIsAsc()), DmBusinessCategoryDO::getCreateTime);
-        // Build dynamic query conditions
+        // 构造动态查询条件
         return selectJoinPage(reqVO, DmBusinessCategoryDO.class, lambdaWrapper);
-    /*    // Define sortable fields (prevent SQL injection, must match database column names)
+    /*    // 定义排序的字段（防止 SQL 注入，与数据库字段名称一致）
         Set<String> allowedColumns = new HashSet<>(Arrays.asList("id", "create_time", "update_time"));
-        // Build dynamic query conditions
+        // 构造动态查询条件
         return selectPage(reqVO, new LambdaQueryWrapperX<DmBusinessCategoryDO>()
                 .likeIfPresent(DmBusinessCategoryDO::getName, reqVO.getName())
                 .eqIfPresent(DmBusinessCategoryDO::getParentId, reqVO.getParentId())
@@ -90,15 +90,15 @@ public interface DmBusinessCategoryMapper extends BaseMapperX<DmBusinessCategory
                 .eqIfPresent(DmBusinessCategoryDO::getDomainId, reqVO.getDomainId())
                 .eqIfPresent(DmBusinessCategoryDO::getValidFlag, reqVO.getValidFlag())
                 .eqIfPresent(DmBusinessCategoryDO::getCreateTime, reqVO.getCreateTime())
-                // If reqVO.getName() is not empty, add an exact match condition for name (name = '<name>')
+                // 如果 reqVO.getName() 不为空，则添加 name 的精确匹配条件（name = '<name>'）
                 // .likeIfPresent(DmBusinessCategoryDO::getName, reqVO.getName())
-                // Sort by createTime descending
+                // 按照 createTime 字段降序排序
                 .orderBy(reqVO.getOrderByColumn(), reqVO.getIsAsc(), allowedColumns));*/
     }
 
 
     default List<DmBusinessCategoryDO> selectAllList(DmBusinessCategoryPageReqVO reqVO) {
-        // Define sortable fields (prevent SQL injection, must match database column names)
+        // 定义排序的字段（防止 SQL 注入，与数据库字段名称一致）
         Set<String> allowedColumns = new HashSet<>(Arrays.asList("id", "create_time", "update_time"));
         MPJLambdaWrapperX<DmBusinessCategoryDO> lambdaWrapper = new MPJLambdaWrapperX<>();
         lambdaWrapper.selectAll(DmBusinessCategoryDO.class)
@@ -113,7 +113,7 @@ public interface DmBusinessCategoryMapper extends BaseMapperX<DmBusinessCategory
                 )
                 .eq(reqVO.getOwnerId() != null, DmBusinessCategoryDO::getOwnerId, reqVO.getOwnerId());
         lambdaWrapper.orderBy(StringUtils.isNotBlank(reqVO.getOrderByColumn()), !"asc".equals(reqVO.getIsAsc()), DmBusinessCategoryDO::getCreateTime);
-        // Build dynamic query conditions
+        // 构造动态查询条件
         return selectList(lambdaWrapper);
     }
 

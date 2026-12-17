@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="24px" height="24px" viewBox="0 0 24 24" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>负责人</title>
+    <g id="负责人" stroke="none" fill="none" fill-rule="nonzero">
+        <path d="M4,22 C4,17.5817 7.58172,14 12,14 C16.4183,14 20,17.5817 20,22 L4,22 Z M12,13 C8.685,13 6,10.315 6,7 C6,3.685 8.685,1 12,1 C15.315,1 18,3.685 18,7 C18,10.315 15.315,13 12,13 Z" id="形状" fill="#135AFB"></path>
+    </g>
+</svg>

@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  This file is part of qData.
+
+  Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+
+  Use, reproduction, modification, and distribution of this file are
+  subject to the terms of the LICENSE file in the project root directory.
+
+  For both commercial and non-commercial use, you must comply with the
+  requirements in LICENSE to retain the qData logo, copyright notices,
+  license notices, and attribution information. Any removal, concealment,
+  obscuring, replacement, or modification of such marks or notices requires
+  a separate commercial license obtained in advance from
+  Jiangsu Qiantong Technology Co., Ltd.
+
+  When reproducing, modifying, or distributing this file or derivative
+  source code, you must retain this file header notice in its entirety.
+
+  This notice is a summary of the license terms. The LICENSE file governs
+  the specific rights and obligations.
+
+  Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+-->
+
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tech.qiantong.qdata.module.da.dal.mapper.assetMartApply.DaAssetmartApplyMapper">
+
+    <resultMap type="DaAssetmartApplyDO" id="DaAssetmartApplyResult">
+        <result property="id"    column="ID"    />
+        <result property="assetId"    column="ASSET_ID"    />
+        <result property="assetMartId"    column="ASSET_MART_ID"    />
+        <result property="applyPersonId"    column="APPLY_PERSON_ID"    />
+        <result property="applyType"    column="APPLY_TYPE"    />
+        <result property="starttime"    column="STARTTIME"    />
+        <result property="endtime"    column="ENDTIME"    />
+        <result property="status"    column="STATUS"    />
+        <result property="sortOrder"    column="SORT_ORDER"    />
+        <result property="applyReason"    column="APPLY_REASON"    />
+        <result property="approvalReason"    column="APPROVAL_REASON"    />
+        <result property="description"    column="DESCRIPTION"    />
+        <result property="validFlag"    column="VALID_FLAG"    />
+        <result property="delFlag"    column="DEL_FLAG"    />
+        <result property="createBy"    column="CREATE_BY"    />
+        <result property="creatorId"    column="CREATOR_ID"    />
+        <result property="createTime"    column="CREATE_TIME"    />
+        <result property="updateBy"    column="UPDATE_BY"    />
+        <result property="updaterId"    column="UPDATER_ID"    />
+        <result property="updateTime"    column="UPDATE_TIME"    />
+        <result property="remark"    column="REMARK"    />
+    </resultMap>
+
+    <sql id="selectDaAssetmartApplyVo">
+        select ID, ASSET_ID, ASSET_MART_ID, APPLY_PERSON_ID, APPLY_TYPE, STARTTIME, ENDTIME, STATUS, SORT_ORDER, APPLY_REASON, APPROVAL_REASON, DESCRIPTION, VALID_FLAG, DEL_FLAG, CREATE_BY, CREATOR_ID, CREATE_TIME, UPDATE_BY, UPDATER_ID, UPDATE_TIME, REMARK from DA_ASSETMART_APPLY
+    </sql>
+
+    <select id="selectDaAssetmartApplyList" parameterType="DaAssetmartApplyDO" resultMap="DaAssetmartApplyResult">
+        <include refid="selectDaAssetmartApplyVo"/>
+        <where>
+            <if test="assetId != null "> and ASSET_ID = #{assetId}</if>
+            <if test="assetMartId != null "> and ASSET_MART_ID = #{assetMartId}</if>
+            <if test="applyPersonId != null "> and APPLY_PERSON_ID = #{applyPersonId}</if>
+            <if test="applyType != null  and applyType != ''"> and APPLY_TYPE = #{applyType}</if>
+            <if test="starttime != null "> and STARTTIME = #{starttime}</if>
+            <if test="endtime != null "> and ENDTIME = #{endtime}</if>
+            <if test="status != null  and status != ''"> and STATUS = #{status}</if>
+            <if test="sortOrder != null "> and SORT_ORDER = #{sortOrder}</if>
+            <if test="applyReason != null  and applyReason != ''"> and APPLY_REASON = #{applyReason}</if>
+            <if test="approvalReason != null  and approvalReason != ''"> and APPROVAL_REASON = #{approvalReason}</if>
+            <if test="description != null  and description != ''"> and DESCRIPTION = #{description}</if>
+            <if test="validFlag != null "> and VALID_FLAG = #{validFlag}</if>
+            <if test="createBy != null  and createBy != ''"> and CREATE_BY = #{createBy}</if>
+            <if test="createTime != null "> and CREATE_TIME = #{createTime}</if>
+        </where>
+    </select>
+
+    <select id="selectDaAssetmartApplyById" parameterType="Long" resultMap="DaAssetmartApplyResult">
+        <include refid="selectDaAssetmartApplyVo"/>
+        where ID = #{id}
+    </select>
+
+    <insert id="insertDaAssetmartApply" parameterType="DaAssetmartApplyDO">
+        insert into DA_ASSETMART_APPLY
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">ID,</if>
+            <if test="assetId != null">ASSET_ID,</if>
+            <if test="assetMartId != null">ASSET_MART_ID,</if>
+            <if test="applyPersonId != null">APPLY_PERSON_ID,</if>
+            <if test="applyType != null">APPLY_TYPE,</if>
+            <if test="starttime != null">STARTTIME,</if>
+            <if test="endtime != null">ENDTIME,</if>
+            <if test="status != null">STATUS,</if>
+            <if test="sortOrder != null">SORT_ORDER,</if>
+            <if test="applyReason != null">APPLY_REASON,</if>
+            <if test="approvalReason != null">APPROVAL_REASON,</if>
+            <if test="description != null">DESCRIPTION,</if>
+            <if test="validFlag != null">VALID_FLAG,</if>
+            <if test="delFlag != null">DEL_FLAG,</if>
+            <if test="createBy != null">CREATE_BY,</if>
+            <if test="creatorId != null">CREATOR_ID,</if>
+            <if test="createTime != null">CREATE_TIME,</if>
+            <if test="updateBy != null">UPDATE_BY,</if>
+            <if test="updaterId != null">UPDATER_ID,</if>
+            <if test="updateTime != null">UPDATE_TIME,</if>
+            <if test="remark != null">REMARK,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="assetId != null">#{assetId},</if>
+            <if test="assetMartId != null">#{assetMartId},</if>
+            <if test="applyPersonId != null">#{applyPersonId},</if>
+            <if test="applyType != null">#{applyType},</if>
+            <if test="starttime != null">#{starttime},</if>
+            <if test="endtime != null">#{endtime},</if>
+            <if test="status != null">#{status},</if>
+            <if test="sortOrder != null">#{sortOrder},</if>
+            <if test="applyReason != null">#{applyReason},</if>
+            <if test="approvalReason != null">#{approvalReason},</if>
+            <if test="description != null">#{description},</if>
+            <if test="validFlag != null">#{validFlag},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="creatorId != null">#{creatorId},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updaterId != null">#{updaterId},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateDaAssetmartApply" parameterType="DaAssetmartApplyDO">
+        update DA_ASSETMART_APPLY
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="assetId != null">ASSET_ID = #{assetId},</if>
+            <if test="assetMartId != null">ASSET_MART_ID = #{assetMartId},</if>
+            <if test="applyPersonId != null">APPLY_PERSON_ID = #{applyPersonId},</if>
+            <if test="applyType != null">APPLY_TYPE = #{applyType},</if>
+            <if test="starttime != null">STARTTIME = #{starttime},</if>
+            <if test="endtime != null">ENDTIME = #{endtime},</if>
+            <if test="status != null">STATUS = #{status},</if>
+            <if test="sortOrder != null">SORT_ORDER = #{sortOrder},</if>
+            <if test="applyReason != null">APPLY_REASON = #{applyReason},</if>
+            <if test="approvalReason != null">APPROVAL_REASON = #{approvalReason},</if>
+            <if test="description != null">DESCRIPTION = #{description},</if>
+            <if test="validFlag != null">VALID_FLAG = #{validFlag},</if>
+            <if test="delFlag != null">DEL_FLAG = #{delFlag},</if>
+            <if test="createBy != null">CREATE_BY = #{createBy},</if>
+            <if test="creatorId != null">CREATOR_ID = #{creatorId},</if>
+            <if test="createTime != null">CREATE_TIME = #{createTime},</if>
+            <if test="updateBy != null">UPDATE_BY = #{updateBy},</if>
+            <if test="updaterId != null">UPDATER_ID = #{updaterId},</if>
+            <if test="updateTime != null">UPDATE_TIME = #{updateTime},</if>
+            <if test="remark != null">REMARK = #{remark},</if>
+        </trim>
+        where ID = #{id}
+    </update>
+
+    <delete id="deleteDaAssetmartApplyById" parameterType="Long">
+        delete from DA_ASSETMART_APPLY where ID = #{id}
+    </delete>
+
+    <delete id="deleteDaAssetmartApplyByIds" parameterType="String">
+        delete from DA_ASSETMART_APPLY where ID in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

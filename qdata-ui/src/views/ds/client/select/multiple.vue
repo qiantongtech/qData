@@ -23,117 +23,167 @@
 -->
 
 <template>
-  <el-dialog :title="td('ds.client.multipleTitle')" v-model="visible" width="1200px" :append-to="$refs['app-container']" draggable
-    destroy-on-close @close="cancel">
-    <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch"
-       :label-position="labelPosition">
-      <el-form-item label="ID" prop="id" :label-position="labelPosition">
-        <el-input style="width:240px" v-model="queryParams.id" :placeholder="td('ds.client.idPlaceholder')" clearable
-          @keyup.enter="handleQuery" />
-      </el-form-item>
-      <el-form-item :label="td('ds.client.appName')" prop="name" :label-position="labelPosition">
-        <el-input style="width:240px" v-model="queryParams.name" :placeholder="td('ds.client.appNamePlaceholder')" clearable
-          @keyup.enter="handleQuery" />
-      </el-form-item>
-      <el-form-item :label="td('ds.client.appType')" prop="type" :label-position="labelPosition">
-        <el-select style="width:240px" v-model="queryParams.type" :placeholder="td('ds.client.appTypePlaceholder')" clearable>
-          <el-option v-for="dict in auth_app_type" :key="dict.value" :label="dict.label" :value="dict.value" />
-        </el-select>
-      </el-form-item>
-      <el-form-item :label="td('ds.client.appSecret')" prop="secret" :label-position="labelPosition">
-        <el-input style="width:240px" v-model="queryParams.secret" :placeholder="td('ds.client.appSecretPlaceholder')" clearable
-          @keyup.enter="handleQuery" />
-      </el-form-item>
-      <el-form-item :label="td('ds.client.homepageUrl')" prop="homepageUrl" :label-position="labelPosition">
-        <el-input style="width:240px" v-model="queryParams.homepageUrl" :placeholder="td('ds.client.homepageUrlPlaceholder')" clearable
-          @keyup.enter="handleQuery" />
-      </el-form-item>
-      <el-form-item :label="td('ds.client.syncUrl')" prop="syncUrl" :label-position="labelPosition">
-        <el-input style="width:240px" v-model="queryParams.syncUrl" :placeholder="td('ds.client.syncUrlPlaceholder')" clearable
-          @keyup.enter="handleQuery" />
-      </el-form-item>
-      <el-form-item :label="td('ds.client.isPublic')" prop="publicFlag" :label-position="labelPosition">
-        <el-select style="width:240px" v-model="queryParams.publicFlag" :placeholder="td('ds.client.isPublicPlaceholder')" clearable>
-          <el-option v-for="dict in auth_public" :key="dict.value" :label="dict.label" :value="dict.value" />
-        </el-select>
-      </el-form-item>
-      <el-form-item :label="td('common.texts.createdTime')" prop="createTime" :label-position="labelPosition">
-        <el-date-picker style="width:240px" clearable v-model="queryParams.createTime" type="date"
-          value-format="YYYY-MM-DD" :placeholder="td('ds.client.createTimePlaceholder')">
-        </el-date-picker>
-      </el-form-item>
-      <el-form-item :label-position="labelPosition">
-        <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-          <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-        </el-button>
-        <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
-          <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-        </el-button>
-      </el-form-item>
-    </el-form>
+  <el-dialog
+    :title="td('ds.client.multipleTitle')"
+    v-model="visible"
+    width="1200px"
+    :append-to="$refs['app-container']"
+    draggable
+    destroy-on-close
+    @close="cancel"
+  >
+    <qt-wrap
+      :columns="tableColumns"
+      :table-ref="multipletableRef"
+      v-model:show-search="showSearch"
+      :config="{ fullContent: false, search: true, actions: { table: { columns: false } } }"
+    >
+      <template #search>
+        <qt-search-bar
+          :params="queryParams"
+          v-show="showSearch"
+          ref="queryRef"
+          :config="{ form: { labelPosition: labelPosition, class: 'btn-style' } }"
+        >
+          <template #fields>
+            <el-form-item label="ID" prop="id" :label-position="labelPosition">
+              <el-input
+                style="width:240px"
+                v-model="queryParams.id"
+                :placeholder="td('ds.client.idPlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('ds.client.appName')" prop="name" :label-position="labelPosition">
+              <el-input
+                style="width:240px"
+                v-model="queryParams.name"
+                :placeholder="td('ds.client.appNamePlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('ds.client.appType')" prop="type" :label-position="labelPosition">
+              <el-select
+                style="width:240px"
+                v-model="queryParams.type"
+                :placeholder="td('ds.client.appTypePlaceholder')"
+                clearable
+              >
+                <el-option
+                  v-for="dict in auth_app_type"
+                  :key="dict.value"
+                  :label="dict.label"
+                  :value="dict.value"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item :label="td('ds.client.appSecret')" prop="secret" :label-position="labelPosition">
+              <el-input
+                style="width:240px"
+                v-model="queryParams.secret"
+                :placeholder="td('ds.client.appSecretPlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('ds.client.homepageUrl')" prop="homepageUrl" :label-position="labelPosition">
+              <el-input
+                style="width:240px"
+                v-model="queryParams.homepageUrl"
+                :placeholder="td('ds.client.homepageUrlPlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('ds.client.syncUrl')" prop="syncUrl" :label-position="labelPosition">
+              <el-input
+                style="width:240px"
+                v-model="queryParams.syncUrl"
+                :placeholder="td('ds.client.syncUrlPlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('ds.client.isPublic')" prop="publicFlag" :label-position="labelPosition">
+              <el-select
+                style="width:240px"
+                v-model="queryParams.publicFlag"
+                :placeholder="td('ds.client.isPublicPlaceholder')"
+                clearable
+              >
+                <el-option
+                  v-for="dict in auth_public"
+                  :key="dict.value"
+                  :label="dict.label"
+                  :value="dict.value"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item :label="td('common.texts.createdTime')" prop="createTime" :label-position="labelPosition">
+              <el-date-picker
+                style="width:240px"
+                clearable
+                v-model="queryParams.createTime"
+                type="date"
+                value-format="YYYY-MM-DD"
+                :placeholder="td('ds.client.createTimePlaceholder')"
+              >
+              </el-date-picker>
+            </el-form-item>
+          </template>
+          <template #actions>
+            <el-form-item :label-position="labelPosition">
+              <el-button
+                plain
+                type="primary"
+                @click="handleQuery"
+                @mousedown="(e) => e.preventDefault()"
+              >
+                <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
+              </el-button>
+              <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
+                <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
+              </el-button>
+            </el-form-item>
+          </template>
+        </qt-search-bar>
+      </template>
+      <qt-table
+        :columns="tableColumns"
+        ref="multipletableRef"
+        stripe
+        height="300px"
+        :loading="loading"
+        :data="dataList"
+        reserve-selection
+        row-key="id"
+        @selection-change="handleSelectionChange"
+        @row-click="handleRowClick"
+        :refresh="getList"
+        v-model:page="queryParams.pageNum"
+        v-model:limit="queryParams.pageSize"
+        :total="total"
+        @pagination="getList"
+      >
+        <template #logo="scope">
+          <qt-image-preview :src="scope.row.logo" :width="50" :height="50" />
+        </template>
 
-    <el-table ref="multipletableRef" stripe height="300px" v-loading="loading" :data="dataList" reserve-selection
-      row-key="id" @selection-change="handleSelectionChange" @row-click="handleRowClick">
-      <el-table-column type="selection" width="55" align="center" />
-      <el-table-column label="ID" align="center" prop="id" />
-      <el-table-column :label="td('ds.client.appName')" align="center" prop="name">
-        <template #default="scope">
-          {{ scope.row.name || '-' }}
+        <template #dictType="{ row }">
+          <qt-dict-tag :options="auth_app_type" :value="row.type" />
         </template>
-      </el-table-column>
-      <el-table-column :label="td('ds.client.appType')" align="center" prop="type">
-        <template #default="scope">
-          <dict-tag :options="auth_app_type" :value="scope.row.type" />
+        <template #dictPublicFlag="{ row }">
+          <qt-dict-tag :options="auth_public" :value="row.publicFlag" />
         </template>
-      </el-table-column>
-      <el-table-column :label="td('ds.client.authPath')" align="center" prop="allowUrl">
-        <template #default="scope">
-          {{ scope.row.allowUrl || '-' }}
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('ds.client.syncUrl')" align="center" prop="syncUrl">
-        <template #default="scope">
-          {{ scope.row.syncUrl || '-' }}
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('ds.client.appIcon')" align="center" prop="logo" width="100">
-        <template #default="scope">
-          <image-preview :src="scope.row.logo" :width="50" :height="50" />
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('common.texts.description')" align="center" prop="description">
-        <template #default="scope">
-          {{ scope.row.description || '-' }}
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('ds.client.isPublic')" align="center" prop="publicFlag">
-        <template #default="scope">
-          <dict-tag :options="auth_public" :value="scope.row.publicFlag" />
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('common.texts.createdBy')" align="center" prop="createBy">
-        <template #default="scope">
-          {{ scope.row.createBy || '-' }}
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('common.texts.createdTime')" align="center" prop="createTime" width="180">
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.createTime, '{y}-{m}-{d}') }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('common.texts.remark')" align="center" prop="remark">
-        <template #default="scope">
-          {{ scope.row.remark || '-' }}
-        </template>
-      </el-table-column>
-    </el-table>
+      </qt-table>
+    </qt-wrap>
 
-    <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum"
-      v-model:limit="queryParams.pageSize" @pagination="getList" />
     <template #footer>
       <div class="dialog-footer">
-        <el-button size="mini" @click="cancel">{{ td('common.button.cancel') }}</el-button>
-        <el-button type="primary" size="mini" @click="confirm">
+        <el-button size="default" @click="cancel">{{ td('common.button.cancel') }}</el-button>
+        <el-button type="primary" size="default" @click="confirm">
           {{ td('common.button.confirm') }}
         </el-button>
       </div>
@@ -144,6 +194,7 @@
 <script setup name="ClientMultiple">
 import useDefaultLang from "@/composables/useDefaultLang";
 import { listClient } from "@/api/ds/client/client";
+
 import { ref } from "vue";
 
 const { td } = useDefaultLang();
@@ -247,7 +298,7 @@ function handleRowClick(row) {
   }
 
   // Synchronously update the selected status of the table
-  multipletableRef.value.toggleRowSelection(row, index === -1);
+  multipletableRef.value.elTableRef.toggleRowSelection(row, index === -1);
 }
 
 /**
@@ -261,7 +312,7 @@ function setSelectionRow(rows, ignoreSelectable) {
     rows.forEach((row) => {
       let data = dataList.value.filter((item) => item.id == row.id);
       if (data.length > 0) {
-        multipletableRef.value.toggleRowSelection(data[0], undefined, ignoreSelectable);
+        multipletableRef.value.elTableRef.toggleRowSelection(data[0], undefined, ignoreSelectable);
       }
     });
   }
@@ -277,7 +328,8 @@ function rest() {
  * Open selection box
  * @param {Array} val array of selected objects
  */
-function open(val) {
+function open(initialVal) {
+  let val = initialVal;
   if (!Array.isArray(val)) {
     val = [val];  // Convert non-iterable values to array
   }
@@ -339,4 +391,88 @@ function resetQuery() {
 }
 
 defineExpose({ open });
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
+
+const tableColumns = computed(() => reactive([
+  {
+    type: "selection",
+    width: 55,
+    align: "center",
+    minWidth: 55,
+  },
+  {
+    label: "ID",
+    align: "center",
+    prop: "id",
+  },
+  {
+    label: unref(td)('ds.client.appName'),
+    align: "center",
+    prop: "name",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('ds.client.appType'),
+    align: "center",
+    columnKey: "type",
+    slot: "dictType",
+  },
+  {
+    label: unref(td)('ds.client.authPath'),
+    align: "center",
+    prop: "allowUrl",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('ds.client.syncUrl'),
+    align: "center",
+    prop: "syncUrl",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('ds.client.appIcon'),
+    align: "center",
+    width: 100,
+    columnKey: "logo",
+    slot: "logo",
+    minWidth: 100,
+  },
+  {
+    label: unref(td)('common.texts.description'),
+    align: "center",
+    prop: "description",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('ds.client.isPublic'),
+    align: "center",
+    columnKey: "publicFlag",
+    slot: "dictPublicFlag",
+  },
+  {
+    label: unref(td)('common.texts.createdBy'),
+    align: "center",
+    prop: "createBy",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 180,
+    date: "{y}-{m}-{d}",
+    minWidth: 180,
+  },
+  {
+    label: unref(td)('common.texts.remark'),
+    align: "center",
+    prop: "remark",
+    formatter: formatTableCell,
+  }
+]));
 </script>

@@ -26,15 +26,15 @@
     <div id="tags-view-container" class="tags-view-container">
         <scroll-pane ref="scrollPaneRef" class="tags-view-wrapper" @scroll="handleScroll">
             <router-link
-                v-for="tag in visitedViews"
-                :key="tag.path"
-                :data-path="tag.path"
-                :class="isActive(tag) ? 'active' : ''"
-                :to="{ path: tag.path, query: tag.query, fullPath: tag.fullPath }"
-                class="tags-view-item"
-                :style="activeStyle(tag)"
-                @click.middle="!isAffix(tag) ? closeSelectedTag(tag) : ''"
-                @contextmenu.prevent="openMenu(tag, $event)"
+              v-for="tag in visitedViews"
+              :key="tag.path"
+              :data-path="tag.path"
+              :class="isActive(tag) ? 'active' : ''"
+              :to="{ path: tag.path, query: tag.query, fullPath: tag.fullPath }"
+              class="tags-view-item"
+              :style="activeStyle(tag)"
+              @click.middle="!isAffix(tag) ? closeSelectedTag(tag) : ''"
+              @contextmenu.prevent="openMenu(tag, $event)"
             >
                 {{ td(`router.${tag.meta.lang}`, tag.meta.title) }}
                 <span v-if="!isAffix(tag)" @click.prevent.stop="closeSelectedTag(tag)">
@@ -117,8 +117,8 @@
     function activeStyle(tag) {
         if (!isActive(tag)) return {};
         return {
-            'background-color': theme.value,
-            'border-color': theme.value
+            'background-color': 'var(--qt-primary, ' + theme.value + ')',
+            'border-color': 'var(--qt-primary, ' + theme.value + ')'
         };
     }
 
@@ -302,7 +302,7 @@
     .tags-view-container {
         height: 34px;
         width: 100%;
-        background: #fff;
+        background: var(--qt-surface-background);
         border-bottom: 1px solid #d8dce5;
         box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.12), 0 0 3px 0 rgba(0, 0, 0, 0.04);
         .tags-view-wrapper {
@@ -314,11 +314,11 @@
                 line-height: 26px;
                 border: 1px solid #d8dce5;
                 color: #495060;
-                background: #fff;
-                padding: 0 8px;
+                background: var(--qt-surface-background);
+                padding: 0 var(--qt-space-2);
                 font-size: 12px;
                 margin-left: 5px;
-                margin-top: 4px;
+                margin-top: var(--qt-space-1);
                 &:first-of-type {
                     margin-left: 15px;
                 }
@@ -327,11 +327,11 @@
                 }
                 &.active {
                     background-color: #42b983;
-                    color: #fff;
+                    color: var(--qt-text-inverse);
                     border-color: #42b983;
                     &::before {
                         content: '';
-                        background: #fff;
+                        background: var(--qt-surface-background);
                         display: inline-block;
                         width: 8px;
                         height: 8px;
@@ -344,19 +344,19 @@
         }
         .contextmenu {
             margin: 0;
-            background: #fff;
+            background: var(--qt-surface-background);
             z-index: 3000;
             position: absolute;
             list-style-type: none;
             padding: 5px 0;
-            border-radius: 4px;
+            border-radius: var(--qt-radius-medium);
             font-size: 12px;
-            font-weight: 400;
-            color: #333;
+            font-weight: var(--qt-font-weight-regular);
+            color: var(--qt-text-primary);
             box-shadow: 2px 2px 3px 0 rgba(0, 0, 0, 0.3);
             li {
                 margin: 0;
-                padding: 7px 16px;
+                padding: 7px var(--qt-space-4);
                 cursor: pointer;
                 &:hover {
                     background: #eee;
@@ -376,7 +376,7 @@
                 vertical-align: 2px;
                 border-radius: 50%;
                 text-align: center;
-                transition: all 0.3s cubic-bezier(0.645, 0.045, 0.355, 1);
+                transition: all var(--qt-motion-duration) cubic-bezier(0.645, 0.045, 0.355, 1);
                 transform-origin: 100% 50%;
                 &:before {
                     transform: scale(0.6);
@@ -385,7 +385,7 @@
                 }
                 &:hover {
                     background-color: #b4bccc;
-                    color: #fff;
+                    color: var(--qt-text-inverse);
                     width: 12px !important;
                     height: 12px !important;
                 }

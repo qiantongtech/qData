@@ -21,54 +21,74 @@
  *
  * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
  */
-
 package tech.qiantong.qdata.common.database.dialect;
 
 import com.alibaba.fastjson2.JSONObject;
 import org.apache.commons.lang3.StringUtils;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
 import tech.qiantong.qdata.common.database.constants.DbType;
 import tech.qiantong.qdata.common.database.core.DbColumn;
 import tech.qiantong.qdata.common.database.exception.DataQueryException;
-import tech.qiantong.qdata.common.database.utils.DatabaseUtil;
+import tech.qiantong.qdata.common.database.utils.*;
 
+import java.security.Security;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * SQLServer database dialect
+ * SQLServer 数据库方言
  *
  * @author QianTongDC
  * @date 2022-11-14
  */
 public class SQLServerDialect extends SQLServer2008Dialect {
 
+    /**
+     * 返回当前数据库使用的 JDBC 驱动类名。
+     */
+    @Override
+    public String getDriver() {
+        return "com.microsoft.sqlserver.jdbc.SQLServerDriver";
+    }
+
+    @Override
+    public DbColumn toStandardColumn(DbColumn column) {
+        return super.toStandardColumn(column);
+    }
+
     @Override
     public String columns(String dbName, String tableName) {
+        String objectName = DatabaseUtil.escapeSingleQuotes(tableName);
         return "select columns.name AS colName, columns.column_id AS COLPOSITION, columns.max_length AS DATALENGTH, columns.precision AS DATAPRECISION, columns.scale AS DATASCALE, " +
                 "columns.is_nullable AS NULLABLE, types.name AS DATATYPE, CAST(ep.value  AS NVARCHAR(128)) AS COLCOMMENT, (CASE WHEN e.text LIKE '((%)' AND e.text NOT LIKE '%)%''%' THEN SUBSTRING(e.text, 3, LEN(e.text) - 4) WHEN e.text LIKE '(%' THEN SUBSTRING(e.text, 2, LEN(e.text) - 2) ELSE e.text END) AS DATADEFAULT, " +
                 "(CASE WHEN (SELECT ic.column_id FROM sys.indexes idx INNER JOIN sys.index_columns ic ON idx.object_id = ic.object_id AND idx.index_id = ic.index_id WHERE idx.is_primary_key = 1 AND columns.column_id = ic.column_id AND columns.object_id = ic.object_id)  IS NOT NULL THEN '1' ELSE '0' END) AS COLKEY " +
-                "from sys.tables tables " +
-                "JOIN sys.columns columns ON tables.object_id = columns.object_id " +
-                "LEFT JOIN sys.types types ON columns.user_type_id = types.user_type_id AND columns.system_type_id = types.system_type_id " +
+                "from sys.objects objects " +
+                "JOIN sys.columns columns ON objects.object_id = columns.object_id " +
+                "LEFT JOIN sys.types types ON columns.user_type_id = types.user_type_id " +
                 "LEFT JOIN syscomments e ON columns.default_object_id= e.id " +
                 "LEFT JOIN sys.extended_properties ep ON ep.major_id = columns.object_id AND ep.minor_id = columns.column_id AND ep.name = 'MS_Description' " +
-                "where tables.name = '" + tableName + "' " +
+                "where objects.name = '" + objectName + "' " +
+                "AND objects.type IN ('U', 'V') " +
                 "order by columns.column_id ";
     }
 
     @Override
     public String columns(DbQueryProperty dbQueryProperty, String tableName) {
+        String objectName = DatabaseUtil.escapeSingleQuotes(tableName);
+        String schemaName = DatabaseUtil.escapeSingleQuotes(
+                StringUtils.defaultIfBlank(dbQueryProperty.getSid(), "dbo"));
         return "select columns.name AS colName, columns.column_id AS COLPOSITION, columns.max_length AS DATALENGTH, columns.precision AS DATAPRECISION, columns.scale AS DATASCALE, " +
                 "columns.is_nullable AS NULLABLE, types.name AS DATATYPE, CAST(ep.value  AS NVARCHAR(128)) AS COLCOMMENT, (CASE WHEN e.text LIKE '((%)' AND e.text NOT LIKE '%)%''%' THEN SUBSTRING(e.text, 3, LEN(e.text) - 4) WHEN e.text LIKE '(%' THEN SUBSTRING(e.text, 2, LEN(e.text) - 2) ELSE e.text END) AS DATADEFAULT, " +
                 "(CASE WHEN (SELECT ic.column_id FROM sys.indexes idx INNER JOIN sys.index_columns ic ON idx.object_id = ic.object_id AND idx.index_id = ic.index_id WHERE idx.is_primary_key = 1 AND columns.column_id = ic.column_id AND columns.object_id = ic.object_id)  IS NOT NULL THEN '1' ELSE '0' END) AS COLKEY " +
-                "from sys.tables tables " +
-                "JOIN sys.columns columns ON tables.object_id = columns.object_id " +
-                "LEFT JOIN sys.types types ON columns.user_type_id = types.user_type_id AND columns.system_type_id = types.system_type_id " +
+                "from sys.objects objects " +
+                "JOIN sys.columns columns ON objects.object_id = columns.object_id " +
+                "LEFT JOIN sys.types types ON columns.user_type_id = types.user_type_id " +
                 "LEFT JOIN syscomments e ON columns.default_object_id= e.id " +
                 "LEFT JOIN sys.extended_properties ep ON ep.major_id = columns.object_id AND ep.minor_id = columns.column_id AND ep.name = 'MS_Description' " +
-                "where tables.name = '" + tableName + "' " +
-                "AND SCHEMA_NAME(tables.schema_id) = '" + dbQueryProperty.getSid() + "' " +
+                "where objects.name = '" + objectName + "' " +
+                "AND objects.type IN ('U', 'V') " +
+                "AND SCHEMA_NAME(objects.schema_id) = '" + schemaName + "' " +
                 "order by columns.column_id ";
     }
 
@@ -95,27 +115,28 @@ public class SQLServerDialect extends SQLServer2008Dialect {
     @Override
     public List<String> someInternalSqlGenerator(DbQueryProperty dbQueryProperty, String tableName, String tableComment, List<DbColumn> dbColumnList) {
         List<String> sqlList = new ArrayList<>();
+        String fullTableName = getTableName(dbQueryProperty, tableName);
 
 
         List<String> primaryKeys = new ArrayList<>();
         {
             StringBuilder sql = new StringBuilder();
-            // Generate CREATE TABLE statement
-            sql.append("CREATE TABLE ").append(tableName).append(" (\n");
+            // 生成CREATE TABLE语句
+            sql.append("CREATE TABLE ").append(fullTableName).append(" (\n");
 
             for (DbColumn column : dbColumnList) {
                 String columnType = column.getDataType().toUpperCase();
-                sql.append("  ").append(column.getColName()).append(" ");
+                sql.append("  ").append(quoteIdentifier(column.getColName())).append(" ");
 
-                // Convert data types to types supported by SQL Server
+                // 转换数据类型为SQL Server支持的类型
                 switch (columnType) {
                     case "VARCHAR":
-                    case "VARCHAR2": // SQL Server does not support VARCHAR2, mapping to VARCHAR
+                    case "VARCHAR2": // SQL Server不支持VARCHAR2，映射为VARCHAR
                         sql.append("VARCHAR");
                         if (StringUtils.isNotEmpty(column.getDataLength())) {
                             sql.append("(").append(column.getDataLength()).append(")");
                         } else {
-                            sql.append("(MAX)"); // VARCHAR in SQL Server supports maximum length by default
+                            sql.append("(MAX)"); // SQL Server中的VARCHAR默认支持最大长度
                         }
                         break;
                     case "CHAR":
@@ -135,7 +156,7 @@ public class SQLServerDialect extends SQLServer2008Dialect {
                         sql.append("BIGINT");
                         break;
                     case "TINYINT":
-                        sql.append("TINYINT");
+                        sql.append("SMALLINT");
                         break;
                     case "DECIMAL":
                         sql.append("DECIMAL");
@@ -151,7 +172,7 @@ public class SQLServerDialect extends SQLServer2008Dialect {
                         sql.append("FLOAT");
                         break;
                     case "DOUBLE":
-                        sql.append("FLOAT"); // There is no DOUBLE in SQL Server, use FLOAT
+                        sql.append("FLOAT"); // SQL Server中没有DOUBLE，使用FLOAT
                         break;
                     case "DATE":
                         sql.append("DATE");
@@ -163,25 +184,19 @@ public class SQLServerDialect extends SQLServer2008Dialect {
                         sql.append("TIME");
                         break;
                     default:
-                        sql.append(columnType); // Handle unknown types by default
+                        sql.append(columnType); // 默认处理未知类型
                         break;
                 }
 
-                // Check if required
+                // 检查是否必填
                 if (!column.getNullable()) {
                     sql.append(" NOT NULL");
                 }
 
-                // Default value handling
-                if (StringUtils.isNotEmpty(column.getDataDefault())) {
-                    if (columnType.equals("VARCHAR") || columnType.equals("CHAR") || columnType.equals("TEXT")) {
-                        sql.append(" DEFAULT '").append(column.getDataDefault()).append("'");
-                    } else {
-                        sql.append(" DEFAULT ").append(column.getDataDefault());
-                    }
-                }
+                // 默认值处理
+                appendSqlServerDefaultClause(sql, columnType, column.getDataDefault());
 
-                // Add the field to the primary key list, if it is a primary key
+                // 加入字段到主键列表，如果是主键
                 if (column.getColKey()) {
                     primaryKeys.add(column.getColName());
                 }
@@ -189,17 +204,17 @@ public class SQLServerDialect extends SQLServer2008Dialect {
                 sql.append(",\n");
             }
 
-            // Remove final comma and newline
+            // 移除最后的逗号和换行
             sql.setLength(sql.length() - 2);
             sql.append("\n");
 
-            // Add primary key constraints
+            // 添加主键约束
             if (!primaryKeys.isEmpty()) {
                 sql.append(", PRIMARY KEY (");
                 for (String pk : primaryKeys) {
-                    sql.append(pk).append(", ");
+                    sql.append(quoteIdentifier(pk)).append(", ");
                 }
-                sql.setLength(sql.length() - 2); // Remove final comma and space
+                sql.setLength(sql.length() - 2); // 移除最后的逗号和空格
                 sql.append(")");
             }
 
@@ -208,7 +223,7 @@ public class SQLServerDialect extends SQLServer2008Dialect {
         }
 
 
-        // Add table comments (SQL Server does not directly support table comments, but you can use extended attributes, etc.)
+        // 添加表备注（SQL Server不直接支持表备注，但可以使用扩展属性等方式）
         if (StringUtils.isNotEmpty(tableComment)) {
             StringBuilder sql = new StringBuilder();
             sql.append("EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'")
@@ -217,7 +232,7 @@ public class SQLServerDialect extends SQLServer2008Dialect {
             sqlList.add(sql.toString());
         }
 
-        // Add field notes
+        // 添加字段备注
         for (DbColumn column : dbColumnList) {
             if (StringUtils.isNotEmpty(column.getColComment())) {
                 StringBuilder sql = new StringBuilder();
@@ -243,93 +258,22 @@ public class SQLServerDialect extends SQLServer2008Dialect {
     }
 
     @Override
-    public String getFlinkCDCSQL(DbQueryProperty property, String flinkTableName, String tableName, String tableFieldName) {
-        String sql = "CREATE TABLE ${flinkTableName} (${tableFieldName}) " +
-                "WITH ( 'connector' = 'sqlserver-cdc'," +
-                "'hostname' = '${host}' ," +
-                "'port' = '${port}' ," +
-                "'username' = '${username}' ," +
-                "'password' = '${password}'," +
-                "'database-name' = '${dbName}' ," +
-                "'table-name' = '${sid}.${tableName}'," +
-                "'server-time-zone' = 'Asia/Shanghai'," +
-                "'debezium.database.encrypt' = 'true'," +
-                "'debezium.snapshot.mode'='initial'," +
-                "'debezium.database.trustServerCertificate' = 'true'" +
-                ")";
-        sql = StringUtils
-                .replace(sql, "${flinkTableName}", flinkTableName)
-                .replace("${tableName}", tableName)
-                .replace("${host}", property.getHost())
-                .replace("${tableFieldName}", tableFieldName)
-                .replace("${port}", String.valueOf(property.getPort()))
-                .replace("${dbName}", property.getDbName())
-                .replace("${sid}", property.getSid())
-                .replace("${username}", property.getUsername())
-                .replace("${password}", property.getPassword());
-        return sql;
+    public String getTableName(DbQueryProperty property, String tableName) {
+        return quoteIdentifier(property.getDbName()) + "." + quoteIdentifier(property.getSid()) + "." + quoteIdentifier(tableName);
     }
 
-    @Override
-    public String getFlinkSQL(DbQueryProperty property, String flinkTableName, String tableName, String tableFieldName) {
-        String sql = "CREATE TABLE ${flinkTableName} (${tableFieldName}) " +
-                "WITH ( 'connector' = 'jdbc'," +
-                "'url' = 'jdbc:sqlserver://${host}:${port};DatabaseName=${dbName};encrypt=true;trustServerCertificate=true'," +
-                "'table-name' = '${dbName}.${sid}.${tableName}'," +
-                "'username' = '${username}'," +
-                "'password' = '${password}')";
-
-        sql = StringUtils
-                .replace(sql, "${flinkTableName}", flinkTableName)
-                .replace("${tableName}", tableName)
-                .replace("${host}", property.getHost())
-                .replace("${tableFieldName}", tableFieldName)
-                .replace("${port}", String.valueOf(property.getPort()))
-                .replace("${dbName}", property.getDbName())
-                .replace("${sid}", property.getSid())
-                .replace("${username}", property.getUsername())
-                .replace("${password}", property.getPassword());
-        return sql;
-    }
-
-
-    @Override
-    public String getFlinkSinkSQL(DbQueryProperty property, JSONObject config, String flinkTableName, String tableName, String tableFieldName) {
-        String sql = "CREATE TABLE ${flinkTableName} (${tableFieldName}) " +
-                "WITH ( 'connector' = 'jdbc'," +
-                "'url' = 'jdbc:sqlserver://${host}:${port};DatabaseName=${dbName};encrypt=true;trustServerCertificate=true'," +
-                "'table-name' = '${dbName}.${sid}.${tableName}'," +
-                "'username' = '${username}'," +
-                "'password' = '${password}'," +
-                "'sink.buffer-flush.max-rows' = '${batchSize}'," +
-                "'sink.buffer-flush.interval' = '1s'" +
-                ")";
-
-        sql = StringUtils
-                .replace(sql, "${flinkTableName}", flinkTableName)
-                .replace("${tableName}", tableName)
-                .replace("${host}", property.getHost())
-                .replace("${tableFieldName}", tableFieldName)
-                .replace("${port}", String.valueOf(property.getPort()))
-                .replace("${dbName}", property.getDbName())
-                .replace("${sid}", property.getSid())
-                .replace("${username}", property.getUsername())
-                .replace("${password}", property.getPassword())
-                .replace("${batchSize}", String.valueOf(config.getIntValue("batchSize", 100)));
-        return sql;
-    }
 
 
     @Override
     public String trainToJdbcUrl(DbQueryProperty property) {
         String url = DbType.getDbType(property.getDbType()).getUrl();
         if (org.springframework.util.StringUtils.isEmpty(url)) {
-            throw new DataQueryException("db.error.invalid.dbtype", "Invalid database type");
+            throw new DataQueryException("无效数据库类型!");
         }
         url = url.replace("${host}", property.getHost());
         url = url.replace("${port}", String.valueOf(property.getPort()));
         url = url.replace("${dbName}", property.getDbName());
-        //Determine whether to enable ssl
+        //判断是否开启ssl
         if (checkUseSSL(property)) {
             JSONObject sslConfig = (JSONObject) property.getDatasourceConfig().get("sslConfig");
             url = url.replace("encrypt=false", "encrypt=true")

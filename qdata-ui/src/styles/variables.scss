@@ -1,0 +1,160 @@
+/*
+ * This file is part of qData.
+ *
+ * Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * Use, reproduction, modification, and distribution of this file are
+ * subject to the terms of the LICENSE file in the project root directory.
+ *
+ * For both commercial and non-commercial use, you must comply with the
+ * requirements in LICENSE to retain the qData logo, copyright notices,
+ * license notices, and attribution information. Any removal, concealment,
+ * obscuring, replacement, or modification of such marks or notices requires
+ * a separate commercial license obtained in advance from
+ * Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * When reproducing, modifying, or distributing this file or derivative
+ * source code, you must retain this file header notice in its entirety.
+ *
+ * This notice is a summary of the license terms. The LICENSE file governs
+ * the specific rights and obligations.
+ *
+ * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+ */
+
+/*
+ * qData 全局样式变量。
+ *
+ * 变量名称与参考项目保持一致，取值沿用当前项目的样式及 Element Plus 配置。
+ * 基础变量和视觉变量统一在 :root 中维护。
+ */
+:root {
+  /* 字体、间距与布局。 */
+  --qt-font-family: Helvetica Neue, Helvetica, PingFang SC, Hiragino Sans GB, Microsoft YaHei, Arial, sans-serif;
+  --qt-font-size-base: 14px;
+  --qt-font-weight-regular: 400;
+  --qt-font-weight-medium: 500;
+  --qt-font-weight-bold: 700;
+  --qt-space-1: 4px;
+  --qt-space-2: 8px;
+  --qt-space-3: 12px;
+  --qt-space-4: 16px;
+  --qt-space-5: 20px;
+  --qt-layout-max-width: none;
+
+  /* 项目默认主色及交互色阶，供现有颜色设置统一读取。 */
+  --qt-primary: #2666FB;
+  --qt-primary-rgb: 38, 102, 251;
+  --qt-primary-hover: #6793FC;
+  --qt-primary-active: #1E51C8;
+  --qt-primary-light: #E9EFFE;
+  --qt-primary-disabled: #92B2FD;
+  --qt-primary-indicator: var(--qt-primary);
+
+  /* 页面分区标题左侧标记沿用当前 h2-titles 的尺寸。 */
+  --qt-title-marker-width: 6px;
+  --qt-title-marker-height: 16px;
+  --qt-title-marker-radius: 3px;
+  --qt-title-marker-gap: 8px;
+  --qt-title-marker-color: var(--qt-primary);
+
+  /* 页面表面与文字。 */
+  --qt-page-background: #F0F2F5;
+  --qt-surface-background: #FFFFFF;
+  --qt-text-primary: #333333;
+  --qt-text-regular: #606266;
+  --qt-text-secondary: #909399;
+  --qt-text-inverse: #FFFFFF;
+  --qt-text-inverse-muted: #FFFFFFB3;
+
+  /* 状态色和登录页沿用当前项目的配色。 */
+  --qt-status-success: #67C23A;
+  --qt-status-warning: #E6A23C;
+  --qt-status-danger: #F56C6C;
+  --qt-status-info: #909399;
+  --qt-login-primary: #2666FB;
+  --qt-login-primary-rgb: 38, 102, 251;
+
+  /* 普通表单控件禁用态沿用当前 Element Plus 默认值。 */
+  --qt-control-disabled-background: #F5F7FA;
+  --qt-control-disabled-border: #E4E7ED;
+  --qt-control-disabled-text: #A8ABB2;
+
+  /* 保留参考项目的组件变量名称，色阶使用当前项目的主色计算结果。 */
+  --qt-element-fixed-primary: var(--qt-primary);
+  --qt-element-fixed-primary-rgb: var(--qt-primary-rgb);
+  --qt-element-fixed-primary-light-3: var(--qt-primary-hover);
+  --qt-element-fixed-primary-light-5: var(--qt-primary-disabled);
+  --qt-element-fixed-primary-light-7: #BDD1FD;
+  --qt-element-fixed-primary-light-8: #D3E0FE;
+  --qt-element-fixed-primary-light-9: var(--qt-primary-light);
+  --qt-element-fixed-primary-dark-2: var(--qt-primary-active);
+
+  --qt-element-fixed-tag-background: var(--qt-element-fixed-primary-light-9);
+  --qt-element-fixed-tag-border: var(--qt-element-fixed-primary-light-8);
+  --qt-element-fixed-tag-text: var(--qt-primary);
+
+  /* 表格表面、行高及交互背景沿用 common/anivia.scss 和 QtTable。 */
+  --qt-element-fixed-table-header-background: #F1F1F5;
+  --qt-element-fixed-table-header-text: #666666;
+  --qt-element-fixed-table-row-hover-background: #F5F7FA;
+  --qt-element-fixed-table-border: #EBEEF5;
+  --qt-element-fixed-table-text: #333333;
+  --qt-element-fixed-table-background: #FFFFFF;
+  --qt-element-fixed-qt-table-header-background: #F1F1F5;
+  --qt-element-fixed-qt-table-header-text: #666666;
+  --qt-table-row-hover-background: #E9F0FF;
+  --qt-table-row-current-background: #D8E0F7;
+  --qt-table-row-height: 42px;
+  --qt-element-fixed-dialog-background: #FFFFFF;
+  --qt-element-fixed-dialog-border: #DCDFE6;
+
+  /* 公共彩色按钮沿用原有调色板，与语义状态色分别维护。 */
+  --qt-button-blue: #324157;
+  --qt-button-light-blue: #3A71A8;
+  --qt-button-red: #C03639;
+  --qt-button-pink: #E65D6E;
+  --qt-button-green: #30B08F;
+  --qt-button-tiffany: #4AB7BD;
+  --qt-button-yellow: #FEC171;
+
+  /* 当前侧栏使用深色菜单；顶部与侧栏均无背景图片。 */
+  --qt-sidebar-menu-background: #001529;
+  --qt-sidebar-menu-text: #FFFFFFB3;
+  --qt-sidebar-menu-icon: #FFFFFFB3;
+  --qt-sidebar-menu-light-background: var(--qt-surface-background);
+  --qt-sidebar-menu-light-text: rgba(0, 0, 0, 0.7);
+  --qt-sidebar-menu-hover-background: rgb(0, 17, 33);
+  --qt-sidebar-menu-light-hover-background: rgb(204, 204, 204);
+  --qt-sidebar-menu-sub-active-background: rgba(var(--qt-primary-rgb), 0);
+  --qt-sidebar-sub-menu-background: #0C2135;
+  --qt-navbar-background-image: none;
+  --qt-sidebar-background-image: none;
+
+  /* 空状态使用现有公共资源；未使用独立图片的区域保留 none。 */
+  --qt-empty-state-image: url("@/assets/common/images/empty-state/empty-nodata.png");
+  --qt-dpp-console-empty-state-image: none;
+  --qt-meta-empty-state-image: none;
+  --qt-sys-home-logout-icon: none;
+  --qt-da-asset-mart-header-background-image: url("@/assets/modules/da/images/assetMart/header-bg.png");
+
+  --qt-border-color: #DCDFE6;
+  --qt-divider-color: #DCDFE6;
+  --qt-control-height: 32px;
+  --qt-radius-small: 2px;
+  --qt-radius-medium: 4px;
+  --qt-motion-duration: 300ms;
+
+  /* Element Plus and application styles share the same palette. */
+  --el-color-primary: var(--qt-primary);
+  --el-color-primary-rgb: var(--qt-primary-rgb);
+  --el-color-primary-light-3: var(--qt-primary-hover);
+  --el-color-primary-light-5: var(--qt-primary-disabled);
+  --el-color-primary-light-7: var(--qt-element-fixed-primary-light-7);
+  --el-color-primary-light-8: var(--qt-element-fixed-primary-light-8);
+  --el-color-primary-light-9: var(--qt-primary-light);
+  --el-color-primary-dark-2: var(--qt-primary-active);
+  --el-disabled-bg-color: var(--qt-control-disabled-background);
+  --el-disabled-border-color: var(--qt-control-disabled-border);
+  --el-disabled-text-color: var(--qt-control-disabled-text);
+}

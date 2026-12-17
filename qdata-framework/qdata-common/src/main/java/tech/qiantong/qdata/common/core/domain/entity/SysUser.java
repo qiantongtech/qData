@@ -87,6 +87,9 @@ public class SysUser extends BaseEntity
     /** Password */
     private String password;
 
+    /** Personal API token */
+    private String apiToken;
+
     /** Account status (0=normal, 1=disabled) */
     @Excel(name = "帐号状态", readConverterExp = "0=正常,1=停用")
     private String status;
@@ -261,6 +264,16 @@ public class SysUser extends BaseEntity
     public void setPassword(String password)
     {
         this.password = password;
+    }
+
+    public String getApiToken()
+    {
+        return apiToken;
+    }
+
+    public void setApiToken(String apiToken)
+    {
+        this.apiToken = apiToken;
     }
 
     public String getStatus()

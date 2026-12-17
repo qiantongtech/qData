@@ -23,9 +23,9 @@
 -->
 
 <template>
-  <!-- Mark the new label pop-up window -->
+  <!-- 打标新增标签弹窗 -->
   <el-dialog
-    :title="td('dpp.asset.add.tag.addTag')"
+    title="新增标签"
     v-model="visible"
     width="800px"
     :append-to="$parent?.$refs['app-container']"
@@ -33,7 +33,7 @@
   >
     <template #header="{ close, titleId, titleClass }">
       <span role="heading" aria-level="2" class="el-dialog__title">
-        {{ td('dpp.asset.add.tag.addTag') }}
+        新增标签
       </span>
     </template>
     <el-form
@@ -42,25 +42,25 @@
       :rules="rules"
       label-width="110px"
       @submit.prevent
-     :label-position="labelPosition">
+    >
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="td('dpp.asset.add.tag.tagName')" prop="name" :label-position="labelPosition">
-            <el-input v-model="formData.name" :placeholder="td('dpp.asset.add.tag.tagNamePlaceholder')" />
+          <el-form-item label="标签名称" prop="name">
+            <el-input v-model="formData.name" placeholder="请输入标签名称" />
           </el-form-item>
         </el-col>
       </el-row>
 
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="td('dpp.asset.add.tag.tagCategory')" prop="catCode" :label-position="labelPosition">
+          <el-form-item label="标签类目" prop="catCode">
             <el-tree-select
               filterable
               v-model="formData.catCode"
               :data="deptOptions"
               :props="{ value: 'code', label: 'name', children: 'children' }"
               value-key="ID"
-              :placeholder="td('dpp.asset.add.tag.tagCategoryPlaceholder')"
+              placeholder="请选择标签类目"
               check-strictly
             />
           </el-form-item>
@@ -68,36 +68,36 @@
       </el-row>
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="td('common.texts.description')" prop="description" :label-position="labelPosition">
+          <el-form-item label="描述" prop="description">
             <el-input
               v-model="formData.description"
               type="textarea"
-              :maxlength="500"
+              maxlength="256个字符"
               show-word-limit
-              :placeholder="td('common.form.descriptionPlaceholder')"
+              placeholder="请输入描述"
             />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="td('dpp.asset.add.tag.nearSynonyms')" prop="nearSynonyms" :label-position="labelPosition">
+          <el-form-item label="近义词" prop="nearSynonyms">
             <el-input
               v-model="formData.nearSynonyms"
-              :placeholder="td('dpp.asset.add.tag.nearSynonymsPlaceholder')"
+              placeholder="请输入标签名称的近义词，多个请用逗号分隔"
             />
           </el-form-item>
         </el-col>
         <el-col :span="24">
-          <el-form-item :label="td('dpp.asset.add.tag.synonyms')" prop="synonyms" :label-position="labelPosition">
+          <el-form-item label="同义词" prop="synonyms">
             <el-input
               v-model="formData.synonyms"
-              :placeholder="td('dpp.asset.add.tag.synonymsPlaceholder')"
+              placeholder="请输入标签名称的同义词，多个请用逗号分隔"
             />
           </el-form-item>
         </el-col>
         <el-col :span="24">
-          <el-form-item :label="td('common.texts.status')" prop="status" :label-position="labelPosition">
+          <el-form-item label="状态" prop="status">
             <el-radio-group v-model="formData.status">
               <el-radio
                 v-for="dict in dp_model_status"
@@ -109,25 +109,13 @@
           </el-form-item>
         </el-col>
       </el-row>
-      <el-row :gutter="20">
-        <el-col :span="24">
-          <el-form-item :label="td('common.texts.remark')" prop="remark" :label-position="labelPosition">
-            <el-input
-              v-model="formData.remark"
-              type="textarea"
-              :maxlength="500"
-              show-word-limit
-              :placeholder="td('common.form.remarkPlaceholder')"
-            />
-          </el-form-item>
-        </el-col>
-      </el-row>
+
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button size="mini" @click="cancel">{{ td('common.button.cancel') }}</el-button>
-        <el-button type="primary" size="mini" @click="submitForm"
-          >{{ td('common.button.confirm') }}</el-button
+        <el-button @click="cancel">取 消</el-button>
+        <el-button type="primary" @click="submitForm"
+          >确 定</el-button
         >
       </div>
     </template>
@@ -135,7 +123,6 @@
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
 import {
   ref,
   reactive,
@@ -150,9 +137,7 @@ import { addAttTag } from "@/api/att/tag/tag.js";
 const { proxy } = getCurrentInstance();
 const { dp_model_status } = proxy.useDict("dp_model_status");
 import { listAttTagCat } from "@/api/att/cat/tagCat/tagCat.js";
-
-const { td } = useDefaultLang();
-// Define component properties
+// 定义组件属性
 const props = defineProps({
   modelValue: {
     type: Boolean,
@@ -182,7 +167,7 @@ function getDeptTree() {
     deptOptions.value = proxy.handleTree(response.data, "id", "parentId");
     deptOptions.value = [
       {
-        name: td('dpp.asset.add.tag.tagCategoryRoot'),
+        name: "标签类目",
         value: "",
         id: 0,
         children: deptOptions.value,
@@ -192,9 +177,9 @@ function getDeptTree() {
 }
 getDeptTree();
 const rules = {
-  name: [{ required: true, message: td('dpp.asset.add.tag.tagNameRequired'), trigger: "blur" }],
+  name: [{ required: true, message: "标签名称不能为空", trigger: "blur" }],
   catCode: [
-    { required: true, message: td('dpp.asset.add.tag.tagCategoryRequired'), trigger: "change" },
+    { required: true, message: "标签类目不能为空", trigger: "change" },
   ],
 };
 
@@ -232,7 +217,7 @@ function submitForm() {
   AttTagRef.value.validate((valid) => {
     if (valid) {
       addAttTag(formData).then((response) => {
-        proxy.$modal.msgSuccess(td('common.message.addSuccess'));
+        proxy.$modal.msgSuccess("新增成功");
         visible.value = false;
         resetForm();
         emit("confirm");

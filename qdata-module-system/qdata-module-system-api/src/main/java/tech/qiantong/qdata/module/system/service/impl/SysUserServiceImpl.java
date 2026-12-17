@@ -400,6 +400,11 @@ public class SysUserServiceImpl implements ISysUserService
         return userMapper.resetUserPwd(userName, password);
     }
 
+    @Override
+    public int resetUserApiToken(String userName, String token) {
+        return userMapper.resetUserApiToken(userName, token);
+    }
+
     /**
      * Insert user role information
      *

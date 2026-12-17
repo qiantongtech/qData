@@ -31,11 +31,11 @@
         <groupId>tech.qiantong</groupId>
         <version>${qdata.version}</version>
     </parent>
-
     <modelVersion>4.0.0</modelVersion>
 
     <modules>
         <module>qdata-module-dpp-api</module>
+        <module>qdata-module-dpp-seatunnel</module>
         <module>qdata-module-dpp-biz</module>
     </modules>
 
@@ -44,7 +44,25 @@
     <artifactId>qdata-module-dpp</artifactId>
 
     <description>
-        qdata-module-dpp module
+        qdata-module-dpp模块
     </description>
+
+
+    <dependencies>
+
+        <!-- 通用工具-->
+        <dependency>
+            <groupId>tech.qiantong</groupId>
+            <artifactId>qdata-common</artifactId>
+            <version>${qdata.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.dom4j</groupId>
+            <artifactId>dom4j</artifactId>
+            <version>2.1.4</version>
+        </dependency>
+    </dependencies>
+
 
 </project>

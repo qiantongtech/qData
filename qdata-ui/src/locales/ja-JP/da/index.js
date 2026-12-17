@@ -152,6 +152,7 @@ export default {
     executeOnce: '一度実行',
     executionLog: '実行ログ',
     schedulePeriodLabel: 'スケジュール周期',
+    deleteTask: 'タスクを削除',
     catRootName: 'データ品質カテゴリ',
     offline: 'オフライン',
     online: 'オンライン',

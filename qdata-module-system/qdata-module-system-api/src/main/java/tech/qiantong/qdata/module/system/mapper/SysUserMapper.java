@@ -133,6 +133,13 @@ public interface SysUserMapper {
      * @return Result
      */
     public int resetUserPwd(@Param("userName") String userName, @Param("password") String password);
+    /**
+     * 重置用户apiToken
+     *
+     * @param userName
+     * @param token
+     */
+    int resetUserApiToken(@Param("userName") String userName, @Param("token") String token);
 
     /**
      * Delete user by user ID

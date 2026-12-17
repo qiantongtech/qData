@@ -25,138 +25,98 @@
 <template>
     <div class="app-container" ref="app-container">
 
-        <GuideTip tip-id="att/attCleanRule.list" />
+        <qt-guide-tip tip-id="att/attCleanRule.list" />
 
-        <el-container style="90%">
-            <DeptTree :deptOptions="processedData" ref="DeptTreeRef" :leftWidth="leftWidth" :placeholder="td('att.common.ruleCategoryPlaceholder')"
-                @node-click="handleNodeClick" />
+        <el-container>
+            <qt-tree
+              :deptOptions="processedData"
+              ref="DeptTreeRef"
+              :leftWidth="leftWidth"
+              :placeholder="td('att.common.ruleCategoryPlaceholder')"
+              @node-click="handleNodeClick"
+            />
 
             <el-main>
-                <div class="pagecont-top" v-show="showSearch">
-                    <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true"
-                        v-show="showSearch" @submit.prevent>
-                        <el-form-item :label="td('att.common.ruleName')" prop="name" :label-position="labelPosition">
-                            <el-input class="el-form-input-width" v-model="queryParams.name" :placeholder="td('att.common.ruleNamePlaceholder')"
-                                clearable @keyup.enter="handleQuery" />
+                <qt-wrap
+                  :table-ref="listTableRef"
+                  :columns="columns"
+                  v-model:show-search="showSearch"
+                >
+                  <template #search>
+                    <qt-search-bar class="rule-search" :params="queryParams" @query="handleQuery" @reset="resetQuery">
+                      <template #fields>
+                        <el-form-item prop="name" :label="td('att.common.ruleName')" :label-position="labelPosition">
+                          <el-input
+                            v-model.trim="queryParams.name"
+                            :placeholder="td('att.common.ruleNamePlaceholder')"
+                            clearable
+                            @keyup.enter="handleQuery"
+                          />
                         </el-form-item>
-                        <!-- <el-form-item label="number" prop="code">
-                            <el-input class="el-form-input-width" v-model="queryParams.code" :placeholder="td('att.common.codePlaceholder')"
-                                clearable @keyup.enter="handleQuery" />
-                        </el-form-item> -->
-
-                        <el-form-item>
-                            <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-                                <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-                            </el-button>
-                            <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
-                                <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-                            </el-button>
+                        <el-form-item :label="td('att.auditRule.table.qualityDim')" :label-position="labelPosition">
+                          <el-select
+                            :model-value="selectedDimension"
+                            :placeholder="td('att.common.qualityDimPlaceholder')"
+                            clearable
+                            @change="handleDimensionChange"
+                          >
+                            <el-option v-for="item in dimensions" :key="item.id" :label="item.name" :value="item.id" />
+                          </el-select>
                         </el-form-item>
-                    </el-form>
-                </div>
+                      </template>
+                    </qt-search-bar>
+                  </template>
+                  <template #actions-data>
+                    <span class="rule-hint">{{ td('att.cleanRule.listHint') }}</span>
+                  </template>
+                  <qt-table
+                    :columns="columns"
+                    ref="listTableRef"
+                    stripe
+                    :data="attCleanRuleList"
+                    @selection-change="handleSelectionChange"
+                    :default-sort="defaultSort"
+                    @sort-change="handleSortChange"
+                    :refresh="getList"
+                    :loading="loading"
+                    v-model:page="queryParams.pageNum"
+                    v-model:limit="queryParams.pageSize"
+                    :total="total"
+                    @pagination="getList"
+                  >
 
-                <div class="pagecont-bottom">
-                    <div class="justify-between mb15">
-                        <el-row :gutter="15" class="btn-style">
-                            <!--                            <el-col :span="1.5">-->
-                            <!--                                <el-button type="primary" plain @click="handleAdd"-->
-                            <!--                                    v-hasPermi="['att:rule:attcleanrule:add']" @mousedown="(e) => e.preventDefault()">-->
-                            <!--                                    <i class="iconfont-mini icon-xincheng mr5"></i>New-->
-                            <!--                                </el-button>-->
-                            <!--                            </el-col>-->
-                        </el-row>
-                        <div class="justify-end top-right-btn">
-                            <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"
-                                :columns="columns"></right-toolbar>
+                    <template #empty>
+                        <div class="empty-bg">
+                            <span class="empty-bg-image" aria-hidden="true"></span>
+                            <p>{{td('common.noData')}}</p>
                         </div>
-                    </div>
-                    <el-table stripe v-loading="loading" :data="attCleanRuleList"
-                        @selection-change="handleSelectionChange" :default-sort="defaultSort"
-                        @sort-change="handleSortChange">
-                        <!--                        <el-table-column type="selection" width="55" align="center" />-->
-                        <el-table-column v-if="getColumnVisibility(0)" :label="td('common.texts.number')" align="left" prop="code" width="80" />
-                        <el-table-column v-if="getColumnVisibility(1)" :label="td('att.cleanRule.table.name')" width="200" align="left" prop="name"
-                            :show-overflow-tooltip="{ effect: 'light' }">
-                            <template #default="scope">
-                                {{ scope.row.name || '-' }}
-                            </template>
-                        </el-table-column>
-                        <!--                      <el-table-column label="status" align="left" prop="validFlag" width="80" >-->
-                        <!--                        <template #default="scope">-->
-                        <!--                          &lt;!&ndash;              <dict-tag :options="sys_valid" :value="scope.row.validFlag"/>&ndash;&gt;-->
-
-                        <!--                          <el-switch-->
-                        <!--                              v-model="scope.row.validFlag"-->
-                        <!--                              active-color="#13ce66"-->
-                        <!--                              inactive-color="#ff4949"-->
-                        <!--                              @change="handleStatusChange(scope.row)"-->
-                        <!--                          >-->
-                        <!--                          </el-switch>-->
-                        <!--                        </template>-->
-                        <!--                      </el-table-column>-->
-                        <el-table-column v-if="getColumnVisibility(2)" :label="td('att.cleanRule.table.type')" width="180" align="left"
-                            prop="type">
-                            <template #default="scope">
-                                {{ scope.row.catName || '-' }}
-                            </template>
-                        </el-table-column>
-                        <el-table-column v-if="getColumnVisibility(4)" :label="td('common.texts.description')" width="480" align="left"
-                            prop="description">
-                            <template #default="scope">
-                                {{ scope.row.description || '-' }}
-                            </template>
-                        </el-table-column>
-                        <!--                        <el-table-column v-if="getColumnVisibility(3)" label="Rule Level" width="120" align="center"-->
-                        <!--                            prop="level">-->
-                        <!--                            <template #default="scope">-->
-                        <!--                                <dict-tag :options="att_rule_level" :value="scope.row.level" />-->
-                        <!--                            </template>-->
-                        <!--                        </el-table-column>-->
-
-
-                        <el-table-column v-if="getColumnVisibility(6)" :label="td('att.cleanRule.table.useCase')" width="500" align="left"
-                            prop="level">
-                            <template #default="scope">
-                                {{ scope.row.useCase || '-' }}
-                            </template>
-                        </el-table-column>
-                        <el-table-column v-if="getColumnVisibility(5)" :label="td('att.cleanRule.table.example')" width="600" align="left" prop="type">
-                            <template #default="scope">
-                                {{ scope.row.example || '-' }}
-                            </template>
-                        </el-table-column>
-                        <!--                        <el-table-column label="Operation" align="center" class-name="small-padding fixed-width" fixed="right"-->
-                        <!--                            width="120">-->
-                        <!--                            <template #default="scope">-->
-                        <!--                                <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)"-->
-                        <!--                                    v-hasPermi="['att:rule:attcleanrule:edit']">Edit</el-button>-->
-                        <!--                                <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)"-->
-                        <!--                                    v-hasPermi="['att:rule:attcleanrule:remove']">Delete</el-button>-->
-                        <!--                            </template>-->
-                        <!--                        </el-table-column>-->
-
-                        <template #empty>
-                            <div class="emptyBg">
-                                <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
-                                <p>{{td('common.noData')}}</p>
-                            </div>
-                        </template>
-                    </el-table>
-
-                    <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum"
-                        v-model:limit="queryParams.pageSize" @pagination="getList" />
-                </div>
+                    </template>
+                  </qt-table>
+                </qt-wrap>
             </el-main>
         </el-container>
 
         <!-- Add or modify cleaning rule dialog box -->
-        <el-dialog :title="title" v-model="open" width="800px" :append-to="$refs['app-container']" draggable>
+        <el-dialog
+          :title="title"
+          v-model="open"
+          width="800px"
+          :append-to="$refs['app-container']"
+          draggable
+        >
             <template #header="{ close, titleId, titleClass }">
                 <span role="heading" aria-level="2" class="el-dialog__title">
                     {{ title }}
                 </span>
             </template>
-            <el-form ref="attCleanRuleRef" :model="form" :rules="rules" label-width="80px" @submit.prevent :label-position="labelPosition">
+            <el-form
+              ref="attCleanRuleRef"
+              :model="form"
+              :rules="rules"
+              label-width="80px"
+              @submit.prevent
+              :label-position="labelPosition"
+            >
                 <el-row :gutter="20">
                     <el-col :span="12">
                         <el-form-item :label="td('att.common.ruleName')" prop="name" :label-position="labelPosition">
@@ -172,17 +132,22 @@
                 <el-row :gutter="20">
                     <el-col :span="12">
                         <el-form-item :label="td('att.common.ruleType')" prop="type" :label-position="labelPosition">
-                            <el-tree-select v-model="form.type" :data="processedData"
-                                :props="{ value: 'id', label: 'name', children: 'children' }" value-key="id"
-                                :placeholder="td('att.common.ruleTypePlaceholder')" check-strictly />
+                            <el-tree-select
+                              v-model="form.type"
+                              :data="processedData"
+                              :props="{ value: 'id', label: 'name', children: 'children' }"
+                              value-key="id"
+                              :placeholder="td('att.common.ruleTypePlaceholder')"
+                              check-strictly
+                            />
 
                         </el-form-item>
 
                     </el-col>
                     <el-col :span="12">
                         <el-form-item :label="td('common.texts.status')" prop="validFlag" :label-position="labelPosition">
-                            <el-radio v-model="form.validFlag" :label="true">{{ td('att.common.enable') }}</el-radio>
-                            <el-radio v-model="form.validFlag" :label="false">{{ td('att.common.disable') }}</el-radio>
+                            <el-radio v-model="form.validFlag" :value="true">{{ td('att.common.enable') }}</el-radio>
+                            <el-radio v-model="form.validFlag" :value="false">{{ td('att.common.disable') }}</el-radio>
                         </el-form-item>
 
                     </el-col>
@@ -217,20 +182,36 @@
             </el-form>
             <template #footer>
                 <div class="dialog-footer">
-                    <el-button size="mini" @click="cancel">{{ td('common.button.cancel') }}</el-button>
-                    <el-button type="primary" size="mini" :loading="submitLoading" @click="submitForm">{{ td('common.button.confirm') }}</el-button>
+                    <el-button size="default" @click="cancel">{{ td('common.button.cancel') }}</el-button>
+                    <el-button
+                      type="primary"
+                      size="default"
+                      :loading="submitLoading"
+                      @click="submitForm"
+                    >{{ td('common.button.confirm') }}</el-button>
                 </div>
             </template>
         </el-dialog>
 
         <!-- Cleaning Rule Details Dialog Box -->
-        <el-dialog :title="title" v-model="openDetail" width="800px" :append-to="$refs['app-container']" draggable>
+        <el-dialog
+          :title="title"
+          v-model="openDetail"
+          width="800px"
+          :append-to="$refs['app-container']"
+          draggable
+        >
             <template #header="{ close, titleId, titleClass }">
                 <span role="heading" aria-level="2" class="el-dialog__title">
                     {{ title }}
                 </span>
             </template>
-            <el-form ref="attCleanRuleRef" :model="form" label-width="80px" :label-position="labelPosition">
+            <el-form
+              ref="attCleanRuleRef"
+              :model="form"
+              label-width="80px"
+              :label-position="labelPosition"
+            >
                 <el-row :gutter="20">
                     <el-col :span="12">
                         <el-form-item :label="td('att.common.ruleName')" prop="name">
@@ -241,14 +222,14 @@
                     </el-col>
                     <el-col :span="12">
                         <el-form-item :label="td('att.common.ruleType')" prop="type" :label-position="labelPosition">
-                            <dict-tag :options="processedData" :value="form.type" />
+                            <qt-dict-tag :options="processedData" :value="form.type" />
                         </el-form-item>
                     </el-col>
                 </el-row>
                 <el-row :gutter="20">
                     <el-col :span="12">
                         <el-form-item :label="td('att.common.ruleLevel')" prop="level" :label-position="labelPosition">
-                            <dict-tag :options="att_rule_level" :value="form.level" />
+                            <qt-dict-tag :options="att_rule_level" :value="form.level" />
                         </el-form-item>
                     </el-col>
                     <el-col :span="12">
@@ -271,17 +252,32 @@
             </el-form>
             <template #footer>
                 <div class="dialog-footer">
-                    <el-button size="mini" @click="cancel">{{ td('common.button.close') }}</el-button>
+                    <el-button size="default" @click="cancel">{{ td('common.button.close') }}</el-button>
                 </div>
             </template>
         </el-dialog>
 
         <!-- User import dialog -->
-        <el-dialog :title="upload.title" v-model="upload.open" width="800px" :append-to="$refs['app-container']"
-            draggable destroy-on-close>
-            <el-upload ref="uploadRef" :limit="1" accept=".xlsx, .xls" :headers="upload.headers"
-                :action="upload.url + '?updateSupport=' + upload.updateSupport" :disabled="upload.isUploading"
-                :on-progress="handleFileUploadProgress" :on-success="handleFileSuccess" :auto-upload="false" drag>
+        <el-dialog
+          :title="upload.title"
+          v-model="upload.open"
+          width="800px"
+          :append-to="$refs['app-container']"
+          draggable
+          destroy-on-close
+        >
+            <el-upload
+              ref="uploadRef"
+              :limit="1"
+              accept=".xlsx, .xls"
+              :headers="upload.headers"
+              :action="upload.url + '?updateSupport=' + upload.updateSupport"
+              :disabled="upload.isUploading"
+              :on-progress="handleFileUploadProgress"
+              :on-success="handleFileSuccess"
+              :auto-upload="false"
+              drag
+            >
                 <el-icon class="el-icon--upload"><upload-filled /></el-icon>
                 <div class="el-upload__text">{{ td('common.upload.dragOrClick') }}</div>
                 <template #tip>
@@ -290,8 +286,12 @@
                             <el-checkbox v-model="upload.updateSupport" />{{ td('common.upload.updateExistingData') }}
                         </div>
                         <span>{{ td('common.upload.fileFormat') }}</span>
-                        <el-link type="primary" :underline="false" style="font-size: 12px; vertical-align: baseline"
-                            @click="importTemplate">{{ td('common.upload.downloadTemplate') }}</el-link>
+                        <el-link
+                          type="primary"
+                          :underline="false"
+                          @click="importTemplate"
+                          style="font-size: 12px; vertical-align: baseline"
+                        >{{ td('common.upload.downloadTemplate') }}</el-link>
                     </div>
                 </template>
             </el-upload>
@@ -314,10 +314,14 @@ import {
     updateAttCleanRule
 } from '@/api/att/rule/cleanRule';
 import { getToken } from '@/utils/auth.js';
-import DeptTree from '@/components/DeptTree';
+import QtTree from '@/components/QtTree';
+
 import { computed } from 'vue';
+
 import { listAttCleanCat } from "@/api/att/cat/cleanCat/cleanCat.js";
 import useDefaultLang from "@/composables/useDefaultLang";
+
+const listTableRef = ref(null);
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
@@ -326,7 +330,7 @@ const { att_rule_level, att_rule_clean_type } = proxy.useDict(
     'att_rule_level',
     'att_rule_clean_type'
 );
-const leftWidth = ref(300); // Initial left width
+const leftWidth = ref(220); // Initial left width
 const isResizing = ref(false); // Determine whether dragging is in progress
 let startX = 0; // Initial position when mouse is pressed // Initial left width
 let Materialization = ref(false);
@@ -354,30 +358,71 @@ const attCleanRuleList = ref([]);
 const processedData = ref([]);
 const dataMapCat = new Map();
 
+// Category codes include the parent prefix, even when a nested category is selected.
+const dimensions = computed(() => processedData.value[0]?.children || []);
+const selectedDimension = computed(() =>
+    dimensions.value.find(item => item.code && queryParams.value.catCode.startsWith(item.code))?.id
+);
+
+function handleDimensionChange(id) {
+    const category = dimensions.value.find(item => item.id === id);
+    DeptTreeRef.value?.setCurrentKey(category?.id ?? null);
+    handleNodeClick(category || {});
+}
+
 function handleNodeClick(data) {
-    if (data.id == 0) {
-        data.id = null;
-    }
-    queryParams.value.catCode = data.code;
+    queryParams.value.catCode = data.code || '';
     queryParams.value.pageNum = 1;
     handleQuery();
 }
 // Show hidden information
-const columns = ref([
-    { key: 1, label: td('att.cleanRule.texts.name'), visible: true },
-    { key: 2, label: td('att.cleanRule.texts.type'), visible: true },
-    { key: 3, label: td('att.cleanRule.texts.level'), visible: true },
-    { key: 4, label: td('common.texts.description'), visible: true },
-    { key: 13, label: td('common.texts.remark'), visible: true }
-]);
-
-const getColumnVisibility = (key) => {
-    const column = columns.value.find((col) => col.key === key);
-    // If the corresponding column configuration is not found, it will be displayed by default.
-    if (!column) return true;
-    // If the corresponding column configuration is found, the display is controlled based on the visible attribute.
-    return column.visible;
-};
+const columns = computed(() => reactive([
+  {
+    label: unref(td)('common.texts.number'),
+    align: "left",
+    prop: "code",
+    width: 80,
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('att.cleanRule.table.name'),
+    width: 170,
+    align: "left",
+    prop: "name",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+    minWidth: 170,
+  },
+  {
+    label: unref(td)('att.cleanRule.table.type'),
+    width: 140,
+    align: "left",
+    prop: "catName",
+    formatter: formatTableCell,
+    minWidth: 140,
+  },
+  {
+    label: unref(td)('common.texts.description'),
+    align: "left",
+    prop: "description",
+    formatter: formatTableCell,
+    minWidth: 190,
+  },
+  {
+    label: unref(td)('att.cleanRule.table.useCase'),
+    align: "left",
+    prop: "useCase",
+    formatter: formatTableCell,
+    minWidth: 190,
+  },
+  {
+    label: unref(td)('att.cleanRule.table.example'),
+    align: "left",
+    prop: "example",
+    formatter: formatTableCell,
+    minWidth: 190,
+  }
+]));
 
 const open = ref(false);
 const openDetail = ref(false);
@@ -414,7 +459,7 @@ const data = reactive({
         pageSize: 10,
         name: null,
         validFlag: true,
-        code: null
+        catCode: ''
     },
     rules: {
         name: [{ required: true, message: td('att.common.ruleNameRequired'), trigger: 'blur' }],
@@ -431,8 +476,7 @@ function getList() {
     loading.value = true;
     listAttCleanRule(queryParams.value).then((response) => {
         response.data.rows.forEach(obj => {
-            let name = dataMapCat.get(obj.type);
-            obj.catName = name;
+            obj.catName = obj.catName || dataMapCat.get(String(obj.type));
         });
         attCleanRuleList.value = response.data.rows;
         total.value = response.data.total;
@@ -482,7 +526,6 @@ function resetQuery() {
     }
     queryParams.value.catCode = '';
     queryParams.value.pageNum = 1;
-    proxy.resetForm('queryRef');
     handleQuery();
 }
 
@@ -688,18 +731,56 @@ function getDeptTree() {
                 children: processedData.value,
             },
         ];
-        console.log(processedData.value, "safsdfsd")
     });
 };
 getDeptTree();
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
 </script>
+
 <style scoped lang="scss">
 .app-container {
-    margin: 13px 15px;
+  margin: 8px 10px;
 }
 
 .el-main {
-    padding: 2px 0px;
-    // box-shadow: 1px 1px 3px rgba(0, 0, 0, .2);
+  padding: 0;
+}
+
+:deep(.qt-wrap--search) {
+  padding: 10px 12px 0;
+  margin-bottom: 8px;
+}
+
+:deep(.qt-wrap--content.full) {
+  padding: 8px 12px;
+}
+
+:deep(.qt-wrap--actions) {
+  margin-bottom: 8px;
+}
+
+.rule-hint {
+  margin-right: 12px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rule-search {
+  .el-input,
+  .el-select {
+    width: 200px;
+  }
+  :deep(.el-form-item) {
+    margin: 0 14px 10px 0;
+  }
+  :deep(.search-btns) {
+    margin-right: 0;
+  }
 }
 </style>

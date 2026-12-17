@@ -23,16 +23,36 @@
 -->
 
 <template>
-   <el-form ref="pwdRef" :model="user" :rules="rules" :label-position="labelPosition">
+   <el-form
+     ref="pwdRef"
+     :model="user"
+     :rules="rules"
+     :label-position="labelPosition"
+   >
       <el-form-item :label="td('sys.system.resetPwd.oldPassword')" prop="oldPassword">
-         <el-input v-model="user.oldPassword" :placeholder="td('sys.system.resetPwd.oldPasswordPlaceholder')" type="password" show-password />
+         <el-input
+           v-model="user.oldPassword"
+           :placeholder="td('sys.system.resetPwd.oldPasswordPlaceholder')"
+           type="password"
+           show-password
+         />
       </el-form-item>
       <el-form-item :label="td('sys.system.resetPwd.newPassword')" prop="newPassword">
-         <el-input v-model="user.newPassword" :placeholder="td('sys.system.resetPwd.newPasswordPlaceholder')" type="password" show-password />
+         <el-input
+           v-model="user.newPassword"
+           :placeholder="td('sys.system.resetPwd.newPasswordPlaceholder')"
+           type="password"
+           show-password
+         />
          <div v-if="passwordStrengthMessage" class="password-strength-message">{{ passwordStrengthMessage }}</div>
       </el-form-item>
       <el-form-item :label="td('sys.system.resetPwd.confirmPassword')" prop="confirmPassword">
-         <el-input v-model="user.confirmPassword" :placeholder="td('sys.system.resetPwd.confirmPasswordPlaceholder')" type="password" show-password />
+         <el-input
+           v-model="user.confirmPassword"
+           :placeholder="td('sys.system.resetPwd.confirmPasswordPlaceholder')"
+           type="password"
+           show-password
+         />
       </el-form-item>
       <el-form-item>
          <el-button type="primary" @click="submit">{{ td('common.button.save') }}</el-button>

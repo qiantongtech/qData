@@ -26,78 +26,69 @@
   <el-dialog
     :key="dialogKey"
     v-model="visible"
-    :title="td('dpp.integratioTask.viewLog', '查看日志')"
+    :title="title"
     :draggable="true"
     class="medium-dialog"
     width="1200px"
     @close="handleClose"
   >
     <div class="log-dialog-container">
-      <DetailInfo :data="taskInfo" :items="detailItems" mode="free">
+      <QtDetailInfo :data="taskInfo" :items="displayDetailItems" mode="free">
         <template #statusSlot="{ data }">
           <StatusTag :status="data.currentStatus" />
         </template>
-      </DetailInfo>
-      <div class="log-toolbar">
-        <el-input
-          v-model="searchKeyword"
-          :placeholder="td('dpp.integratioTask.searchLogContent', '搜索日志内容')"
-          class="search-input"
-          @keyup.enter="handleSearch"
-          clearable
-        >
-          <template #prefix>
-            <el-icon><Search /></el-icon>
-          </template>
-        </el-input>
-        <div class="toolbar-right">
-          <span class="auto-refresh-label">{{ td("dpp.integratioTask.autoRefresh", "自动刷新") }}</span>
-          <el-switch
-            v-model="autoRefresh"
-            @change="handleAutoRefreshChange"
-            :disabled="!isRunning"
-          />
-          <!-- <el-button type="primary" @click="scrollToBottom" size="small">
-            <el-icon class="button-icon-spacing"><ArrowDown /></el-icon>
-            定位最新
-          </el-button> -->
-          <el-button type="warning" @click="handleDownload" size="small">
-            <el-icon class="button-icon-spacing"><Download /></el-icon>
-            {{ td("dpp.integratioTask.downloadLog", "下载日志") }}
-          </el-button>
-        </div>
-      </div>
+      </QtDetailInfo>
       <div
-        class="log-content"
-        ref="logContentRef"
-        v-loading="loading"
-        @scroll="handleLogScroll"
+        v-if="logMode === 'job' && taskInfo.errorReason"
+        class="job-error-summary"
       >
-        <div
-          v-for="(log, index) in filteredLogs"
-          :key="index"
-          class="log-row"
-          :class="getLogLevelClass(log.level)"
-          :ref="
-            (el) => {
-              if (el) logRowRefs[index] = el;
-            }
-          "
-        >
-          <span class="log-line-number">{{ index + 1 }}</span>
-          <span class="log-time-text" v-if="log.logTime">【{{ log.logTime }}】</span>
-          <span v-if="log.stage" class="log-stage-text">{{ log.stage }}</span>
-          <span class="log-level-text">{{ log.level }}</span>
-          <span class="log-content-text" v-html="log.highlightedContent"></span>
+        <div class="job-error-header">
+          <div class="job-error-meta">
+            <span v-if="taskInfo.failedStage">
+              失败阶段：{{ taskInfo.failedStage }}
+            </span>
+            <span v-if="taskInfo.failedNodeName">
+              失败节点：{{ taskInfo.failedNodeName }}
+              <template v-if="taskInfo.failedNodeInstanceId">
+                （{{ taskInfo.failedNodeInstanceId }}）
+              </template>
+            </span>
+          </div>
+          <div class="job-error-actions">
+            <el-button link type="danger" @click="locateFirstError">
+              定位错误日志
+            </el-button>
+            <el-button
+              v-if="taskInfo.errorDetail"
+              link
+              type="danger"
+              @click="showErrorDetail = !showErrorDetail"
+            >
+              {{ showErrorDetail ? "收起完整异常" : "查看完整异常" }}
+            </el-button>
+          </div>
         </div>
-        <div v-if="!loading && filteredLogs.length === 0" class="log-empty">
-          {{ td("dpp.integratioTask.noLogRecords", "暂无日志记录") }}
-        </div>
+        <div class="job-error-reason">{{ taskInfo.errorReason }}</div>
+        <pre v-if="showErrorDetail" class="job-error-detail">{{
+          taskInfo.errorDetail
+        }}</pre>
       </div>
+      <LogViewer
+        ref="logViewerRef"
+        :log-list="rawLogList"
+        :log="rawLogContent"
+        :time-placeholder="logMode === 'job' ? '-' : ''"
+        :loading="loading"
+        :empty-text="logLoadError || '暂无日志记录'"
+        actions-left
+        @download="handleDownload"
+        @refresh="handleRefresh"
+        @scroll="handleLogScroll"
+      />
     </div>
     <template #footer>
       <div class="log-footer">
-        <el-button @click="handleClose">{{ td("dpp.integratioTask.close", "关闭") }}</el-button>
+        <el-button @click="handleClose">关闭</el-button>
       </div>
     </template>
   </el-dialog>
@@ -112,26 +103,29 @@
 import {
   ref,
   onBeforeUnmount,
+  onActivated,
+  onDeactivated,
   nextTick,
   computed,
   getCurrentInstance,
 } from "vue";
-import { Search, Download } from "@element-plus/icons-vue";
-import DetailInfo from "@/components/DetailInfo/index.vue";
-import StatusTag from "./StatusTag.vue";
+import StatusTag from "./statusTag.vue";
+import LogViewer from "./logViewer.vue";
 import { getLogByTaskInstanceId } from "@/api/dpp/task/etlTask";
-import { getLogByNodeInstanceId } from "@/api/dpp/instance/integratio";
-import useDefaultLang from "@/composables/useDefaultLang";
-
-const props = defineProps({
-  instanceType: {
-    type: String,
-    default: "task",
-  },
-});
+import { getJobLogByTaskInstanceId } from "@/api/dpp/instance/job";
 
 const { proxy } = getCurrentInstance();
-const { td, locale } = useDefaultLang();
+
+const props = defineProps({
+  title: { type: String, default: "查看日志" },
+  // 自定义日志接口, 不传时按任务/作业日志接口取数
+  logApi: { type: Function, default: null },
+  // 下载日志的地址与实例 id 参数名
+  downloadUrl: { type: String, default: "" },
+  downloadParam: { type: String, default: "taskInstanceId" },
+  // 自定义头部展示项, 不传时用任务日志默认项
+  headerItems: { type: Array, default: null },
+});
 
 /** 弹窗可见性 */
 const visible = ref(false);
@@ -139,12 +133,9 @@ const visible = ref(false);
 const dialogKey = ref(0);
 /** 加载状态 */
 const loading = ref(false);
-/** 日志内容容器引用 */
-const logContentRef = ref(null);
-/** 日志行引用 */
-const logRowRefs = ref([]);
-/** 搜索关键词 */
-const searchKeyword = ref("");
+const logLoadError = ref("");
+/** 日志查看区组件引用 */
+const logViewerRef = ref(null);
 /** 自动刷新开关 */
 const autoRefresh = ref(false);
 /** 原始日志内容 */
@@ -159,118 +150,54 @@ const taskInstanceId = ref(null);
 const isRunning = ref(false);
 /** 轮询控制标志 */
 const polling = ref(false);
-/** 当前轮询定时器，关闭或重新打开弹窗时需要清理 */
-const pollingTimer = ref(null);
 /** 自动刷新时是否跟随日志滚动到底部 */
 const shouldAutoScroll = ref(true);
-const BOTTOM_DISTANCE_THRESHOLD = 20;
+/** 日志模式：task 普通任务，job 作业平铺汇总。 */
+const logMode = ref("task");
+/** 作业完整异常展开状态 */
+const showErrorDetail = ref(false);
 
-const getLogDetail = (instanceId) =>
-  props.instanceType === "node"
-    ? getLogByNodeInstanceId({ nodeInstanceId: instanceId })
-    : getLogByTaskInstanceId({ taskInstanceId: instanceId });
-
-const clearPollingTimer = () => {
-  if (pollingTimer.value) {
-    clearTimeout(pollingTimer.value);
-    pollingTimer.value = null;
+/**
+ * 更新任务状态
+ * @param {string} status - 任务状态
+ */
+const updateTaskStatus = (status) => {
+  if (!taskInfo.value.taskInstance) {
+    taskInfo.value.taskInstance = {};
   }
+  taskInfo.value.taskInstance.status = status;
 };
-
-const schedulePolling = (taskId) => {
-  clearPollingTimer();
-  if (polling.value) {
-    pollingTimer.value = setTimeout(() => fetchLog(taskId), 3000);
-  }
-};
-
-const normalizeLogList = (logList) =>
-  (Array.isArray(logList) ? logList : []).map((item) => ({
-    ...item,
-    level: String(item?.level || "INFO"),
-    content: String(item?.content || ""),
-    detailContent: String(item?.detailContent || item?.content || ""),
-  }));
 
 /** 详情展示项 */
 const detailItems = computed(() => [
-  { label: td("dpp.integratioTask.taskName", "任务名称"), key: "name" },
-  { label: td("dpp.integratioTask.number", "编号"), key: "id" },
+  { label: logMode.value === "job" ? "作业名称" : "任务名称", key: "name" },
+  { label: "编号", key: "id" },
+  { label: "执行状态", key: "status", slot: "statusSlot" },
   {
-    label: td("dpp.integratioTask.executeStatus", "执行状态"),
-    key: "status",
-    slot: "statusSlot",
-  },
-  {
-    label: td("dpp.integratioTask.startTime", "开始时间"),
+    label: "开始时间",
     key: "startTime",
-    formatter: (d) => formatTime(d.startTime),
+    formatter: (value) => formatTime(value),
     className: "mt2 mb2",
   },
 
-  {
-    label: td("dpp.integratioTask.elapsed", "已运行"),
-    key: "runDuration",
-    className: "mt2 mb2",
-  },
+  { label: "已运行", key: "runDuration", className: "mt2 mb2" },
+  ...(taskInfo.value.errorReason && logMode.value !== "job"
+    ? [{ label: "错误原因", key: "errorReason", className: "log-error-reason" }]
+    : []),
 ]);
 
-/** 解析后的日志列表（计算属性） */
-const logs = computed(() => rawLogList.value);
+// 调用方定制头部项优先, 否则用任务日志默认项
+const displayDetailItems = computed(() =>
+  props.headerItems?.length ? props.headerItems : detailItems.value
+);
 
-/** 根据搜索关键词过滤后的日志列表（计算属性） */
-const filteredLogs = computed(() => {
-  if (!searchKeyword.value) {
-    return logs.value.map((log) => ({
-      ...log,
-      highlightedContent: log.detailContent || log.content,
-    }));
-  }
-
-  const keyword = searchKeyword.value; // Keep original case for regex matching
-  const lowerKeyword = keyword.toLowerCase();
-  const highlightClass = "highlight";
-
-  const regex = new RegExp(`(${keyword})`, "gi"); // Global and case-insensitive
-
-  return logs.value
-    .filter((log) => {
-      const textToSearch = log.detailContent || log.content || "";
-      const levelText = log.level || "";
-      return (
-        levelText.toLowerCase().includes(lowerKeyword) ||
-        textToSearch.toLowerCase().includes(lowerKeyword)
-      );
-    })
-    .map((log) => {
-      let content = log.detailContent || log.content || "";
-      // Replace only in content, not in level for highlighting
-      if (content.toLowerCase().includes(lowerKeyword)) {
-        content = content.replace(
-          regex,
-          `<span class="${highlightClass}">$1</span>`
-        );
-      }
-      return {
-        ...log,
-        highlightedContent: content,
-      };
-    });
-});
-
-/**
- * 获取日志级别对应的样式类名
- * @param {string} level - 日志级别（ERROR/WARN/INFO/DEBUG）
- * @returns {string} 样式类名
- */
-const getLogLevelClass = (level) => {
-  const levels = {
-    ERROR: "error",
-    WARN: "warn",
-    INFO: "info",
-    DEBUG: "debug",
-  };
-  return levels[level] || "info";
+const requestLogDetail = (taskId) => {
+  if (props.logApi) return props.logApi(taskId);
+  const api =
+    logMode.value === "job"
+      ? getJobLogByTaskInstanceId
+      : getLogByTaskInstanceId;
+  return api({ taskInstanceId: taskId });
 };
 
 /**
@@ -280,7 +207,7 @@ const getLogLevelClass = (level) => {
  */
 const formatTime = (time) => {
   if (!time) return "-";
-  return new Date(time).toLocaleString(locale.value, {
+  return new Date(time).toLocaleString("zh-CN", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -290,43 +217,19 @@ const formatTime = (time) => {
   });
 };
 
-/** 处理搜索，重置滚动到顶部 */
-const handleSearch = () => {
-  logRowRefs.value = []; // Clear refs before new search
-  nextTick(() => {
-    if (logContentRef.value) {
-      // logContentRef.value.scrollTop = 0; // Remove initial scroll to top
-      const firstHighlighted = logRowRefs.value.find(
-        (el) => el && el.querySelector(".highlight")
-      );
-      if (firstHighlighted) {
-        firstHighlighted.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    }
-  });
+/** 定位作业日志中的第一条错误记录 */
+const locateFirstError = () => {
+  logViewerRef.value?.locateFirstError();
 };
 
 /** 滚动到日志底部 */
 const scrollToBottom = () => {
-  nextTick(() => {
-    nextTick(() => {
-      if (logContentRef.value) {
-        logContentRef.value.scrollTop = logContentRef.value.scrollHeight;
-        shouldAutoScroll.value = true;
-      }
-    });
-  });
+  logViewerRef.value?.scrollToBottom();
+  shouldAutoScroll.value = true;
 };
 
 /** 判断日志滚动条是否接近底部 */
-const isLogNearBottom = () => {
-  const el = logContentRef.value;
-  if (!el) return true;
-  return (
-    el.scrollHeight - el.scrollTop - el.clientHeight <=
-    BOTTOM_DISTANCE_THRESHOLD
-  );
-};
+const isLogNearBottom = () => logViewerRef.value?.isNearBottom() ?? true;
 
 /** 记录用户滚动位置，离开底部后自动刷新不再强制回到底部 */
 const handleLogScroll = () => {
@@ -341,34 +244,45 @@ const handleAutoRefreshChange = (val) => {
   polling.value = val;
   if (val && taskInstanceId.value) {
     fetchLog(taskInstanceId.value);
-  } else {
-    clearPollingTimer();
   }
 };
 
 /**
+ * 超长运行日志只返回最近部分, 行数不再增长但首行会后移, 此时也需要刷新。
+ * 首行相同的较短快照仍按原逻辑忽略, 避免日志回退。
+ */
+const isLogWindowShifted = (next, prev) =>
+  next.length > 0 &&
+  prev.length > 0 &&
+  JSON.stringify(next[0]) !== JSON.stringify(prev[0]);
+
+/**
  * 轮询获取日志
  * @param {string} taskId - 任务实例ID
+ * @param {boolean} manual - 手动刷新：不受轮询开关限制, 也不续接轮询
  */
-const fetchLog = async (taskId) => {
-  if (!polling.value) return;
+const fetchLog = async (taskId, manual = false) => {
+  if (taskId !== taskInstanceId.value || (!manual && !polling.value)) return;
+  const key = dialogKey.value;
   try {
     const needScrollToBottom = shouldAutoScroll.value || isLogNearBottom();
-    const res = await getLogDetail(taskId);
-    const data = res?.data || {};
+    const res = await requestLogDetail(taskId);
+    if (key !== dialogKey.value || !visible.value) return;
+    logLoadError.value = "";
     const {
       status,
       currentStatus,
+      log,
       logList,
       taskName,
       startTime,
       duration,
       statusName,
-    } = data;
-    const normalizedLogList = normalizeLogList(logList);
+    } = res.data;
 
+    rawLogContent.value = log || "";
     taskInfo.value = {
-      ...data,
+      ...res.data,
       name: taskName,
       id: taskId,
       startTime: startTime,
@@ -377,96 +291,129 @@ const fetchLog = async (taskId) => {
       currentStatus: currentStatus,
       statusName: statusName,
     };
+    updateTaskStatus(status);
     const taskStatus = Number(status);
 
-    isRunning.value = currentStatus === "running";
+    isRunning.value = [0, 1, 12].includes(taskStatus);
 
     if (isRunning.value) {
-      if (normalizedLogList.length > rawLogList.value.length) {
-        rawLogList.value = normalizedLogList;
+      if (logMode.value === "job") {
+        rawLogList.value = logList || [];
+      } else if (
+        logList &&
+        (logList.length > rawLogList.value.length ||
+          isLogWindowShifted(logList, rawLogList.value))
+      ) {
+        rawLogList.value = logList;
       }
     } else {
-      rawLogList.value = normalizedLogList;
+      rawLogList.value = logList || [];
     }
 
     if (needScrollToBottom) {
       scrollToBottom();
     }
 
-    if ([5, 6, 7].includes(taskStatus)) {
+    if ([5, 6, 7, 9].includes(taskStatus)) {
       polling.value = false;
       autoRefresh.value = false;
       isRunning.value = false;
       return;
     }
   } catch (error) {
+    if (key !== dialogKey.value || !visible.value) return;
+    logLoadError.value = error?.message || error?.msg || "日志读取失败，可点击刷新重试";
     console.error("获取日志失败", error);
+  } finally {
+    if (manual && key === dialogKey.value) loading.value = false;
   }
 
-  schedulePolling(taskId);
+  if (!manual && polling.value) {
+    setTimeout(() => fetchLog(taskId), 3000);
+  }
+};
+
+/** 手动刷新一次日志, 不改变自动刷新开关状态 */
+const handleRefresh = () => {
+  if (loading.value || !taskInstanceId.value) return;
+  loading.value = true;
+  fetchLog(taskInstanceId.value, true);
 };
 
 /**
  * 打开日志弹窗
  * @param {string} taskId - 任务实例ID
  */
-const open = async (taskId) => {
-  clearPollingTimer();
+const open = async (taskId, options = {}) => {
+  const key = ++dialogKey.value;
   polling.value = false;
-  dialogKey.value += 1;
+  logLoadError.value = "";
+  taskInfo.value = { ...options.data, id: taskId };
   loading.value = true;
   taskInstanceId.value = taskId;
+  logMode.value = options.mode === "job" ? "job" : "task";
+  showErrorDetail.value = false;
   visible.value = true;
   autoRefresh.value = false;
   shouldAutoScroll.value = true;
-  searchKeyword.value = "";
   rawLogContent.value = "";
   rawLogList.value = [];
-  logRowRefs.value = []; // Clear refs when opening dialog
   isRunning.value = false;
 
+  await nextTick();
+  logViewerRef.value?.resetSearch();
+
+  // 列表行已有的头部信息优先, 接口返回仅作补充
+  const seed = options.data || {};
+  let res;
   try {
-    await nextTick();
-    const res = await getLogDetail(taskId);
-    const data = res?.data || {};
-    const {
-      status,
-      log,
-      logList,
-      taskName,
-      startTime,
-      duration,
-      statusName,
-      currentStatus,
-    } = data;
-
-    taskInfo.value = {
-      ...data,
-      name: taskName,
-      id: taskId,
-      startTime,
-      runDuration: duration,
-      status,
-      currentStatus,
-      statusName,
-    };
-    rawLogContent.value = typeof log === "string" ? log : "";
-    rawLogList.value = normalizeLogList(logList);
-    isRunning.value = currentStatus === "running";
-    scrollToBottom();
-
-    if (isRunning.value) {
-      autoRefresh.value = true;
-      polling.value = true;
-      schedulePolling(taskId);
-    }
+    res = await requestLogDetail(taskId);
   } catch (error) {
-    console.error("获取日志失败", error);
-    proxy.$modal.msgError(
-      td("dpp.integratioTask.loadLogFailed", "日志加载失败，请稍后重试")
-    );
-  } finally {
-    loading.value = false;
+    if (key === dialogKey.value && visible.value) {
+      logLoadError.value = error?.message || error?.msg || "日志读取失败，可点击刷新重试";
+      loading.value = false;
+    }
+    return;
+  }
+  if (key !== dialogKey.value || !visible.value) return;
+  const {
+    status,
+    log,
+    logList,
+    taskName,
+    startTime,
+    duration,
+    statusName,
+    currentStatus,
+    errorReason,
+  } = res.data || {};
+
+  taskInfo.value = {
+    ...res.data,
+    ...seed,
+    name: seed.name || taskName,
+    id: seed.id || taskId,
+    startTime: seed.startTime || startTime,
+    runDuration: seed.runDuration || seed.duration || duration,
+    status: seed.status ?? status,
+    currentStatus: seed.currentStatus || currentStatus,
+    statusName: seed.statusName || statusName,
+    errorReason: seed.errorReason || errorReason,
+  };
+  updateTaskStatus(taskInfo.value.status);
+  const taskStatus = Number(taskInfo.value.status);
+
+  rawLogContent.value = log || "";
+  // 接口返回结构化日志优先, 纯文本交给日志查看区按行解析
+  rawLogList.value = Array.isArray(logList) ? logList : [];
+  isRunning.value = [0, 1, 12].includes(taskStatus);
+  loading.value = false;
+  scrollToBottom();
+
+  if (isRunning.value) {
+    autoRefresh.value = true;
+    polling.value = true;
+    setTimeout(() => fetchLog(taskId), 3000);
   }
 };
 
@@ -474,23 +421,23 @@ const open = async (taskId) => {
 const handleClose = () => {
   visible.value = false;
   polling.value = false;
-  clearPollingTimer();
   autoRefresh.value = false;
   shouldAutoScroll.value = true;
   rawLogContent.value = "";
   taskInfo.value = {};
+  showErrorDetail.value = false;
 };
 
 /** 下载日志文件 */
 const handleDownload = () => {
-  const isNodeInstance = props.instanceType === "node";
+  const url =
+    props.downloadUrl ||
+    (logMode.value === "job"
+      ? "/dpp/etlTaskInstance/downloadJobLog"
+      : "/dpp/etlTaskInstance/downloadLog");
   proxy.download(
-    isNodeInstance
-      ? "/dpp/etlNodeInstance/downloadLog"
-      : "/dpp/etlTaskInstance/downloadLog",
-    isNodeInstance
-      ? { nodeInstanceId: taskInstanceId.value }
-      : { taskInstanceId: taskInstanceId.value },
+    url,
+    { [props.downloadParam]: taskInstanceId.value },
     `${taskInfo.value.name || "task"}.log`
   );
 };
@@ -498,7 +445,19 @@ const handleDownload = () => {
 /** 组件卸载前停止轮询 */
 onBeforeUnmount(() => {
   polling.value = false;
-  clearPollingTimer();
+});
+
+/** 页面切出时停止轮询 */
+onDeactivated(() => {
+  polling.value = false;
+});
+
+/** 页面切回时，如果弹窗可见且开启了自动刷新，则恢复轮询 */
+onActivated(() => {
+  if (visible.value && autoRefresh.value && taskInstanceId.value) {
+    polling.value = true;
+    fetchLog(taskInstanceId.value);
+  }
 });
 
 /** 暴露 open 方法供父组件调用 */
@@ -516,144 +475,76 @@ defineExpose({ open });
   display: flex;
   align-items: center;
   gap: 32px;
-  padding: 12px 16px;
+  padding: var(--qt-space-3) var(--qt-space-4);
   background-color: #f5f7fa;
-  border-radius: 4px;
-  margin-bottom: 12px;
+  border-radius: var(--qt-radius-medium);
+  margin-bottom: var(--qt-space-3);
 }
 
 .header-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--qt-space-2);
 }
 
 .header-label {
   font-size: 13px;
-  color: #909399;
+  color: var(--qt-text-secondary);
 }
 
 .header-value {
   font-size: 13px;
-  color: #606266;
-  font-weight: 500;
+  color: var(--qt-text-regular);
+  font-weight: var(--qt-font-weight-medium);
 }
 
-.log-toolbar {
+.job-error-summary {
+  margin-bottom: var(--qt-space-3);
+  padding: var(--qt-space-3) var(--qt-space-4);
+  border: 1px solid var(--el-color-danger-light-5);
+  border-radius: var(--qt-radius-medium);
+  background: var(--el-color-danger-light-9);
+  color: var(--el-color-danger);
+}
+
+.job-error-header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
+  gap: var(--qt-space-4);
 }
 
-.search-input {
-  width: 300px;
-}
-
-.toolbar-right {
+.job-error-meta,
+.job-error-actions {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--qt-space-4);
 }
 
-.auto-refresh-label {
-  font-size: 13px;
-  color: #606266;
-}
-
-.log-content {
-  flex: 1;
-  overflow-y: auto;
-  border: 1px solid #ebeef5;
-  border-radius: 4px;
-  padding: 4px 0;
-  font-family: "Consolas", "Monaco", "Courier New", monospace;
-  font-size: 13px;
-  background-color: #f9f9f9;
-}
-
-.log-row {
-  display: flex;
-  align-items: flex-start;
-  padding: 2px 12px;
-  line-height: 1.6;
-  margin-top: 2px;
-}
-
-.log-line-number {
-  width: 30px;
-  text-align: right;
-  color: #909399;
-  margin-right: 8px;
-  flex-shrink: 0;
-}
-
-.log-time-text {
-  color: #303133;
-  margin-right: 8px;
-  flex-shrink: 0;
-}
-
-.log-level-text {
-  text-align: left;
-  color: #606266;
-  margin-right: 8px;
-  flex-shrink: 0;
-}
-
-.log-stage-text {
-  color: #606266;
-  margin-right: 8px;
-  flex-shrink: 0;
-}
-
-.log-content-text {
-  color: #303133;
-  flex: 1;
+.job-error-reason {
+  margin-top: var(--qt-space-2);
+  font-weight: 600;
   word-break: break-all;
-  white-space: pre-wrap;
 }
 
-.log-empty {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 200px;
-  color: #c0c4cc;
-}
-
-.log-row.error .log-level-text,
-.log-row.error .log-content-text {
-  color: #ef4444;
-}
-
-.log-row.warn .log-level-text,
-.log-row.warn .log-content-text {
-  color: #f59e0b;
-}
-
-.log-row.info .log-level-text,
-.log-row.debug .log-level-text {
-  color: #2a7bfd;
-}
-
-.log-row.info .log-content-text,
-.log-row.debug .log-content-text {
+.job-error-detail {
+  max-height: 220px;
+  margin: 10px 0 0;
+  padding: 10px var(--qt-space-3);
+  overflow: auto;
+  border-radius: var(--qt-radius-medium);
+  background: var(--qt-surface-background);
   color: #303133;
-}
-
-.highlight {
-  color: var(--el-color-danger); /* Highlight text in red */
-  font-weight: bold;
+  font-family: "Consolas", "Monaco", "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
 }
 
 .log-footer {
   display: flex;
   justify-content: flex-end;
   align-items: center;
-}
-
-.button-icon-spacing {
-  margin-right: 4px;
 }
 </style>

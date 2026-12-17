@@ -30,6 +30,7 @@ import tech.qiantong.qdata.common.core.domain.AjaxResult;
 import tech.qiantong.qdata.common.core.domain.TreeData;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.module.da.controller.admin.asset.vo.DaAssetPageReqVO;
+import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
 import tech.qiantong.qdata.module.da.controller.admin.asset.vo.DaAssetRespVO;
 import tech.qiantong.qdata.module.da.controller.admin.asset.vo.DaAssetSaveReqVO;
 import tech.qiantong.qdata.module.da.controller.admin.assetColumn.vo.DaAssetColumnRelRuleVO;
@@ -132,6 +133,9 @@ public interface IDaAssetService extends IService<DaAssetDO> {
      */
     Map<String, Object> getColumnData(JSONObject jsonObject);
 
+    /** Apply the registered database and schema before connecting, and return the physical table name. */
+    String resolveSourceTable(DaAssetRespVO asset, DbQueryProperty property);
+
     /**
      * Mask data asset data
      *
@@ -196,4 +200,6 @@ public interface IDaAssetService extends IService<DaAssetDO> {
     List<Map<String, Object>> dataMaskings(Long id, List<Map<String, Object>> tableData, Long userId, String scene);
 
     List<DaAssetDO> getDaAssetByDataSourceId(Long dataSourceId, String tableName);
+
+    List<DaAssetDO> selectAllList();
 }

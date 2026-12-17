@@ -25,22 +25,15 @@
 package tech.qiantong.qdata.module.dg.dal.mapper.desensitizeList;
 
 import org.apache.commons.lang3.StringUtils;
-import tech.qiantong.qdata.module.dg.dal.dataobject.dataCategory.DgDataCategoryDO;
+import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.module.dg.controller.admin.desensitizeList.vo.DgDesensitizeAssetcolumnPageReqVO;
 import tech.qiantong.qdata.module.dg.dal.dataobject.desensitizeList.DgDesensitizeAssetcolumnDO;
+import tech.qiantong.qdata.mybatis.core.mapper.BaseMapperX;
+import tech.qiantong.qdata.mybatis.core.query.MPJLambdaWrapperX;
 
 import java.util.Arrays;
-
-import com.github.yulichang.base.MPJBaseMapper;
-import tech.qiantong.qdata.common.core.page.PageResult;
-
 import java.util.HashSet;
 import java.util.Set;
-
-import tech.qiantong.qdata.module.dg.controller.admin.desensitizeList.vo.DgDesensitizeAssetcolumnPageReqVO;
-import tech.qiantong.qdata.module.dg.dal.dataobject.whitelist.DgDesensitizeWhitelistDO;
-import tech.qiantong.qdata.mybatis.core.mapper.BaseMapperX;
-import tech.qiantong.qdata.mybatis.core.query.LambdaQueryWrapperX;
-import tech.qiantong.qdata.mybatis.core.query.MPJLambdaWrapperX;
 
 /**
  * Desensitization List Relationship Mapper Interface
@@ -67,7 +60,6 @@ public interface DgDesensitizeAssetcolumnMapper extends BaseMapperX<DgDesensitiz
                 .innerJoin("DA_ASSET t2 ON t.ASSET_ID=t2.ID  AND t2.DEL_FLAG = '0'")
                 .innerJoin("DA_ASSET_COLUMN t3 ON t.ASSETCOLUMN_ID=t3.ID  AND t3.DEL_FLAG = '0'")
                 .innerJoin("DG_DATA_CATEGORY  t4 ON t.DATA_CATEGORY_ID =t4.ID AND t4.DEL_FLAG = '0'")
-                .leftJoin("DG_DATA_LEVEL t5 ON t4.DATA_LEVEL_ID =t5.ID AND t5.DEL_FLAG = '0'")
                 .leftJoin("DG_DESENSITIZE_RULE t6 ON t6.DATA_CATEGORY_ID =t4.ID  AND t6.DEL_FLAG = '0'")
                 .like(StringUtils.isNotBlank(reqVO.getAssetName()),"t2.NAME", reqVO.getAssetName());
 
@@ -98,7 +90,6 @@ public interface DgDesensitizeAssetcolumnMapper extends BaseMapperX<DgDesensitiz
                 .innerJoin("DA_ASSET t2 ON t.ASSET_ID=t2.ID  AND t2.DEL_FLAG = '0'")
                 .innerJoin("DA_ASSET_COLUMN t3 ON t.ASSETCOLUMN_ID=t3.ID  AND t3.DEL_FLAG = '0'")
                 .innerJoin("DG_DATA_CATEGORY  t4 ON t.DATA_CATEGORY_ID =t4.ID AND t4.DEL_FLAG = '0'")
-                .leftJoin("DG_DATA_LEVEL t5 ON t4.DATA_LEVEL_ID =t5.ID AND t5.DEL_FLAG = '0'")
                 .leftJoin("DG_DESENSITIZE_RULE t6 ON t6.DATA_CATEGORY_ID =t4.ID  AND t6.DEL_FLAG = '0'")
                 .like(StringUtils.isNotBlank(reqVO.getAssetName()), DgDesensitizeAssetcolumnDO::getAssetName, reqVO.getAssetName())
                 .eq(reqVO.getRuleId() != null, "t6.ID", reqVO.getRuleId())
@@ -126,7 +117,6 @@ public interface DgDesensitizeAssetcolumnMapper extends BaseMapperX<DgDesensitiz
                 .innerJoin("DA_ASSET t2 ON t.ASSET_ID=t2.ID  AND t2.DEL_FLAG = '0'")
                 .innerJoin("DA_ASSET_COLUMN t3 ON t.ASSETCOLUMN_ID=t3.ID  AND t3.DEL_FLAG = '0'")
                 .innerJoin("DG_DATA_CATEGORY  t4 ON t.DATA_CATEGORY_ID =t4.ID AND t4.DEL_FLAG = '0'")
-                .leftJoin("DG_DATA_LEVEL t5 ON t4.DATA_LEVEL_ID =t5.ID AND t5.DEL_FLAG = '0'")
                 .leftJoin("DG_DESENSITIZE_RULE t6 ON t6.DATA_CATEGORY_ID =t4.ID  AND t6.DEL_FLAG = '0'")
                 .eq(id != null, "t.ID", id);
         // Build dynamic query conditions

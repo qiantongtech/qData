@@ -24,9 +24,9 @@
 
 <template>
   <!-- Field length range validation -->
-  <el-form ref="formRef" :model="form" :disabled="false">
-    <el-row :gutter="20">
-      <el-col :span="12">
+  <el-form ref="formRef" :model="form" label-width="130px" :label-position="labelPosition" :disabled="false">
+    <el-row :gutter="16">
+      <el-col :span="24" :sm="12">
         <el-form-item :label="td('da.qualityTaskRules.ruleCommon.minLength')" prop="minLength">
           <el-input
             v-if="!falg"
@@ -39,7 +39,7 @@
           <div v-else class="form-readonly">{{ form.minLength ?? "-" }}</div>
         </el-form-item>
       </el-col>
-      <el-col :span="12">
+      <el-col :span="24" :sm="12">
         <el-form-item :label="td('da.qualityTaskRules.ruleCommon.maxLength')" prop="maxLength">
           <el-input
             v-if="!falg"
@@ -53,8 +53,8 @@
         </el-form-item>
       </el-col>
     </el-row>
-    <el-row :gutter="20">
-      <el-col :span="12">
+    <el-row :gutter="16">
+      <el-col :span="24" :sm="12">
         <el-form-item :label="td('da.qualityTaskRules.ruleCommon.ignoreNullValue')" prop="ignoreNullValue">
           <el-radio-group v-if="!falg" v-model="form.ignoreNullValue">
             <el-radio :value="'1'">{{ td('da.qualityTaskRules.ruleCommon.yes') }}</el-radio>
@@ -77,12 +77,13 @@
 
 <script setup>
 import { reactive, ref, watch } from "vue";
+
 import useDefaultLang from "@/composables/useDefaultLang";
 
 const { td } = useDefaultLang();
 const props = defineProps({
-  form: Object,
-  dppQualityTaskObjSaveReqVO: Array,
+  form: { type: Object, default: undefined },
+  dppQualityTaskObjSaveReqVO: { type: Array, default: undefined },
   falg: Boolean,
 });
 
@@ -112,12 +113,13 @@ function validate() {
 
 defineExpose({ validate });
 </script>
+
 <style scoped>
 .rule-half {
   width: 100%;
 }
 .form-readonly {
-  min-height: 32px;
-  line-height: 32px;
+  min-height: var(--qt-control-height);
+  line-height: var(--qt-control-height);
 }
 </style>

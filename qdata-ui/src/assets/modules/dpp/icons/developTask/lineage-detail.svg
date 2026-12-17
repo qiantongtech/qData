@@ -1,0 +1,6 @@
+<svg viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="18.000000" height="18.000000" fill="none" customFrame="#000000">
+	<g id="bill-line备份">
+		<path id="路径" d="M0 0L18 0L18 18L0 18L0 0Z" fill-rule="evenodd" />
+		<path id="形状" d="M3 16.5L15 16.5C15.4142 16.5 15.75 16.1642 15.75 15.75L15.75 2.25C15.75 1.8358 15.4142 1.5 15 1.5L3 1.5C2.5858 1.5 2.25 1.8358 2.25 2.25L2.25 15.75C2.25 16.1642 2.5858 16.5 3 16.5ZM14.25 3L14.25 15L3.75 15L3.75 3L14.25 3ZM6 6.75L12 6.75L12 8.25L6 8.25L6 6.75ZM12 9.75L6 9.75L6 11.25L12 11.25L12 9.75Z" fill="rgb(38,102,251)" fill-rule="evenodd" />
+	</g>
+</svg>

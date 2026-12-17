@@ -73,6 +73,7 @@ public interface IDppEtlNodeService extends IService<DppEtlNodeDO> {
     Long createDppEtlNode(DppEtlNodeSaveReqVO createReqVO);
 
     List<DppEtlNodeDO> createDppEtlNodeBatch(List<DppEtlNodeSaveReqVO> dppEtlNodeSaveReqVOList);
+    List<DppEtlNodeDO> saveDppEtlNodeBatch(List<DppEtlNodeSaveReqVO> dppEtlNodeSaveReqVOList);
 
     /**
      * Update data integration node

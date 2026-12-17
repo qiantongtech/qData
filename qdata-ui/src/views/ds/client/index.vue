@@ -25,198 +25,228 @@
 <template>
   <div class="app-container" ref="app-container">
 
-    <GuideTip tip-id="att/client.list" />
+    <qt-guide-tip tip-id="att/client.list" />
 
-    <div class="pagecont-top" v-show="showSearch">
-      <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true"
-        v-show="showSearch" @submit.prevent>
-        <!-- <el-form-item :label="td('ds.client.details.id')" prop="id" :label-position="labelPosition">
-          <el-input class="el-form-input-width" v-model="queryParams.id" placeholder="Please enter the number" clearable
-            @keyup.enter="handleQuery" />
-        </el-form-item> -->
-        <el-form-item :label="td('ds.client.appName')" prop="name" :label-position="labelPosition">
-          <el-input class="el-form-input-width" v-model="queryParams.name" :placeholder="td('ds.client.appNamePlaceholder')" clearable
-            @keyup.enter="handleQuery" />
-        </el-form-item>
-        <el-form-item :label="td('ds.client.appType')" prop="type" :label-position="labelPosition">
-          <el-select class="el-form-input-width" v-model="queryParams.type" :placeholder="td('ds.client.appTypePlaceholder')" clearable>
-            <el-option v-for="dict in auth_app_type" :key="dict.value" :label="dict.label" :value="dict.value" />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="td('ds.client.isPublic')" prop="publicFlag" :label-position="labelPosition">
-          <el-select class="el-form-input-width" v-model="queryParams.publicFlag" :placeholder="td('ds.client.isPublicPlaceholder')" clearable>
-            <el-option v-for="dict in auth_public" :key="dict.value" :label="dict.label" :value="dict.value" />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
-          <el-button plain type="primary" v-hasPermi="['att:client:query']" @click="handleQuery"
-            @mousedown="(e) => e.preventDefault()">
-            <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-          </el-button>
-          <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
-            <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-          </el-button>
-        </el-form-item>
-      </el-form>
-    </div>
+    <qt-wrap
+      :table-ref="listTableRef"
+      :columns="columns"
+      v-model:show-search="showSearch"
+    >
+      <template #search>
+        <qt-search-bar
+          :params="queryParams"
+          ref="queryRef"
+          :config="{ form: { class: 'btn-style' } }"
+        >
+          <template #fields>
+            <!-- <el-form-item :label="td('ds.client.details.id')" prop="id" :label-position="labelPosition">
+              <el-input class="el-form-input-width" v-model="queryParams.id" placeholder="Please enter the number" clearable
+                @keyup.enter="handleQuery" />
+            </el-form-item> -->
+            <el-form-item :label="td('ds.client.appName')" prop="name" :label-position="labelPosition">
+              <el-input
+                class="el-form-input-width"
+                v-model="queryParams.name"
+                :placeholder="td('ds.client.appNamePlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('ds.client.appType')" prop="type" :label-position="labelPosition">
+              <el-select
+                class="el-form-input-width"
+                v-model="queryParams.type"
+                :placeholder="td('ds.client.appTypePlaceholder')"
+                clearable
+              >
+                <el-option
+                  v-for="dict in auth_app_type"
+                  :key="dict.value"
+                  :label="dict.label"
+                  :value="dict.value"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item :label="td('ds.client.isPublic')" prop="publicFlag" :label-position="labelPosition">
+              <el-select
+                class="el-form-input-width"
+                v-model="queryParams.publicFlag"
+                :placeholder="td('ds.client.isPublicPlaceholder')"
+                clearable
+              >
+                <el-option
+                  v-for="dict in auth_public"
+                  :key="dict.value"
+                  :label="dict.label"
+                  :value="dict.value"
+                />
+              </el-select>
+            </el-form-item>
+          </template>
+          <template #actions>
+            <el-form-item>
+              <el-button
+                plain
+                type="primary"
+                v-hasPermi="['att:client:query']"
+                @click="handleQuery"
+                @mousedown="(e) => e.preventDefault()"
+              >
+                <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
+              </el-button>
+              <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
+                <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
+              </el-button>
+            </el-form-item>
+          </template>
+        </qt-search-bar>
+      </template>
+      <template #actions-data>
+        <el-button
+          type="primary"
+          plain
+          @click="handleAdd"
+          v-hasPermi="['att:client:add']"
+          @mousedown="(e) => e.preventDefault()"
+        >
+          <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
+        </el-button>
+        <!--         <el-col :span="1.5">
+         <el-button type="primary" plain :disabled="single" @click="handleUpdate" v-hasPermi="['att:client:edit']"
+                    @mousedown="(e) => e.preventDefault()">
+           <i class="iconfont-mini icon-xiugai--copy mr5"></i>Modify
+         </el-button>
+        </el-col>
+        <el-col :span="1.5">
+         <el-button type="danger" plain :disabled="multiple" @click="handleDelete" v-hasPermi="['att:client:remove']"
+                    @mousedown="(e) => e.preventDefault()">
+           <i class="iconfont-mini icon-shanchu-huise mr5"></i>Delete
+         </el-button>
+        </el-col>
+        <el-col :span="1.5">
+         <el-button type="info" plain  @click="handleImport" v-hasPermi="['att:client:export']"
+                    @mousedown="(e) => e.preventDefault()">
+           <i class="iconfont-mini icon-upload-cloud-line mr5"></i>Import
+         </el-button>
+        </el-col>
+        <el-col :span="1.5">
+         <el-button type="warning" plain @click="handleExport" v-hasPermi="['att:client:export']"
+                    @mousedown="(e) => e.preventDefault()">
+           <i class="iconfont-mini icon-download-line mr5"></i>Export
+         </el-button>
+        </el-col>-->
+      </template>
+      <qt-table
+        :columns="columns"
+        ref="listTableRef"
+        stripe
+        :data="clientList"
+        @selection-change="handleSelectionChange"
+        :default-sort="defaultSort"
+        @sort-change="handleSortChange"
+        :refresh="getList"
+        :loading="loading"
+        v-model:page="queryParams.pageNum"
+        v-model:limit="queryParams.pageSize"
+        :total="total"
+        @pagination="getList"
+      >
+        <template #name="scope">
+          <div class="client-info">
+            <div>
+              <qt-image-preview :src="scope.row.logo || noDataImg" :width="50" :height="50" />
 
-    <div class="pagecont-bottom">
-      <div class="justify-between mb15">
-        <el-row :gutter="15" class="btn-style">
-          <el-col :span="1.5">
-            <el-button type="primary" plain @click="handleAdd" v-hasPermi="['att:client:add']"
-              @mousedown="(e) => e.preventDefault()">
-              <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
-            </el-button>
-          </el-col>
-          <!--         <el-col :span="1.5">
-           <el-button type="primary" plain :disabled="single" @click="handleUpdate" v-hasPermi="['att:client:edit']"
-                      @mousedown="(e) => e.preventDefault()">
-             <i class="iconfont-mini icon-xiugai--copy mr5"></i>Modify
-           </el-button>
-         </el-col>
-         <el-col :span="1.5">
-           <el-button type="danger" plain :disabled="multiple" @click="handleDelete" v-hasPermi="['att:client:remove']"
-                      @mousedown="(e) => e.preventDefault()">
-             <i class="iconfont-mini icon-shanchu-huise mr5"></i>Delete
-           </el-button>
-         </el-col>
-         <el-col :span="1.5">
-           <el-button type="info" plain  @click="handleImport" v-hasPermi="['att:client:export']"
-                      @mousedown="(e) => e.preventDefault()">
-             <i class="iconfont-mini icon-upload-cloud-line mr5"></i>Import
-           </el-button>
-         </el-col>
-         <el-col :span="1.5">
-           <el-button type="warning" plain @click="handleExport" v-hasPermi="['att:client:export']"
-                      @mousedown="(e) => e.preventDefault()">
-             <i class="iconfont-mini icon-download-line mr5"></i>Export
-           </el-button>
-         </el-col>-->
-        </el-row>
-        <div class="justify-end top-right-btn">
-          <right-toolbar v-model:showSearch="showSearch" @queryTable="getList" :columns="columns"></right-toolbar>
-        </div>
-      </div>
-      <el-table stripe v-loading="loading" :data="clientList" @selection-change="handleSelectionChange"
-        :default-sort="defaultSort" @sort-change="handleSortChange">
-        <el-table-column v-if="getColumnVisibility(0)" width="50" :label="td('common.texts.number')"  align="center" prop="id" />
-        <el-table-column v-if="getColumnVisibility(1)" width="200" :label="td('ds.client.appName')"
-          :show-overflow-tooltip="{ effect: 'light' }" align="left" prop="name">
-          <template #default="scope">
-            {{ scope.row.name || "-" }}
-          </template>
-        </el-table-column>
-        <el-table-column v-if="getColumnVisibility(3)" :label="td('ds.client.appType')" align="center" prop="type">
-          <template #default="scope">
-            <dict-tag :options="auth_app_type" :value="scope.row.type" />
-          </template>
-        </el-table-column>
-        <el-table-column v-if="getColumnVisibility(2)" :show-overflow-tooltip="{ effect: 'light' }" :label="td('common.texts.description')"
-          align="left" prop="description" width="300">
-          <template #default="scope">
-            {{ scope.row.description || "-" }}
-          </template>
-        </el-table-column>
-        <el-table-column v-if="getColumnVisibility(16)" :label="td('ds.client.appIcon')"
-          :show-overflow-tooltip="{ effect: 'light' }" align="left" prop="name">
-          <template #default="scope">
-            <div class="clientInfo">
-              <div>
-                <image-preview :src="scope.row.logo || noDataImg" :width="50" :height="50" />
-
-              </div>
             </div>
-          </template>
-        </el-table-column>
-        <el-table-column width="100" v-if="getColumnVisibility(4)" :label="td('ds.client.isPublic')" align="center" prop="publicFlag">
-          <template #default="scope">
-            <dict-tag :options="auth_public" :value="scope.row.publicFlag" />
-          </template>
-        </el-table-column>
-        <!--       <el-table-column v-if="getColumnVisibility(5)" label="Allow authorized url" align="center" prop="allowUrl">
-         <template #default="scope">
-           {{ scope.row.allowUrl || '-' }}
-         </template>
-       </el-table-column>-->
-        <!--       <el-table-column v-if="getColumnVisibility(6)" label="Sync address" align="center" prop="syncUrl">
-         <template #default="scope">
-           {{ scope.row.syncUrl || '-' }}
-         </template>
-       </el-table-column>-->
-        <!--       <el-table-column v-if="getColumnVisibility(7)" label="App icon" align="center" prop="logo" width="100">
-         <template #default="scope">
-           <image-preview :src="scope.row.logo" :width="50" :height="50"/>
-         </template>
-       </el-table-column>-->
-
-        <el-table-column v-if="getColumnVisibility(12)" :label="td('common.texts.createdBy')" align="center" prop="createBy">
-          <template #default="scope">
-            {{ scope.row.createBy || "-" }}
-          </template>
-        </el-table-column>
-        <el-table-column v-if="getColumnVisibility(14)" :label="td('common.texts.createdTime')" align="center" prop="createTime" width="150"
-          sortable="custom" column-key="create_time" :sort-orders="['descending', 'ascending']"> <template
-            #default="scope"> <span>{{ parseTime(scope.row.createTime, "{y}-{m}-{d} {h}:{i}") || "-" }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('common.texts.remark')" align="left" prop="remark" :show-overflow-tooltip="{ effect: 'light' }"
-          v-if="getColumnVisibility(15)">
-          <template #default="scope">
-            {{ scope.row.remark || '-' }}
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width" fixed="right" width="280">
-          <template #default="scope">
-            <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)"
-              v-hasPermi="['att:client:edit']">{{td('common.button.update')}}</el-button>
-            <el-button link type="primary" icon="view" @click="handleDetail(scope.row)"
-              v-hasPermi="['att:client:query']">{{td('common.button.details')}}</el-button>
-            <el-popover placement="bottom" :width="150" trigger="click">
-              <template #reference>
-                <el-button link type="primary" icon="ArrowDown">{{td('common.button.more')}}</el-button>
-              </template>
-              <div style="width: 100px" class="butgdlist">
-                <el-button link style="padding-left: 14px" type="primary" icon="Refresh" @click="handleReset(scope.row)"
-                  v-hasPermi="['att:client:edit']">{{ td('ds.client.resetSecret') }}</el-button>
-                <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)"
-                  v-hasPermi="['att:client:remove']">{{td('common.button.delete')}}</el-button>
-              </div>
-            </el-popover>
-          </template>
-        </el-table-column>
-
+          </div>
+        </template>
+        <template #actions="scope">
+          <el-button
+            link
+            type="primary"
+            icon="Edit"
+            @click="handleUpdate(scope.row)"
+            v-hasPermi="['att:client:edit']"
+          >{{td('common.button.update')}}</el-button>
+          <el-button
+            link
+            type="primary"
+            icon="view"
+            @click="handleDetail(scope.row)"
+            v-hasPermi="['att:client:query']"
+          >{{td('common.button.details')}}</el-button>
+          <el-popover placement="bottom" :width="150" trigger="click">
+            <template #reference>
+              <el-button link type="primary" icon="ArrowDown">{{td('common.button.more')}}</el-button>
+            </template>
+            <div style="width: 100px" class="butgdlist">
+              <el-button
+                link
+                style="padding-left: 14px"
+                type="primary"
+                icon="Refresh"
+                @click="handleReset(scope.row)"
+                v-hasPermi="['att:client:edit']"
+              >{{ td('ds.client.resetSecret') }}</el-button>
+              <el-button
+                link
+                type="danger"
+                icon="Delete"
+                @click="handleDelete(scope.row)"
+                v-hasPermi="['att:client:remove']"
+              >{{td('common.button.delete')}}</el-button>
+            </div>
+          </el-popover>
+        </template>
         <template #empty>
-          <div class="emptyBg">
-            <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
+          <div class="empty-bg">
+            <span class="empty-bg-image" aria-hidden="true"></span>
             <p>{{td('common.noData')}}</p>
           </div>
         </template>
-      </el-table>
 
-      <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum"
-        v-model:limit="queryParams.pageSize" @pagination="getList" />
-    </div>
+        <template #dictType="{ row }">
+          <qt-dict-tag :options="auth_app_type" :value="row.type" />
+        </template>
+        <template #dictPublicFlag="{ row }">
+          <qt-dict-tag :options="auth_public" :value="row.publicFlag" />
+        </template>
+      </qt-table>
+    </qt-wrap>
 
     <!-- Add or modify application dialog box -->
-    <el-dialog :title="title" v-model="open" :append-to="$refs['app-container']" draggable>
+    <el-dialog
+      :title="title"
+      v-model="open"
+      :append-to="$refs['app-container']"
+      draggable
+    >
       <template #header="{ close, titleId, titleClass }">
         <span role="heading" aria-level="2" class="el-dialog__title">
           {{ title }}
         </span>
       </template>
-      <el-form ref="clientRef" :model="form" :rules="rules" @submit.prevent :label-position="labelPosition">
+      <el-form
+        ref="clientRef"
+        :model="form"
+        :rules="rules"
+        @submit.prevent
+        :label-position="labelPosition"
+      >
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('ds.client.appName')" prop="name" :label-position="labelPosition">
-              <el-input v-model="form.name" :placeholder="td('ds.client.appNamePlaceholder')"/>
+              <el-input v-model="form.name" :placeholder="td('ds.client.appNamePlaceholder')" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item :label="td('ds.client.appType')" prop="type" :label-position="labelPosition">
               <el-select v-model="form.type" :placeholder="td('ds.client.appTypePlaceholder')">
-                <el-option v-for="dict in auth_app_type" :key="dict.value" :label="dict.label"
-                           :value="dict.value"></el-option>
+                <el-option
+                  v-for="dict in auth_app_type"
+                  :key="dict.value"
+                  :label="dict.label"
+                  :value="dict.value"
+                ></el-option>
               </el-select>
             </el-form-item>
           </el-col>
@@ -244,7 +274,7 @@
         <el-row :gutter="20">
           <el-col :span="24">
             <el-form-item :label="td('ds.client.appIcon')" prop="logo" :label-position="labelPosition">
-              <image-upload v-model="form.logo" limit="1" :fileType="pdf" />
+              <qt-image-upload v-model="form.logo" limit="1" :fileType="pdf" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -252,7 +282,7 @@
           <el-col :span="12">
             <el-form-item :label="td('ds.client.isPublic')" prop="publicFlag" :label-position="labelPosition">
               <el-radio-group v-model="form.publicFlag">
-                <el-radio v-for="dict in auth_public" :key="dict.value" :label="dict.value">{{ dict.label }}</el-radio>
+                <el-radio v-for="dict in auth_public" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
@@ -267,19 +297,35 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button size="mini" @click="cancel">{{td('common.button.cancel')}}</el-button>
-          <el-button type="primary" size="mini" :loading="submitLoading" @click="submitForm">{{td('common.button.confirm')}}</el-button>
+          <el-button size="default" @click="cancel">{{td('common.button.cancel')}}</el-button>
+          <el-button
+            type="primary"
+            size="default"
+            :loading="submitLoading"
+            @click="submitForm"
+          >{{td('common.button.confirm')}}</el-button>
         </div>
       </template>
     </el-dialog>
     <!-- Application details dialog -->
-    <el-dialog :title="title" v-model="openDetail" width="800px" :append-to="$refs['app-container']" draggable>
+    <el-dialog
+      :title="title"
+      v-model="openDetail"
+      width="800px"
+      :append-to="$refs['app-container']"
+      draggable
+    >
       <template #header="{ close, titleId, titleClass }">
         <span role="heading" aria-level="2" class="el-dialog__title">
           {{ title }}
         </span>
       </template>
-      <el-form ref="clientRef" :model="form" label-width="100px" :label-position="labelPosition">
+      <el-form
+        ref="clientRef"
+        :model="form"
+        label-width="100px"
+        :label-position="labelPosition"
+      >
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('ds.client.details.id')" prop="id">
@@ -300,19 +346,19 @@
           </el-col>
           <el-col :span="12">
             <el-form-item :label="td('ds.client.appIcon')" prop="logo" :label-position="labelPosition">
-              <image-preview :src="form.logo || noDataImg" :width="50" :height="50" />
+              <qt-image-preview :src="form.logo || noDataImg" :width="50" :height="50" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('ds.client.appType')" prop="type">
-              <dict-tag :options="auth_app_type" :value="form.type" />
+              <qt-dict-tag :options="auth_app_type" :value="form.type" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item :label="td('ds.client.isPublic')" prop="publicFlag">
-              <dict-tag :options="auth_public" :value="form.publicFlag" />
+              <qt-dict-tag :options="auth_public" :value="form.publicFlag" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -343,17 +389,32 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button size="mini" @click="cancel">{{td('common.button.close')}}</el-button>
+          <el-button size="default" @click="cancel">{{td('common.button.close')}}</el-button>
         </div>
       </template>
     </el-dialog>
 
     <!-- User import dialog -->
-    <el-dialog :title="upload.title" v-model="upload.open" width="800px" :append-to="$refs['app-container']" draggable
-      destroy-on-close>
-      <el-upload ref="uploadRef" :limit="1" accept=".xlsx, .xls" :headers="upload.headers"
-        :action="upload.url + '?updateSupport=' + upload.updateSupport" :disabled="upload.isUploading"
-        :on-progress="handleFileUploadProgress" :on-success="handleFileSuccess" :auto-upload="false" drag>
+    <el-dialog
+      :title="upload.title"
+      v-model="upload.open"
+      width="800px"
+      :append-to="$refs['app-container']"
+      draggable
+      destroy-on-close
+    >
+      <el-upload
+        ref="uploadRef"
+        :limit="1"
+        accept=".xlsx, .xls"
+        :headers="upload.headers"
+        :action="upload.url + '?updateSupport=' + upload.updateSupport"
+        :disabled="upload.isUploading"
+        :on-progress="handleFileUploadProgress"
+        :on-success="handleFileSuccess"
+        :auto-upload="false"
+        drag
+      >
         <el-icon class="el-icon--upload"><upload-filled /></el-icon>
         <div class="el-upload__text" v-html="td('common.upload.dragOrClick')"></div>
         <template #tip>
@@ -362,8 +423,12 @@
               <el-checkbox v-model="upload.updateSupport" />{{ td('ds.client.importTip') }}
             </div>
             <span>{{ td('common.upload.fileFormat') }}</span>
-            <el-link type="primary" :underline="false" style="font-size: 12px; vertical-align: baseline"
-              @click="importTemplate">{{ td('common.upload.downloadTemplate') }}</el-link>
+            <el-link
+              type="primary"
+              :underline="false"
+              @click="importTemplate"
+              style="font-size: 12px; vertical-align: baseline"
+            >{{ td('common.upload.downloadTemplate') }}</el-link>
           </div>
         </template>
       </el-upload>
@@ -388,6 +453,9 @@ import {
 } from "@/api/ds/client/client";
 import { getToken } from "@/utils/auth.js";
 import useDefaultLang from "@/composables/useDefaultLang";
+import noDataImg from "@/assets/common/images/empty-nodataimg.png";
+
+const listTableRef = ref(null);
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
@@ -396,29 +464,90 @@ const { auth_public, auth_app_type } = proxy.useDict(
   "auth_public",
   "auth_app_type"
 );
-const noDataImg = new URL('../../../assets/system/images/D.png', import.meta.url).href
 const clientList = ref([]);
 
 // Show hidden information
-const columns = ref([
-  { key: 0, label: td('common.texts.number'), visible: true },
-  { key: 1, label: td('ds.client.appName'), visible: true },
-  { key: 3, label: td('ds.client.appType'), visible: true },
-  { key: 2, label: td('common.texts.description'), visible: true },
-  { key: 16, label: td('ds.client.appIcon'), visible: true },
-  { key: 4, label: td('ds.client.isPublic'), visible: true },
-  { key: 12, label: td('common.texts.createdBy'), visible: true },
-  { key: 14, label: td('common.texts.createdTime'), visible: true },
-  { key: 15, label: td('common.texts.remark'), visible: true },
-]);
-
-const getColumnVisibility = (key) => {
-  const column = columns.value.find((col) => col.key === key);
-  // If the corresponding column configuration is not found, it will be displayed by default.
-  if (!column) return true;
-  // If the corresponding column configuration is found, the display is controlled based on the visible attribute.
-  return column.visible;
-};
+const columns = computed(() => reactive([
+  {
+    width: 50,
+    label: unref(td)('common.texts.number'),
+    align: "center",
+    prop: "id",
+    minWidth: 50,
+  },
+  {
+    width: 200,
+    label: unref(td)('ds.client.appName'),
+    showOverflowTooltip: { effect: 'light' },
+    align: "left",
+    prop: "name",
+    formatter: formatTableCell,
+    minWidth: 200,
+  },
+  {
+    label: unref(td)('ds.client.appType'),
+    align: "center",
+    columnKey: "type",
+    slot: "dictType",
+  },
+  {
+    showOverflowTooltip: { effect: 'light' },
+    label: unref(td)('common.texts.description'),
+    align: "left",
+    prop: "description",
+    width: 300,
+    formatter: formatTableCell,
+    minWidth: 300,
+  },
+  {
+    label: unref(td)('ds.client.appIcon'),
+    showOverflowTooltip: { effect: 'light' },
+    align: "left",
+    columnKey: "name",
+    slot: "name",
+  },
+  {
+    width: 100,
+    label: unref(td)('ds.client.isPublic'),
+    align: "center",
+    columnKey: "publicFlag",
+    slot: "dictPublicFlag",
+    minWidth: 100,
+  },
+  {
+    label: unref(td)('common.texts.createdBy'),
+    align: "center",
+    prop: "createBy",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 150,
+    sortable: "custom",
+    columnKey: "create_time",
+    sortOrders: ['descending', 'ascending'],
+    date: "{y}-{m}-{d} {h}:{i}",
+    minWidth: 150,
+  },
+  {
+    label: unref(td)('common.texts.remark'),
+    align: "left",
+    prop: "remark",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 280,
+    slot: "actions",
+    minWidth: 280,
+  }
+]));
 
 const open = ref(false);
 const openDetail = ref(false);
@@ -710,16 +839,22 @@ function routeTo(link, row) {
 }
 
 getList();
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
 </script>
 
 <style scoped lang="scss">
-.clientInfo {
+.client-info {
   display: flex;
   align-items: center;
   justify-content: flex-start;
 }
 
-// :deep {
+// :deep() {
 //   .el-popper.is-dark {
 //     max-width: 900px !important;
 //     max-height: 400px;

@@ -39,30 +39,36 @@
       @submit.prevent
       v-loading="loading"
       :disabled="info"
-     :label-position="labelPosition">
+    >
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item
-            :label="td('dpp.integration.nodeName', 'Node Name')"
+            label="节点名称"
             prop="name"
             :rules="[
-              { required: true, message: td('dpp.integration.nodeNameRequired', 'Please enter node name'), trigger: 'change' },
+              { required: true, message: '请输入节点名称', trigger: 'change' },
+              {
+                pattern: /^(?!\s+$)/,
+                message: '节点名称不能为空格',
+                trigger: 'change',
+              },
             ]"
-           :label-position="labelPosition">
+          >
             <el-input
               v-if="!info"
               v-model="form.name"
-              :placeholder="td('dpp.integration.nodeNamePlaceholder', 'Please enter node name')"
+              placeholder="请输入节点名称"
+              maxlength="50个字符"
             />
             <div v-else class="form-readonly">{{ form.name }}</div>
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="td('dpp.integration.type', 'Type')" prop="typeName" :label-position="labelPosition">
+          <el-form-item label="类型" prop="typeName">
             <template v-if="!info">
               <el-select
                 v-model="form.taskParams.typeName"
-                :placeholder="td('dpp.integration.typePlaceholder', 'Please enter type')"
+                placeholder="请输入类型"
                 filterable
                 disabled
               >
@@ -82,14 +88,14 @@
       </el-row>
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="td('common.texts.description')" prop="description" :label-position="labelPosition">
+          <el-form-item label="描述" prop="description">
             <el-input
               v-if="!info"
               v-model="form.description"
               type="textarea"
-              :maxlength="500"
+              maxlength="256个字符"
               show-word-limit
-              :placeholder="td('common.form.descriptionPlaceholder')"
+              placeholder="请输入描述"
             />
             <div v-else class="form-readonly textarea">
               {{ form.description || "-" }}
@@ -97,14 +103,13 @@
           </el-form-item>
         </el-col>
       </el-row>
-      <el-divider content-position="center">
-        <span class="blue-text">{{ td('dpp.integration.selectAndModifyFields', 'Fields to Select and Modify') }}</span>
-      </el-divider>
+      <div class="h2-title mb15">需要选择与修改的字段</div>
+
       <div class="justify-between mb15">
         <el-row :gutter="15" class="btn-style">
           <el-col :span="1.5">
             <el-button type="primary" plain @click="handleAddField">
-              <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
+              <i class="iconfont-mini icon-xinzeng mr5"></i>新增
             </el-button>
           </el-col>
           <el-col :span="1.5">
@@ -113,7 +118,7 @@
               @click="handleFetchFields"
               :disabled="info"
               v-if="!info"
-              >{{ td('dpp.integration.fetchFields') }}</el-button
+              >获取字段</el-button
             >
           </el-col>
         </el-row>
@@ -126,18 +131,17 @@
         ref="dragTable"
         row-key="columnName"
       >
-        <el-table-column :label="td('common.display.index', 'Index')" width="80" align="left">
+        <el-table-column label="序号" width="80" align="left">
           <template #default="scope">
             <span>{{ scope.$index + 1 }}</span>
           </template>
         </el-table-column>
-        <el-table-column :label="td('dpp.integration.fieldName', 'Field Name')" align="left" prop="columnName">
+        <el-table-column label="字段名称" align="left" prop="columnName">
           <template #default="scope">
             <el-select
               v-model="scope.row.columnName"
-              :placeholder="td('dpp.integration.selectFieldPlaceholder', 'Please select field name')"
+              placeholder="请选择字段"
               style="flex: 1"
-              @change="handleColumnChange($event, scope.row)"
             >
               <el-option
                 v-for="item in inputFields"
@@ -150,7 +154,7 @@
           </template>
         </el-table-column>
         <el-table-column
-          :label="td('dpp.integration.fieldAlias', 'Field Alias')"
+          label="字段别名"
           align="left"
           prop="outputField"
           :show-overflow-tooltip="{ effect: 'light' }"
@@ -158,25 +162,18 @@
           <template #default="scope">
             <el-input
               v-model="scope.row.outputField"
-              :placeholder="td('dpp.integration.fieldAliasPlaceholder', 'Please enter new field name')"
-              :class="{ 'field-input-error': getFieldError(scope.$index, 'outputField') }"
-              :title="getFieldError(scope.$index, 'outputField')"
+              placeholder="请输入新的字段名称"
               style="width: 100%"
-              @input="validateFieldRows"
-              @blur="normalizeFieldAlias(scope.row)"
             />
           </template>
         </el-table-column>
-        <el-table-column :label="td('dpp.integration.fieldType', 'Field Type')" align="left" prop="type" width="150">
+        <el-table-column label="字段类型" align="left" prop="type" width="150">
           <template #default="scope">
             <el-select
               v-model="scope.row.type"
-              :placeholder="td('dpp.integration.fieldTypePlaceholder', 'Please select field type')"
-              :class="{ 'field-input-error': getFieldError(scope.$index, 'type') }"
-              :title="getFieldError(scope.$index, 'type')"
+              placeholder="请选择字段类型"
               style="width: 100%"
               clearable
-              @change="handleTypeChange(scope.row)"
             >
               <el-option
                 v-for="dict in columntype"
@@ -188,45 +185,41 @@
           </template>
         </el-table-column>
         <el-table-column
-          :label="td('dpp.column.fieldLength', 'Field Length')"
+          label="字段长度"
           align="left"
           prop="length"
           width="150"
+          sortable
         >
           <template #default="scope">
             <el-input-number
-              :placeholder="td('dpp.integration.fieldLengthPlaceholder', 'Please enter field length')"
+              placeholder="请输入字段长度"
               v-model="scope.row.length"
-              :class="{ 'field-input-error': getFieldError(scope.$index, 'length') }"
-              :title="getFieldError(scope.$index, 'length')"
               :min="0"
               controls-position="right"
               style="width: 100%"
-              @change="validateFieldRows"
             />
           </template>
         </el-table-column>
         <el-table-column
-          :label="td('dpp.integration.fieldPrecision', 'Field Precision')"
+          label="字段精度"
           align="left"
           prop="precision"
           width="150"
+          sortable
         >
           <template #default="scope">
             <el-input-number
-              :placeholder="td('dpp.integration.fieldPrecisionPlaceholder', 'Please enter field precision')"
+              placeholder="请输入字段精度"
               v-model="scope.row.precision"
-              :class="{ 'field-input-error': getFieldError(scope.$index, 'precision') }"
-              :title="getFieldError(scope.$index, 'precision')"
               :min="0"
               controls-position="right"
               style="width: 100%"
-              @change="validateFieldRows"
             />
           </template>
         </el-table-column>
         <el-table-column
-          :label="td('common.texts.operation')"
+          label="操作"
           align="center"
           class-name="small-padding fixed-width"
           fixed="right"
@@ -240,19 +233,24 @@
               icon="Delete"
               @click="handleDelete(scope.row)"
             >
-              {{ td('common.button.delete') }}
+              删除
             </el-button>
           </template>
         </el-table-column>
+        <template #empty>
+          <div class="emptyBg">
+            <img src="@/assets/common/images/empty-state/empty-nodata.png" alt="" />
+            <p>暂无记录</p>
+          </div>
+        </template>
       </el-table>
-      <el-divider content-position="center">
-        <span class="blue-text">{{ td('dpp.integration.fieldsToRemove', 'Fields to Remove') }}</span>
-      </el-divider>
+      <div class="h2-title mb15 mt15">需要移除的字段</div>
+
       <div class="justify-between mb15">
         <el-row :gutter="15" class="btn-style">
           <el-col :span="1.5">
             <el-button type="primary" plain @click="handleAddField2">
-              <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
+              <i class="iconfont-mini icon-xinzeng mr5"></i>新增
             </el-button>
           </el-col>
         </el-row>
@@ -265,18 +263,17 @@
         ref="dragTable"
         row-key="columnName"
       >
-        <el-table-column :label="td('common.display.index', 'Index')" width="80" align="left">
+        <el-table-column label="序号" width="80" align="left">
           <template #default="scope">
             <span>{{ scope.$index + 1 }}</span>
           </template>
         </el-table-column>
-        <el-table-column :label="td('dpp.integration.fieldName', 'Field Name')" align="left" prop="columnName">
+        <el-table-column label="字段名称" align="left" prop="columnName">
           <template #default="scope">
             <el-select
               v-model="scope.row.columnName"
-              :placeholder="td('dpp.integration.selectFieldPlaceholder', 'Please select field name')"
+              placeholder="请选择字段"
               style="flex: 1"
-              @change="handleColumnChange($event, scope.row)"
             >
               <el-option
                 v-for="item in inputFields"
@@ -289,7 +286,7 @@
           </template>
         </el-table-column>
         <el-table-column
-          :label="td('common.texts.operation')"
+          label="操作"
           align="center"
           class-name="small-padding fixed-width"
           fixed="right"
@@ -302,18 +299,28 @@
               icon="Delete"
               @click="handleDelete2(scope.row)"
             >
-              {{ td('common.button.delete') }}
+              删除
             </el-button>
           </template>
         </el-table-column>
+        <template #empty>
+          <div class="emptyBg">
+            <img src="@/assets/common/images/empty-state/empty-nodata.png" alt="" />
+            <p>暂无记录</p>
+          </div>
+        </template>
       </el-table>
     </el-form>
 
     <template #footer>
       <div style="text-align: right">
-        <el-button @click="closeDialog">{{ td('common.button.close') }}</el-button>
-        <el-button type="primary" @click="saveData" v-if="!info"
-          >{{ td('common.button.save') }}</el-button
+        <el-button @click="closeDialog">关闭</el-button>
+        <el-button
+          type="primary"
+          @click="saveData"
+          v-if="!info"
+          :loading="loading"
+          >保存</el-button
         >
       </div>
     </template>
@@ -336,7 +343,6 @@
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
 import CreateEditModal from "../fieldMergeModal.vue";
 import FieldConflictDialog from "../fieldDetection.vue";
 import {
@@ -344,26 +350,23 @@ import {
   defineEmits,
   ref,
   computed,
-  watch,
+  watchEffect,
   getCurrentInstance,
 } from "vue";
 
 import { getNodeUniqueKey } from "@/api/dpp/task/index.js";
-import { typeList } from "@/utils/graph.js";
 import useUserStore from "@/store/system/user.js";
-import { createNodeSelect, getParentNode } from "@/views/dpp/utils/opBase.js";
-
-const { td } = useDefaultLang();
+import { createNodeSelect } from "@/utils/dpp/opBase.js";
+import { verifyEtlComponent } from "../../../../../../api/dpp/componentVerify/componentVerify.js";
 const { proxy } = getCurrentInstance();
 const userStore = useUserStore();
 
 const props = defineProps({
   visible: { type: Boolean, default: true },
-  title: { type: String, default: '' },
+  title: { type: String, default: "表单标题" },
   currentNode: { type: Object, default: () => ({}) },
   info: { type: Boolean, default: false },
   graph: { type: Object, default: () => ({}) },
-  taskType: { type: String, default: "" },
 });
 const columntype = [
   { value: "BigNumber", label: "BigNumber" },
@@ -381,10 +384,10 @@ let dragTable = ref(null);
 
 function hasDuplicateObjects(arr, key) {
   if (arr.length <= 1) return false;
-  const seen = new Set(); // Record the key values that have appeared
+  const seen = new Set(); // 记录已出现的键值
   for (const item of arr) {
     const value = item[key];
-    // If the current key value already exists in the Set, it means there is a duplicate.
+    // 若当前键值已存在于Set中，说明有重复
     if (seen.has(value)) {
       return true;
     }
@@ -392,39 +395,28 @@ function hasDuplicateObjects(arr, key) {
   }
   return false;
 }
-
-function refreshInputFields() {
-  const parentNode = getParentNode(props.currentNode, props.graph);
-  const upstreamFields = parentNode?.data?.taskParams?.outputFields;
-  inputFields.value = Array.isArray(upstreamFields)
-    ? deepCopy(upstreamFields)
-    : [];
-  return inputFields.value;
-}
-
 function handleAddField() {
-  const availableFields = refreshInputFields();
-  if (!Array.isArray(availableFields) || availableFields.length === 0) {
-    proxy.$message.warning(td("dpp.integratioTask.cannotFindInputFields", "Cannot find input fields"));
+  if (!Array.isArray(inputFields.value) || inputFields.value.length === 0) {
+    proxy.$message.warning("输入字段为空，无法添加字段");
     return;
   }
-  // Added field name
+  // 已添加的字段名
   const tableUsedNames = tableFields.value.map((item) => item.columnName);
   const removeUsedNames = removeFields.value.map((item) => item.columnName);
   const usedNames = [...tableUsedNames, ...removeUsedNames];
-  // Unused fields found
+  // 找到未使用的字段
   const nextField = inputFields.value.find(
     (item) => !usedNames.includes(item.columnName)
   );
 
   if (!nextField) {
-    proxy.$message.warning(td("dpp.integration.noMoreFieldsToAdd", "Add failed, no more fields to add"));
+    proxy.$message.warning("新增失败，已无可添加的字段");
     return;
   }
 
   let isRepeat = hasDuplicateObjects(tableFields.value, "outputField");
   if (isRepeat) {
-    proxy.$message.warning(td("dpp.integration.noRepeatOutputField", "Please do not use duplicate output fields"));
+    proxy.$message.warning("请不要填写重复输出字段");
     return;
   }
   let names = inputFields.value.map((item) => item.columnName);
@@ -432,7 +424,7 @@ function handleAddField() {
     tableFields.value.some((row) => row.outputField === item)
   );
   if (isOut) {
-    proxy.$message.warning(td("dpp.integration.outputFieldCannotDuplicate", "Output field cannot duplicate existing field names"));
+    proxy.$message.warning("输出字段不能与已有字段名称重复");
     return;
   }
 
@@ -446,25 +438,23 @@ function handleAddField() {
     ignoreCase: 1,
     source: form.value.name,
   });
-  validateFieldRows();
 }
 function handleAddField2() {
-  const availableFields = refreshInputFields();
-  if (!Array.isArray(availableFields) || availableFields.length === 0) {
-    proxy.$message.warning(td("dpp.integratioTask.cannotFindInputFields", "Cannot find input fields"));
+  if (!Array.isArray(inputFields.value) || inputFields.value.length === 0) {
+    proxy.$message.warning("输入字段为空，无法添加字段");
     return;
   }
-  // Added field name
+  // 已添加的字段名
   const tableUsedNames = tableFields.value.map((item) => item.columnName);
   const removeUsedNames = removeFields.value.map((item) => item.columnName);
   const usedNames = [...tableUsedNames, ...removeUsedNames];
-  // Unused fields found
+  // 找到未使用的字段
   const nextField = inputFields.value.find(
     (item) => !usedNames.includes(item.columnName)
   );
 
   if (!nextField) {
-    proxy.$message.warning(td("dpp.integration.noMoreFieldsAvailable", "No more fields available"));
+    proxy.$message.warning("已无可添加的字段");
     return;
   }
 
@@ -474,16 +464,10 @@ function handleAddField2() {
     ignoreCase: 1,
     source: form.value.name,
   });
-  validateFieldRows();
 }
 const showConflictDialog = ref(false);
 
 const handleFetchFields = () => {
-  const availableFields = refreshInputFields();
-  if (!Array.isArray(availableFields) || availableFields.length === 0) {
-    proxy.$message.warning(td("dpp.integratioTask.cannotFindInputFields", "Cannot find input fields"));
-    return;
-  }
   showConflictDialog.value = true;
 };
 function onResolveFields(payload) {
@@ -491,24 +475,22 @@ function onResolveFields(payload) {
   const tableNames = tableFields.value.map((f) => f.columnName).sort();
   const inputNames = inputFields.value.map((f) => f.columnName).sort();
   const isEqual =
-    inputNames.length > 0 &&
     tableNames.length === inputNames.length &&
     tableNames.every((name, idx) => name === inputNames[idx]);
   switch (payload.action) {
     case "addNewOnly": {
-      console.log("Parent component: add new fields only");
+      console.log("父组件：只增加新字段");
 
-      // Calculate existing field names
+      // 计算已有字段名称
       const tableUsedNames = tableFields.value.map((item) => item.columnName);
       const removeUsedNames = removeFields.value.map((item) => item.columnName);
       const existingNames = [...tableUsedNames, ...removeUsedNames];
-      // Find fields in the new field that are not among the existing fields
+      // 找到新字段中不在已有字段中的字段
       const newUniqueFields = inputFields.value.filter(
         (f) => !existingNames.includes(f.columnName)
       );
-      // Add to tableFields
+      // 加入到 tableFields 中
       tableFields.value = tableFields.value.concat(deepCopy(newUniqueFields));
-      validateFieldRows();
       break;
     }
 
@@ -518,52 +500,39 @@ function onResolveFields(payload) {
         tableFields.value
       );
       if (isEqual) {
-        proxy.$message.warning(td("dpp.integration.alreadyLatestFields", "Add failed, already at latest fields"));
-        return;
+        proxy.$message.warning("新增失败，当前已是最新字段");
       }
-      console.log("Parent component: add all fields");
+      console.log("父组件：增加所有字段");
       tableFields.value = [];
       removeFields.value = [];
-      // Clear it here first and then add all the fields to avoid duplication.
+      // 这里先清空，再加全部字段，避免重复
       tableFields.value = deepCopy(inputFields.value);
-      validateFieldRows();
 
       break;
     }
 
     case "clearAndAddAll": {
-      console.log("Parent component: clear and add all fields");
+      console.log("父组件：清空并增加所有字段");
       removeFields.value = [];
-      // Restore original backup fields
+      // 恢复原始备份字段
       tableFields.value = deepCopy(inputFields.value);
-      validateFieldRows();
 
       break;
     }
 
     case "cancel": {
-      console.log("Parent component: cancel operation");
+      console.log("父组件：取消操作");
       break;
     }
   }
 }
 
 const isOptionDisabled = (optionValue) => {
-  // Added field name
+  // 已添加的字段名
   const tableUsedNames = tableFields.value.map((item) => item.columnName);
   const removeUsedNames = removeFields.value.map((item) => item.columnName);
   const usedNames = [...tableUsedNames, ...removeUsedNames];
   return usedNames.some((row) => row === optionValue);
-};
-
-const handleColumnChange = (columnName, currentRow) => {
-  const selectedField = inputFields.value.find(
-      (field) => field.columnName === columnName
-  );
-  if (!selectedField) return;
-
-  currentRow.columnType = selectedField.columnType;
-  validateFieldRows();
 };
 
 const emit = defineEmits(["update", "confirm"]);
@@ -587,157 +556,9 @@ let opens = ref(false);
 let row = ref();
 let dpModelRefs = ref();
 let form = ref({});
-let fieldErrors = ref([]);
-let showFieldErrors = ref(false);
-
-const FIELD_ALIAS_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
-const LENGTH_TYPES = new Set(["BigNumber", "Binary", "Integer", "Number", "String", "InternetAddress"]);
-const PRECISION_TYPES = new Set(["BigNumber", "Number"]);
-const NUMERIC_TYPES = new Set(["BigNumber", "Integer", "Number"]);
-
-const normalizeName = (value) => String(value ?? "").trim().toLowerCase();
-const requiresLength = (type) => LENGTH_TYPES.has(type);
-const requiresPrecision = (type) => PRECISION_TYPES.has(type);
-const hasValue = (value) => value !== null && value !== undefined && value !== "";
-const isNonNegativeInteger = (value) => hasValue(value) && Number.isInteger(Number(value)) && Number(value) >= 0;
-const isPositiveInteger = (value) => hasValue(value) && Number.isInteger(Number(value)) && Number(value) > 0;
-
-function getSourceTypeFamily(columnType) {
-  const type = String(columnType || "").toLowerCase();
-  if (!type) return "unknown";
-  if (/(int|number|numeric|decimal|double|float|real|long|short)/.test(type)) return "numeric";
-  if (/(timestamp|datetime)/.test(type)) return "timestamp";
-  if (/(date|time)/.test(type)) return "date";
-  if (/(bool|bit)/.test(type)) return "boolean";
-  if (/(binary|blob|byte)/.test(type)) return "binary";
-  if (/(inet|address|ip)/.test(type)) return "internet";
-  if (/(char|string|text|clob|json|uuid)/.test(type)) return "string";
-  return "unknown";
-}
-
-function isTypeCompatible(row) {
-  const sourceFamily = getSourceTypeFamily(row.columnType);
-  if (!row.type || sourceFamily === "unknown" || row.type === "String") return true;
-  if (sourceFamily === "numeric") return NUMERIC_TYPES.has(row.type);
-  if (sourceFamily === "timestamp") return row.type === "Timestamp" || row.type === "Date";
-  if (sourceFamily === "date") return row.type === "Date" || row.type === "Timestamp";
-  if (sourceFamily === "boolean") return row.type === "Boolean";
-  if (sourceFamily === "binary") return row.type === "Binary";
-  if (sourceFamily === "internet") return row.type === "InternetAddress";
-  // String values can only be safely retained as strings at design time; parsing
-  // them into another structure cannot be guaranteed without examining the data.
-  return sourceFamily !== "string";
-}
-
-function validateFieldRows() {
-  const aliasCounts = new Map();
-  tableFields.value.forEach((item) => {
-    const alias = normalizeName(item.outputField);
-    if (alias) aliasCounts.set(alias, (aliasCounts.get(alias) || 0) + 1);
-  });
-
-  const selectedNames = new Set(tableFields.value.map((item) => normalizeName(item.columnName)));
-  const removedNames = new Set(removeFields.value.map((item) => normalizeName(item.columnName)));
-  const reservedNames = new Set(
-    inputFields.value
-      .map((item) => normalizeName(item.columnName))
-      .filter((name) => name && !selectedNames.has(name) && !removedNames.has(name))
-  );
-
-  fieldErrors.value = tableFields.value.map((item) => {
-    const errors = {};
-    const alias = String(item.outputField ?? "").trim();
-    const normalizedAlias = normalizeName(alias);
-    if (!alias) {
-      errors.outputField = td(
-        "dpp.integration.fieldAliasRequired",
-        "Field alias cannot be empty."
-      );
-    } else if (aliasCounts.get(normalizedAlias) > 1) {
-      errors.outputField = td(
-        "dpp.integration.fieldAliasDuplicate",
-        "Please do not enter duplicate field aliases."
-      );
-    } else if (reservedNames.has(normalizedAlias)) {
-      errors.outputField = td(
-        "dpp.integration.fieldAliasExistingField",
-        "The field alias duplicates an existing field name."
-      );
-    } else if (!FIELD_ALIAS_PATTERN.test(alias)) {
-      errors.outputField = td(
-        "dpp.integration.fieldAliasInvalid",
-        "The field alias contains invalid characters."
-      );
-    }
-
-    // An empty type means retaining the source type. Compatibility is checked
-    // only when the user explicitly requests a type conversion.
-    if (item.type && !isTypeCompatible(item)) {
-      errors.type = td(
-        "dpp.integration.fieldTypeIncompatible",
-        "The selected field type is incompatible with the source field type."
-      );
-    }
-
-    const hasLength = hasValue(item.length);
-    const hasPrecision = hasValue(item.precision);
-    if (hasLength && !requiresLength(item.type)) {
-      errors.length = td(
-        "dpp.integration.fieldLengthUnsupported",
-        "The current field type does not support field length."
-      );
-    } else if (hasLength && !isPositiveInteger(item.length)) {
-      errors.length = td(
-        "dpp.integration.fieldLengthPositiveInteger",
-        "Field length must be a positive integer."
-      );
-    }
-    if (hasPrecision && !requiresPrecision(item.type)) {
-      errors.precision = td(
-        "dpp.integration.fieldPrecisionUnsupported",
-        "The current field type does not support field precision."
-      );
-    } else if (hasPrecision && !isNonNegativeInteger(item.precision)) {
-      errors.precision = td(
-        "dpp.integration.fieldPrecisionNonNegativeInteger",
-        "Field precision must be a non-negative integer."
-      );
-    } else if (hasPrecision && hasLength && Number(item.precision) > Number(item.length)) {
-      errors.precision = td(
-        "dpp.integration.fieldPrecisionExceedsLength",
-        "Field precision cannot exceed field length."
-      );
-    }
-    return errors;
-  });
-  return fieldErrors.value.every((errors) => Object.keys(errors).length === 0);
-}
-
-const getFieldError = (index, field) =>
-  showFieldErrors.value ? fieldErrors.value[index]?.[field] || "" : "";
-
-function getFirstFieldError() {
-  for (const field of ["outputField", "type", "length", "precision"]) {
-    for (const errors of fieldErrors.value) {
-      if (errors[field]) {
-        return errors[field];
-      }
-    }
-  }
-  return "";
-}
-
-function normalizeFieldAlias(row) {
-  row.outputField = String(row.outputField ?? "").trim();
-  validateFieldRows();
-}
-
-function handleTypeChange() {
-  validateFieldRows();
-}
 
 function handleDelete(row) {
-  // 1. Delete the corresponding item from tableFields
+  // 1. 从 tableFields 中删除对应项
   const idxTable = tableFields.value.findIndex(
     (item) => item.columnName === row.columnName
   );
@@ -757,19 +578,17 @@ function handleDelete(row) {
       inputFields.value.push(JSON.parse(JSON.stringify(originalField)));
     }
   }
-  validateFieldRows();
 }
 function handleDelete2(row) {
-  // 1. Delete the corresponding item from tableFields
+  // 1. 从 tableFields 中删除对应项
   const idxTable = removeFields.value.findIndex(
     (item) => item.columnName === row.columnName
   );
   if (idxTable !== -1) {
     removeFields.value.splice(idxTable, 1);
   }
-  validateFieldRows();
 }
-// Submit pop-up rule data
+// 提交弹窗规则数据
 const submitForm = (value) => {
   if (!value || !Array.isArray(value)) return;
 
@@ -780,7 +599,7 @@ const submitForm = (value) => {
     try {
       parsedConfig = JSON.parse(ruleItem.ruleConfig);
     } catch (e) {
-      console.warn("Unable to parse ruleConfig:", e, ruleItem.ruleConfig);
+      console.warn("无法解析 ruleConfig:", e, ruleItem.ruleConfig);
       return;
     }
     const sourceField = parsedConfig?.fieldMerge?.sourceField;
@@ -815,30 +634,36 @@ const off = () => {
   tableFields.value = [];
   inputFields.value = [];
   originalTableFieldsBackup.value = [];
-  fieldErrors.value = [];
-  showFieldErrors.value = false;
 };
 
 const saveData = async () => {
+  // 进入直接开启loading转圈
+  loading.value = true;
   try {
     const valid = await dpModelRefs.value.validate();
     if (!valid) return;
-    // Determine whether the table is empty
+    // 判断表格是否为空
     if (!tableFields.value || tableFields.value.length === 0) {
-      proxy.$message.warning(td("dpp.integration.validateFailedAddAtLeastOne", "Validation failed, please add at least one field"));
+      proxy.$message.warning("校验未通过，请至少添加一个字段");
       return;
     }
-    showFieldErrors.value = true;
-    if (!validateFieldRows()) {
-      proxy.$message.warning(
-        getFirstFieldError()
-      );
+    let isRepeat = hasDuplicateObjects(tableFields.value, "outputField");
+    if (isRepeat) {
+      proxy.$message.warning("请不要填写重复输出字段");
       return;
     }
 
-    tableFields.value.forEach((item) => {
-      item.outputField = String(item.outputField).trim();
-    });
+    let names = inputFields.value.map((item) => item.columnName);
+    let isOut = names.find((item) =>
+      tableFields.value.some((row) => row.outputField === item)
+    );
+    if (isOut) {
+      proxy.$message.warning("输出字段不能与已有字段名称重复");
+      return;
+    }
+    // 组件校验
+    const verifyPassed = await verifyEtlComponent(form.value);
+    if (!verifyPassed) return;
 
     if (!form.value.code) {
       loading.value = true;
@@ -854,13 +679,10 @@ const saveData = async () => {
       ...item,
       inputField: item.columnName,
     }));
-    taskParams.removeFields = removeFields.value.map((item) => ({
-      ...item,
-      inputField: item.columnName,
-    }));
+    taskParams.removeFields = removeFields.value;
     taskParams.mainArgs = taskParams.mainArgs || {};
 
-    // Construct outputFields = inputFields + enhanced value of tableFields
+    // 构造 outputFields = inputFields + tableFields 的增强值
     let outputFields = inputFields.value.map((input) => {
       const matched = tableFields.value.find(
         (item) => item.columnName === input.columnName
@@ -873,7 +695,7 @@ const saveData = async () => {
           }
         : { ...input };
     });
-    // Filter out values in removeFields
+    // 过滤掉 removeFields 中的值
     taskParams.outputFields = outputFields.filter(
       (item) =>
         removeFields.value.findIndex(
@@ -881,10 +703,12 @@ const saveData = async () => {
         ) === -1
     );
 
-    console.log("Save data - outputFields:", taskParams.outputFields);
+    console.log("保存数据 - outputFields:", taskParams.outputFields);
     emit("confirm", form.value);
   } catch (error) {
-    console.error("Failed to save data:", error);
+    console.error("保存数据失败:", error);
+    loading.value = false;
+  } finally {
     loading.value = false;
   }
 };
@@ -907,38 +731,25 @@ function deepCopy(data) {
 }
 
 let nodeOptions = ref([]);
-watch(
-  // Dialog state is initialized only when it opens or switches to another node.
-  // Watching currentNode.data here would overwrite rows added by the user when
-  // X6 refreshes the node data object during editing.
-  () => [props.visible, props.currentNode?.id],
-  ([visible]) => {
-    if (!visible) {
-      off();
-      return;
-    }
-    form.value = deepCopy(props.currentNode?.data || {});
-    nodeOptions.value = createNodeSelect(props.graph, props.currentNode.id);
-    const taskParams = deepCopy(props.currentNode?.data?.taskParams || {});
-    originalTableFieldsBackup.value = deepCopy(
-      props.currentNode?.data?.taskParams?.inputFields || []
-    );
-    inputFields.value = taskParams?.inputFields || [];
-    tableFields.value = taskParams?.tableFields || [];
-    removeFields.value = taskParams?.removeFields || [];
-    validateFieldRows();
-  },
-  { immediate: true }
-);
+watchEffect(() => {
+  if (!props.visible) {
+    off();
+    return;
+  }
+  form.value = deepCopy(props.currentNode?.data || {});
+  nodeOptions.value = createNodeSelect(props.graph, props.currentNode.id);
+  let taskParams = deepCopy(props.currentNode?.data?.taskParams || {});
+  originalTableFieldsBackup.value = deepCopy(
+    props.currentNode?.data?.taskParams?.inputFields || []
+  );
+  inputFields.value = taskParams?.inputFields || [];
+  tableFields.value = taskParams?.tableFields || [];
+  removeFields.value = taskParams?.removeFields || [];
+});
 </script>
 
 <style scoped lang="less">
 .blue-text {
-  color: #2666fb;
-}
-
-:deep(.field-input-error .el-input__wrapper),
-:deep(.field-input-error .el-select__wrapper) {
-  box-shadow: 0 0 0 1px var(--el-color-danger) inset;
+  color: var(--qt-primary);
 }
 </style>

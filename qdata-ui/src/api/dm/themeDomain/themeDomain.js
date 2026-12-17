@@ -24,7 +24,16 @@
 
 import request from '@/utils/request'
 
-// Query the subject domain management list
+// 查询主题域可用数据板块选项
+export function listDataSections(query) {
+  return request({
+    url: '/dm/themeDomain/dataSectionList',
+    method: 'get',
+    params: query
+  })
+}
+
+// 查询主题域管理列表
 export function listThemeDomain(query) {
   return request({
     url: '/dm/themeDomain/list',
@@ -33,7 +42,7 @@ export function listThemeDomain(query) {
   })
 }
 
-// Query subject domain management details
+// 查询主题域管理详细
 export function getThemeDomain(id) {
   return request({
     url: '/dm/themeDomain/' + id,
@@ -41,7 +50,7 @@ export function getThemeDomain(id) {
   })
 }
 
-// Added subject domain management
+// 新增主题域管理
 export function addThemeDomain(data) {
   return request({
     url: '/dm/themeDomain',
@@ -50,7 +59,7 @@ export function addThemeDomain(data) {
   })
 }
 
-// Modify subject area management
+// 修改主题域管理
 export function updateThemeDomain(data) {
   return request({
     url: '/dm/themeDomain',
@@ -59,7 +68,7 @@ export function updateThemeDomain(data) {
   })
 }
 
-// Delete subject domain management
+// 删除主题域管理
 export function delThemeDomain(id) {
   return request({
     url: '/dm/themeDomain/' + id,

@@ -24,17 +24,19 @@
 
 package tech.qiantong.qdata.module.dm.service.dm;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Collection;
 import com.baomidou.mybatisplus.extension.service.IService;
 import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataLayerSpecificationPageReqVO;
 import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataLayerSpecificationRespVO;
 import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataLayerSpecificationSaveReqVO;
-import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataLayerSpecificationPageReqVO;
 import tech.qiantong.qdata.module.dm.dal.dataobject.dm.DmDataLayerSpecificationDO;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+
 /**
- * Data Warehouse Layer Specification Service Interface
+ * 数仓分层-规范管理Service接口
  *
  * @author FXB
  * @date 2026-03-24
@@ -42,65 +44,65 @@ import tech.qiantong.qdata.module.dm.dal.dataobject.dm.DmDataLayerSpecificationD
 public interface IDmDataLayerSpecificationService extends IService<DmDataLayerSpecificationDO> {
 
     /**
-     * Get data warehouse layer specification page list
+     * 获得数仓分层-规范管理分页列表
      *
-     * @param pageReqVO Page request
-     * @return Data warehouse layer specification page list
+     * @param pageReqVO 分页请求
+     * @return 数仓分层-规范管理分页列表
      */
     PageResult<DmDataLayerSpecificationDO> getDmDataLayerSpecificationPage(DmDataLayerSpecificationPageReqVO pageReqVO);
 
     /**
-     * Create data warehouse layer specification
+     * 创建数仓分层-规范管理
      *
-     * @param createReqVO Data warehouse layer specification information
-     * @return Data warehouse layer specification ID
+     * @param createReqVO 数仓分层-规范管理信息
+     * @return 数仓分层-规范管理编号
      */
     Long createDmDataLayerSpecification(DmDataLayerSpecificationSaveReqVO createReqVO);
 
     /**
-     * Update data warehouse layer specification
+     * 更新数仓分层-规范管理
      *
-     * @param updateReqVO Data warehouse layer specification information
+     * @param updateReqVO 数仓分层-规范管理信息
      */
     int updateDmDataLayerSpecification(DmDataLayerSpecificationSaveReqVO updateReqVO);
 
     /**
-     * Delete data warehouse layer specification
+     * 删除数仓分层-规范管理
      *
-     * @param idList Data warehouse layer specification IDs
+     * @param idList 数仓分层-规范管理编号
      */
     int removeDmDataLayerSpecification(Collection<Long> idList);
 
     /**
-     * Get data warehouse layer specification details
+     * 获得数仓分层-规范管理详情
      *
-     * @param id Data warehouse layer specification ID
-     * @return Data warehouse layer specification
+     * @param id 数仓分层-规范管理编号
+     * @return 数仓分层-规范管理
      */
     DmDataLayerSpecificationDO getDmDataLayerSpecificationById(Long id);
 
     /**
-     * Get all data warehouse layer specifications
+     * 获得全部数仓分层-规范管理列表
      *
-     * @return Data warehouse layer specification list
+     * @return 数仓分层-规范管理列表
      */
     List<DmDataLayerSpecificationDO> getDmDataLayerSpecificationPage();
 
     /**
-     * Get all data warehouse layer specifications as Map
+     * 获得全部数仓分层-规范管理 Map
      *
-     * @return Data warehouse layer specification Map
+     * @return 数仓分层-规范管理 Map
      */
     Map<Long, DmDataLayerSpecificationDO> getDmDataLayerSpecificationMap();
 
 
     /**
-     * Import data warehouse layer specification data
+     * 导入数仓分层-规范管理数据
      *
-     * @param importExcelList Data warehouse layer specification data list
-     * @param isUpdateSupport Whether to support update, if exists, update the data
-     * @param operName Operation user
-     * @return Result
+     * @param importExcelList 数仓分层-规范管理数据列表
+     * @param isUpdateSupport 是否更新支持，如果已存在，则进行更新数据
+     * @param operName 操作用户
+     * @return 结果
      */
     String importDmDataLayerSpecification(List<DmDataLayerSpecificationRespVO> importExcelList, boolean isUpdateSupport, String operName);
 

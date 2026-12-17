@@ -36,23 +36,23 @@ import java.util.Map;
 @Data
 public class TaskSaveReqInput extends BaseEntity {
 
-    @Schema(description = "Task name", example = "")
+    @Schema(description = "任务名称", example = "")
     private String name;
     private Long id;
     /** Node ID */
-    @Schema(description = "Node ID", example = "")
+    @Schema(description = "节点id", example = "")
     private Long nodeId;
 
     /** Node code */
-    @Schema(description = "Node code", example = "")
+    @Schema(description = "节点编码", example = "")
     private String nodeCode;
 
     /** Task ID */
-    @Schema(description = "Task ID", example = "")
+    @Schema(description = "任务id", example = "")
     private Long taskId;
 
     /** Task code */
-    @Schema(description = "Task code", example = "")
+    @Schema(description = "任务编码", example = "")
     private String taskCode;
 
     /**
@@ -62,9 +62,9 @@ public class TaskSaveReqInput extends BaseEntity {
      *   "value": "111111"
      * }
      *
-     *  1. PARAMETER: indicates that the parameter is passed as a URL parameter.
-     *  2. BODY: indicates that the parameter is passed as the request body, typically used in POST requests.
-     *  3. HEADER: indicates that the parameter is passed as part of the HTTP request header.
+     * 	1. PARAMETER: indicates that the parameter is passed as a URL parameter.
+     * 	2. BODY: indicates that the parameter is passed as the request body, typically used in POST requests.
+     * 	3. HEADER: indicates that the parameter is passed as part of the HTTP request header.
      */
     private List<Map<String, Object>> httpParams;
 

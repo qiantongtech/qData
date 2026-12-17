@@ -35,7 +35,7 @@
               {{ getFormatValue(form.name) }}
             </div>
             <div>
-              <dict-tag
+              <qt-dict-tag
                 :options="toValue(dicts.mc_task_status)"
                 :value="form.status"
               />
@@ -45,11 +45,11 @@
             <el-button
               type="primary"
               plain
-              class="fh_btn"
               @mousedown="(e) => e.preventDefault()"
               @click="router.back"
+              class="back-button"
             >
-              <svg-icon iconClass="fhs" />{{ td("common.button.return") }}
+              <qt-svg-icon iconClass="fhs" />{{ td("common.button.return") }}
             </el-button>
           </div>
         </div>
@@ -138,10 +138,14 @@
     </div>
   </div>
 </template>
+
 <script setup name="Detail">
 import { useI18n } from "vue-i18n";
+
 import { computed, getCurrentInstance, reactive, toValue } from "vue";
+
 import { useRouter, useRoute } from "vue-router";
+
 import { getTask, sourceSystemTree } from "@/api/mc/task/task";
 import { getParentLabelPath } from "@/utils/anivia.js";
 import useDefaultLang from "@/composables/useDefaultLang";
@@ -157,8 +161,8 @@ const tabData = [
   },
 ];
 const tabComponent = {
-  BaseInfo: defineAsyncComponent(() => import("./BaseInfo.vue")),
-  CollectInstance: defineAsyncComponent(() => import("./CollectInstance.vue")),
+  BaseInfo: defineAsyncComponent(() => import("./baseInfo.vue")),
+  CollectInstance: defineAsyncComponent(() => import("./collectInstance.vue")),
 };
 
 const { proxy } = getCurrentInstance();

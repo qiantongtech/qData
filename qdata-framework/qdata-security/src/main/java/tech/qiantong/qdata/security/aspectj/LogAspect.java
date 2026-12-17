@@ -33,6 +33,7 @@ import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Before;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.NoSuchMessageException;
 import org.springframework.core.NamedThreadLocal;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.BindingResult;
@@ -171,8 +172,14 @@ public class LogAspect
     {
         // Set action type
         operLog.setBusinessType(log.businessType().ordinal());
+        String title = null;
+        try {
+            title = log.title() != null ? MessageUtils.messageEn(log.title()) : log.title();
+        } catch (NoSuchMessageException e) {
+//            e.printStackTrace();
+        }
         // Set title
-        operLog.setTitle(log.title()!=null ? MessageUtils.messageEn(log.title()) : log.title());
+        operLog.setTitle(title);
         // Set operator type
         operLog.setOperatorType(log.operatorType().ordinal());
         // Whether to save request data, parameters and values

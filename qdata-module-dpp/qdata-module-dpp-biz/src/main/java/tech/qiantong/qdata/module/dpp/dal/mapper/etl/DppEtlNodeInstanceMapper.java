@@ -28,10 +28,19 @@ import com.github.yulichang.wrapper.MPJLambdaWrapper;
 import org.apache.commons.lang3.StringUtils;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.common.enums.Flag;
+import tech.qiantong.qdata.common.enums.TaskCatEnum;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeInstancePageReqVO;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlNodeInstanceDO;
+import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskDO;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskInstanceDO;
 import tech.qiantong.qdata.mybatis.core.mapper.BaseMapperX;
+import tech.qiantong.qdata.mybatis.core.query.LambdaQueryWrapperX;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Data Integration Node Instance Mapper
@@ -44,6 +53,17 @@ public interface DppEtlNodeInstanceMapper extends BaseMapperX<DppEtlNodeInstance
     default PageResult<DppEtlNodeInstanceDO> selectPage(DppEtlNodeInstancePageReqVO reqVO) {
 
         MPJLambdaWrapper<DppEtlNodeInstanceDO> lambdaWrapper = new MPJLambdaWrapper();
+
+        Map<String, String> orderColumnMap = new HashMap<>();
+        orderColumnMap.put("id", "t.ID");
+        orderColumnMap.put("startTime", "t.START_TIME");
+        orderColumnMap.put("start_time", "t.START_TIME");
+        orderColumnMap.put("endTime", "t.END_TIME");
+        orderColumnMap.put("end_time", "t.END_TIME");
+        orderColumnMap.put("createTime", "t.CREATE_TIME");
+        orderColumnMap.put("create_time", "t.CREATE_TIME");
+        orderColumnMap.put("updateTime", "t.UPDATE_TIME");
+        orderColumnMap.put("update_time", "t.UPDATE_TIME");
 
         lambdaWrapper.selectAll(DppEtlNodeInstanceDO.class)
                 .select(DppEtlTaskInstanceDO::getCommandType)
@@ -63,22 +83,21 @@ public interface DppEtlNodeInstanceMapper extends BaseMapperX<DppEtlNodeInstance
                 .like(StringUtils.isNotBlank(reqVO.getJobName()), DppEtlNodeInstanceDO::getTaskInstanceName, reqVO.getJobName())
                 .eq(reqVO.getProjectId() != null, DppEtlNodeInstanceDO::getProjectId, reqVO.getProjectId())
                 .eq(StringUtils.isNotBlank(reqVO.getProjectCode()), DppEtlNodeInstanceDO::getProjectCode, reqVO.getProjectCode())
-                .ge(reqVO.getStartTime() != null, DppEtlNodeInstanceDO::getStartTime, reqVO.getStartTime())
-                .le(reqVO.getEndTime() != null, DppEtlNodeInstanceDO::getStartTime, reqVO.getEndTime())
+                .gt(reqVO.getStartTime() != null, DppEtlNodeInstanceDO::getStartTime, reqVO.getStartTime())
+                .le(reqVO.getEndTime() != null, DppEtlNodeInstanceDO::getEndTime, reqVO.getEndTime())
                 .eq(StringUtils.isNotBlank(reqVO.getPriority()), DppEtlNodeInstanceDO::getPriority, reqVO.getPriority())
-                .in(StringUtils.equals(reqVO.getStatus(), "running"), DppEtlNodeInstanceDO::getStatus, "0", "1", "12")
-                .eq(StringUtils.equals(reqVO.getStatus(), "success"), DppEtlNodeInstanceDO::getStatus, "7")
-                .eq(StringUtils.equals(reqVO.getStatus(), "failed"), DppEtlNodeInstanceDO::getStatus, "6")
-                .eq(StringUtils.isNotBlank(reqVO.getStatus())
-                                && !StringUtils.equals(reqVO.getStatus(), "running")
-                                && !StringUtils.equals(reqVO.getStatus(), "success")
-                                && !StringUtils.equals(reqVO.getStatus(), "failed"),
-                        DppEtlNodeInstanceDO::getStatus, reqVO.getStatus())
+                .eq(StringUtils.isNotBlank(reqVO.getStatus()), DppEtlNodeInstanceDO::getStatus, reqVO.getStatus())
                 .eq(reqVO.getDsId() != null, DppEtlNodeInstanceDO::getDsId, reqVO.getDsId())
                 .eq(reqVO.getDsTaskInstanceId() != null, DppEtlNodeInstanceDO::getDsTaskInstanceId, reqVO.getDsTaskInstanceId())
                 .eq(reqVO.getCreateTime() != null, DppEtlNodeInstanceDO::getCreateTime, reqVO.getCreateTime())
-                .in(DppEtlNodeInstanceDO::getStatus, "0", "1", "5", "6", "7", "12")
-                .orderByDesc(DppEtlNodeInstanceDO::getStartTime);
+                .in(DppEtlNodeInstanceDO::getStatus, "1", "6", "7", "12");
+
+        String orderColumn = orderColumnMap.get(reqVO.getOrderByColumn());
+        if (StringUtils.isNotBlank(orderColumn)) {
+            lambdaWrapper.orderByStr(true, StringUtils.equals("asc", reqVO.getIsAsc()), Arrays.asList(orderColumn));
+        } else {
+            lambdaWrapper.orderByDesc(DppEtlNodeInstanceDO::getStartTime);
+        }
 
         // Build dynamic query conditions
         return selectJoinPage(reqVO, DppEtlNodeInstanceDO.class, lambdaWrapper);

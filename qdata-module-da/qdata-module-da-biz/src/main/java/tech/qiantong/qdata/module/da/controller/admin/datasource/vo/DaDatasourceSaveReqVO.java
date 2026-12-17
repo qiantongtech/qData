@@ -59,7 +59,6 @@ public class DaDatasourceSaveReqVO extends BaseEntity {
     private String datasourceType;
 
     @Schema(description = "数据源配置(json字符串)", example = "")
-    @Size(max = 256, message = "数据源配置(json字符串)长度不能超过256个字符")
     private String datasourceConfig;
 
     @Schema(description = "旧项目集合", example = "")
@@ -70,10 +69,10 @@ public class DaDatasourceSaveReqVO extends BaseEntity {
 
     @Schema(description = "IP", example = "")
     @Size(max = 256, message = "IP长度不能超过256个字符")
-    @Pattern(
-            regexp = "^(?:((25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\.){3}(25[0-5]|2[0-4]\\d|[01]?\\d\\d?)|(?![\\d.]+$)(?=.{1,253}$)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*)$",
-            message = "IP/域名格式不正确，请检查"
-    )
+//    @Pattern(
+//            regexp = "^(?:((25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\.){3}(25[0-5]|2[0-4]\\d|[01]?\\d\\d?)|(?![\\d.]+$)(?=.{1,253}$)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*)$",
+//            message = "IP/域名格式不正确，请检查"
+//    )
     private String ip;
 
     @Schema(description = "端口号", example = "")

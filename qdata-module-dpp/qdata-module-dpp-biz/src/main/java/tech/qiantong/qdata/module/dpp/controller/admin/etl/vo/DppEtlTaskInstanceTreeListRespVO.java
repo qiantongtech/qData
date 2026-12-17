@@ -47,59 +47,59 @@ public class DppEtlTaskInstanceTreeListRespVO {
 
     private Long id;
 
-    @Excel(name = "Instance Name")
-    @Schema(description = "Instance Name", example = "")
+    @Excel(name = "实例名称")
+    @Schema(description = "实例名称", example = "")
     private String name;
 
-    @Excel(name = "Task Name")
-    @Schema(description = "Task Name, only for instance nodes", example = "")
+    @Excel(name = "任务名称")
+    @Schema(description = "任务名称,只有实例节点才有", example = "")
     private String taskName;
 
-    @Excel(name = "Code")
-    @Schema(description = "Task Code", example = "")
+    @Excel(name = "编码")
+    @Schema(description = "任务编码", example = "")
     private String code;
 
-    @Excel(name = "Schedule Time", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
-    @Schema(description = "Schedule Time", example = "")
+    @Excel(name = "调度时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
+    @Schema(description = "调度时间", example = "")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date scheduleTime;
 
-    @Excel(name = "Start Time", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
-    @Schema(description = "Start Time", example = "")
+    @Excel(name = "开始时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
+    @Schema(description = "开始时间", example = "")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date startTime;
 
-    @Excel(name = "End Time", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
-    @Schema(description = "End Time", example = "")
+    @Excel(name = "结束时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
+    @Schema(description = "结束时间", example = "")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date endTime;
 
-    @Excel(name = "Duration", width = 30)
-    @Schema(description = "Duration", example = "")
+    @Excel(name = "运行时长", width = 30)
+    @Schema(description = "运行时长", example = "")
     private String duration;
 
-    @Schema(description = "Run Times", example = "")
+    @Schema(description = "运行次数", example = "")
     private Integer runTimes;
 
-    @Excel(name = "Command Type")
-    @Schema(description = "Command Type", example = "")
+    @Excel(name = "运行类型")
+    @Schema(description = "运行类型", example = "")
     private String commandType;
 
-    @Excel(name = "Sub-task Flag")
-    @Schema(description = "Sub-task Flag", example = "")
+    @Excel(name = "是否是子任务")
+    @Schema(description = "是否是子任务", example = "")
     private String subTaskFlag;
 
-    @Excel(name = "Status")
-    @Schema(description = "Status", example = "")
+    @Excel(name = "状态")
+    @Schema(description = "状态", example = "")
     private String status;
 
-    @Schema(description = "数据类型 1:Job Task Instance 2:Job Task Node Instance 3:Sub-task Node Instance", example = "")
+    @Schema(description = "数据类型 1:作业任务实例 2:作业任务节点实例  3:子任务节点实例", example = "")
     private String dataType;
 
-    @Schema(description = "Node Type", example = "")
+    @Schema(description = "节点类型", example = "")
     private String nodeType;
 
-    @Schema(description = "Log", example = "")
+    @Schema(description = "日志", example = "")
     private String logPath;
 
     private boolean hasChildren;

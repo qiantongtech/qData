@@ -25,7 +25,7 @@
 <template>
   <div class="msg-item" v-for="(msg, index) in messages" :key="index">
     <div class="icon">
-      <img src="@/assets/images/system/layout/msg/toolbar-icon1.png" alt="" />
+      <img src="@/assets/common/images/layout/msg/toolbar-icon1.png" alt="" />
     </div>
     <div class="content">
       <div class="title">{{ msg.title }}</div>
@@ -40,20 +40,21 @@
   const {proxy} = getCurrentInstance();
 
   import { ref,nextTick, onMounted, onBeforeUnmount, watch } from 'vue';
+
   import WebSocketService from '@/api/system/system/message/websocketService'; // Import services
   import { getToken } from '../../../../../utils/auth'; // Introduce token acquisition tool
 
   // Get the current user's token
-  const userId = ref('test11111111111');
-  const token = ref(getToken());
+  const currentUserId = ref('test11111111111');
+  const authToken = ref(getToken());
   let message = ref('');
 
   const webSocketService = ref(null); // WebSocket service instance
 
   // Get the user ID passed by the parent component
   const props = defineProps({
-    userId: String,
-    token: String,
+    userId: { type: String, default: undefined },
+    token: { type: String, default: undefined },
   });
 
   const messages = ref([
@@ -69,9 +70,9 @@
 
   // Initialize WebSockets
   const initWebSocket = () => {
-    webSocketService.value = new WebSocketService(userId.value, token.value);
+    webSocketService.value = new WebSocketService(currentUserId.value, authToken.value);
 
-    if (userId.value) {
+    if (currentUserId.value) {
       // Initialize WebSocket and listen for messages
       webSocketService.value.init();
       webSocketService.value.socket.onmessage = (event) => {
@@ -135,16 +136,16 @@
     display: flex;
     align-items: center;
     width: 100%;
-    padding: 10px 16px;
+    padding: 10px var(--qt-space-4);
     margin-bottom: 10px;
     background: #f9f9f9;
-    border-radius: 4px;
+    border-radius: var(--qt-radius-medium);
   }
 
   .icon {
     width: 34px;
     height: 34px;
-    margin-right: 12px;
+    margin-right: var(--qt-space-3);
     img {
       width: 100%;
       border-radius: 50%;
@@ -153,8 +154,8 @@
 
   .content {
     .title {
-      font-size: 14px;
-      font-weight: 500;
+      font-size: var(--qt-font-size-base);
+      font-weight: var(--qt-font-weight-medium);
       color: rgba(0, 0, 0, 0.85);
       margin-bottom: 6px;
     }

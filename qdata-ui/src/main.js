@@ -28,6 +28,7 @@ import Cookies from 'js-cookie'
 
 import ElementPlus from 'element-plus'
 import AniviaComponents from 'anivia-components'
+
 import 'anivia-components/style.css'
 import 'element-plus/dist/index.css'
 
@@ -35,9 +36,9 @@ import 'element-plus/dist/index.css'
 import { setupI18n, i18n } from '@/plugins/vueI18n'
 import { useLocaleStoreWithOut } from '@/store/system/locale'
 
-import '@/assets/styles/system/index.scss' // global css
-import '@/assets/styles/system/anivia.scss' // Custom style css
-import '@/assets/icons/iconfont/iconfont.css' // iconfont css
+import '@/styles/index.scss' // global css
+import '@/styles/common/anivia.scss' // Custom style css
+import '@/assets/common/icons/iconfont/iconfont.css' // iconfont css
 
 import App from './App'
 import store from './store'
@@ -52,43 +53,53 @@ import bus from '@/utils/bus';
 
 // svg icon
 import 'virtual:svg-icons-register'
-import SvgIcon from '@/components/SvgIcon'
-import elementIcons from '@/components/SvgIcon/svgicon'
+
+import QtSvgIcon from '@/components/QtSvgIcon'
+import elementIcons from '@/components/QtSvgIcon/svgicon'
 
 import './permission' // permission control
 
 import { useDict } from '@/utils/dict'
 import { parseTime, resetForm, addDateRange, handleTree, selectDictLabel, selectDictLabels, getFormatValue, formatNewlines, formatVersion, downloadContent } from '@/utils/anivia.js'
+import { formatPersonContact } from '@/utils/index.js'
 
 // Pagination component
-import Pagination from '@/components/Pagination'
+import QtPagination from '@/components/QtPagination'
 // Custom form tool component
-import RightToolbar from '@/components/RightToolbar'
+import QtTableToolbar from '@/components/QtTableToolbar'
 // Custom table tool component style 2
-import RightToolbar2 from '@/components/RightToolbar/index2.vue'
+import QtSearchToggle from '@/components/QtSearchToggle/index.vue'
 // Rich text component
-import Editor from "@/components/Editor"
+import QtRichTextEditor from "@/components/QtRichTextEditor"
 // File upload component
-import FileUpload from "@/components/FileUpload2"
+import QtFileDragUpload from "@/components/QtFileDragUpload"
 // File upload button component
-import FileUploadbtn from "@/components/FileUploadbtn"
+import QtFileUploadButton from "@/components/QtFileUploadButton"
 // Prompt component
-import GuideTip from "@/components/GuideTip"
+import QtGuideTip from "@/components/QtGuideTip"
+// Pure-text prompt panel component
+import QtGuideTipPanel from "@/components/QtGuideTip/GuideTipPanel.vue"
 // Image upload component
-import ImageUpload from "@/components/ImageUpload"
+import QtImageUpload from "@/components/QtImageUpload"
 // Image preview component
-import ImagePreview from "@/components/ImagePreview"
+import QtImagePreview from "@/components/QtImagePreview"
+// 通用详情页头部组件
+import QtDetailInfo from "@/components/QtDetailInfo"
+// 通用描述信息组件（el-descriptions 封装）
+import QtDescriptionsInfo from "@/components/QtDescriptionsInfo"
 // Custom tree selection component
-import TreeSelect from '@/components/TreeSelect'
+import QtTree from '@/components/QtTree'
+// Custom tree selection component
+import QtTreeSelect from '@/components/QtTreeSelect'
 // dictionary tag component
-import DictTag from '@/components/DictTag'
-// Visual form designer tool
-// import FcDesigner from '@form-create/designer';
-import '@/assets/icons/iconfont/fontNew/iconfont.css' // iconfont css
+import QtDictTag from '@/components/QtDictTag'
+// 单元格标签自适应折叠组件（关联维度等标签列）
+import QtCollapseTagList from '@/components/QtCollapseTagList'
+import '@/assets/common/icons/iconfont/font_new/iconfont.css' // iconfont css
 // Universal detail page header component
-import DetailInfo from "@/components/DetailInfo"
+import QtDetailHeader from "@/components/QtDetailHeader"
 // Universal description information component (el-descriptions package)
-import DescriptionsInfo from "@/components/DescriptionsInfo"
+import QtDescriptions from "@/components/QtDescriptions"
 
 import QtSearchBar from '@/components/QtSearchBar/index.vue';
 import QtWrap from '@/components/QtWrap/index.vue';
@@ -96,6 +107,8 @@ import QtTable from '@/components/QtTable/index.vue';
 import QtTabPane from '@/components/QtTabPane/index.vue';
 import QtFormItem from '@/components/QtFormItem/index.vue';
 import QtTagGroup from '@/components/QtTagGroup/index.vue';
+import QtSelect from '@/components/QtSelect/index.vue';
+import QtSteps from '@/components/QtSteps/index.vue';
 
 const app = createApp(App)
 
@@ -105,8 +118,6 @@ const setupAll = async () => {
   await setupI18n(app)
 
   app.use(AniviaComponents)
-//   app.use(FcDesigner)
-//   app.use(FcDesigner.formCreate)
 
   // Global method mounting
   app.config.globalProperties.labelPosition = i18n.global.locale.value === 'zh-CN' ? 'right' : 'top';
@@ -122,34 +133,42 @@ const setupAll = async () => {
   app.config.globalProperties.getFormatValue = getFormatValue
   app.config.globalProperties.downloadContent = downloadContent
   app.config.globalProperties.formatVersion = formatVersion
+  app.config.globalProperties.formatPersonContact = formatPersonContact
   // Mount event bus to global properties
   app.config.globalProperties.$bus = bus
 
   // Global component mounting
+  app.component('QtSelect', QtSelect)
   app.component('QtTagGroup', QtTagGroup)
-  app.component('DictTag', DictTag)
-  app.component('Pagination', Pagination)
-  app.component('TreeSelect', TreeSelect)
-  app.component('FileUpload', FileUpload)
-  app.component('FileUploadbtn', FileUploadbtn)
-  app.component('GuideTip', GuideTip)
-  app.component('ImageUpload', ImageUpload)
-  app.component('ImagePreview', ImagePreview)
-  app.component('RightToolbar', RightToolbar)
-  app.component('RightToolbar2', RightToolbar2)
-  app.component('Editor', Editor)
+  app.component('QtDictTag', QtDictTag)
+  app.component('QtCollapseTagList', QtCollapseTagList)
+  app.component('QtPagination', QtPagination)
+  app.component('QtTree', QtTree)
+  app.component('QtTreeSelect', QtTreeSelect)
+  app.component('QtFileDragUpload', QtFileDragUpload)
+  app.component('QtFileUploadButton', QtFileUploadButton)
+  app.component('QtGuideTip', QtGuideTip)
+  app.component('QtGuideTipPanel', QtGuideTipPanel)
+  app.component('QtImageUpload', QtImageUpload)
+  app.component('QtImagePreview', QtImagePreview)
+  app.component('QtTableToolbar', QtTableToolbar)
+  app.component('QtSearchToggle', QtSearchToggle)
+  app.component('QtRichTextEditor', QtRichTextEditor)
   app.component('QtSearchBar', QtSearchBar)
   app.component('QtWrap', QtWrap)
   app.component('QtTable', QtTable)
   app.component('QtTabPane', QtTabPane)
   app.component('QtFormItem', QtFormItem)
-  app.component('DetailInfo', DetailInfo)
-  app.component('DescriptionsInfo', DescriptionsInfo)
+  app.component('QtDetailHeader', QtDetailHeader)
+  app.component('QtDescriptions', QtDescriptions)
+  app.component('QtDetailInfo', QtDetailInfo)
+  app.component('QtDescriptionsInfo', QtDescriptionsInfo)
+  app.component('QtSteps', QtSteps)
 
   app.use(router)
   app.use(plugins)
   app.use(elementIcons)
-  app.component('svg-icon', SvgIcon)
+  app.component('QtSvgIcon', QtSvgIcon)
 
   directive(app)
 

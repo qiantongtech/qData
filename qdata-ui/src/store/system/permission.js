@@ -26,11 +26,16 @@ import auth from '@/plugins/auth';
 import router, { constantRoutes, dynamicRoutes } from '@/router';
 import { getRouters } from '@/api/system/menu.js';
 import Layout from '@/layout/index';
-import ParentView from '@/components/ParentView';
+import ParentView from '@/components/QtParentView';
 import InnerLink from '@/layout/components/InnerLink';
 
 // Match all .vue files in views
 const modules = import.meta.glob('./../../views/**/*.vue');
+// 脚本实例菜单与实例查询使用相同的处理类型。
+const instanceMenuRoutes = new Map([
+    ['实时脚本实例', { view: 'dpp/instance/developTask/index', processType: 'STREAM' }],
+    ['离线脚本实例', { view: 'dpp/instance/developTask/index', processType: 'BATCH' }],
+]);
 
 const usePermissionStore = defineStore('permission', {
     state: () => ({
@@ -92,66 +97,42 @@ const usePermissionStore = defineStore('permission', {
     }
 });
 
-function setupRouteLang(route,lastRouter){
-    if(!route.meta){
-        route.meta = {};
-    }
-    if(lastRouter?.meta?.lang){
-        route.meta.lang = lastRouter.meta.lang + route.name;
-    }else{
-        if(route.name){
-            const name = route.name.charAt(0).toLowerCase() + route.name.slice(1);
-            route.meta.lang = 'dynamic.'+name;
-        }
-    }
-}
-
 // Traverse the routing string sent from the background and convert it into a component object
 function filterAsyncRouter(asyncRouterMap, lastRouter = false, type = false) {
     return asyncRouterMap.filter((route) => {
         if (type && route.children) {
-            const setLang = function(route, lastRouter) {
-                setupRouteLang(route, lastRouter);
-                if (route.children && route.children.length > 0) {
-                    route.children.forEach(child => {
-                        setLang(child, route);
-                    });
-                }
-            }
-            setLang(route, lastRouter);
-            route.children = filterChildren(route.children,lastRouter);
+            route.children = filterChildren(route.children);
         }
-
         if (route.component) {
-            // Special handling of Layout ParentView component
+            // Layout ParentView 组件特殊处理
             if (route.component === 'Layout') {
                 route.component = Layout;
-            } else if (route.component === 'ParentView') {
+            } else if (route.component === 'QtParentView') {
                 route.component = ParentView;
             } else if (route.component === 'InnerLink') {
                 route.component = InnerLink;
             } else {
-                route.component = loadView(route.component);
+                const instanceMenu = instanceMenuRoutes.get(route.meta?.title);
+                if (instanceMenu) {
+                    route.component = loadView(instanceMenu.view);
+                    route.props = { fixedProcessType: instanceMenu.processType };
+                } else {
+                    route.component = loadView(route.component);
+                }
             }
         }
-
-        if(!type){
-            setupRouteLang(route,lastRouter);
-        }
-
         if (route.children != null && route.children && route.children.length) {
             route.children = filterAsyncRouter(route.children, route, type);
         } else {
             delete route['children'];
             delete route['redirect'];
         }
-
         return true;
     });
 }
 
 function filterChildren(childrenMap, lastRouter = false) {
-    var children = [];
+    let children = [];
     childrenMap.forEach((el, index) => {
         if (el.children && el.children.length) {
             if (el.component === 'ParentView' && !lastRouter) {
@@ -190,6 +171,9 @@ export function filterDynamicRoutes(routes) {
             if (auth.hasRoleOr(route.roles)) {
                 res.push(route);
             }
+        } else {
+            // Authenticated pages without an additional permission or role requirement.
+            res.push(route);
         }
     });
     return res;

@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  This file is part of qData.
+
+  Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+
+  Use, reproduction, modification, and distribution of this file are
+  subject to the terms of the LICENSE file in the project root directory.
+
+  For both commercial and non-commercial use, you must comply with the
+  requirements in LICENSE to retain the qData logo, copyright notices,
+  license notices, and attribution information. Any removal, concealment,
+  obscuring, replacement, or modification of such marks or notices requires
+  a separate commercial license obtained in advance from
+  Jiangsu Qiantong Technology Co., Ltd.
+
+  When reproducing, modifying, or distributing this file or derivative
+  source code, you must retain this file header notice in its entirety.
+
+  This notice is a summary of the license terms. The LICENSE file governs
+  the specific rights and obligations.
+
+  Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+-->
+
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tech.qiantong.qdata.module.dm.dal.mapper.metric.DmMetricDerivedLogMapper">
+
+    <resultMap type="DmMetricDerivedLogDO" id="DmMetricDerivedLogResult">
+        <result property="id"    column="ID"    />
+        <result property="derivedId"    column="DERIVED_ID"    />
+        <result property="version"    column="VERSION"    />
+        <result property="name"    column="NAME"    />
+        <result property="engName"    column="ENG_NAME"    />
+        <result property="dataSectionId"    column="DATA_SECTION_ID"    />
+        <result property="themeDomainId"    column="THEME_DOMAIN_ID"    />
+        <result property="themeDomainCode"    column="THEME_DOMAIN_CODE"    />
+        <result property="modelId"    column="MODEL_ID"    />
+        <result property="dataTimeliness"    column="DATA_TIMELINESS"    />
+        <result property="ownerUserId"    column="OWNER_USER_ID"    />
+        <result property="ownerUserContactNumber"    column="OWNER_USER_CONTACT_NUMBER"    />
+        <result property="atomicId"    column="ATOMIC_ID"    />
+        <result property="statisticPeriod"    column="STATISTIC_PERIOD"    />
+        <result property="dataType"    column="DATA_TYPE"    />
+        <result property="unitTypeId"    column="UNIT_TYPE_ID"    />
+        <result property="unitTypeCode"    column="UNIT_TYPE_CODE"    />
+        <result property="unitId"    column="UNIT_ID"    />
+        <result property="unitCode"    column="UNIT_CODE"    />
+        <result property="unitName"    column="UNIT_NAME"    />
+        <result property="caliber"    column="CALIBER"    />
+        <result property="updateType"    column="UPDATE_TYPE"    />
+        <result property="updateMsg"    column="UPDATE_MSG"    />
+        <result property="validFlag"    column="VALID_FLAG"    />
+        <result property="delFlag"    column="DEL_FLAG"    />
+        <result property="createBy"    column="CREATE_BY"    />
+        <result property="creatorId"    column="CREATOR_ID"    />
+        <result property="createTime"    column="CREATE_TIME"    />
+        <result property="updateBy"    column="UPDATE_BY"    />
+        <result property="updaterId"    column="UPDATER_ID"    />
+        <result property="updateTime"    column="UPDATE_TIME"    />
+        <result property="description"    column="DESCRIPTION"    />
+        <result property="remark"    column="REMARK"    />
+    </resultMap>
+
+    <sql id="selectDmMetricDerivedLogVo">
+        select ID, DERIVED_ID, VERSION, NAME, ENG_NAME, DATA_SECTION_ID, THEME_DOMAIN_ID, THEME_DOMAIN_CODE, MODEL_ID, DATA_TIMELINESS, OWNER_USER_ID, OWNER_USER_CONTACT_NUMBER, ATOMIC_ID, STATISTIC_PERIOD, DATA_TYPE, UNIT_TYPE_ID, UNIT_TYPE_CODE, UNIT_ID, UNIT_CODE, UNIT_NAME, CALIBER, UPDATE_TYPE, UPDATE_MSG, VALID_FLAG, DEL_FLAG, CREATE_BY, CREATOR_ID, CREATE_TIME, UPDATE_BY, UPDATER_ID, UPDATE_TIME, DESCRIPTION, REMARK from DM_METRIC_DERIVED_LOG
+    </sql>
+
+    <select id="selectDmMetricDerivedLogList" parameterType="DmMetricDerivedLogDO" resultMap="DmMetricDerivedLogResult">
+        <include refid="selectDmMetricDerivedLogVo"/>
+        <where>
+            <if test="derivedId != null "> and DERIVED_ID = #{derivedId}</if>
+            <if test="version != null "> and VERSION = #{version}</if>
+            <if test="name != null  and name != ''"> and NAME like concat(concat('%', #{name}), '%')</if>
+            <if test="engName != null  and engName != ''"> and ENG_NAME like concat(concat('%', #{engName}), '%')</if>
+            <if test="dataSectionId != null "> and DATA_SECTION_ID = #{dataSectionId}</if>
+            <if test="themeDomainId != null "> and THEME_DOMAIN_ID = #{themeDomainId}</if>
+            <if test="themeDomainCode != null  and themeDomainCode != ''"> and THEME_DOMAIN_CODE = #{themeDomainCode}</if>
+            <if test="modelId != null "> and MODEL_ID = #{modelId}</if>
+            <if test="dataTimeliness != null  and dataTimeliness != ''"> and DATA_TIMELINESS = #{dataTimeliness}</if>
+            <if test="ownerUserId != null "> and OWNER_USER_ID = #{ownerUserId}</if>
+            <if test="ownerUserContactNumber != null  and ownerUserContactNumber != ''"> and OWNER_USER_CONTACT_NUMBER = #{ownerUserContactNumber}</if>
+            <if test="atomicId != null "> and ATOMIC_ID = #{atomicId}</if>
+            <if test="statisticPeriod != null  and statisticPeriod != ''"> and STATISTIC_PERIOD = #{statisticPeriod}</if>
+            <if test="dataType != null  and dataType != ''"> and DATA_TYPE = #{dataType}</if>
+            <if test="unitTypeId != null "> and UNIT_TYPE_ID = #{unitTypeId}</if>
+            <if test="unitTypeCode != null  and unitTypeCode != ''"> and UNIT_TYPE_CODE = #{unitTypeCode}</if>
+            <if test="unitId != null "> and UNIT_ID = #{unitId}</if>
+            <if test="unitCode != null  and unitCode != ''"> and UNIT_CODE = #{unitCode}</if>
+            <if test="unitName != null  and unitName != ''"> and UNIT_NAME like concat(concat('%', #{unitName}), '%')</if>
+            <if test="caliber != null  and caliber != ''"> and CALIBER = #{caliber}</if>
+            <if test="updateType != null  and updateType != ''"> and UPDATE_TYPE = #{updateType}</if>
+            <if test="updateMsg != null  and updateMsg != ''"> and UPDATE_MSG = #{updateMsg}</if>
+            <if test="createTime != null "> and CREATE_TIME = #{createTime}</if>
+            <if test="description != null  and description != ''"> and DESCRIPTION = #{description}</if>
+        </where>
+    </select>
+
+    <select id="selectDmMetricDerivedLogById" parameterType="Long" resultMap="DmMetricDerivedLogResult">
+        <include refid="selectDmMetricDerivedLogVo"/>
+        where ID = #{id}
+    </select>
+
+    <insert id="insertDmMetricDerivedLog" parameterType="DmMetricDerivedLogDO">
+        insert into DM_METRIC_DERIVED_LOG
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">ID,</if>
+            <if test="derivedId != null">DERIVED_ID,</if>
+            <if test="version != null">VERSION,</if>
+            <if test="name != null">NAME,</if>
+            <if test="engName != null">ENG_NAME,</if>
+            <if test="dataSectionId != null">DATA_SECTION_ID,</if>
+            <if test="themeDomainId != null">THEME_DOMAIN_ID,</if>
+            <if test="themeDomainCode != null">THEME_DOMAIN_CODE,</if>
+            <if test="modelId != null">MODEL_ID,</if>
+            <if test="dataTimeliness != null">DATA_TIMELINESS,</if>
+            <if test="ownerUserId != null">OWNER_USER_ID,</if>
+            <if test="ownerUserContactNumber != null">OWNER_USER_CONTACT_NUMBER,</if>
+            <if test="atomicId != null">ATOMIC_ID,</if>
+            <if test="statisticPeriod != null">STATISTIC_PERIOD,</if>
+            <if test="dataType != null">DATA_TYPE,</if>
+            <if test="unitTypeId != null">UNIT_TYPE_ID,</if>
+            <if test="unitTypeCode != null">UNIT_TYPE_CODE,</if>
+            <if test="unitId != null">UNIT_ID,</if>
+            <if test="unitCode != null">UNIT_CODE,</if>
+            <if test="unitName != null">UNIT_NAME,</if>
+            <if test="caliber != null">CALIBER,</if>
+            <if test="updateType != null">UPDATE_TYPE,</if>
+            <if test="updateMsg != null">UPDATE_MSG,</if>
+            <if test="validFlag != null">VALID_FLAG,</if>
+            <if test="delFlag != null">DEL_FLAG,</if>
+            <if test="createBy != null">CREATE_BY,</if>
+            <if test="creatorId != null">CREATOR_ID,</if>
+            <if test="createTime != null">CREATE_TIME,</if>
+            <if test="updateBy != null">UPDATE_BY,</if>
+            <if test="updaterId != null">UPDATER_ID,</if>
+            <if test="updateTime != null">UPDATE_TIME,</if>
+            <if test="description != null">DESCRIPTION,</if>
+            <if test="remark != null">REMARK,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="derivedId != null">#{derivedId},</if>
+            <if test="version != null">#{version},</if>
+            <if test="name != null">#{name},</if>
+            <if test="engName != null">#{engName},</if>
+            <if test="dataSectionId != null">#{dataSectionId},</if>
+            <if test="themeDomainId != null">#{themeDomainId},</if>
+            <if test="themeDomainCode != null">#{themeDomainCode},</if>
+            <if test="modelId != null">#{modelId},</if>
+            <if test="dataTimeliness != null">#{dataTimeliness},</if>
+            <if test="ownerUserId != null">#{ownerUserId},</if>
+            <if test="ownerUserContactNumber != null">#{ownerUserContactNumber},</if>
+            <if test="atomicId != null">#{atomicId},</if>
+            <if test="statisticPeriod != null">#{statisticPeriod},</if>
+            <if test="dataType != null">#{dataType},</if>
+            <if test="unitTypeId != null">#{unitTypeId},</if>
+            <if test="unitTypeCode != null">#{unitTypeCode},</if>
+            <if test="unitId != null">#{unitId},</if>
+            <if test="unitCode != null">#{unitCode},</if>
+            <if test="unitName != null">#{unitName},</if>
+            <if test="caliber != null">#{caliber},</if>
+            <if test="updateType != null">#{updateType},</if>
+            <if test="updateMsg != null">#{updateMsg},</if>
+            <if test="validFlag != null">#{validFlag},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="creatorId != null">#{creatorId},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updaterId != null">#{updaterId},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="description != null">#{description},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateDmMetricDerivedLog" parameterType="DmMetricDerivedLogDO">
+        update DM_METRIC_DERIVED_LOG
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="derivedId != null">DERIVED_ID = #{derivedId},</if>
+            <if test="version != null">VERSION = #{version},</if>
+            <if test="name != null">NAME = #{name},</if>
+            <if test="engName != null">ENG_NAME = #{engName},</if>
+            <if test="dataSectionId != null">DATA_SECTION_ID = #{dataSectionId},</if>
+            <if test="themeDomainId != null">THEME_DOMAIN_ID = #{themeDomainId},</if>
+            <if test="themeDomainCode != null">THEME_DOMAIN_CODE = #{themeDomainCode},</if>
+            <if test="modelId != null">MODEL_ID = #{modelId},</if>
+            <if test="dataTimeliness != null">DATA_TIMELINESS = #{dataTimeliness},</if>
+            <if test="ownerUserId != null">OWNER_USER_ID = #{ownerUserId},</if>
+            <if test="ownerUserContactNumber != null">OWNER_USER_CONTACT_NUMBER = #{ownerUserContactNumber},</if>
+            <if test="atomicId != null">ATOMIC_ID = #{atomicId},</if>
+            <if test="statisticPeriod != null">STATISTIC_PERIOD = #{statisticPeriod},</if>
+            <if test="dataType != null">DATA_TYPE = #{dataType},</if>
+            <if test="unitTypeId != null">UNIT_TYPE_ID = #{unitTypeId},</if>
+            <if test="unitTypeCode != null">UNIT_TYPE_CODE = #{unitTypeCode},</if>
+            <if test="unitId != null">UNIT_ID = #{unitId},</if>
+            <if test="unitCode != null">UNIT_CODE = #{unitCode},</if>
+            <if test="unitName != null">UNIT_NAME = #{unitName},</if>
+            <if test="caliber != null">CALIBER = #{caliber},</if>
+            <if test="updateType != null">UPDATE_TYPE = #{updateType},</if>
+            <if test="updateMsg != null">UPDATE_MSG = #{updateMsg},</if>
+            <if test="validFlag != null">VALID_FLAG = #{validFlag},</if>
+            <if test="delFlag != null">DEL_FLAG = #{delFlag},</if>
+            <if test="createBy != null">CREATE_BY = #{createBy},</if>
+            <if test="creatorId != null">CREATOR_ID = #{creatorId},</if>
+            <if test="createTime != null">CREATE_TIME = #{createTime},</if>
+            <if test="updateBy != null">UPDATE_BY = #{updateBy},</if>
+            <if test="updaterId != null">UPDATER_ID = #{updaterId},</if>
+            <if test="updateTime != null">UPDATE_TIME = #{updateTime},</if>
+            <if test="description != null">DESCRIPTION = #{description},</if>
+            <if test="remark != null">REMARK = #{remark},</if>
+        </trim>
+        where ID = #{id}
+    </update>
+
+    <delete id="deleteDmMetricDerivedLogById" parameterType="Long">
+        delete from DM_METRIC_DERIVED_LOG where ID = #{id}
+    </delete>
+
+    <delete id="deleteDmMetricDerivedLogByIds" parameterType="String">
+        delete from DM_METRIC_DERIVED_LOG where ID in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

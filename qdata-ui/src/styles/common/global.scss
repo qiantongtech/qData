@@ -1,0 +1,190 @@
+/*
+ * This file is part of qData.
+ *
+ * Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * Use, reproduction, modification, and distribution of this file are
+ * subject to the terms of the LICENSE file in the project root directory.
+ *
+ * For both commercial and non-commercial use, you must comply with the
+ * requirements in LICENSE to retain the qData logo, copyright notices,
+ * license notices, and attribution information. Any removal, concealment,
+ * obscuring, replacement, or modification of such marks or notices requires
+ * a separate commercial license obtained in advance from
+ * Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * When reproducing, modifying, or distributing this file or derivative
+ * source code, you must retain this file header notice in its entirety.
+ *
+ * This notice is a summary of the license terms. The LICENSE file governs
+ * the specific rights and obligations.
+ *
+ * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+ */
+
+:root {
+  line-height: 1.5;
+  font-weight: var(--qt-font-weight-regular);
+  // color-scheme: light dark;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+}
+
+a {
+  font-weight: var(--qt-font-weight-medium);
+  color: #646cff;
+  text-decoration: inherit;
+}
+a:hover {
+  color: #535bf2;
+}
+
+a {
+  font-weight: var(--qt-font-weight-medium);
+  color: #646cff;
+  text-decoration: inherit;
+}
+a:hover {
+  color: #535bf2;
+}
+
+body {
+  margin: 0;
+  /* display: flex;
+  place-items: center;
+  min-width: 320px;
+  min-height: 100vh; */
+}
+
+h1 {
+  font-size: 3.2em;
+  line-height: 1.1;
+}
+
+button {
+  border-radius: 8px;
+  border: 1px solid transparent;
+  padding: 0.6em 1.2em;
+  font-size: 1em;
+  font-weight: var(--qt-font-weight-medium);
+  font-family: inherit;
+  background-color: #1a1a1a;
+  cursor: pointer;
+  transition: border-color 0.25s;
+}
+button:hover {
+  border-color: #646cff;
+}
+button:focus,
+button:focus-visible {
+  outline: 4px auto -webkit-focus-ring-color;
+}
+
+.card {
+  padding: 2em;
+}
+
+#app {
+  /* max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem;
+  text-align: center; */
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color: #213547;
+    background-color: var(--qt-surface-background);
+  }
+  a:hover {
+    color: #747bff;
+  }
+  button {
+    background-color: #f9f9f9;
+  }
+}
+
+.cu-html-container {
+  display: flex; /* Arrange horizontally */
+  flex-direction: row; /* Picture on the left, text on the right */
+  align-items: center; /* vertical center alignment */
+  justify-content: flex-start;
+  background: var(--qt-surface-background);
+  border: 1px solid #ddd; /* Add border */
+  border-radius: var(--qt-radius-small); /* rounded corners */
+  padding: var(--qt-space-2);
+  height: 50px; /* fixed height */
+  box-shadow: 0 5px 8px rgba(128, 145, 165, 0.1);
+  overflow: hidden;
+}
+
+/* Picture on the left */
+.cu-html-top {
+  width: 30px; /* Image size */
+  height: 30px;
+  margin-right: 10px; /* Image and text spacing */
+}
+
+/* Right text area */
+.cu-html-text {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex: 1; /* Take up remaining space */
+  white-space: nowrap; /* Prevent line breaks */
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Title */
+.cu-html-title {
+  font-size: var(--qt-font-size-base);
+  font-weight: var(--qt-font-weight-medium);
+  color: var(--qt-text-primary);
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cu-html-tag {
+  position: absolute;
+  top: 0px;
+  right: 5px;
+  width: 50px;
+  height: 20px;
+  line-height: 20px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: var(--qt-font-weight-bold);
+  color: var(--qt-text-inverse);
+  transform: skewX(-20deg);
+  border-radius: var(--qt-radius-medium);
+}
+
+/* 1111 */
+.div-menu-container {
+  position: absolute;
+  z-index: 999;
+  background: var(--qt-surface-background);
+  border: 1px solid #cfcfcf;
+  border-radius: var(--qt-radius-small);
+  overflow: hidden;
+}
+
+.div-menu-item {
+  font-size: var(--qt-font-size-base);
+  font-weight: var(--qt-font-weight-regular);
+  color: var(--qt-text-primary);
+  background-color: transparent;
+  line-height: 20px;
+  cursor: pointer;
+  padding: var(--qt-space-2) 10px;
+}
+
+.div-menu-item:hover {
+  color: var(--qt-text-inverse);
+  background-color: rgba(64, 158, 255, 0.8);
+}

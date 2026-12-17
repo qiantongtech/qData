@@ -76,13 +76,6 @@ spring:
         acknowledge-mode: manual
         concurrency: 1
         max-concurrency: 10
-  data:
-    mongodb:
-      uri: mongodb://sjzt:Desl9Y4eIQP1BHh7@mongodb:27017/data?authSource=admin
-      field-naming-strategy: org.springframework.data.mapping.model.SnakeCaseFieldNamingStrategy # Automatically map snake_case to camelCase
-      print: true
-      slowQuery: true
-      slowTime: 1000
   datasource:
     druid:
       stat-view-servlet:

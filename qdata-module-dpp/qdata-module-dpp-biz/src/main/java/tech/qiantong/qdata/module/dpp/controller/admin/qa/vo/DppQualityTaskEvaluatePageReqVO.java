@@ -34,7 +34,7 @@ import tech.qiantong.qdata.common.core.page.PageParam;
  * @author Chaos
  * @date 2025-07-21
  */
-@Schema(description = "Data Quality Task - Evaluation Rule Page Request VO")
+@Schema(description = "数据质量任务-评测规则 Request VO")
 @Data
 public class DppQualityTaskEvaluatePageReqVO extends PageParam {
 

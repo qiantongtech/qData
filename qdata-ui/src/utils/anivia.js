@@ -28,7 +28,8 @@
  */
 
 // date formatting
-export function parseTime(time, pattern) {
+export function parseTime(initialTime, pattern) {
+  let time = initialTime;
   if (arguments.length === 0 || !time) {
     return null
   }
@@ -76,7 +77,8 @@ export function resetForm(refName) {
 }
 
 // Add date range
-export function addDateRange(params, dateRange, propName) {
+export function addDateRange(params, initialDateRange, propName) {
+  let dateRange = initialDateRange;
   let search = params;
   search.params = typeof (search.params) === 'object' && search.params !== null && !Array.isArray(search.params) ? search.params : {};
   dateRange = Array.isArray(dateRange) ? dateRange : [];
@@ -95,7 +97,7 @@ export function selectDictLabel(datas, value) {
   if (value === undefined) {
     return "";
   }
-  var actions = [];
+  let actions = [];
   Object.keys(datas).some((key) => {
     if (datas[key].value == ('' + value)) {
       actions.push(datas[key].label);
@@ -109,18 +111,19 @@ export function selectDictLabel(datas, value) {
 }
 
 // echo data dictionary (array of strings)
-export function selectDictLabels(datas, value, separator) {
+export function selectDictLabels(datas, initialValue, separator) {
+  let value = initialValue;
   if (value === undefined || value.length === 0) {
     return "";
   }
   if (Array.isArray(value)) {
     value = value.join(",");
   }
-  var actions = [];
-  var currentSeparator = undefined === separator ? "," : separator;
-  var temp = value.split(currentSeparator);
+  let actions = [];
+  let currentSeparator = undefined === separator ? "," : separator;
+  let temp = value.split(currentSeparator);
   Object.keys(value.split(currentSeparator)).some((val) => {
-    var match = false;
+    let match = false;
     Object.keys(datas).some((key) => {
       if (datas[key].value == ('' + temp[val])) {
         actions.push(datas[key].label + currentSeparator);
@@ -135,10 +138,11 @@ export function selectDictLabels(datas, value, separator) {
 }
 
 // String formatting (%s)
-export function sprintf(str) {
-  var args = arguments, flag = true, i = 1;
+export function sprintf(initialStr) {
+  let str = initialStr;
+  let args = arguments, flag = true, i = 1;
   str = str.replace(/%s/g, function () {
-    var arg = args[i++];
+    let arg = args[i++];
     if (typeof arg === 'undefined') {
       flag = false;
       return '';
@@ -158,7 +162,7 @@ export function parseStrEmpty(str) {
 
 // Data merge
 export function mergeRecursive(source, target) {
-  for (var p in target) {
+  for (let p in target) {
     try {
       if (target[p].constructor == Object) {
         source[p] = mergeRecursive(source[p], target[p]);
@@ -186,9 +190,9 @@ export function handleTree(data, id, parentId, children) {
     childrenList: children || 'children'
   };
 
-  var childrenListMap = {};
-  var nodeIds = {};
-  var tree = [];
+  let childrenListMap = {};
+  let nodeIds = {};
+  let tree = [];
   for (let d of data) {
     // console.log(data, "data")
     let parentId = d[config.parentId];
@@ -231,13 +235,13 @@ export function tansParams(params) {
   let result = ''
   for (const propName of Object.keys(params)) {
     const value = params[propName];
-    var part = encodeURIComponent(propName) + "=";
+    let part = encodeURIComponent(propName) + "=";
     if (value !== null && value !== "" && typeof (value) !== "undefined") {
       if (typeof value === 'object') {
         for (const key of Object.keys(value)) {
           if (value[key] !== null && value[key] !== "" && typeof (value[key]) !== 'undefined') {
             let params = propName + '[' + key + ']';
-            var subPart = encodeURIComponent(params) + "=";
+            let subPart = encodeURIComponent(params) + "=";
             result += subPart + encodeURIComponent(value[key]) + "&";
           }
         }
@@ -248,7 +252,6 @@ export function tansParams(params) {
   }
   return result
 }
-
 
 // Return project path
 export function getNormalPath(p) {
@@ -267,7 +270,6 @@ export function blobValidate(data) {
   return data.type !== 'application/json'
 }
 
-
 // Format return value
 export function getFormatValue(value) {
   if (value === null || value === undefined || value === 'null') {
@@ -285,14 +287,13 @@ export function getAssetsFile(path) {
 
   const imagePath = `/src/assets/${path}`;
 
-  if (imageModules.hasOwnProperty(imagePath)) {
+  if (Object.prototype.hasOwnProperty.call(imageModules, imagePath)) {
     return imageModules[imagePath];
   } else {
     console.log(`Image not found at path: ${imagePath}`);
     return undefined;
   }
 }
-
 
 export function getParentLabelPath(tree, targetId, options = {}) {
   const {

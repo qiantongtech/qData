@@ -23,38 +23,46 @@
 -->
 
 <template>
-    <el-dialog :title="dialogTitle" v-model="dialogVisible" width="70%" style="min-height:600px;"
-        :close-on-click-modal="false" append-to-body @close="handleClose">
-        <el-table v-if="apiServiceType == 3" :height="tableHeight" :data="tableData" row-key="id" ref="multipleTable"
-                  stripe tooltip-effect="dark" default-expand-all style="width: 100%; margin: 15px 0;"
-            :tree-props="{ children: 'daAssetApiParamList', hasChildren: 'hasChildren' }" :check-strictly="false"
-            :selectable="checkSelectable" @selection-change="handleSelectionChange">
-            <!-- Selection Column with Condition -->
-            <el-table-column type="selection" width="55" :reserve-selection="true" :selectable="checkSelectable" />
-            <el-table-column :label="td('ds.apiEdit.parameter.tableDialog.serialNumber')" width="80" align="center" fixed="left">
-                <template #default="{ $index }">
-                    {{ $index + 1 }}
-                </template>
-            </el-table-column>
-            <el-table-column prop="name" :label="td('ds.apiEdit.parameter.tableDialog.paramName')" align="center" :show-overflow-tooltip="{effect: 'light'}" fixed="left" />
-            <el-table-column prop="remark" :label="td('common.texts.description')" align="center" :show-overflow-tooltip="{effect: 'light'}" fixed="left" />
-            <el-table-column :label="td('ds.apiEdit.parameter.tableDialog.dataType')" fixed="left" align="center" prop="columnType" :show-overflow-tooltip="{effect: 'light'}">
-                <template #default="{ row }">
-                    {{ row.columnType || '-' }}
-                </template>
-            </el-table-column>
-            <el-table-column prop="exampleValue" :label="td('ds.apiEdit.parameter.tableDialog.exampleValue')" width="120" align="center" :show-overflow-tooltip="{effect: 'light'}" fixed="left" />
-            <el-table-column prop="requestFlag" :label="td('ds.apiEdit.parameter.tableDialog.nullable')" align="center" :show-overflow-tooltip="{effect: 'light'}" fixed="left">
-                <template #default="scope">
-                    <span>{{ scope.row.requestFlag == '1' ? td('ds.apiEdit.parameter.tableDialog.nullableYes') : td('ds.apiEdit.parameter.tableDialog.nullableNo') }}</span>
-                </template>
-            </el-table-column>
-        </el-table>
+    <el-dialog
+      :title="dialogTitle"
+      v-model="dialogVisible"
+      width="70%"
+      style="min-height:600px;"
+      :close-on-click-modal="false"
+      @close="handleClose"
+    >
+        <qt-wrap
+          :columns="tableColumns"
+          :table-ref="multipleTable"
+          :config="{ fullContent: false, actions: { show: false } }"
+        >
+          <qt-table
+            :columns="tableColumns"
+            v-if="apiServiceType == 3"
+            :height="tableHeight"
+            :data="tableData"
+            row-key="id"
+            ref="multipleTable"
+            stripe
+            tooltip-effect="dark"
+            default-expand-all
+            :tree-props="{ children: 'daAssetApiParamList', hasChildren: 'hasChildren' }"
+            :check-strictly="false"
+            :selectable="checkSelectable"
+            @selection-change="handleSelectionChange"
+            style="width: 100%; margin: 15px 0;"
+            :refresh="() => (tableData)"
+          >
 
-        <span slot="footer" class="dialog-footer">
-            <el-button @click="handleClose">{{ td('common.button.cancel') }}</el-button>
-            <el-button type="primary" @click="confirm">{{ td('common.button.confirm') }}</el-button>
-        </span>
+          </qt-table>
+        </qt-wrap>
+
+        <template #footer>
+            <span class="dialog-footer">
+                <el-button @click="handleClose">{{ td('common.button.cancel') }}</el-button>
+                <el-button type="primary" @click="confirm">{{ td('common.button.confirm') }}</el-button>
+            </span>
+        </template>
     </el-dialog>
 </template>
 
@@ -65,12 +73,12 @@ const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
 
 const props = defineProps({
-    dialogTitle: String,
+    dialogTitle: { type: String, default: undefined },
     visible: Boolean,
-    tableData: Array,
-    list: Array,
-    apiServiceType: String,
-    inputList: Array
+    tableData: { type: Array, default: undefined },
+    list: { type: Array, default: undefined },
+    apiServiceType: { type: String, default: undefined },
+    inputList: { type: Array, default: undefined }
 });
 
 const data = reactive({
@@ -129,10 +137,10 @@ function handleSelectionChange(selectedRows) {
 // echo selected rows
 function echoSelected() {
     proxy.$nextTick(() => {
-        proxy.$refs.multipleTable.clearSelection();
+        proxy.$refs.multipleTable.elTableRef.clearSelection();
         props.tableData.forEach(item => {
             if (AddListRows.value.some(row => row.id == item.id)) {
-                proxy.$refs.multipleTable.toggleRowSelection(item, true);
+                proxy.$refs.multipleTable.elTableRef.toggleRowSelection(item, true);
             }
         });
         isInitialized.value = true;
@@ -142,13 +150,80 @@ function echoSelected() {
 function checkSelectable(row) {
     return row.parentId === null; // Only the first level can be selected
 }
+
+// Table instances and pagination state for the shared list components.
+const multipleTable = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
+
+const tableColumns = computed(() => reactive([
+  {
+    type: "selection",
+    width: 55,
+    reserveSelection: true,
+    selectable: checkSelectable,
+    minWidth: 55,
+  },
+  {
+    label: unref(td)('ds.apiEdit.tableDialogApi.serialNumber'),
+    width: 80,
+    align: "center",
+    fixed: "left",
+    type: "index",
+    index: (index) => (index + 1),
+    minWidth: 80,
+  },
+  {
+    prop: "name",
+    label: unref(td)('ds.apiEdit.tableDialogApi.paramName'),
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+    fixed: "left",
+  },
+  {
+    prop: "remark",
+    label: unref(td)('common.texts.description'),
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+    fixed: "left",
+  },
+  {
+    label: unref(td)('ds.apiEdit.tableDialogApi.dataType'),
+    fixed: "left",
+    align: "center",
+    prop: "columnType",
+    showOverflowTooltip: {effect: 'light'},
+    formatter: formatTableCell,
+  },
+  {
+    prop: "exampleValue",
+    label: unref(td)('ds.apiEdit.tableDialogApi.exampleValue'),
+    width: 120,
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+    fixed: "left",
+    minWidth: 120,
+  },
+  {
+    label: unref(td)('ds.apiEdit.tableDialogApi.nullable'),
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+    fixed: "left",
+    columnKey: "requestFlag",
+    formatter: (row) => (row.requestFlag == '1' ? unref(td)('ds.apiEdit.tableDialogApi.yes') : unref(td)('ds.apiEdit.tableDialogApi.no')),
+  }
+]));
 </script>
 
 <style scoped lang="scss">
 .button-style-right {
     margin: -15px 15px 15px 15px;
-    background-color: white;
+    background-color: var(--qt-surface-background);
     text-align: right;
-    padding: 20px 0;
+    padding: var(--qt-space-5) 0;
 }
 </style>

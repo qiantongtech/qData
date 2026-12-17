@@ -24,12 +24,13 @@
 
 package tech.qiantong.qdata.module.dpp.controller.admin.etl.vo;
 
-import io.swagger.v3.oas.annotations.media.Schema;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
 import tech.qiantong.qdata.common.core.page.PageParam;
 
+import javax.validation.constraints.Size;
 import java.util.Date;
 
 /**
@@ -38,7 +39,7 @@ import java.util.Date;
  * @author qdata
  * @date 2025-02-13
  */
-@Schema(description = "Data Integration Task Request VO")
+@Schema(description = "数据集成任务 Request VO")
 @Data
 public class DppEtlTaskPageReqVO extends PageParam {
 
@@ -46,73 +47,86 @@ public class DppEtlTaskPageReqVO extends PageParam {
     @Schema(description = "ID", example = "")
     private Long id;
 
-    @Schema(description = "Task Type", example = "1: Offline Task 2: Real-time Task 3: Data Development Task 4: Job Task")
+    @Schema(description = "任务类型", example = "1：离线任务 2：实时任务 3：数据开发任务 4：作业任务 5：整库同步")
     private String type;
 
-    @Schema(description = "Process Type", example = "1: Stream Processing  2: Batch Processing")
+    @Schema(description = "处理类型", example = "1 流处理  2 批处理")
     private String processType;
 
-    @Schema(description = "Datasource Type", example = "")
+    @Schema(description = "数据源类型", example = "")
     private String datasourceType;
 
-    @Schema(description = "Task Name", example = "")
+    @Schema(description = "任务名称", example = "")
     private String name;
 
-    @Schema(description = "Task Execution Strategy", example = "")
+    @Schema(description = "任务的执行策略", example = "")
     private String executionType;
 
-    @Schema(description = "Task Code", example = "")
+    @Schema(description = "任务编码", example = "")
     private String code;
 
-    @Schema(description = "Task Version", example = "")
+    @Schema(description = "任务版本", example = "")
     private Long version;
 
-    @Schema(description = "Project ID", example = "")
+    @Schema(description = "项目id", example = "")
     private Long projectId;
 
-    @Schema(description = "Project Code", example = "")
+    @Schema(description = "项目编码", example = "")
     private String projectCode;
 
-    @Schema(description = "Person in Charge", example = "")
+    @Schema(description = "责任人", example = "")
     private String personCharge;
 
-    @Schema(description = "Node Coordinate Info", example = "")
+    @Schema(description = "节点坐标信息", example = "")
     private String locations;
 
-    @Schema(description = "Description", example = "")
+    @Schema(description = "描述", example = "")
     private String description;
 
-    @Schema(description = "Timeout", example = "")
+    @Schema(description = "超时时间", example = "")
     private Long timeout;
 
-    @Schema(description = "Extraction Count", example = "")
+    @Schema(description = "抽取量", example = "")
     private Long extractionCount;
 
-    @Schema(description = "Write Count", example = "")
+    @Schema(description = "写入量", example = "")
     private Long writeCount;
 
-    @Schema(description = "Task Status", example = "")
+    @Schema(description = "任务状态", example = "")
     private String status;
 
-    @Schema(description = "Current execution status: running, success, failed or idle", example = "running")
+    @Schema(description = "当前执行状态筛选：waiting 等待，running 运行中，success 成功，failed 失败，stopped 停止", example = "running")
     private String currentStatus;
 
-    @Schema(description = "Last execution start time", example = "2026-07-04 00:00:00")
+    @Schema(description = "最后执行开始时间", example = "2026-07-04 00:00:00")
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date startTime;
 
-    @Schema(description = "Last execution end time", example = "2026-07-10 23:59:59")
+    @Schema(description = "最后执行结束时间", example = "2026-07-10 23:59:59")
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date endTime;
 
-    @Schema(description = "DolphinScheduler ID", example = "")
+    @Schema(description = "DolphinScheduler的id", example = "")
     private Long dsId;
 
     /** Category Code */
     private String catCode;
 
-    @Schema(description = "Draft Task Config", example = "")
+    @Schema(description = "草稿任务配置信息", example = "")
     private String draftJson;
+
+    @Schema(description = "执行方式 1:Cron表单式 2:手动执行", example = "")
+    private String runMode;
+
+
+    @Schema(description = "输入源", example = "")
+    private String originDb;
+
+    @Schema(description = "输出源", example = "")
+    private String targetDb;
+
+    @Schema(description = "任务类型 多个以逗号拼接", example = "1：离线任务 2：实时任务 3：数据开发任务 4：作业任务 5：整库同步")
+    private String types;
 }

@@ -24,16 +24,17 @@
 
 package tech.qiantong.qdata.module.dpp.service.etl;
 
-import com.baomidou.mybatisplus.extension.service.IService;
-import tech.qiantong.qdata.common.core.page.PageResult;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeLogPageReqVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeLogRespVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeLogSaveReqVO;
-import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlNodeLogDO;
-
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Collection;
+
+import com.baomidou.mybatisplus.extension.service.IService;
+import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeLogRespVO;
+import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeLogSaveReqVO;
+import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeLogPageReqVO;
+import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlNodeDO;
+import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlNodeLogDO;
 
 /**
  * Data Integration Node Log Service Interface
@@ -128,7 +129,6 @@ public interface IDppEtlNodeLogService extends IService<DppEtlNodeLogDO> {
      * @return
      */
     Integer getMaxVersionByNodeCode(String nodeCode);
-
 
     /**
      * Get node info by task code and version

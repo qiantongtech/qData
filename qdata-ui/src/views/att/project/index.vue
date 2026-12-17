@@ -24,270 +24,146 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <GuideTip tip-id="att/attProject.list" />
+    <qt-guide-tip tip-id="att/attProject.list" />
 
-    <div class="pagecont-top" v-show="showSearch">
-      <el-form
-        class="btn-style"
-        :model="queryParams"
-        ref="queryRef"
-        :inline="true"
-        v-show="showSearch"
-        @submit.prevent
-      >
-        <el-form-item :label="td('att.common.projectName')" prop="name" :label-position="labelPosition">
-          <el-input
-            class="el-form-input-width"
-            v-model="queryParams.name"
-            :placeholder="td('att.common.projectNamePlaceholder')"
-            clearable
-            @keyup.enter="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item :label="td('att.common.manager')" prop="managerId" :label-position="labelPosition">
-          <el-select
-            v-model="queryParams.managerId"
-            class="el-form-input-width"
-            @change="handleChange"
-            filterable
-            :placeholder="td('att.common.pleaseSelectManager')"
-          >
-            <el-option
-              v-for="item in managerOptions"
-              :key="item.userId"
-              :label="item.nickName"
-              :value="item.userId"
-            >
-            </el-option>
-          </el-select>
-        </el-form-item>
-
-        <el-form-item>
-          <el-button
-            plain
-            type="primary"
-            @click="handleQuery"
-            @mousedown="(e) => e.preventDefault()"
-            v-hasPermi="['att:project:query']"
-          >
-            <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-          </el-button>
-          <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
-            <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-          </el-button>
-        </el-form-item>
-      </el-form>
-    </div>
-
-    <div class="pagecont-bottom">
-      <div class="justify-between mb15">
-        <el-row :gutter="15" class="btn-style">
-          <el-col :span="1.5">
-            <el-button
-              type="primary"
-              plain
-              @click="handleAdd"
-              v-hasPermi="['att:project:add']"
-              @mousedown="(e) => e.preventDefault()"
-            >
-              <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
-            </el-button>
-          </el-col>
-          <!-- <el-col :span="1.5">
-                        <el-button
-                            type="primary"
-                            plain
-                            :disabled="single"
-                            @click="handleUpdate"
-                            v-hasPermi="['att:project:edit']"
-                            @mousedown="(e) => e.preventDefault()"
-                        >
-                            <i class="iconfont-mini icon-xiugai--copy mr5"></i>{{ td('common.button.update') }}
-                        </el-button>
-                    </el-col>
-                    <el-col :span="1.5">
-                        <el-button type="danger" plain :disabled="multiple" @click="handleDelete"
-                            v-hasPermi="['att:project:remove']" @mousedown="(e) => e.preventDefault()">
-                            <i class="iconfont-mini icon-shanchu-huise mr5"></i>{{ td('common.button.delete') }}
-                        </el-button>
-                    </el-col> -->
-        </el-row>
-        <div class="justify-end top-right-btn">
-          <right-toolbar
-            v-model:showSearch="showSearch"
-            @queryTable="getList"
-            :columns="columns"
-          ></right-toolbar>
-        </div>
-      </div>
-      <el-table
+    <qt-wrap
+      :table-ref="listTableRef"
+      :columns="columns"
+      v-model:show-search="showSearch"
+    >
+      <template #search>
+        <qt-search-bar
+          :params="queryParams"
+          ref="queryRef"
+          :config="{ form: { class: 'btn-style' } }"
+        >
+          <template #fields>
+            <el-form-item :label="td('att.common.projectName')" prop="name" :label-position="labelPosition">
+              <el-input
+                class="el-form-input-width"
+                v-model="queryParams.name"
+                :placeholder="td('att.common.projectNamePlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('att.common.manager')" prop="managerId" :label-position="labelPosition">
+              <el-select
+                v-model="queryParams.managerId"
+                class="el-form-input-width"
+                @change="handleChange"
+                filterable
+                :placeholder="td('att.common.pleaseSelectManager')"
+              >
+                <el-option
+                  v-for="item in managerOptions"
+                  :key="item.userId"
+                  :label="item.nickName"
+                  :value="item.userId"
+                >
+                </el-option>
+              </el-select>
+            </el-form-item>
+          </template>
+          <template #actions>
+            <el-form-item>
+              <el-button
+                plain
+                type="primary"
+                @click="handleQuery"
+                @mousedown="(e) => e.preventDefault()"
+                v-hasPermi="['att:project:query']"
+              >
+                <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
+              </el-button>
+              <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
+                <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
+              </el-button>
+            </el-form-item>
+          </template>
+        </qt-search-bar>
+      </template>
+      <template #actions-data>
+        <el-button
+          type="primary"
+          plain
+          @click="handleAdd"
+          v-hasPermi="['att:project:add']"
+          @mousedown="(e) => e.preventDefault()"
+        >
+          <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
+        </el-button>
+        <!-- <el-col :span="1.5">
+                      <el-button
+                          type="primary"
+                          plain
+                          :disabled="single"
+                          @click="handleUpdate"
+                          v-hasPermi="['att:project:edit']"
+                          @mousedown="(e) => e.preventDefault()"
+                      >
+                          <i class="iconfont-mini icon-xiugai--copy mr5"></i>{{ td('common.button.update') }}
+                      </el-button>
+                  </el-col>
+                  <el-col :span="1.5">
+                      <el-button type="danger" plain :disabled="multiple" @click="handleDelete"
+                          v-hasPermi="['att:project:remove']" @mousedown="(e) => e.preventDefault()">
+                          <i class="iconfont-mini icon-shanchu-huise mr5"></i>{{ td('common.button.delete') }}
+                      </el-button>
+                  </el-col> -->
+      </template>
+      <qt-table
+        ref="listTableRef"
+        :columns="columns"
         stripe
-        v-loading="loading"
         :data="attProjectList"
         :default-sort="defaultSort"
         @sort-change="handleSortChange"
+        :refresh="getList"
+        :loading="loading"
+        v-model:page="queryParams.pageNum"
+        v-model:limit="queryParams.pageSize"
+        :total="total"
+        @pagination="getList"
       >
-        <!-- <el-table-column type="selection" width="55" align="center" /> -->
-        <!--       <el-table-column v-if="getColumnVisibility(0)" label="number" align="center" prop="id" />-->
-        <el-table-column
-          :label="td('common.texts.number')"
-          prop="id"
-          width="80"
-          align="center"
-          v-if="getColumnVisibility(1)"
-        >
-          <template #default="scope">
-            {{ scope.row.id || "-" }}
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="td('att.common.projectName')"
-          align="left"
-          prop="name"
-          v-if="getColumnVisibility(2)"
-          width="200"
-        >
-          <template #default="scope">
-            {{ scope.row.name || "-" }}
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="td('common.texts.description')"
-          align="left"
-          prop="description"
-          :show-overflow-tooltip="{ effect: 'light' }"
-          v-if="getColumnVisibility(3)"
-          width="300"
-        >
-          <template #default="scope">
-            {{ scope.row.description || "-" }}
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="td('att.common.manager')"
-          align="center"
-          prop="managerId"
-          v-if="getColumnVisibility(4)"
-        >
-          <template #default="scope">
-            {{ scope.row.nickName || "-" }}
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="td('att.common.contactWay')"
-          align="center"
-          prop="managerPhone"
-          v-if="getColumnVisibility(5)"
-          width="120"
-        >
-          <template #default="scope">
-            {{ scope.row.managerPhone || "-" }}
-          </template>
-        </el-table-column>
-        <el-table-column
-          v-if="getColumnVisibility(7)"
-          :label="td('common.texts.createdBy')"
-          :show-overflow-tooltip="{ effect: 'light' }"
-          align="left"
-          prop="createBy"
-          width="120"
-        >
-          <template #default="scope">
-            {{ scope.row.createBy || "-" }}
-          </template>
-        </el-table-column>
-        <!--   sortable="custom" column-key="create_time" :sort-orders="['descending', 'ascending']" -->
-        <el-table-column
-          v-if="getColumnVisibility(6)"
-          :label="td('att.common.createTime')"
-          align="center"
-          prop="createTime"
-          width="150"
-        >
-          <template #default="scope">
-            <span>{{
-              parseTime(scope.row.createTime, "{y}-{m}-{d} {h}:{i}") || "-"
-            }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="td('common.texts.status')"
-          align="center"
-          prop="validFlag"
-          v-if="getColumnVisibility(8)"
-        >
-          <template #default="scope">
-            <el-switch
-              v-model="scope.row.validFlag"
-              active-color="#13ce66"
-              inactive-color="#ff4949"
-              @change="handleStatusChange(scope.row)"
-            >
-            </el-switch>
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="td('common.texts.remark')"
-          align="left"
-          width="200"
-          prop="remark"
-          :show-overflow-tooltip="{ effect: 'light' }"
-          v-if="getColumnVisibility(9)"
-        >
-          <template #default="scope">
-            {{ scope.row.remark || "-" }}
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="td('common.texts.operation')"
-          align="center"
-          class-name="small-padding fixed-width"
-          fixed="right"
-          width="240"
-        >
-          <template #default="scope">
-            <el-button
-              link
-              type="primary"
-              icon="Edit"
-              @click="handleUpdate(scope.row)"
-              v-hasPermi="['att:project:edit']"
-              >{{ td('common.button.update') }}</el-button
-            >
-            <el-button
-              link
-              type="danger"
-              icon="Delete"
-              @click="handleDelete(scope.row)"
-              v-hasPermi="['att:project:remove']"
-              >{{ td('common.button.delete') }}</el-button
-            >
-            <el-button
-              link
-              type="primary"
-              icon="view"
-              v-hasPermi="['att:project:query']"
-              @click="handleDetail(scope.row)"
-              >{{ td('common.button.details') }}</el-button
-            >
-          </template>
-        </el-table-column>
+        <template #status="{ row }">
+          <el-switch
+            v-model="row.validFlag"
+            style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949;"
+            @change="handleStatusChange(row)"
+          />
+        </template>
+        <template #actions="{ row }">
+          <el-button
+            link
+            type="primary"
+            icon="Edit"
+            @click="handleUpdate(row)"
+            v-hasPermi="['att:project:edit']"
+          >{{ td('common.button.update') }}</el-button>
+          <el-button
+            link
+            type="danger"
+            icon="Delete"
+            @click="handleDelete(row)"
+            v-hasPermi="['att:project:remove']"
+          >{{ td('common.button.delete') }}</el-button>
+          <el-button
+            link
+            type="primary"
+            icon="view"
+            v-hasPermi="['att:project:query']"
+            @click="handleDetail(row)"
+          >{{ td('common.button.details') }}</el-button>
+        </template>
         <template #empty>
-          <div class="emptyBg">
-            <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
+          <div class="empty-bg">
+            <span class="empty-bg-image" aria-hidden="true"></span>
             <p>{{td('common.noData')}}</p>
           </div>
         </template>
-      </el-table>
-
-      <pagination
-        v-show="total > 0"
-        :total="total"
-        v-model:page="queryParams.pageNum"
-        v-model:limit="queryParams.pageSize"
-        @pagination="getList"
-      />
-    </div>
+      </qt-table>
+    </qt-wrap>
 
     <!-- Add or modify project dialog box -->
     <el-dialog
@@ -366,8 +242,8 @@
           <el-col :span="24">
             <el-form-item :label="td('common.texts.status')" prop="validFlag" :label-position="labelPosition">
               <el-radio-group v-model="form.validFlag">
-                <el-radio :label="true">{{ td('att.common.enable') }}</el-radio>
-                <el-radio :label="false">{{ td('att.common.disable') }}</el-radio>
+                <el-radio :value="true">{{ td('att.common.enable') }}</el-radio>
+                <el-radio :value="false">{{ td('att.common.disable') }}</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
@@ -386,117 +262,13 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button size="mini" @click="cancel">{{ td('common.button.cancel') }}</el-button>
-          <el-button type="primary" size="mini" :loading="submitLoading" @click="submitForm"
-            >{{ td('common.button.confirm') }}</el-button>
-        </div>
-      </template>
-    </el-dialog>
-    <el-dialog
-      :title="title"
-      v-model="openDetail"
-      width="1000px"
-      :append-to="$refs['app-container']"
-      draggable
-    >
-      <el-form ref="daAssetApplyRef" :model="form" label-width="90px" :label-position="labelPosition">
-        <el-row :gutter="20">
-          <el-col :span="24">
-            <el-form-item :label="td('common.texts.number') + ':'" prop="id" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ form.id }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="24">
-            <el-form-item :label="td('att.common.projectName') + ':'" prop="name" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ form.name }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="td('att.project.texts.manager') + ':'" prop="assetTableName" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ form.nickName }}
-              </div>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="td('att.project.texts.contact') + ':'" prop="managerPhone" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ form.managerPhone ?? "-" }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item :label="td('common.texts.description')" prop="description" :label-position="labelPosition">
-              <div class="form-readonly textarea">
-                {{ form.description ?? "-" }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="td('common.texts.createdBy') + ':'" prop="createBy" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ form.createBy }}
-              </div>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="td('common.texts.createdTime') + ':'" prop="createTime" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ parseTime(form.createTime, "{y}-{m}-{d} {h}:{i}") || "-" }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="td('common.texts.updatedBy') + ':'" prop="createBy" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ form.updateBy }}
-              </div>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="td('common.texts.updatedTime') + ':'" prop="updateTime" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ parseTime(form.updateTime, "{y}-{m}-{d} {h}:{i}") || "-" }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="td('common.texts.status') + ':'" prop="validFlag" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ form.validFlag ? td('att.common.enable') : td('att.common.disable') }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item :label="td('common.texts.remark')" prop="remark" :label-position="labelPosition">
-              <div class="form-readonly textarea">
-                {{ form.remark ?? "-" }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button size="mini" @click="openDetail = false">{{ td('common.button.close') }}</el-button>
+          <el-button size="default" @click="cancel">{{ td('common.button.cancel') }}</el-button>
+          <el-button
+            type="primary"
+            size="default"
+            :loading="submitLoading"
+            @click="submitForm"
+          >{{ td('common.button.confirm') }}</el-button>
         </div>
       </template>
     </el-dialog>
@@ -517,6 +289,8 @@ import { getToken } from "@/utils/auth.js";
 import { deptUserTree } from "@/api/system/system/user.js";
 import useDefaultLang from "@/composables/useDefaultLang";
 
+const listTableRef = ref(null);
+
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
 const submitLoading = ref(false);
@@ -524,29 +298,96 @@ const { dp_model_status } = proxy.useDict("dp_model_status");
 
 const attProjectList = ref([]);
 
-// Show hidden information
+/** 普通列统一处理空值。 */
+function formatProjectCell(row, column) {
+  return row[column.property] || "-";
+}
+
+// QtWrap 和 QtTable 共用列配置，列显隐由 hide 字段控制。
 const columns = ref([
-  { key: 1, label: td('common.texts.number'), visible: true },
-  { key: 2, label: td('att.common.projectName'), visible: true },
-  { key: 3, label: td('common.texts.description'), visible: true },
-  { key: 4, label: td('att.common.manager'), visible: true },
-  { key: 5, label: td('att.common.contactWay'), visible: true },
-  { key: 6, label: td('common.texts.createdTime'), visible: true },
-  { key: 7, label: td('common.texts.createdBy'), visible: true },
-  { key: 8, label: td('common.texts.status'), visible: true },
-  { key: 9, label: td('common.texts.remark'), visible: true },
+  {
+    label: td('common.texts.number'),
+    prop: "id",
+    width: 80,
+    minWidth: 80,
+    align: "center",
+    formatter: formatProjectCell,
+  },
+  {
+    label: td('att.common.projectName'),
+    prop: "name",
+    width: 200,
+    minWidth: 200,
+    align: "left",
+    formatter: formatProjectCell,
+  },
+  {
+    label: td('common.texts.description'),
+    prop: "description",
+    width: 300,
+    minWidth: 300,
+    align: "left",
+    showOverflowTooltip: { effect: "light" },
+    formatter: formatProjectCell,
+  },
+  {
+    label: td('att.common.manager'),
+    prop: "nickName",
+    align: "center",
+    formatter: formatProjectCell,
+  },
+  {
+    label: td('att.common.contactWay'),
+    prop: "managerPhone",
+    width: 120,
+    minWidth: 120,
+    align: "center",
+    formatter: formatProjectCell,
+  },
+  {
+    label: td('common.texts.createdBy'),
+    prop: "createBy",
+    width: 120,
+    minWidth: 120,
+    align: "left",
+    showOverflowTooltip: { effect: "light" },
+    formatter: formatProjectCell,
+  },
+  {
+    label: td('att.common.createTime'),
+    prop: "createTime",
+    width: 150,
+    minWidth: 150,
+    align: "center",
+    date: true,
+  },
+  {
+    label: td('common.texts.status'),
+    prop: "validFlag",
+    align: "center",
+    slot: "status",
+  },
+  {
+    label: td('common.texts.remark'),
+    prop: "remark",
+    width: 200,
+    minWidth: 200,
+    align: "left",
+    showOverflowTooltip: { effect: "light" },
+    formatter: formatProjectCell,
+  },
+  {
+    label: td('common.texts.operation'),
+    width: 240,
+    minWidth: 240,
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    slot: "actions",
+  },
 ]);
 
-const getColumnVisibility = (key) => {
-  const column = columns.value.find((col) => col.key === key);
-  // If the corresponding column configuration is not found, it will be displayed by default.
-  if (!column) return true;
-  // If the corresponding column configuration is found, the display is controlled based on the visible attribute.
-  return column.visible;
-};
-
 const open = ref(false);
-const openDetail = ref(false);
 const loading = ref(true);
 const showSearch = ref(true);
 const ids = ref([]);
@@ -619,7 +460,6 @@ function handleChange(value) {
 // Cancel button
 function cancel() {
   open.value = false;
-  openDetail.value = false;
   reset();
 }
 /** Change enabled status value */
@@ -709,12 +549,9 @@ function handleUpdate(row) {
 
 /** Detail button operation */
 function handleDetail(row) {
-  reset();
-  const _id = row.id || ids.value;
-  getAttProject(_id).then((response) => {
-    form.value = response.data;
-    openDetail.value = true;
-    title.value = td('att.project.title.detail');
+  router.push({
+    path: "/att/project/detail",
+    query: { id: row.id },
   });
 }
 

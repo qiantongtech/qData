@@ -196,4 +196,15 @@ public class MD5Util {
         }
         return map;
     }
+
+    public static Map wrapDsExtraParams(DbQueryProperty dbQueryProperty) {
+        Map<String, Object> map = new HashMap<>();
+        String dbType = dbQueryProperty.getDbType();
+        if (DbType.OCEAN_BASE.getDb().equals(dbType)) {
+            map.put("compatibleMode", "mysql");
+        } else if (DbType.OCEAN_BASE_ORACLE.getDb().equals(dbType)) {
+            map.put("compatibleMode", "oracle");
+        }
+        return map;
+    }
 }

@@ -24,13 +24,16 @@
 
 package tech.qiantong.qdata.module.dpp.controller.admin.etl.vo;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
-import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Data;
-import tech.qiantong.qdata.common.annotation.Excel;
-
-import java.io.Serializable;
 import java.util.Date;
+
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.*;
+import io.swagger.v3.oas.annotations.media.Schema;
+import tech.qiantong.qdata.common.annotation.Excel;
+import java.util.Date;
+import java.io.Serializable;
 
 /**
  * Data Integration Node Instance Response VO Object DPP_ETL_NODE_INSTANCE
@@ -189,13 +192,4 @@ public class DppEtlNodeInstanceRespVO implements Serializable {
     @Excel(name = "运行类型")
     @Schema(description = "运行类型", example = "")
     private String commandType;
-
-    @Schema(description = "Semantic execution status")
-    private String currentStatus;
-
-    @Schema(description = "Execution status name")
-    private String currentStatusName;
-
-    @Schema(description = "Formatted running duration")
-    private String duration;
 }

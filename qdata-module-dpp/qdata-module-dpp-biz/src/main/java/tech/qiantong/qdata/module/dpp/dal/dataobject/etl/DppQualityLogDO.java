@@ -24,11 +24,15 @@
 
 package tech.qiantong.qdata.module.dpp.dal.dataobject.etl;
 
-import com.baomidou.mybatisplus.annotation.*;
-import lombok.*;
-import tech.qiantong.qdata.common.core.domain.BaseEntity;
-
 import java.util.Date;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.*;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableLogic;
+import com.baomidou.mybatisplus.annotation.TableName;
+import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 /**
  * Data Quality Log DO - DPP_QUALITY_LOG

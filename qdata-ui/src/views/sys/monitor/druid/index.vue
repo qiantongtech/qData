@@ -24,12 +24,12 @@
 
 <template>
    <div>
-      <i-frame v-model:src="url"></i-frame>
+      <qt-iframe v-model:src="url"></qt-iframe>
    </div>
 </template>
 
 <script setup>
-import iFrame from '@/components/iFrame/index.vue'
+import QtIframe from '@/components/QtIframe/index.vue'
 
 import { ref } from 'vue';
 

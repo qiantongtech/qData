@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  This file is part of qData.
+
+  Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+
+  Use, reproduction, modification, and distribution of this file are
+  subject to the terms of the LICENSE file in the project root directory.
+
+  For both commercial and non-commercial use, you must comply with the
+  requirements in LICENSE to retain the qData logo, copyright notices,
+  license notices, and attribution information. Any removal, concealment,
+  obscuring, replacement, or modification of such marks or notices requires
+  a separate commercial license obtained in advance from
+  Jiangsu Qiantong Technology Co., Ltd.
+
+  When reproducing, modifying, or distributing this file or derivative
+  source code, you must retain this file header notice in its entirety.
+
+  This notice is a summary of the license terms. The LICENSE file governs
+  the specific rights and obligations.
+
+  Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+-->
+
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tech.qiantong.qdata.module.dm.dal.mapper.entity.DmEntityMapper">
+
+    <resultMap type="DmEntityDO" id="DmEntityResult">
+        <result property="id"    column="ID"    />
+        <result property="version"    column="VERSION"    />
+        <result property="dataSectionId"    column="DATA_SECTION_ID"    />
+        <result property="themeDomainId"    column="THEME_DOMAIN_ID"    />
+        <result property="themeDomainCode"    column="THEME_DOMAIN_CODE"    />
+        <result property="name"    column="NAME"    />
+        <result property="engName"    column="ENG_NAME"    />
+        <result property="entityType"    column="ENTITY_TYPE"    />
+        <result property="objType"    column="OBJ_TYPE"    />
+        <result property="businessType"    column="BUSINESS_TYPE"    />
+        <result property="ownerUserId"    column="OWNER_USER_ID"    />
+        <result property="ownerUserContactNumber"    column="OWNER_USER_CONTACT_NUMBER"    />
+        <result property="parentEntityId"    column="PARENT_ENTITY_ID"    />
+        <result property="relEntityId"    column="REL_ENTITY_ID"    />
+        <result property="beforeEntityId"    column="BEFORE_ENTITY_ID"    />
+        <result property="validFlag"    column="VALID_FLAG"    />
+        <result property="delFlag"    column="DEL_FLAG"    />
+        <result property="createBy"    column="CREATE_BY"    />
+        <result property="creatorId"    column="CREATOR_ID"    />
+        <result property="createTime"    column="CREATE_TIME"    />
+        <result property="updateBy"    column="UPDATE_BY"    />
+        <result property="updaterId"    column="UPDATER_ID"    />
+        <result property="updateTime"    column="UPDATE_TIME"    />
+        <result property="description"    column="DESCRIPTION"    />
+        <result property="remark"    column="REMARK"    />
+    </resultMap>
+
+    <sql id="selectDmEntityVo">
+        select ID, VERSION, DATA_SECTION_ID, THEME_DOMAIN_ID, THEME_DOMAIN_CODE, NAME, ENG_NAME, ENTITY_TYPE, OBJ_TYPE, BUSINESS_TYPE, OWNER_USER_ID, OWNER_USER_CONTACT_NUMBER, PARENT_ENTITY_ID, REL_ENTITY_ID, BEFORE_ENTITY_ID, VALID_FLAG, DEL_FLAG, CREATE_BY, CREATOR_ID, CREATE_TIME, UPDATE_BY, UPDATER_ID, UPDATE_TIME, DESCRIPTION, REMARK from DM_ENTITY
+    </sql>
+
+    <select id="selectDmEntityList" parameterType="DmEntityDO" resultMap="DmEntityResult">
+        <include refid="selectDmEntityVo"/>
+        <where>
+            <if test="version != null "> and VERSION = #{version}</if>
+            <if test="dataSectionId != null "> and DATA_SECTION_ID = #{dataSectionId}</if>
+            <if test="themeDomainId != null "> and THEME_DOMAIN_ID = #{themeDomainId}</if>
+            <if test="themeDomainCode != null  and themeDomainCode != ''"> and THEME_DOMAIN_CODE = #{themeDomainCode}</if>
+            <if test="name != null  and name != ''"> and NAME like concat(concat('%', #{name}), '%')</if>
+            <if test="engName != null  and engName != ''"> and ENG_NAME like concat(concat('%', #{engName}), '%')</if>
+            <if test="entityType != null  and entityType != ''"> and ENTITY_TYPE = #{entityType}</if>
+            <if test="objType != null  and objType != ''"> and OBJ_TYPE = #{objType}</if>
+            <if test="businessType != null  and businessType != ''"> and BUSINESS_TYPE = #{businessType}</if>
+            <if test="ownerUserId != null "> and OWNER_USER_ID = #{ownerUserId}</if>
+            <if test="ownerUserContactNumber != null  and ownerUserContactNumber != ''"> and OWNER_USER_CONTACT_NUMBER = #{ownerUserContactNumber}</if>
+            <if test="parentEntityId != null "> and PARENT_ENTITY_ID = #{parentEntityId}</if>
+            <if test="relEntityId != null "> and REL_ENTITY_ID = #{relEntityId}</if>
+            <if test="beforeEntityId != null "> and BEFORE_ENTITY_ID = #{beforeEntityId}</if>
+            <if test="createTime != null "> and CREATE_TIME = #{createTime}</if>
+            <if test="description != null  and description != ''"> and DESCRIPTION = #{description}</if>
+        </where>
+    </select>
+
+    <select id="selectDmEntityById" parameterType="Long" resultMap="DmEntityResult">
+        <include refid="selectDmEntityVo"/>
+        where ID = #{id}
+    </select>
+
+    <insert id="insertDmEntity" parameterType="DmEntityDO">
+        insert into DM_ENTITY
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">ID,</if>
+            <if test="version != null">VERSION,</if>
+            <if test="dataSectionId != null">DATA_SECTION_ID,</if>
+            <if test="themeDomainId != null">THEME_DOMAIN_ID,</if>
+            <if test="themeDomainCode != null">THEME_DOMAIN_CODE,</if>
+            <if test="name != null">NAME,</if>
+            <if test="engName != null">ENG_NAME,</if>
+            <if test="entityType != null">ENTITY_TYPE,</if>
+            <if test="objType != null">OBJ_TYPE,</if>
+            <if test="businessType != null">BUSINESS_TYPE,</if>
+            <if test="ownerUserId != null">OWNER_USER_ID,</if>
+            <if test="ownerUserContactNumber != null">OWNER_USER_CONTACT_NUMBER,</if>
+            <if test="parentEntityId != null">PARENT_ENTITY_ID,</if>
+            <if test="relEntityId != null">REL_ENTITY_ID,</if>
+            <if test="beforeEntityId != null">BEFORE_ENTITY_ID,</if>
+            <if test="validFlag != null">VALID_FLAG,</if>
+            <if test="delFlag != null">DEL_FLAG,</if>
+            <if test="createBy != null">CREATE_BY,</if>
+            <if test="creatorId != null">CREATOR_ID,</if>
+            <if test="createTime != null">CREATE_TIME,</if>
+            <if test="updateBy != null">UPDATE_BY,</if>
+            <if test="updaterId != null">UPDATER_ID,</if>
+            <if test="updateTime != null">UPDATE_TIME,</if>
+            <if test="description != null">DESCRIPTION,</if>
+            <if test="remark != null">REMARK,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="version != null">#{version},</if>
+            <if test="dataSectionId != null">#{dataSectionId},</if>
+            <if test="themeDomainId != null">#{themeDomainId},</if>
+            <if test="themeDomainCode != null">#{themeDomainCode},</if>
+            <if test="name != null">#{name},</if>
+            <if test="engName != null">#{engName},</if>
+            <if test="entityType != null">#{entityType},</if>
+            <if test="objType != null">#{objType},</if>
+            <if test="businessType != null">#{businessType},</if>
+            <if test="ownerUserId != null">#{ownerUserId},</if>
+            <if test="ownerUserContactNumber != null">#{ownerUserContactNumber},</if>
+            <if test="parentEntityId != null">#{parentEntityId},</if>
+            <if test="relEntityId != null">#{relEntityId},</if>
+            <if test="beforeEntityId != null">#{beforeEntityId},</if>
+            <if test="validFlag != null">#{validFlag},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="creatorId != null">#{creatorId},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updaterId != null">#{updaterId},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="description != null">#{description},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateDmEntity" parameterType="DmEntityDO">
+        update DM_ENTITY
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="version != null">VERSION = #{version},</if>
+            <if test="dataSectionId != null">DATA_SECTION_ID = #{dataSectionId},</if>
+            <if test="themeDomainId != null">THEME_DOMAIN_ID = #{themeDomainId},</if>
+            <if test="themeDomainCode != null">THEME_DOMAIN_CODE = #{themeDomainCode},</if>
+            <if test="name != null">NAME = #{name},</if>
+            <if test="engName != null">ENG_NAME = #{engName},</if>
+            <if test="entityType != null">ENTITY_TYPE = #{entityType},</if>
+            <if test="objType != null">OBJ_TYPE = #{objType},</if>
+            <if test="businessType != null">BUSINESS_TYPE = #{businessType},</if>
+            <if test="ownerUserId != null">OWNER_USER_ID = #{ownerUserId},</if>
+            <if test="ownerUserContactNumber != null">OWNER_USER_CONTACT_NUMBER = #{ownerUserContactNumber},</if>
+            <if test="parentEntityId != null">PARENT_ENTITY_ID = #{parentEntityId},</if>
+            <if test="relEntityId != null">REL_ENTITY_ID = #{relEntityId},</if>
+            <if test="beforeEntityId != null">BEFORE_ENTITY_ID = #{beforeEntityId},</if>
+            <if test="validFlag != null">VALID_FLAG = #{validFlag},</if>
+            <if test="delFlag != null">DEL_FLAG = #{delFlag},</if>
+            <if test="createBy != null">CREATE_BY = #{createBy},</if>
+            <if test="creatorId != null">CREATOR_ID = #{creatorId},</if>
+            <if test="createTime != null">CREATE_TIME = #{createTime},</if>
+            <if test="updateBy != null">UPDATE_BY = #{updateBy},</if>
+            <if test="updaterId != null">UPDATER_ID = #{updaterId},</if>
+            <if test="updateTime != null">UPDATE_TIME = #{updateTime},</if>
+            <if test="description != null">DESCRIPTION = #{description},</if>
+            <if test="remark != null">REMARK = #{remark},</if>
+        </trim>
+        where ID = #{id}
+    </update>
+
+    <delete id="deleteDmEntityById" parameterType="Long">
+        delete from DM_ENTITY where ID = #{id}
+    </delete>
+
+    <delete id="deleteDmEntityByIds" parameterType="String">
+        delete from DM_ENTITY where ID in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="countReferencedEntitiesInDomains" resultType="long">
+        SELECT COUNT(*)
+        FROM DM_ENTITY e
+        WHERE e.DEL_FLAG = '0'
+          AND e.THEME_DOMAIN_ID IN
+          <foreach item="domainId" collection="domainIds" open="(" separator="," close=")">
+              #{domainId}
+          </foreach>
+          AND (
+              EXISTS (
+                  SELECT 1 FROM DM_MODEL m
+                  WHERE m.ENTITY_ID = e.ID AND m.DEL_FLAG = '0'
+              ) OR EXISTS (
+                  SELECT 1 FROM DM_MODEL_COLLECT_STATISTICS_REL r
+                  JOIN DM_MODEL m ON m.ID = r.MODEL_ID AND m.DEL_FLAG = '0'
+                  WHERE r.ENTITY_ID = e.ID AND r.DEL_FLAG = '0'
+              ) OR EXISTS (
+                  SELECT 1 FROM DM_MODEL_COLUMN c
+                  JOIN DM_MODEL m ON m.ID = c.MODEL_ID AND m.DEL_FLAG = '0'
+                  WHERE c.ENTITY_ID = e.ID AND c.DEL_FLAG = '0'
+              ) OR EXISTS (
+                  <!-- 继承及旧版单值关联、前序字段均由引用方保存。 -->
+                  SELECT 1 FROM DM_ENTITY s
+                  WHERE s.DEL_FLAG = '0' AND s.ID != e.ID
+                    AND (s.PARENT_ENTITY_ID = e.ID OR s.REL_ENTITY_ID = e.ID OR s.BEFORE_ENTITY_ID = e.ID)
+              ) OR EXISTS (
+                  SELECT 1 FROM DM_ENTITY_REL r
+                  JOIN DM_ENTITY s ON s.ID = r.SOURCE_ENTITY_ID AND s.DEL_FLAG = '0'
+                  WHERE r.TARGET_ENTITY_ID = e.ID AND r.DEL_FLAG = '0' AND s.ID != e.ID
+              ) OR EXISTS (
+                  SELECT 1 FROM DM_ENTITY_PROCESS_REL r
+                  JOIN DM_ENTITY s ON s.ID = r.ENTITY_ID AND s.DEL_FLAG = '0'
+                  WHERE r.BEFORE_ENTITY_ID = e.ID AND r.DEL_FLAG = '0' AND s.ID != e.ID
+              ) OR EXISTS (
+                  SELECT 1 FROM DM_ENTITY_FLOW_EVENT_REL r
+                  JOIN DM_ENTITY s ON s.ID = r.FLOW_ENTITY_ID AND s.DEL_FLAG = '0'
+                  WHERE r.EVENT_ENTITY_ID = e.ID AND r.DEL_FLAG = '0' AND s.ID != e.ID
+              )
+          )
+    </select>
+
+    <select id="selectRelatedModelCounts"
+            resultType="tech.qiantong.qdata.module.dm.dal.dataobject.entity.DmEntityModelCountDO">
+        SELECT related_model.ENTITY_ID AS entityId,
+               COUNT(DISTINCT related_model.MODEL_ID) AS relationCount
+        FROM (
+            SELECT ENTITY_ID, ID AS MODEL_ID
+            FROM DM_MODEL
+            WHERE DEL_FLAG = '0'
+              AND ENTITY_ID IN
+              <foreach item="entityId" collection="entityIds" open="(" separator="," close=")">
+                  #{entityId}
+              </foreach>
+            UNION ALL
+            SELECT statistics_rel.ENTITY_ID, statistics_rel.MODEL_ID
+            FROM DM_MODEL_COLLECT_STATISTICS_REL statistics_rel
+            INNER JOIN DM_MODEL model_table
+                    ON model_table.ID = statistics_rel.MODEL_ID
+                   AND model_table.DEL_FLAG = '0'
+            WHERE statistics_rel.DEL_FLAG = '0'
+              AND statistics_rel.ENTITY_ID IN
+              <foreach item="entityId" collection="entityIds" open="(" separator="," close=")">
+                  #{entityId}
+              </foreach>
+        ) related_model
+        GROUP BY related_model.ENTITY_ID
+    </select>
+</mapper>

@@ -24,13 +24,16 @@
 
 package tech.qiantong.qdata.module.dpp.controller.admin.etl.vo;
 
+import java.util.Date;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Size;
 import java.util.Date;
+import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 /**
  * Data Integration Scheduler Information Create/Update Request VO DPP_ETL_SCHEDULER
@@ -38,7 +41,7 @@ import java.util.Date;
  * @author qdata
  * @date 2025-02-13
  */
-@Schema(description = "Data Integration Scheduler Information Create/Update Request VO")
+@Schema(description = "数据集成调度信息 Response VO")
 @Data
 public class DppEtlSchedulerSaveReqVO extends BaseEntity {
 
@@ -80,11 +83,9 @@ public class DppEtlSchedulerSaveReqVO extends BaseEntity {
     @Schema(description = "DolphinScheduler的id", example = "")
     private Long dsId;
 
-    @Schema(description = "Quartz调度任务id", example = "")
-    private Long quartzId;
-
     @Schema(description = "备注", example = "")
     @Size(max = 256, message = "备注长度不能超过256个字符")
     private String remark;
+
 
 }

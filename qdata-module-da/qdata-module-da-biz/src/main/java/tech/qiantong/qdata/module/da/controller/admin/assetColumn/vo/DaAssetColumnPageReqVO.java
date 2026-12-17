@@ -44,6 +44,9 @@ public class DaAssetColumnPageReqVO extends PageParam {
     @Schema(description = "资产id", example = "")
     private String assetId;
 
+    @Schema(description = "术语ID")
+    private Long termId;
+
     @Schema(description = "字段名称/英文名称", example = "")
     private String columnName;
 

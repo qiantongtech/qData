@@ -22,194 +22,111 @@
   Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
 -->
 
-<!-- Complex detail route template
-    {
-        path: '/dp/dataElem',
-        component: Layout,
-        redirect: 'dataElem',
-        hidden: true,
-        children: [
-            {
-                path: 'dpDataElemDetail',
-                component: () => import('@/views/dp/dataElem/detail/user.vue'),
-                name: 'tree',
-                meta: { title: 'Data Element Details', activeMenu: '/dp/dpDataElem'  }
-            }
-        ]
-    }
- -->
-
 <template>
-    <div class="app-container" ref="app-container">
-        <div class="pagecont-top" v-show="showSearch" style="padding-bottom: 15px">
-            <div class="infotop">
-                <div class="infotop-title mb15">
-                    {{ dpDataElemDetail.name || '-' }}
-                </div>
-                <el-row :gutter="20">
-                    <el-col :span="8">
-                        <div class="infotop-row border-top">
-                            <div class="infotop-row-lable">{{ td('dp.dataElem.nameEn') }}</div>
-                            <div class="infotop-row-value">
-                                {{ dpDataElemDetail.engName || '-' }}
-                            </div>
-                        </div>
-                    </el-col>
-                    <el-col :span="8">
-                        <div class="infotop-row border-top">
-                            <div class="infotop-row-lable">{{ td('dp.dataElem.catCode') }}</div>
-                            <div class="infotop-row-value">
-                                {{ dpDataElemDetail.catName || '-' }}
-                            </div>
-                        </div>
-                    </el-col>
-                    <el-col :span="8">
-                        <div class="infotop-row border-top">
-                            <div class="infotop-row-lable">{{ td('dp.dataElem.type') }}</div>
-                            <div class="infotop-row-value">
-                                <dict-tag :options="dp_data_elem_code_type" :value="dpDataElemDetail.type" />
-                            </div>
-                        </div>
-                    </el-col>
-                    <el-col :span="8">
-                        <div class="infotop-row border-top">
-                            <div class="infotop-row-lable">{{ td('dp.dataElem.personCharge') }}</div>
-                            <div class="infotop-row-value">
-                                {{ dpDataElemDetail.personCharge || '-' }}
-                            </div>
-                        </div>
-                    </el-col>
-                    <el-col :span="8">
-                        <div class="infotop-row border-top">
-                            <div class="infotop-row-lable">{{ td('dp.dataElem.contactNumber') }}</div>
-                            <div class="infotop-row-value">
-                                {{ dpDataElemDetail.contactNumber || '-' }}
-                            </div>
-                        </div>
-                    </el-col>
-                    <el-col :span="8">
-                        <div class="infotop-row border-top">
-                            <div class="infotop-row-lable">{{ td('dp.dataElem.columnType') }}</div>
-                            <div class="infotop-row-value">
-                                <dict-tag :options="column_type" :value="dpDataElemDetail.columnType" />
-                            </div>
-                        </div>
-                    </el-col>
-                    <el-col :span="8">
-                        <div class="infotop-row border-top">
-                            <div class="infotop-row-lable">{{ td('common.texts.status') }}</div>
-                            <div class="infotop-row-value">
-                                <dict-tag :options="sys_disable" :value="dpDataElemDetail.status" />
-                            </div>
-                        </div>
-                    </el-col>
-                    <el-col :span="8">
-                        <div class="infotop-row border-top">
-                            <div class="infotop-row-lable">{{ td('common.texts.createdTime') }}</div>
-                            <div class="infotop-row-value">
-                                {{ parseTime(dpDataElemDetail.createTime, '{y}-{m}-{d}') }}
-                            </div>
-                        </div>
-                    </el-col>
-                    <el-col :span="8">
-                        <div class="infotop-row border-top">
-                            <div class="infotop-row-lable">{{ td('common.texts.createdBy') }}</div>
-                            <div class="infotop-row-value">
-                                {{ dpDataElemDetail.createBy || '-' }}
-                            </div>
-                        </div>
-                    </el-col>
-                    <el-col :span="24">
-                        <div class="infotop-row border-top">
-                            <div class="infotop-row-lable">{{ td('common.texts.description') }}</div>
-                            <div class="infotop-row-value">
-                                {{ dpDataElemDetail.description || '-' }}
-                            </div>
-                        </div>
-                    </el-col>
-                </el-row>
-            </div>
-        </div>
-
-        <div class="pagecont-bottom">
-            <el-tabs v-model="activeName" class="demo-tabs" @tab-click="handleClick">
-                <el-tab-pane :label="td('dp.dataElem.detail.codeDict')" name="1">
-                    <codeDict />
-                </el-tab-pane>
-                <el-tab-pane :label="td('dp.dataElem.detail.codeMap')" name="2">
-                    <codeMap />
-                </el-tab-pane>
-                <el-tab-pane :label="td('dp.dataElem.detail.relationInfo')" name="3">
-                    <asset />
-                </el-tab-pane>
-            </el-tabs>
-        </div>
+  <div class="app-container" ref="app-container">
+    <qt-detail-info
+      :show="showSearch"
+      :data="dpDataElemDetail"
+      :header="{
+        className: 'clearfixs',
+        nameKey: 'name',
+        statusKey: 'status',
+        statusOptions: sys_disable,
+      }"
+      :items="detailItems"
+    />
+    <div class="pagecont-bottom">
+      <el-tabs v-model="activeName" class="demo-tabs" @tab-click="handleClick">
+        <qt-tab-pane label="关联逻辑模型" name="0" lazy :tip="{content:'引用了该代码表的所有逻辑模型'}">
+          <logical-model-list
+            query-type="codeTable"
+            :query-value="id"
+            :show-unbind="false"
+          />
+        </qt-tab-pane>
+        <qt-tab-pane label="关联资产" name="3" lazy :tip="{content:'查看引用了该代码表的所有资产'}">
+          <asset data-elem-type="2" />
+        </qt-tab-pane>
+        <qt-tab-pane label="代码字典" name="1" :tip="{content:'查看和管理该代码表的所有枚举值'}">
+          <codeDict />
+        </qt-tab-pane>
+        <qt-tab-pane label="代码映射" name="2" :tip="{content:'查看该代码表与其他系统或标准之间的映射关系'}">
+          <codeMap />
+        </qt-tab-pane>
+        <el-tab-pane label="详细信息" name="5" lazy>
+          <info :daDiscoveryTaskDetail="dpDataElemDetail" />
+        </el-tab-pane>
+      </el-tabs>
     </div>
+  </div>
 </template>
 
 <script setup name="DpDataElem">
-import useDefaultLang from "@/composables/useDefaultLang"
-import { getDpDataElem } from '@/api/dp/dataElem/dataElem';
-import { useRoute } from 'vue-router';
-import codeDict from '@/views/dp/dataElem/detail/dict/codeDict.vue';
-import codeMap from '@/views/dp/dataElem/detail/dict/codeMap.vue';
+import { getDpDataElem } from "@/api/dp/dataElem/dataElem";
+import { useRoute, useRouter } from "vue-router";
+import codeDict from "@/views/dp/dataElem/detail/dict/codeDict.vue";
+import codeMap from "@/views/dp/dataElem/detail/dict/codeMap.vue";
 import asset from "@/views/dp/dataElem/detail/components/asset.vue";
-
-const { td } = useDefaultLang();
+import info from "@/views/dp/dataElem/detail/column/info.vue";
+import logicalModelList from "@/views/dp/document/detail/model.vue";
 const { proxy } = getCurrentInstance();
 const { column_type, sys_disable, dp_data_elem_code_type } = proxy.useDict(
-    'column_type',
-    'sys_disable',
-    'dp_data_elem_code_type'
+  "column_type",
+  "sys_disable",
+  "dp_data_elem_code_type"
 );
-
-const activeName = ref('1');
+const router = useRouter();
+const activeName = ref("0"); // 默认选中"关联逻辑模型"tab
 
 const handleClick = (tab, event) => {
-    console.log(tab, event);
+  console.log(tab, event);
 };
 
 const showSearch = ref(true);
 const route = useRoute();
 let id = route.query.id || 1;
-// Monitor id changes
+// 监听 id 变化
 watch(
-    () => route.query.id,
-    (newId) => {
-        id = newId || -1; // If id is empty, the default value 1 is used
-        getDpDataElemDetailById();
-    },
-    { immediate: true } // `immediate` is true, which means that a watch will be executed immediately when the page is loaded.
+  () => route.query.id,
+  (newId) => {
+    id = newId || -1; // 如果 id 为空，使用默认值 1
+    getDpDataElemDetailById();
+  },
+  { immediate: true } // `immediate` 为 true 表示页面加载时也会立即执行一次 watch
 );
 const data = reactive({
-    dpDataElemDetail: {},
-    form: {}
+  dpDataElemDetail: {},
+  form: {},
 });
 
 const { dpDataElemDetail, form } = toRefs(data);
-
-/** Form query at the top of the complex details page */
+const detailItems = computed(() => [
+  { label: "标准数据元类目", key: "catName" },
+  { label: "字段类型", key: "columnType" },
+  { label: "类型", key: "type", dictOptions: dp_data_elem_code_type.value },
+]);
+/** 复杂详情页面上方表单查询 */
 function getDpDataElemDetailById() {
-    const _id = id;
-    if (!id || id == -1) return;
-    getDpDataElem(_id).then((response) => {
-        if (!response.data) return;
-        dpDataElemDetail.value = response.data;
-        console.log(dpDataElemDetail.value);
-    });
+  const _id = id;
+  if (!id || id == -1) return;
+  getDpDataElem(_id).then((response) => {
+    if (!response.data) return;
+    dpDataElemDetail.value = response.data;
+    console.log(dpDataElemDetail.value);
+  });
 }
-// Get data when page loads
+// 页面加载时获取数据
 onMounted(() => {
-    getDpDataElemDetailById();
+  getDpDataElemDetailById();
 });
 </script>
 
 <style scoped lang="scss">
 .app-container {
-    margin: 15px 15px 0px 15px;
+  margin: 15px 15px 0px 15px;
 
-    .pagecont-bottom {
-        min-height: calc(100vh - 380px) !important;
-    }
+  .pagecont-bottom {
+    min-height: calc(100vh - 380px) !important;
+  }
 }
 </style>

@@ -179,6 +179,7 @@ export default {
     }
   },
   auditRule: {
+    listHint: '稽查规则用于发现数据质量问题，例如必填项缺失、日期格式错误或主键重复。',
     table: {
       code: '编号',
       name: '规则名称',
@@ -233,6 +234,7 @@ export default {
     }
   },
   cleanRule: {
+    listHint: '清洗规则用于修正和规范数据，例如填充空值、统一日期格式或按主键去重。',
     table: {
       code: '编号',
       name: '规则名称',

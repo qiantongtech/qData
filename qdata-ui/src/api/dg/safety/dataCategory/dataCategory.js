@@ -41,7 +41,6 @@ export function listDataCategoryAll(query) {
   })
 }
 
-
 // Query data classification details
 export function getDataCategory(id) {
   return request({

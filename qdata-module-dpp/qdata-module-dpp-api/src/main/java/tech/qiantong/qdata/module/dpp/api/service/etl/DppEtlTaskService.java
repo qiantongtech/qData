@@ -24,9 +24,19 @@
 
 package tech.qiantong.qdata.module.dpp.api.service.etl;
 
+import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.module.dpp.api.etl.dto.DppEtlNodeInstanceReqDTO;
+import tech.qiantong.qdata.module.dpp.api.etl.dto.DppEtlNodeInstanceRespDTO;
+import tech.qiantong.qdata.module.dpp.api.etl.dto.DppEtlTaskReqDTO;
+import tech.qiantong.qdata.module.dpp.api.etl.dto.DppEtlTaskRespDTO;
+
 import java.util.List;
+import java.util.Map;
 
 public interface DppEtlTaskService {
+
+    /** 判断项目是否存在未删除的研发任务或开发节点，不限制类型及发布状态。 */
+    boolean hasTasksInProject(Long projectId);
 
     /**
      * Check if datasource primary key set is referenced
@@ -43,13 +53,40 @@ public interface DppEtlTaskService {
     int checkTaskIdInAsset(List<Long> assetIdList);
 
     /**
-     * Count tasks under a category and all of its descendants.
+     * 获得数据集成任务分页列表
+     *
+     * @param pageReqVO 分页请求
+     * @return 数据集成任务分页列表
      */
-    long getCountByCatCode(String catCode, List<String> taskTypes);
+    PageResult<DppEtlTaskRespDTO> getDppEtlTaskPage(DppEtlTaskReqDTO pageReqVO);
 
     /**
-     * Count tasks directly associated with a category.
+     * 离线集成和数据开发任务实例
      */
+    PageResult<DppEtlNodeInstanceRespDTO> getDppEtlNodeInstancePage(DppEtlNodeInstanceReqDTO pageReqVO);
+
+
+    /**
+     * 首页接口
+     * @return
+     */
+    List<Map<String, Object>> getTaskCategoryStatistics();
+    List<Map<String, Object>> statisticsByType();
+
+    Long getCountByCatCode(String catCode,List<String> listType);
+
+    /**
+     * 批量统计末级类目下的任务数量，避免按类目逐个查询。
+     */
+    Map<String, Long> getCountByCatCodes(List<String> catCodeList, List<String> listType);
     long getCountByCatId(Long catId, List<String> taskTypes);
 
+    /**
+     * 将老的 CAT_CODE 批量更新成新的 CAT_CODE
+     *
+     * @param oldCatCode 旧分类编码
+     * @param newCatCode 新分类编码
+     * @return 受影响行数
+     */
+    int updateCatCode(String oldCatCode, String newCatCode, List<String> listType);
 }

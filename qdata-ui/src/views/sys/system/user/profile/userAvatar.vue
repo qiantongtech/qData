@@ -25,10 +25,18 @@
 <template>
   <div class="user-info-head" @click="editCropper()">
     <img :src="options.img" :title="td('sys.system.userAvatar.clickToUpload')" class="img-circle img-lg" />
-    <el-dialog :title="title" v-model="open" width="800px" append-to-body @opened="modalOpened" @close="closeDialog">
+    <el-dialog
+      :title="title"
+      v-model="open"
+      width="800px"
+      append-to-body
+      @opened="modalOpened"
+      @close="closeDialog"
+    >
       <el-row>
         <el-col :xs="24" :md="12" :style="{ height: '350px' }">
           <vue-cropper
+            v-if="visible"
             ref="cropper"
             :img="options.img"
             :info="true"
@@ -38,7 +46,6 @@
             :fixedBox="options.fixedBox"
             :outputType="options.outputType"
             @realTime="realTime"
-            v-if="visible"
           />
         </el-col>
         <el-col :xs="24" :md="12" :style="{ height: '350px' }">
@@ -84,8 +91,11 @@
 
 <script setup>
 import useDefaultLang from "@/composables/useDefaultLang";
+
 import "vue-cropper/dist/index.css";
+
 import { VueCropper } from "vue-cropper";
+
 import { uploadAvatar } from "@/api/system/system/user.js";
 import useUserStore from "@/store/system/user.js";
 
@@ -133,7 +143,8 @@ function rotateRight() {
 }
 
 /** Image zoom */
-function changeScale(num) {
+function changeScale(initialNum) {
+  let num = initialNum;
   num = num || 1;
   proxy.$refs.cropper.changeScale(num);
 }

@@ -24,37 +24,34 @@
 
 package tech.qiantong.qdata.module.dg.service.desensitizeRules.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.common.exception.ServiceException;
+import tech.qiantong.qdata.common.utils.MessageUtils;
+import tech.qiantong.qdata.common.utils.StringUtils;
+import tech.qiantong.qdata.common.utils.object.BeanUtils;
+import tech.qiantong.qdata.module.dg.controller.admin.desensitizeRules.vo.DgDesensitizeRulePageReqVO;
+import tech.qiantong.qdata.module.dg.controller.admin.desensitizeRules.vo.DgDesensitizeRuleRespVO;
+import tech.qiantong.qdata.module.dg.controller.admin.desensitizeRules.vo.DgDesensitizeRuleSaveReqVO;
+import tech.qiantong.qdata.module.dg.dal.dataobject.desensitizeRules.DgDesensitizeIntervalDO;
+import tech.qiantong.qdata.module.dg.dal.dataobject.desensitizeRules.DgDesensitizeRuleDO;
+import tech.qiantong.qdata.module.dg.dal.mapper.desensitizeRules.DgDesensitizeIntervalMapper;
+import tech.qiantong.qdata.module.dg.dal.mapper.desensitizeRules.DgDesensitizeRuleMapper;
+import tech.qiantong.qdata.module.dg.service.desensitizeRules.IDgDesensitizeRuleService;
+
+import javax.annotation.Resource;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import tech.qiantong.qdata.common.exception.ServiceException;
-import tech.qiantong.qdata.common.utils.MessageUtils;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import lombok.extern.slf4j.Slf4j;
-import javax.annotation.Resource;
-import tech.qiantong.qdata.common.core.page.PageResult;
-import tech.qiantong.qdata.common.utils.StringUtils;
-import tech.qiantong.qdata.common.utils.object.BeanUtils;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import tech.qiantong.qdata.module.dg.controller.admin.desensitizeRules.vo.DgDesensitizeRulePageReqVO;
-import tech.qiantong.qdata.module.dg.controller.admin.desensitizeRules.vo.DgDesensitizeRuleRespVO;
-import tech.qiantong.qdata.module.dg.controller.admin.desensitizeRules.vo.DgDesensitizeRuleSaveReqVO;
-import tech.qiantong.qdata.module.dg.dal.dataobject.dataCategory.DgDataCategoryDO;
-import tech.qiantong.qdata.module.dg.dal.dataobject.desensitizeRules.DgDesensitizeIntervalDO;
-import tech.qiantong.qdata.module.dg.dal.dataobject.desensitizeRules.DgDesensitizeRuleDO;
-import tech.qiantong.qdata.module.dg.dal.dataobject.whitelist.DgDesensitizeUserRelDO;
-import tech.qiantong.qdata.module.dg.dal.mapper.dataCategory.DgDataCategoryMapper;
-import tech.qiantong.qdata.module.dg.dal.mapper.dataCategoryCat.DgDataCategoryCatMapper;
-import tech.qiantong.qdata.module.dg.dal.mapper.desensitizeRules.DgDesensitizeIntervalMapper;
-import tech.qiantong.qdata.module.dg.dal.mapper.desensitizeRules.DgDesensitizeRuleMapper;
-import tech.qiantong.qdata.module.dg.service.desensitizeRules.IDgDesensitizeRuleService;
 /**
  * Desensitization Rule Service - Business Layer Processing
  *
@@ -70,9 +67,6 @@ public class DgDesensitizeRuleServiceImpl  extends ServiceImpl<DgDesensitizeRule
 
     @Resource
     private DgDesensitizeIntervalMapper dgDesensitizeIntervalMapper;
-
-    @Resource
-    private DgDataCategoryMapper dgDataCategoryMapper;
 
 
     @Override
@@ -137,13 +131,6 @@ public class DgDesensitizeRuleServiceImpl  extends ServiceImpl<DgDesensitizeRule
     @Override
     public DgDesensitizeRuleDO getDgDesensitizeRuleById(Long id) {
         DgDesensitizeRuleDO rule = dgDesensitizeRuleMapper.selectById(id);
-        // Convert the category ID in the rule to category name
-        if(rule.getDataCategoryId() != null){
-            DgDataCategoryDO dgDataCategoryDO = dgDataCategoryMapper.selectById(rule.getDataCategoryId());
-            if(dgDataCategoryDO!=null) {
-                rule.setDataCategoryName(dgDataCategoryDO.getName());
-            }
-        }
         // Query interval list by desensitization rule ID and store in DgDesensitizeRuleDO
         rule.setIntervalList(dgDesensitizeIntervalMapper.selectList(new LambdaQueryWrapper<DgDesensitizeIntervalDO>().eq(DgDesensitizeIntervalDO::getDesensitizeRuleId, id)));
         return rule;

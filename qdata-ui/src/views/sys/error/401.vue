@@ -23,7 +23,7 @@
 -->
 
 <template>
-  <div class="errPage-container">
+  <div class="err-page-container">
     <el-button icon="arrow-left" class="pan-back-btn" @click="back">
       {{ td('common.button.return') }}
     </el-button>
@@ -43,7 +43,12 @@
         </ul>
       </el-col>
       <el-col :span="12">
-        <img :src="errGif" width="313" height="428" alt="Girl has dropped her ice cream.">
+        <img
+          :src="errGif"
+          width="313"
+          height="428"
+          alt="Girl has dropped her ice cream."
+        >
       </el-col>
     </el-row>
   </div>
@@ -51,7 +56,7 @@
 
 <script setup>
 import useDefaultLang from "@/composables/useDefaultLang";
-import errImage from "@/assets/images/system/img-no-access-permission.gif";
+import errImage from "@/assets/common/images/error/img-no-access-permission.gif";
 
 const { td } = useDefaultLang();
 
@@ -69,13 +74,13 @@ function back() {
 </script>
 
 <style lang="scss" scoped>
-.errPage-container {
+.err-page-container {
   width: 800px;
   max-width: 100%;
   margin: 100px auto;
   .pan-back-btn {
     background: #008489;
-    color: #fff;
+    color: var(--qt-text-inverse);
     border: none !important;
   }
   .pan-gif {
@@ -89,11 +94,11 @@ function back() {
   }
   .text-jumbo {
     font-size: 60px;
-    font-weight: 700;
+    font-weight: var(--qt-font-weight-bold);
     color: #484848;
   }
   .list-unstyled {
-    font-size: 14px;
+    font-size: var(--qt-font-size-base);
     li {
       padding-bottom: 5px;
     }

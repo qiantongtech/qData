@@ -27,7 +27,7 @@
   <el-dialog
     v-model="dialogVisible"
     draggable
-    class="medium-dialog"
+    width="min(1200px, 94vw)"
     :class="{ 'max-dialogs-status0': dialogStatus === 0 }"
     :title="dialogTitle"
     destroy-on-close
@@ -42,61 +42,59 @@
       />
     </div>
     <div
-      class="content"
-      style="max-height: 650px; overflow-y: auto; padding-right: 10px"
       v-show="dialogStatus == 1 || dialogStatus == 2"
-      :disabled="dialogStatus == 2"
+      class="content rule-form-content"
     >
-      <el-form ref="formRef" :model="form" :label-position="labelPosition">
-        <div class="h2-title">{{ td('da.qualityTask.ruleSelectorMenu.basicInfo') }}</div>
-        <el-row :gutter="20">
-          <el-col :span="8">
+      <el-form ref="formRef" :model="form" label-width="130px" :label-position="labelPosition">
+        <div class="h2-titles rule-form-heading">{{ td('da.qualityTask.ruleSelectorMenu.basicInfo') }}</div>
+        <el-row :gutter="16">
+          <el-col :span="24" :md="8">
             <el-form-item
+              v-if="type != 3"
               :label="td('da.qualityTask.ruleSelectorMenu.evaluationName')"
               prop="name"
-              v-if="type != 3"
               :rules="[
                 { required: true, message: td('da.qualityTask.ruleSelectorMenu.evaluationNameRequired'), trigger: 'blur' },
               ]"
-             :label-position="labelPosition">
+            >
               <template v-if="!falg">
                 <el-input v-model="form.name" :placeholder="td('da.qualityTask.ruleSelectorMenu.evaluationNamePlaceholder')" />
               </template>
               <div v-else class="form-readonly">{{ form.name || "-" }}</div>
             </el-form-item>
             <el-form-item
+              v-else
               :label="td('da.qualityTask.ruleSelectorMenu.inspectionName')"
               prop="name"
-              v-else
               :rules="[
                 { required: true, message: td('da.qualityTask.ruleSelectorMenu.inspectionNameRequired'), trigger: 'blur' },
               ]"
-             :label-position="labelPosition">
+            >
               <template v-if="!falg">
                 <el-input v-model="form.name" :placeholder="td('da.qualityTask.ruleSelectorMenu.inspectionNamePlaceholder')" />
               </template>
               <div v-else class="form-readonly">{{ form.name || "-" }}</div>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
-            <el-form-item :label="td('da.qualityTask.ruleSelectorMenu.inspectionRuleId')" prop="ruleCode" :label-position="labelPosition">
+          <el-col :span="24" :md="8">
+            <el-form-item :label="td('da.qualityTask.ruleSelectorMenu.inspectionRuleId')" prop="ruleCode">
               <div class="form-readonly">{{ form.ruleCode || "-" }}</div>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
-            <el-form-item :label="td('da.qualityTask.ruleSelectorMenu.inspectionRuleName')" prop="ruleName" :label-position="labelPosition">
+          <el-col :span="24" :md="8">
+            <el-form-item :label="td('da.qualityTask.ruleSelectorMenu.inspectionRuleName')" prop="ruleName">
               <div class="form-readonly">{{ form.ruleName || "-" }}</div>
             </el-form-item>
           </el-col>
         </el-row>
-        <el-row :gutter="20">
-          <el-col :span="8">
-            <el-form-item :label="td('da.qualityTask.ruleSelectorMenu.alarmLevel')" prop="warningLevel" :label-position="labelPosition">
+        <el-row :gutter="16">
+          <el-col :span="24" :md="8">
+            <el-form-item :label="td('da.qualityTask.ruleSelectorMenu.alarmLevel')" prop="warningLevel">
               <template v-if="!falg">
                 <el-select
                   v-model="form.warningLevel"
                   :placeholder="td('da.qualityTask.ruleSelectorMenu.qualityDimensionPlaceholder')"
-                  style="width: 290px"
+                  class="warning-level-select"
                 >
                   <el-option
                     v-for="dict in quality_warning_status"
@@ -115,8 +113,8 @@
               </div>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
-            <el-form-item :label="td('common.texts.status')" prop="status" :label-position="labelPosition">
+          <el-col :span="24" :md="8">
+            <el-form-item :label="td('common.texts.status')" prop="status">
               <el-radio-group v-model="form.status" :disabled="falg">
                 <el-radio :value="'1'">{{ td('da.qualityTask.online') }}</el-radio>
                 <el-radio :value="'0'">{{ td('da.qualityTask.offline') }}</el-radio>
@@ -124,9 +122,9 @@
             </el-form-item>
           </el-col>
         </el-row>
-        <el-row :gutter="20">
+        <el-row>
           <el-col :span="24">
-            <el-form-item :label="td('da.qualityTask.ruleSelectorMenu.ruleDescription')" prop="ruleDescription" :label-position="labelPosition">
+            <el-form-item :label="td('da.qualityTask.ruleSelectorMenu.ruleDescription')" prop="ruleDescription">
               <template v-if="!falg">
                 <el-input
                   type="textarea"
@@ -142,9 +140,9 @@
             </el-form-item>
           </el-col>
         </el-row>
-        <el-row :gutter="20">
+        <el-row>
           <el-col :span="24">
-            <el-form-item :label="td('da.qualityTask.ruleSelectorMenu.errorExample')" prop="errDescription" :label-position="labelPosition">
+            <el-form-item :label="td('da.qualityTask.ruleSelectorMenu.errorExample')" prop="errDescription">
               <template v-if="!falg">
                 <el-input
                   type="textarea"
@@ -160,9 +158,9 @@
             </el-form-item>
           </el-col>
         </el-row>
-        <el-row :gutter="20">
+        <el-row>
           <el-col :span="24">
-            <el-form-item :label="td('da.qualityTask.ruleSelectorMenu.fixSuggestion')" prop="suggestion" :label-position="labelPosition">
+            <el-form-item :label="td('da.qualityTask.ruleSelectorMenu.fixSuggestion')" prop="suggestion">
               <template v-if="!falg">
                 <el-input
                   type="textarea"
@@ -178,9 +176,9 @@
             </el-form-item>
           </el-col>
         </el-row>
-        <el-row :gutter="20">
+        <el-row>
           <el-col :span="24">
-            <el-form-item :label="td('da.qualityTask.ruleSelectorMenu.whereCondition')" prop="whereClause" :label-position="labelPosition">
+            <el-form-item :label="td('da.qualityTask.ruleSelectorMenu.whereCondition')" prop="whereClause">
               <template v-if="!falg">
                 <el-input
                   type="textarea"
@@ -197,9 +195,9 @@
           </el-col>
         </el-row>
         <!-- Rule configuration -->
-        <div class="h2-title">{{ td('da.qualityTask.ruleSelectorMenu.ruleConfig') }}</div>
-        <el-row :gutter="20">
-          <el-col :span="12" class="hasMsg" v-if="type != 3">
+        <div class="h2-titles rule-form-heading">{{ td('da.qualityTask.ruleSelectorMenu.ruleConfig') }}</div>
+        <el-row :gutter="16">
+          <el-col :span="24" :sm="12" class="has-msg" v-if="type != 3">
             <el-form-item
               :label="td('da.qualityTask.ruleSelectorMenu.evaluationTarget')"
               prop="tableName"
@@ -210,7 +208,7 @@
                   trigger: 'change',
                 },
               ]"
-             :label-position="labelPosition">
+            >
               <template v-if="!falg">
                 <el-select
                   v-model="form.tableName"
@@ -241,7 +239,8 @@
             </el-form-item>
           </el-col>
           <el-col
-            :span="12"
+            :span="24"
+            :sm="12"
             v-if="form.ruleType != 'TIME_ORDER_VALIDATION' && type != 3"
           >
             <el-form-item
@@ -254,7 +253,7 @@
                   trigger: 'change',
                 },
               ]"
-             :label-position="labelPosition">
+            >
               <template v-if="!falg">
                 <el-select
                   v-if="isMultipleRuleType"
@@ -304,17 +303,15 @@
           :columnList="columnList"
         />
 
-        <div class="h2-title" v-if="form.ruleType == 'CHARACTER_VALIDATION'">
+        <div class="h2-titles rule-form-heading" v-if="form.ruleType == 'CHARACTER_VALIDATION'">
           {{ td('da.qualityTask.ruleSelectorMenu.sampleCheck') }}
         </div>
-        <el-row :gutter="20" v-if="form.ruleType == 'CHARACTER_VALIDATION'">
-          <el-col :span="12">
-            <el-form-item :label="td('da.qualityTask.ruleSelectorMenu.sampleData')" prop="sampleData" :label-position="labelPosition">
+        <el-row :gutter="16" v-if="form.ruleType == 'CHARACTER_VALIDATION'">
+          <el-col :span="24" :sm="12">
+            <el-form-item :label="td('da.qualityTask.ruleSelectorMenu.sampleData')" prop="sampleData">
               <el-input v-model="title" :placeholder="td('da.qualityTask.ruleSelectorMenu.sampleDataPlaceholder')" />
-              <!-- <span class="msg">Sample must comply with rule; cannot contain special characters if non-compliant</span> -->
-              <div style="margin-top: 6px; display: inline-block">
+              <div v-if="sampleCheckMsg" class="sample-result">
                 <el-tag
-                  v-if="sampleCheckMsg"
                   closable
                   type="warning"
                   @close="sampleCheckMsg = ''"
@@ -324,7 +321,7 @@
               </div>
             </el-form-item>
           </el-col>
-          <el-col :span="11" :offset="1">
+          <el-col :span="24" :sm="11" :sm-offset="1">
             <el-button plain type="primary" @click="handleSampleCheck">
               <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('da.qualityTask.ruleSelectorMenu.monitor') }}
             </el-button>
@@ -335,22 +332,20 @@
     </div>
     <template #footer>
       <template v-if="dialogStatus == 1">
-        <el-button type="warning" v-if="type != 3" @click="handleSpotCheck"
-          >{{ td('da.qualityTask.ruleSelectorMenu.spotCheck') }}</el-button
-        >
-        <el-button @click="handleBack" v-if="!mode">{{ td('common.button.cancel') }}</el-button>
-        <el-button type="primary" @click="handleSave" v-if="!falg"
-          >{{ td('common.button.confirm') }}</el-button
-        >
+        <el-button type="warning" v-if="type != 3" @click="handleSpotCheck">{{ td('da.qualityTask.ruleSelectorMenu.spotCheck') }}</el-button>
+        <el-button type="primary" @click="handleSave" v-if="!falg">{{ td('common.button.confirm') }}</el-button>
+        <el-button v-if="!mode" @click="handleBack">{{ td('common.button.return') }}</el-button>
       </template>
-      <el-button @click="closeDialog" v-else>{{ td('common.button.cancel') }}</el-button>
+      <el-button @click="closeDialog">{{ td('common.button.close') }}</el-button>
     </template>
   </el-dialog>
 </template>
 
 <script setup>
 import useDefaultLang from "@/composables/useDefaultLang"
+
 import { ref, reactive, watch, toRefs } from "vue";
+
 import SideMenu from "./ruleSelectorMenu.vue";
 import SpotCheckDialog from "./spotCheckResult.vue";
 import { getColumnByAssetId } from "@/api/dpp/task/index.js";
@@ -578,7 +573,7 @@ async function fetchColumns() {
         const list = res.data.map((col) => ({
           ...col,
           label:
-            col.columnName + (col.columnComment ? "/" + col.columnComment : ""),
+            col.columnName + (col.columnComment ? " / " + col.columnComment : ""),
         }));
         columnList.value = list;
         columnsCache.set(cacheKey, list);
@@ -811,14 +806,25 @@ defineExpose({ openDialog, closeDialog });
 </script>
 
 <style scoped>
-.blue-text {
-  color: var(--el-color-primary);
+.rule-form-content {
+  max-height: min(650px, 70vh);
+  overflow-y: auto;
+  padding-inline: var(--qt-space-5);
 }
 
-.medium-dialog {
-  width: 800px;
+.rule-form-heading {
+  margin-bottom: var(--qt-space-4);
+}
+
+.warning-level-select {
+  width: min(100%, 290px);
+}
+
+.sample-result {
+  margin-top: var(--qt-space-2);
 }
 </style>
+
 <style>
 .el-dialog.max-dialogs-status0 .el-dialog__body {
   padding: 0 !important;

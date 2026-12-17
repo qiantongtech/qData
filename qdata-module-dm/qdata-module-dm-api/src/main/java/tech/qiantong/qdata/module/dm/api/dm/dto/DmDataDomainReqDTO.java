@@ -24,10 +24,10 @@
 
 package tech.qiantong.qdata.module.dm.api.dm.dto;
 
-import lombok.*;
+import lombok.Data;
 
 /**
- * Data Domain DTO - DM_DATA_DOMAIN
+ * 数据域管理 DTO 对象 DM_DATA_DOMAIN
  *
  * @author FXB
  * @date 2026-03-24
@@ -40,22 +40,22 @@ public class DmDataDomainReqDTO {
     /** ID */
     private Long id;
 
-    /** Name */
+    /** 名称 */
     private String name;
 
-    /** English Abbreviation */
+    /** 英文缩写 */
     private String engName;
 
-    /** Owner User ID */
+    /** 负责人ID */
     private Long ownerUserId;
 
-    /** Description */
+    /** 描述 */
     private String description;
 
-    /** Valid Flag */
+    /** 是否有效 */
     private Boolean validFlag;
 
-    /** Delete Flag */
+    /** 删除标志 */
     private Boolean delFlag;
 
 

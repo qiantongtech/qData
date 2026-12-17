@@ -24,8 +24,8 @@
 
 <template>
   <!-- Field group integrity validation -->
-  <el-form ref="formRef" :model="form" :disabled="false">
-    <el-row :gutter="20">
+  <el-form ref="formRef" :model="form" label-width="130px" :label-position="labelPosition" :disabled="false">
+    <el-row>
       <el-col :span="24">
         <el-form-item :label="td('da.qualityTaskRules.ruleCommon.fieldCompleteness')" prop="fillStrategy">
           <el-radio-group
@@ -34,9 +34,7 @@
             class="rule-half"
           >
             <el-radio :value="'1'">{{ td('da.qualityTaskRules.ruleCommon.mustFillAll') }}</el-radio>
-            <el-radio :value="'2'"
-              >{{ td('da.qualityTaskRules.ruleCommon.fillAllOrNone') }}</el-radio
-            >
+            <el-radio :value="'2'">{{ td('da.qualityTaskRules.ruleCommon.fillAllOrNone') }}</el-radio>
           </el-radio-group>
           <div v-else class="form-readonly">{{ fillStrategyText }}</div>
         </el-form-item>
@@ -47,13 +45,14 @@
 
 <script setup>
 import { reactive, ref, computed } from "vue";
+
 import useDefaultLang from "@/composables/useDefaultLang";
 
 const { td } = useDefaultLang();
 
 const props = defineProps({
-  form: Object,
-  dppQualityTaskObjSaveReqVO: Array,
+  form: { type: Object, default: undefined },
+  dppQualityTaskObjSaveReqVO: { type: Array, default: undefined },
   falg: Boolean,
 });
 
@@ -90,12 +89,13 @@ function validate() {
 
 defineExpose({ validate });
 </script>
+
 <style scoped>
 .rule-half {
   width: 100%;
 }
 .form-readonly {
-  min-height: 32px;
-  line-height: 32px;
+  min-height: var(--qt-control-height);
+  line-height: var(--qt-control-height);
 }
 </style>

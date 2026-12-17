@@ -24,23 +24,19 @@
 
 package tech.qiantong.qdata.module.dm.dal.dataobject.dm;
 
+import com.baomidou.mybatisplus.annotation.*;
 import lombok.*;
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableLogic;
-import com.baomidou.mybatisplus.annotation.TableName;
 import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 /**
- * Theme Domain DO - DM_THEME_DOMAIN
+ * 主题域管理 DO 对象 DM_THEME_DOMAIN
  *
  * @author FXB
  * @date 2026-03-24
  */
 @Data
 @TableName(value = "DM_THEME_DOMAIN")
-// Used for auto-increment primary keys in Oracle, PostgreSQL, Kingbase, DB2, H2 databases. Can be omitted for MySQL and similar databases.
+// 用于 Oracle、PostgreSQL、Kingbase、DB2、H2 数据库的主键自增。如果是 MySQL 等数据库，可不写。
 // @KeySequence("DM_THEME_DOMAIN_seq")
 @Builder
 @NoArgsConstructor
@@ -57,72 +53,99 @@ public class DmThemeDomainDO extends BaseEntity {
     private Long id;
 
     /**
-     * Level Code
+     * 主题域业务编码
      */
     private String code;
 
+    /** 系统维护的层级路径编码 */
+    private String levelCode;
+
+    /** 所属数据板块 ID */
+    private Long dataSectionId;
+
+    /** 负责人联系方式 */
+    private String ownerUserContactNumber;
+
+    /** 数据板块名称 */
+    @TableField(exist = false)
+    private String dataSectionName;
+
+    /** 数据板块图标 */
+    @TableField(exist = false)
+    private String dataSectionIcon;
+
     /**
-     * Name
+     * 名称
      */
     private String name;
 
     /**
-     * English Abbreviation
+     * 英文缩写
      */
     private String engName;
 
     /**
-     * Parent ID
+     * 关联上级ID
      */
     private Long parentId;
 
     /**
-     * Owner User ID
+     * 负责人ID
      */
     private Long ownerUserId;
 
     /**
-     * Data Warehouse Layer ID
+     * 数仓分层ID
      */
     private Long dataLayerId;
 
     /**
-     * Description
+     * 描述
      */
     private String description;
 
     /**
-     * Valid Flag
+     * 是否有效
      */
     private Boolean validFlag;
 
     /**
-     * Delete Flag
+     * 删除标志
      */
     @TableLogic
     private Boolean delFlag;
 
 
     /**
-     * Owner Name
+     * 负责人名称
      */
     @TableField(exist = false)
     private String ownerUserName;
 
     /**
-     * Data Warehouse Layer Name
+     * 数仓分层名称
      */
     @TableField(exist = false)
     private String dataLayerName;
 
     /**
-     * Owner Contact
+     * 负责人联系方式
      */
     @TableField(exist = false)
     private String ownerUserPhoneNumber;
 
     /**
-     * Count
+     * 创建人联系方式
+     */
+    @TableField(exist = false)
+    private String createUserContactNumber;
+
+    /** 直接所属的未删除业务实体数量 */
+    @TableField(exist = false)
+    private Long entityCount;
+
+    /**
+     * 统计数量
      */
     @TableField(exist = false)
     private Long num;

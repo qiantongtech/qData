@@ -39,13 +39,13 @@ qData 是一款面向企业数据团队与个人开发者的开源数据中台�
 
 默认采用轻量化部署，起步参考配置为 **单台服务器、4 核 CPU、8 GiB 内存**。集成单实例 qData、单节点 SeaTunnel Zeta、DolphinScheduler Standalone 及基础服务，无需预先搭建分布式大数据集群，降低部署、使用和运维成本。
 
-### 强大数据研发：从数据同步到生产运维，一站贯通
+### 数据研发贯通，支持 6 类同步场景和 3 类脚本
 
-贯通 **同步、开发、编排、调度与运维**，支持离线/实时、单表/整库同步及 **RDS SQL、Doris SQL、Shell 三类脚本开发**。结合模板复用、任务依赖、运行监控与失败重试，提升数据生产效率与运行可靠性。
+支持 **6 类数据同步场景**：单表离线、单表实时、整库离线、整库实时、离线编排和实时编排。数据开发支持 **RDS SQL、Doris SQL、Shell 3 类脚本**，并提供任务编排、Cron 调度、运行监控和失败重试，覆盖数据开发到运行管理的主要流程。
 
-### 强大数据建模：从业务规划到模型落地，全流程贯通
+### 数据建模贯通，5 个环节从规划走到模型发布
 
-贯通业务规划、数仓分层、逻辑建模、指标定义与模型发布，实现从业务设计到模型落地。通过模型、指标与标准协同，统一数据结构和业务口径，提升模型复用与开发效率。
+贯通 **业务规划、数仓分层、逻辑建模、指标定义、模型发布 5 个环节**，支持 **DIM、DWD、DWS 3 层数仓**及维度、事实、汇总 **3 类核心逻辑模型**。通过模型、指标与数据标准协同，统一数据结构和业务口径；逻辑模型支持一键发布为物理模型。
 
 ### AI 原生：面向数据全流程的智能协作
 
@@ -75,12 +75,9 @@ qData 是一款面向企业数据团队与个人开发者的开源数据中台�
 
 ### 选择部署方式
 
-| 部署方式 | 适用场景 | 资源要求 |
-| --- | --- | --- |
-| [Docker Compose 一键部署](https://docs.qdata.tech/qData/quick/deploy.html) | 快速体验、技术验证 | [查看轻量部署规格](#部署架构对比图) |
-| [Docker Compose 手动部署](https://docs.qdata.tech/qData/deploy/docker-compose-deployment.html) | 自定义组件及部署模式 | 根据启动模式确定 |
-| [源码启动](https://docs.qdata.tech/qData/deploy/build-from-source.html) | 开发调试、二次开发 | [查看开发环境规格](https://docs.qdata.tech/qData/deploy/build-from-source.html) |
-| [自主部署](https://docs.qdata.tech/qData/deploy/manual-deployment/) | 企业生产、个性化部署 | [查看企业部署规格](https://docs.qdata.tech/qData/deploy/server-resource-specifications.html) |
+- **[Docker Compose 本地部署](https://docs.qdata.tech/qData/quick/deploy.html)**。按文档配置并启动完整的本地环境。
+- **[源码启动](https://docs.qdata.tech/qData/deploy/build-from-source.html)**。分别启动后端 `qdata-server` 和前端 `qdata-ui`，适合开发和联调。
+- **[自主部署](https://docs.qdata.tech/qData/deploy/manual-deployment/)**。手动安装、配置和管理各项服务，适合生产环境和个性化配置。
 
 环境要求、安装步骤、组件配置与常见问题，统一查阅[部署指南](https://docs.qdata.tech/qData/deploy/deploy-open-source.html)。
 

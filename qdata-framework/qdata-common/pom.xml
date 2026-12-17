@@ -39,7 +39,22 @@
         Common utilities
     </description>
 
+    <properties>
+        <odps.version>0.57.3-public</odps.version>
+    </properties>
+
     <dependencies>
+        <!-- MaxCompute SDK：用于连接验证和元数据读取。 -->
+        <dependency>
+            <groupId>com.aliyun.odps</groupId>
+            <artifactId>odps-sdk-core</artifactId>
+            <version>${odps.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.aliyun.odps</groupId>
+            <artifactId>odps-sdk-commons</artifactId>
+            <version>${odps.version}</version>
+        </dependency>
 
         <!-- EasyExcel Excel processing tool -->
         <dependency>
@@ -186,7 +201,7 @@
         <dependency>
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-boot-starter</artifactId>
-            <version>3.5.2</version>
+            <version>3.5.7</version>
         </dependency>
 
         <!-- Multiple data sources -->

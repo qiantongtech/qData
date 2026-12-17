@@ -24,118 +24,167 @@
 
 <template>
    <div class="app-container" ref="app-container">
-      <div class="pagecont-top" v-show="showSearch">
-         <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch"
-            >
-            <el-form-item :label="td('sys.monitor.operlog.operAddr')" prop="operIp">
-               <el-input v-model="queryParams.operIp" :placeholder="td('sys.monitor.operlog.operAddrPlaceholder')" clearable class="el-form-input-width"
-                  @keyup.enter="handleQuery" />
-            </el-form-item>
-            <el-form-item :label="td('sys.monitor.operlog.systemModule')" prop="title">
-               <el-input v-model="queryParams.title" :placeholder="td('sys.monitor.operlog.systemModulePlaceholder')" clearable class="el-form-input-width"
-                  @keyup.enter="handleQuery" />
-            </el-form-item>
-            <el-form-item :label="td('sys.monitor.operlog.operPerson')" prop="operName">
-               <el-input v-model="queryParams.operName" :placeholder="td('sys.monitor.operlog.operPersonPlaceholder')" clearable class="el-form-input-width"
-                  @keyup.enter="handleQuery" />
-            </el-form-item>
-            <el-form-item :label="td('sys.monitor.operlog.type')" prop="businessType">
-               <el-select v-model="queryParams.businessType" :placeholder="td('sys.monitor.operlog.operType')" clearable class="el-form-input-width">
-                  <el-option v-for="dict in sys_oper_type" :key="dict.value" :label="dict.label" :value="dict.value" />
-               </el-select>
-            </el-form-item>
-            <el-form-item :label="td('common.texts.status')" prop="status">
-               <el-select v-model="queryParams.status" :placeholder="td('sys.monitor.operlog.operStatus')" clearable class="el-form-input-width">
-                  <el-option v-for="dict in sys_common_status" :key="dict.value" :label="dict.label"
-                     :value="dict.value" />
-               </el-select>
-            </el-form-item>
-            <el-form-item :label="td('sys.monitor.operlog.operTime')" :label-position="labelPosition">
-               <el-date-picker class="el-form-input-width" v-model="dateRange" value-format="YYYY-MM-DD HH:mm:ss"
-                  type="daterange" range-separator="-" :start-placeholder="td('common.form.startDatePlaceholder')" :end-placeholder="td('common.form.endDatePlaceholder')"
-                  :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]"></el-date-picker>
-            </el-form-item>
-            <el-form-item>
-               <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-                  <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-               </el-button>
-               <el-button @click="resetQuery" @mousedown="e => e.preventDefault()">
-                  <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-               </el-button>
-            </el-form-item>
-         </el-form>
-      </div>
-      <div class="pagecont-bottom pagecont-bottoms">
-         <div class="justify-between mb15">
-            <el-row :gutter="10" class="btn-style">
-               <el-col :span="1.5">
-                  <el-button type="danger" plain icon="Delete" :disabled="multiple" @click="handleDelete"
-                     v-hasPermi="['monitor:operlog:remove']">{{ td('common.button.delete') }}</el-button>
-               </el-col>
-               <el-col :span="1.5">
-                  <el-button type="danger" plain icon="Delete" @click="handleClean"
-                     v-hasPermi="['monitor:operlog:remove']">{{ td('sys.monitor.operlog.clearAll') }}</el-button>
-               </el-col>
-               <el-col :span="1.5">
-                  <el-button type="warning" plain icon="Download" @click="handleExport"
-                     v-hasPermi="['monitor:operlog:export']">{{ td('common.button.export') }}</el-button>
-               </el-col>
-            </el-row>
-            <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
-         </div>
-
-         <el-table stripe ref="operlogRef" v-loading="loading" :data="operlogList"
-            @selection-change="handleSelectionChange" :default-sort="defaultSort" @sort-change="handleSortChange">
-            <el-table-column type="selection" width="50" align="center" />
-            <el-table-column :label="td('sys.monitor.operlog.logNo')" align="center" prop="operId" />
-            <el-table-column :label="td('sys.monitor.operlog.systemModule')" align="center" prop="title" :show-overflow-tooltip="{ effect: 'light' }" />
-            <el-table-column :label="td('sys.monitor.operlog.operType')" align="center" prop="businessType">
-               <template #default="scope">
-                  <dict-tag :options="enSysOperType" :value="scope.row.businessType" />
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('sys.monitor.operlog.operPerson')" align="center" width="110" prop="operName"
-               :show-overflow-tooltip="{ effect: 'light' }" sortable="custom"
-               :sort-orders="['descending', 'ascending']" />
-            <el-table-column :label="td('sys.monitor.operlog.operAddr')" align="center" prop="operIp" width="130"
-               :show-overflow-tooltip="{ effect: 'light' }" />
-            <el-table-column :label="td('sys.monitor.operlog.operStatus')" align="center" prop="status">
-               <template #default="scope">
-                  <dict-tag :options="enSysCommonStatus" :value="scope.row.status" />
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('sys.monitor.operlog.operDate')" align="center" prop="operTime" width="180" sortable="custom"
-               :sort-orders="['descending', 'ascending']">
-               <template #default="scope">
-                  <span>{{ parseTime(scope.row.operTime) }}</span>
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('sys.monitor.operlog.costTime')" align="center" prop="costTime" width="110"
-               :show-overflow-tooltip="{ effect: 'light' }" sortable="custom" :sort-orders="['descending', 'ascending']">
-               <template #default="scope">
-                  <span>{{ scope.row.costTime }}{{ td('sys.monitor.operlog.millisecond') }}</span>
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width" fixed="right" width="240">
-               <template #default="scope">
-                  <el-button link type="primary" icon="View" @click="handleView(scope.row, scope.index)"
-                     v-hasPermi="['monitor:operlog:query']">{{ td('sys.monitor.operlog.detail') }}</el-button>
-               </template>
-            </el-table-column>
-            <template #empty>
-               <div class="emptyBg">
-                  <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
-                  <p>{{ td('common.noData') }}</p>
-               </div>
+      <qt-wrap
+        :columns="tableColumns"
+        :table-ref="operlogRef"
+        v-model:show-search="showSearch"
+        :config="{ actions: { table: { columns: false } } }"
+      >
+        <template #search>
+          <qt-search-bar
+            :params="queryParams"
+            ref="queryRef"
+            :config="{ form: { class: 'btn-style' } }"
+            @query="handleQuery"
+            @reset="resetQuery"
+          >
+            <template #fields>
+              <el-form-item :label="td('sys.monitor.operlog.operAddr')" prop="operIp">
+                 <el-input
+                   v-model="queryParams.operIp"
+                   :placeholder="td('sys.monitor.operlog.operAddrPlaceholder')"
+                   clearable
+                   class="el-form-input-width"
+                   @keyup.enter="handleQuery"
+                 />
+              </el-form-item>
+              <el-form-item :label="td('sys.monitor.operlog.systemModule')" prop="title">
+                 <el-input
+                   v-model="queryParams.title"
+                   :placeholder="td('sys.monitor.operlog.systemModulePlaceholder')"
+                   clearable
+                   class="el-form-input-width"
+                   @keyup.enter="handleQuery"
+                 />
+              </el-form-item>
+              <el-form-item :label="td('sys.monitor.operlog.operPerson')" prop="operName">
+                 <el-input
+                   v-model="queryParams.operName"
+                   :placeholder="td('sys.monitor.operlog.operPersonPlaceholder')"
+                   clearable
+                   class="el-form-input-width"
+                   @keyup.enter="handleQuery"
+                 />
+              </el-form-item>
+              <el-form-item :label="td('sys.monitor.operlog.type')" prop="businessType">
+                 <el-select
+                   v-model="queryParams.businessType"
+                   :placeholder="td('sys.monitor.operlog.operType')"
+                   clearable
+                   class="el-form-input-width"
+                 >
+                    <el-option
+                      v-for="dict in sys_oper_type"
+                      :key="dict.value"
+                      :label="dict.label"
+                      :value="dict.value"
+                    />
+                 </el-select>
+              </el-form-item>
+              <el-form-item :label="td('common.texts.status')" prop="status">
+                 <el-select
+                   v-model="queryParams.status"
+                   :placeholder="td('sys.monitor.operlog.operStatus')"
+                   clearable
+                   class="el-form-input-width"
+                 >
+                    <el-option
+                      v-for="dict in sys_common_status"
+                      :key="dict.value"
+                      :label="dict.label"
+                      :value="dict.value"
+                    />
+                 </el-select>
+              </el-form-item>
+              <el-form-item :label="td('sys.monitor.operlog.operTime')" :label-position="labelPosition">
+                 <el-date-picker
+                   class="el-form-input-width"
+                   v-model="dateRange"
+                   value-format="YYYY-MM-DD HH:mm:ss"
+                   type="daterange"
+                   range-separator="-"
+                   :start-placeholder="td('common.form.startDatePlaceholder')"
+                   :end-placeholder="td('common.form.endDatePlaceholder')"
+                   :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]"
+                 ></el-date-picker>
+              </el-form-item>
             </template>
-         </el-table>
+          </qt-search-bar>
+        </template>
+        <template #actions-data>
+          <el-button
+            type="danger"
+            plain
+            icon="Delete"
+            :disabled="multiple"
+            @click="handleDelete"
+            v-hasPermi="['monitor:operlog:remove']"
+          >{{ td('common.button.delete') }}</el-button>
+          <el-button
+            type="danger"
+            plain
+            icon="Delete"
+            @click="handleClean"
+            v-hasPermi="['monitor:operlog:remove']"
+          >{{ td('sys.monitor.operlog.clearAll') }}</el-button>
+          <el-button
+            type="warning"
+            plain
+            icon="Download"
+            @click="handleExport"
+            v-hasPermi="['monitor:operlog:export']"
+          >{{ td('common.button.export') }}</el-button>
+        </template>
+        <qt-table
+          :columns="tableColumns"
+          ref="operlogRef"
+          stripe
+          :data="operlogList"
+          @selection-change="handleSelectionChange"
+          :default-sort="defaultSort"
+          @sort-change="handleSortChange"
+          :refresh="getList"
+          :loading="loading"
+          v-model:page="queryParams.pageNum"
+          v-model:limit="queryParams.pageSize"
+          :total="total"
+          @pagination="getList"
+        >
+          <template #businessType="scope">
+             <qt-dict-tag :options="enSysOperType" :value="scope.row.businessType" />
+          </template>
+          <template #status="scope">
+             <qt-dict-tag :options="enSysCommonStatus" :value="scope.row.status" />
+          </template>
+          <template #costTime="scope">
+             <span>{{ scope.row.costTime }}{{ td('sys.monitor.operlog.millisecond') }}</span>
+          </template>
+          <template #actions="scope">
+             <el-button
+               link
+               type="primary"
+               icon="View"
+               @click="handleView(scope.row, scope.index)"
+               v-hasPermi="['monitor:operlog:query']"
+             >{{ td('sys.monitor.operlog.detail') }}</el-button>
+          </template>
+          <template #empty>
+            <div class="empty-bg">
+              <span class="empty-bg-image" aria-hidden="true"></span>
+              <p>{{ td('common.noData') }}</p>
+            </div>
+          </template>
+        </qt-table>
+      </qt-wrap>
 
-         <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum"
-            v-model:limit="queryParams.pageSize" @pagination="getList" />
-      </div>
-
-      <el-dialog :title="td('sys.monitor.operlog.operLogDetail')" v-model="open" width="800px" :append-to="$refs['app-container']" draggable
-         destroy-on-close>
+      <el-dialog
+        :title="td('sys.monitor.operlog.operLogDetail')"
+        v-model="open"
+        width="800px"
+        :append-to="$refs['app-container']"
+        draggable
+        destroy-on-close
+      >
          <el-form :model="form" label-width="80px" :label-position="labelPosition">
             <el-row :gutter="20">
                <el-col :span="12">
@@ -224,6 +273,8 @@ import { list, delOperlog, cleanOperlog } from "@/api/system/monitor/operlog.js"
 import useDefaultLang from "@/composables/useDefaultLang";
 import enDict from "@/locales/en-US/dict/index.js";
 
+const operlogRef = ref(null);
+
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
 const { sys_oper_type, sys_common_status } = proxy.useDict("sys_oper_type", "sys_common_status");
@@ -296,7 +347,7 @@ function resetQuery() {
    dateRange.value = [];
    proxy.resetForm("queryRef");
    queryParams.value.pageNum = 1;
-   proxy.$refs["operlogRef"].sort(defaultSort.value.prop, defaultSort.value.order);
+   operlogRef.value?.elTableRef.sort(defaultSort.value.prop, defaultSort.value.order);
 }
 
 /** Multiple selection box selected data */
@@ -321,7 +372,7 @@ function handleView(row) {
 /** Delete button action */
 function handleDelete(row) {
    const operIds = row.operId || ids.value;
-   proxy.$modal.confirm(td('sys.monitor.operlog.confirmDelete', { ids: operIds })).then(function () {
+   proxy.$modal.confirm(td('sys.monitor.operlog.confirmDelete', '', { ids: operIds })).then(function () {
       return delOperlog(operIds);
    }).then(() => {
       getList();
@@ -347,7 +398,89 @@ function handleExport() {
 }
 
 getList();
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableColumns = computed(() => reactive([
+  {
+    type: "selection",
+    width: 50,
+    align: "center",
+    minWidth: 50,
+  },
+  {
+    label: unref(td)('sys.monitor.operlog.logNo'),
+    align: "center",
+    prop: "operId",
+  },
+  {
+    label: unref(td)('sys.monitor.operlog.systemModule'),
+    align: "center",
+    prop: "title",
+    showOverflowTooltip: { effect: 'light' },
+  },
+  {
+    label: unref(td)('sys.monitor.operlog.operType'),
+    align: "center",
+    columnKey: "businessType",
+    slot: "businessType",
+  },
+  {
+    label: unref(td)('sys.monitor.operlog.operPerson'),
+    align: "center",
+    width: 110,
+    prop: "operName",
+    showOverflowTooltip: { effect: 'light' },
+    sortable: "custom",
+    sortOrders: ['descending', 'ascending'],
+    minWidth: 110,
+  },
+  {
+    label: unref(td)('sys.monitor.operlog.operAddr'),
+    align: "center",
+    prop: "operIp",
+    width: 130,
+    showOverflowTooltip: { effect: 'light' },
+    minWidth: 130,
+  },
+  {
+    label: unref(td)('sys.monitor.operlog.operStatus'),
+    align: "center",
+    columnKey: "status",
+    slot: "status",
+  },
+  {
+    label: unref(td)('sys.monitor.operlog.operDate'),
+    align: "center",
+    prop: "operTime",
+    width: 180,
+    sortable: "custom",
+    sortOrders: ['descending', 'ascending'],
+    date: "{y}-{m}-{d} {h}:{i}:{s}",
+    minWidth: 180,
+  },
+  {
+    label: unref(td)('sys.monitor.operlog.costTime'),
+    align: "center",
+    prop: "costTime",
+    width: 110,
+    showOverflowTooltip: { effect: 'light' },
+    sortable: "custom",
+    sortOrders: ['descending', 'ascending'],
+    slot: "costTime",
+    minWidth: 110,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 </script>
+
 <style scoped lang="scss">
 .form-readonly {
    width: 100%;

@@ -24,782 +24,652 @@
 
 <template>
   <el-dialog
+    width="60%"
     v-model="visibleDialog"
     draggable
     class="dialog"
     :title="title"
     destroy-on-close
-    width="60%"
     :append-to="$refs['app-container']"
   >
     <el-form
       ref="daDiscoveryTaskRef"
       :model="form"
-      :rules="
-        title == td('dpp.integratioTask.taskDetail', 'Task Details') ? {} : rules
-      "
+      :rules="title == '任务详情' ? {} : rules"
       label-width="146px"
       @submit.prevent
-      :disabled="title == td('dpp.integratioTask.taskDetail', 'Task Details')"
-     :label-position="labelPosition">
-      <div class="h2-title">
-        {{ td("dpp.integratioTask.basicInfo", "Basic Info") }}
-      </div>
-      <el-row :gutter="20">
-        <el-col :span="12">
-          <el-form-item
-            :label="td('dpp.integratioTask.taskName', 'Task Name')"
-            prop="name"
-           :label-position="labelPosition">
-            <el-input
-              v-if="title != td('dpp.integratioTask.taskDetail', 'Task Details')"
-              v-model="form.name"
-              :placeholder="
-                td('dpp.integratioTask.inputTaskName', 'Please enter task name')
-              "
-            />
-            <div class="form-readonly" v-else>{{ form.name }}</div>
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item
-              :label="td('dpp.integratioTask.taskCategory', 'Task Category')"
-              prop="catCode"
-              :label-position="labelPosition">
-            <el-tree-select
-                :default-expanded-keys="defaultExpandedCats"
-                filterable
-                v-model="form.catCode"
-                :data="deptOptions"
-                :props="{ value: 'code', label: 'name', children: 'children' }"
-                value-key="id"
-                :placeholder="
-                td('dpp.integratioTask.selectTaskCategory', 'Please select task category')
-              "
-                check-strictly
-                @node-click="handleNodeClick"
-            />
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item
-              :label="td('dpp.integratioTask.responsiblePerson', 'Responsible Person')"
-              prop="personCharge"
-              :label-position="labelPosition">
-            <el-tree-select
-                filterable
-                v-model="form.personCharge"
-                :data="userList"
-                :props="{
-                value: 'userId',
-                label: 'nickName',
-                children: 'children',
-              }"
-                value-key="ID"
-                :placeholder="
-                td('dpp.integratioTask.selectResponsiblePersonInfo', '任务维护责任人，用于异常跟进和追溯')
-              "
-                check-strictly
-                @change="handleContactChange"
-            />
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item
-              :label="td('dpp.integratioTask.contactNumber', 'Contact Phone')"
-              prop="contactNumber"
-              :label-position="labelPosition">
-            <el-input
-                v-if="title != td('dpp.integratioTask.taskDetail')"
-                v-model="form.contactNumber"
-                :placeholder="
-                td('dpp.integratioTask.inputContactNumberInfo', '责任人联系电话，随责任人自动带出')
-              "
-                disabled
-            >
-            </el-input>
-            <div class="form-readonly" v-else>{{ form.contactNumber }}</div>
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item
-              :label="td('dpp.integratioTask.taskStatus', 'Task Status')"
-              prop="releaseState"
-              :label-position="labelPosition">
-            <el-radio-group
-                v-if="title != td('dpp.integratioTask.taskDetail')"
-                v-model="form.releaseState"
-                class="el-form-input-width"
-            >
-              <el-radio
-                  v-for="dict in dpp_etl_task_status"
-                  :key="dict.value"
-                  :label="dict.value"
-                  :disabled="dict.value == 1"
-              >
-                {{ dict.label }}
-              </el-radio>
-            </el-radio-group>
-            <div class="form-readonly" v-else>
-              {{
-                dpp_etl_task_status.find(
-                    (item) => item.value == form.releaseState
-                )?.label || "-"
-              }}
-            </div>
-          </el-form-item>
-        </el-col>
-      </el-row>
-      <el-row :gutter="20">
-        <el-col :span="24">
-          <el-form-item
-              :label="td('common.texts.description')"
-              prop="description"
-              :label-position="labelPosition">
-            <el-input
-                v-if="title != td('dpp.integratioTask.taskDetail')"
-                v-model="form.description"
-                type="textarea"
-                :placeholder="td('common.form.descriptionPlaceholder')"
-            />
-            <div class="form-readonly" v-else>
-              {{ form.description || "-" }}
-            </div>
-          </el-form-item>
-        </el-col>
-      </el-row>
-
-      <div class="h2-title execution-section-title">
-        {{ td("dpp.integratioTask.executionEngineSetting", "执行设置") }}
-        <p class="form-item-description" style="margin-left: 20px;">
-          {{ td("dpp.integratioTask.executionEngineDescription", "选择任务运行的引擎，不同引擎适用于不同的计算场景与技术栈。") }}
-        </p>
-      </div>
-
-      <el-row :gutter="20">
-        <el-col :span="24">
-          <el-form-item
-              :label="td('dpp.integratioTask.executionEngine', '执行引擎')"
-              prop="taskType"
-              :label-position="labelPosition">
-            <el-radio-group
-                v-if="title != td('dpp.integratioTask.taskDetail', '任务详情')"
-                :model-value="form.taskType"
-                class="engine-card-group"
-                :disabled="props.data.id"
-                @change="handleExecutionEngineChange"
-            >
-              <el-radio
-                  v-for="(item, index) in actuator_type"
-                  :key="index"
-                  :value="item.value"
-                  class="option-card engine-card"
-                  :disabled="item.value === 'FLINK'"
-              >
-                <img
-                    class="option-card__icon engine-card__icon"
-                    :src="getEngineMeta(item.value).icon"
-                    :alt="item.label"
-                />
-
-                <span class="option-card__content">
-                  <span class="option-card__heading">
-                    <span class="option-card__name">{{ item.label }}</span>
-                    <el-tag type="primary" :underline="false" class="task-cat-ellipsis" size="small">
-                      {{ getEngineMeta(item.value).tag || "-" }}
-                    </el-tag>
-                  </span>
-                  <span class="option-card__description">
-                    {{ getEngineMeta(item.value).description }}
-                  </span>
-                </span>
-              </el-radio>
-            </el-radio-group>
-            <div class="form-readonly" v-else>{{ form.taskType || "-" }}</div>
-          </el-form-item>
-        </el-col>
-      </el-row>
-      <el-row :gutter="20" class="engine-config-grid">
-        <template v-if="form.taskType == 'DATAX'">
-          <el-col :span="12">
-            <el-form-item
-                :label="td('dpp.integratioTask.dataXJvmXms', 'JVM初始内存')"
-                prop="dataXJvmXms"
-                :label-position="labelPosition"
-            >
-              <el-input
-                  v-if="title != td('dpp.integratioTask.taskDetail', '任务详情')"
-                  v-model="dataXJvmXmsInput"
-                  inputmode="numeric"
-                  :placeholder="td('dpp.integratioTask.inputDataXJvmXms', '请输入JVM初始内存')"
-              >
-                <template #append>MB</template>
-              </el-input>
-              <div class="form-readonly" v-else>
-                {{ formatDataXMemoryMb(form.dataXJvmXms) }}
-              </div>
-              <p class="form-item-description">
-                {{ td("dpp.integratioTask.dataXJvmXmsDescription", "DataX 进程启动时申请的 JVM 堆内存") }}
-              </p>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-                :label="td('dpp.integratioTask.dataXJvmXmx', 'JVM最大内存')"
-                prop="dataXJvmXmx"
-                :label-position="labelPosition"
-            >
-              <el-input
-                  v-if="title != td('dpp.integratioTask.taskDetail', '任务详情')"
-                  v-model="dataXJvmXmxInput"
-                  inputmode="numeric"
-                  :placeholder="td('dpp.integratioTask.inputDataXJvmXmx', '请输入JVM最大内存')"
-              >
-                <template #append>MB</template>
-              </el-input>
-              <div class="form-readonly" v-else>
-                {{ formatDataXMemoryMb(form.dataXJvmXmx) }}
-              </div>
-              <p class="form-item-description">
-                {{ td("dpp.integratioTask.dataXJvmXmxDescription", "DataX 进程可使用的 JVM 最大堆内存") }}
-              </p>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-                :label="td('dpp.integratioTask.dataXChannel', 'Channel并发数')"
-                prop="dataXChannel"
-                :label-position="labelPosition"
-            >
-              <el-input-number
-                  v-if="title != td('dpp.integratioTask.taskDetail', '任务详情')"
-                  v-model="form.dataXChannel"
-                  controls-position="right"
-                  :min="1"
-                  :max="128"
-                  style="width: 100%"
-              />
-              <div class="form-readonly" v-else>
-                {{ form.dataXChannel ?? "-" }}
-              </div>
-              <p class="form-item-description">
-                {{ td("dpp.integratioTask.dataXChannelDescription", "Reader 与 Writer 同时运行的数据传输通道数") }}
-              </p>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-                :label="td('dpp.integratioTask.dataXByteSpeed', '字节限速')"
-                prop="dataXByteSpeed"
-                :label-position="labelPosition"
-            >
-              <el-input-number
-                  v-if="title != td('dpp.integratioTask.taskDetail', '任务详情')"
-                  v-model="form.dataXByteSpeed"
-                  controls-position="right"
-                  :min="0"
-                  style="width: 100%"
-              />
-              <div class="form-readonly" v-else>
-                {{ form.dataXByteSpeed ?? "-" }}
-              </div>
-              <p class="form-item-description">
-                {{ td("dpp.integratioTask.dataXByteSpeedDescription", "每秒最大传输字节数，0 表示不限速") }}
-              </p>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-                :label="td('dpp.integratioTask.dataXRecordSpeed', '记录限速')"
-                prop="dataXRecordSpeed"
-                :label-position="labelPosition"
-            >
-              <el-input-number
-                  v-if="title != td('dpp.integratioTask.taskDetail', '任务详情')"
-                  v-model="form.dataXRecordSpeed"
-                  controls-position="right"
-                  :min="0"
-                  style="width: 100%"
-              />
-              <div class="form-readonly" v-else>
-                {{ form.dataXRecordSpeed ?? "-" }}
-              </div>
-              <p class="form-item-description">
-                {{ td("dpp.integratioTask.dataXRecordSpeedDescription", "每秒最大传输记录数，0 表示不限速") }}
-              </p>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-                :label="td('dpp.integratioTask.dataXErrorLimit', '脏数据上限')"
-                prop="dataXErrorLimit"
-                :label-position="labelPosition"
-            >
-              <el-input-number
-                  v-if="title != td('dpp.integratioTask.taskDetail', '任务详情')"
-                  v-model="form.dataXErrorLimit"
-                  controls-position="right"
-                  :min="0"
-                  style="width: 100%"
-              />
-              <div class="form-readonly" v-else>
-                {{ form.dataXErrorLimit ?? "-" }}
-              </div>
-              <p class="form-item-description">
-                {{ td("dpp.integratioTask.dataXErrorLimitDescription", "允许的最大脏数据条数，超过后任务失败") }}
-              </p>
-            </el-form-item>
-          </el-col>
-        </template>
-        <template v-if="form.taskType == 'SPARK'">
-          <el-col :span="12">
-            <el-form-item
-                :label="td('dpp.integratioTask.driverCores', 'Driver Cores')"
-                prop="driverCores"
-                :label-position="labelPosition">
-              <el-input-number
-                  v-if="title != td('dpp.integratioTask.taskDetail', 'Task Details')"
-                  :placeholder="
-                  td(
-                    'dpp.integratioTask.inputDriverCores',
-                    'Please enter driver cores'
-                  )
-                "
-                  v-model="form.driverCores"
-                  controls-position="right"
-                  :min="0"
-                  style="width: 100%"
-              />
-              <div class="form-readonly" v-else>
-                {{ form.driverCores || "-" }}
-              </div>
-              <p class="form-item-description">
-                {{ td("dpp.integratioTask.driverCoresDescription", "Spark Driver 使用的 CPU 核心数") }}
-              </p>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-                :label="td('dpp.integratioTask.driverMemory', 'Driver Memory')"
-                prop="driverMemory"
-                :label-position="labelPosition">
-              <el-input
-                  v-if="title != td('dpp.integratioTask.taskDetail', 'Task Details')"
-                  v-model="form.driverMemory"
-                  :placeholder="
-                  td(
-                    'dpp.integratioTask.inputDriverMemory',
-                    'Please enter driver memory'
-                  )
-                "
-                  style="width: 100%"
-              >
-              </el-input>
-              <div class="form-readonly" v-else>
-                {{ form.driverMemory || "-" }}
-              </div>
-              <p class="form-item-description">
-                {{ td("dpp.integratioTask.driverMemoryDescription", "Spark Driver 可使用的内存大小") }}
-              </p>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-                :label="td('dpp.integratioTask.executorCount', 'Executor Count')"
-                prop="numExecutors"
-                :label-position="labelPosition">
-              <el-input-number
-                  v-if="title != td('dpp.integratioTask.taskDetail', 'Task Details')"
-                  :placeholder="
-                  td(
-                    'dpp.integratioTask.inputExecutorCount',
-                    'Please enter executor count'
-                  )
-                "
-                  v-model="form.numExecutors"
-                  controls-position="right"
-                  style="width: 100%"
-                  :min="0"
-              />
-              <div class="form-readonly" v-else>
-                {{ form.numExecutors || "-" }}
-              </div>
-              <p class="form-item-description">
-                {{ td("dpp.integratioTask.executorCountDescription", "Spark Executor 的进程数量") }}
-              </p>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-                :label="td('dpp.integratioTask.executorMemory', 'Executor Memory')"
-                prop="executorMemory"
-                :label-position="labelPosition">
-              <el-input
-                  v-if="title != td('dpp.integratioTask.taskDetail', 'Task Details')"
-                  v-model="form.executorMemory"
-                  :placeholder="
-                  td(
-                    'dpp.integratioTask.inputExecutorMemory',
-                    'Please enter executor memory'
-                  )
-                "
-                  style="width: 100%"
-              >
-              </el-input>
-              <div class="form-readonly" v-else>
-                {{ form.executorMemory || "-" }}
-              </div>
-              <p class="form-item-description">
-                {{ td("dpp.integratioTask.executorMemoryDescription", "单个 Spark Executor 的内存大小") }}
-              </p>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-                :label="td('dpp.integratioTask.executorCores', 'Executor Cores')"
-                prop="executorCores"
-                :label-position="labelPosition">
-              <el-input-number
-                  v-if="title != td('dpp.integratioTask.taskDetail', 'Task Details')"
-                  :placeholder="
-                  td(
-                    'dpp.integratioTask.inputExecutorCores',
-                    'Please enter executor cores'
-                  )
-                "
-                  v-model="form.executorCores"
-                  controls-position="right"
-                  style="width: 100%"
-                  :min="0"
-              />
-              <div class="form-readonly" v-else>
-                {{ form.executorCores || "-" }}
-              </div>
-              <p class="form-item-description">
-                {{ td("dpp.integratioTask.executorCoresDescription", "单个 Executor 使用的 CPU 核心数") }}
-              </p>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-                :label="td('dpp.integratioTask.yarnQueue', 'Yarn Queue')"
-                prop="yarnQueue"
-                :label-position="labelPosition">
-              <el-input
-                  v-if="title != td('dpp.integratioTask.taskDetail', 'Task Details')"
-                  v-model="form.yarnQueue"
-                  :placeholder="
-                  td(
-                    'dpp.integratioTask.inputYarnQueue',
-                    'Please enter Yarn queue (optional)'
-                  )
-                "
-              >
-              </el-input>
-              <div class="form-readonly" v-else>
-                {{ form.yarnQueue || "-" }}
-              </div>
-              <p class="form-item-description">
-                {{ td("dpp.integratioTask.yarnQueueDescription", "Spark 作业提交使用的 Yarn 资源队列") }}
-              </p>
-            </el-form-item>
-          </el-col>
-        </template>
-      </el-row>
-
-      <div class="h2-title scheduler-section-title">
-        {{ td("dpp.integratioTask.schedulerSetting", "调度设置") }}
-        <p class="form-item-description" style="margin-left: 20px;">
-          {{ td("dpp.integratioTask.schedulerDescription", "设置任务的调度周期及调度系统。") }}
-        </p>
-      </div>
-
-      <el-row :gutter="20">
-        <el-col :span="24">
-          <el-form-item
-              :label="td('dpp.integratioTask.schedulerSystem', '调度系统')"
-              prop="scheduler"
-              :label-position="labelPosition"
+      :disabled="title == '任务详情'"
+      class="column-form"
+    >
+      <div class="h2-title row-full">基本信息</div>
+      <el-form-item label="任务类目" prop="catCode">
+        <el-tree-select
+          :default-expanded-keys="defaultExpandedCats"
+          filterable
+          v-model="form.catCode"
+          :data="deptOptions"
+          :props="{ value: 'code', label: 'name', children: 'children' }"
+          value-key="id"
+          placeholder="请选择任务类目"
+          check-strictly
+          @node-click="handleNodeClick"
+        />
+      </el-form-item>
+      <el-form-item label="任务名称" prop="name">
+        <el-input
+          v-if="title != '任务详情'"
+          v-model="form.name"
+          :placeholder="
+            props.mode === 'stream'
+              ? '建议格式：业务域_实时源端到目标端_表名'
+              : '建议格式：业务域_源端到目标端_表名'
+          "
+          maxlength="50个字符"
+        />
+        <div class="form-readonly" v-else>{{ form.name }}</div>
+      </el-form-item>
+      <el-form-item
+        label="责任人"
+        prop="personCharge"
+        tip="任务维护责任人，用于异常跟进和追溯"
+      >
+        <el-tree-select
+          filterable
+          v-model="form.personCharge"
+          :data="userList"
+          :props="{
+            value: 'userId',
+            label: 'nickName',
+            children: 'children',
+          }"
+          value-key="ID"
+          placeholder="请选择责任人"
+          check-strictly
+          @change="handleContactChange"
+        />
+      </el-form-item>
+      <el-form-item
+        label="联系电话"
+        prop="contactNumber"
+        tip="责任人联系电话，随责任人自动带出"
+      >
+        <el-input
+          v-if="title != '任务详情'"
+          v-model="form.contactNumber"
+          placeholder="请输入联系电话"
+          disabled
+        >
+        </el-input>
+        <div class="form-readonly" v-else>{{ form.contactNumber }}</div>
+      </el-form-item>
+      <el-form-item label="任务状态" prop="releaseState">
+        <el-radio-group
+          v-if="title != '任务详情'"
+          v-model="form.releaseState"
+          class="el-form-input-width"
+        >
+          <el-radio
+            v-for="dict in statusOptions"
+            :key="dict.value"
+            :label="dict.value"
+            :disabled="dict.value == 1"
           >
-            <el-radio-group
-                v-if="title != td('dpp.integratioTask.taskDetail')"
-                class="scheduler-card-group"
-                :model-value="form.scheduler"
-                @change="handleSchedulerChange"
-            >
-              <el-radio
-                  v-for="(item, index) in scheduler_type"
-                  :key="index"
-                  :value="item.value"
-                  class="option-card"
-              >
-                <img
-                    class="option-card__icon scheduler-card__icon"
-                    :src="getSchedulerMeta(item.value).icon"
-                    :alt="item.label"
-                />
-                <span class="option-card__content">
-                  <span class="option-card__heading">
-                    <span class="option-card__name">{{ item.label }}</span>
-                    <el-tag type="primary" :underline="false" class="task-cat-ellipsis" size="small">
-                      {{ getSchedulerMeta(item.value).tag || "-" }}
-                    </el-tag>
-                  </span>
-                  <span class="option-card__description">
-                    {{ getSchedulerMeta(item.value).description }}
-                  </span>
-                </span>
-              </el-radio>
-            </el-radio-group>
-            <div class="form-readonly" v-else>{{ form.scheduler || "-" }}</div>
-          </el-form-item>
-        </el-col>
-      </el-row>
-      <el-row :gutter="20">
-        <el-col :span="12">
-          <el-form-item
-              :label="td('dpp.integratioTask.scheduleCycle', '调度周期')"
-              prop="crontab"
-              :label-position="labelPosition">
-            <el-input
-                v-if="title != td('dpp.integratioTask.taskDetail')"
-                v-model="form.crontab"
-                :placeholder="
-                td('dpp.integratioTask.selectScheduleCycle', '请选择调度周期')
-              "
-            >
-              <template #append>
-                <el-button
-                    type="primary"
-                    @click="handleShowCron"
-                    style="background-color: #2666fb; color: #fff"
-                >
-                  {{ td("dpp.integratioTask.configure", "配置") }}
-                  <i class="el-icon-time el-icon--right"></i>
-                </el-button>
-              </template>
-            </el-input>
-            <div class="form-readonly" v-else>{{ form.crontab }}</div>
-            <p
-                v-if="showCrontabDescription"
-                class="form-item-description"
-            >
-              {{ td("dpp.integratioTask.scheduleCycleDescription", "定义任务自动触发的时间和频率") }}
-            </p>
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item
-              :label="td('dpp.integratioTask.workerGroup', 'Worker分组')"
-              prop="workerGroup"
-              :label-position="labelPosition">
-            <el-input
-                v-if="title != td('dpp.integratioTask.taskDetail', '任务详情')"
-                v-model="form.workerGroup"
-                :placeholder="
-                td('dpp.integratioTask.inputWorkerGroup', '请输入Worker分组')
-              "
-                disabled
-            />
-            <div class="form-readonly" v-else>
-              {{ form.workerGroup ?? "-" }}
-            </div>
-            <p class="form-item-description">
-              {{ td("dpp.integratioTask.workerGroupDescription", "指定承载任务的 Worker 节点分组") }}
-            </p>
-          </el-form-item>
-        </el-col>
-      </el-row>
+            {{ dict.label }}
+          </el-radio>
+        </el-radio-group>
+        <div class="form-readonly" v-else>
+          {{
+            dpp_etl_task_status.find((item) => item.value == form.releaseState)
+              ?.label || "-"
+          }}
+        </div>
+      </el-form-item>
+      <el-form-item label="描述" prop="description" class="row-full">
+        <el-input
+          v-if="title != '任务详情'"
+          v-model="form.description"
+          type="textarea"
+          maxlength="256个字符"
+          show-word-limit
+          placeholder="请输入描述"
+        />
+        <div class="form-readonly textarea" v-else>
+          {{ form.description || "-" }}
+        </div>
+      </el-form-item>
 
-      <div class="h2-title">
-        {{ td("dpp.integratioTask.attributeInfo", "运行策略") }}
-        <p class="form-item-description" style="margin-left: 20px;">
-          {{ td("dpp.integratioTask.attributeDescription", "配置任务运行时的容错策略。") }}
-        </p>
+      <div class="h2-title row-full">
+        执行设置
+        <span class="form-item-description">
+          选择任务运行的引擎，不同引擎适用于不同的计算场景与技术栈。
+        </span>
       </div>
-      <el-row :gutter="20">
-        <el-col :span="12">
-          <el-form-item
-            :label="td('dpp.integratioTask.taskPriority', '任务优先级')"
-            prop="taskPriority"
-           :label-position="labelPosition">
-            <el-select
-              v-if="title != td('dpp.integratioTask.taskDetail', '任务详情')"
-              clearable
-              v-model="form.taskPriority"
-              :placeholder="
-                td('dpp.integratioTask.selectTaskPriority', '请选择任务优先级')
-              "
-            >
-              <el-option
-                v-for="(item, index) in dpp_etl_task_priority"
-                :key="index"
-                :label="item.label"
-                :value="item.value"
-              />
-            </el-select>
-            <div class="form-readonly" v-else>
-              {{
-                dpp_etl_task_priority.find(
-                  (item) => item.value == form.taskPriority
-                )?.label || "-"
-              }}
-            </div>
-            <p class="form-item-description">
-              {{ td("dpp.integratioTask.taskPriorityDescription", "用于资源竞争时确定任务调度顺序，优先级越高越优先执行") }}
-            </p>
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item
-            :label="td('dpp.integratioTask.failRetryTimes', '失败重试次数')"
-            prop="failRetryTimes"
-           :label-position="labelPosition">
-            <el-input
-              v-if="title != td('dpp.integratioTask.taskDetail', '任务详情')"
-              type="number"
-              v-model="form.failRetryTimes"
-              :placeholder="
-                td(
-                  'dpp.integratioTask.inputFailRetryTimes',
-                  '请输入失败重试次数'
-                )
-              "
-            >
-              <template #append>{{
-                td("dpp.integratioTask.times", "次")
-              }}</template>
-            </el-input>
-            <div class="form-readonly" v-else>
-              {{ form.failRetryTimes || "-" }}
-            </div>
-            <p class="form-item-description">
-              {{ td("dpp.integratioTask.failRetryTimesDescription", "定义任务失败后的最大自动重试次数") }}
-            </p>
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item
-            :label="td('dpp.integratioTask.failRetryInterval', '失败重试间隔')"
-            prop="failRetryInterval"
-           :label-position="labelPosition">
-            <el-input
-              v-if="title != td('dpp.integratioTask.taskDetail', '任务详情')"
-              type="number"
-              v-model="form.failRetryInterval"
-              :placeholder="
-                td(
-                  'dpp.integratioTask.inputFailRetryInterval',
-                  '请输入失败重试间隔'
-                )
-              "
-            >
-              <template #append>{{
-                td("dpp.integratioTask.minutes", "分")
-              }}</template>
-            </el-input>
-            <div class="form-readonly" v-else>
-              {{ form.failRetryInterval || "-" }}
-            </div>
-            <p class="form-item-description">
-              {{ td("dpp.integratioTask.failRetryIntervalDescription", "定义相邻两次失败重试的间隔分钟数") }}
-            </p>
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item
-            :label="td('dpp.integratioTask.delayExecutionTime', '延迟执行时间')"
-            prop="delayTime"
-           :label-position="labelPosition">
-            <el-input
-              v-if="title != td('dpp.integratioTask.taskDetail', '任务详情')"
-              type="number"
-              v-model="form.delayTime"
-              :placeholder="
-                td('dpp.integratioTask.inputDelayTime', '请输入延迟执行时间')
-              "
-            >
-              <template #append>分</template>
-            </el-input>
-            <div class="form-readonly" v-else>{{ form.delayTime || "-" }}</div>
-            <p class="form-item-description">
-              {{ td("dpp.integratioTask.delayExecutionTimeDescription", "定义调度触发后的延迟执行分钟数") }}
-            </p>
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item
-              :label="td('dpp.integratioTask.executionStrategy', '执行策略')"
-              prop="executionType"
-              :label-position="labelPosition">
-            <el-select
-                v-if="title != td('dpp.integratioTask.taskDetail')"
-                class="el-form-input-width"
-                v-model="form.executionType"
-                :placeholder="
-                td(
-                  'dpp.integratioTask.selectExecutionStrategy',
-                  '请选择执行策略'
-                )
-              "
-                style="width: 100%"
-            >
-              <el-option
-                  v-for="dict in dpp_etl_task_execution_type"
-                  :key="dict.value"
-                  :label="dict.label"
-                  :value="dict.value"
-              ></el-option>
-            </el-select>
-            <div class="form-readonly" v-else>
-              {{
-                dpp_etl_task_execution_type.find(
-                    (item) => item.value == form.executionType
-                )?.label || "-"
-              }}
-            </div>
-            <p class="form-item-description">
-              {{ td("dpp.integratioTask.executionStrategyDescription", "定义任务节点的执行组织方式") }}
-            </p>
-          </el-form-item>
-        </el-col>
-      </el-row>
+      <qt-form-item label="执行引擎" prop="taskType" class="row-full">
+        <OptionCardGroup
+          v-if="title != '任务详情'"
+          v-model="form.taskType"
+          type="engine"
+          :mode="props.mode"
+          :options="actuatorOptions"
+        />
+        <div class="form-readonly" v-else>{{ form.taskType || "-" }}</div>
+      </qt-form-item>
 
-      <!-- <el-row :gutter="20">
-        <el-col :span="24">
-          <el-form-item :label="t('common.texts.remark')" prop="remark" :label-position="labelPosition">
-            <el-input v-model="form.remark" type="textarea" :placeholder="td('common.form.remarkPlaceholder')" />
-          </el-form-item>
-        </el-col>
-      </el-row> -->
+      <qt-form-item
+        v-if="props.mode !== 'stream' && title !== '任务详情'"
+        label="预计同步数据量"
+        class="row-full"
+        tip="选择预计同步数据量将自动匹配当前引擎资源参数。"
+      >
+        <el-select
+          :model-value="syncVolume"
+          :loading="syncDictLoading"
+          :disabled="syncDictLoading || syncVolumeApplying"
+          clearable
+          placeholder="请选择预计同步数据量"
+          :no-data-text="syncDictMessage || '当前引擎暂无资源预设，请手动配置'"
+          @change="changeSyncVolume"
+        >
+          <el-option
+            v-for="item in syncVolumeOptions"
+            :key="item.key"
+            :label="item.label"
+            :value="item.key"
+          />
+        </el-select>
+      </qt-form-item>
+
+      <template v-if="form.taskType == 'DATAX'">
+        <qt-form-item
+          label="JVM初始内存"
+          prop="xms"
+          tip="DataX 进程启动时申请的 JVM 堆内存"
+        >
+          <el-input
+            v-if="title != '任务详情'"
+            v-model="xmsInput"
+            inputmode="numeric"
+            placeholder="请输入JVM初始内存"
+          >
+            <template #append>MB</template>
+          </el-input>
+          <div class="form-readonly" v-else>
+            {{ formatDataXMemoryMb(form.xms) }}
+          </div>
+        </qt-form-item>
+        <qt-form-item
+          label="JVM最大内存"
+          prop="xmx"
+          tip="DataX 进程可使用的 JVM 最大堆内存"
+        >
+          <el-input
+            v-if="title != '任务详情'"
+            v-model="xmxInput"
+            inputmode="numeric"
+            placeholder="请输入JVM最大内存"
+          >
+            <template #append>MB</template>
+          </el-input>
+          <div class="form-readonly" v-else>
+            {{ formatDataXMemoryMb(form.xmx) }}
+          </div>
+        </qt-form-item>
+        <qt-form-item
+          label="Channel并发数"
+          prop="dataXChannel"
+          tip="Reader 与 Writer 同时运行的数据传输通道数"
+        >
+          <el-input-number
+            v-if="title != '任务详情'"
+            v-model="form.dataXChannel"
+            controls-position="right"
+            :min="1"
+            :max="128"
+            style="width: 100%"
+          />
+          <div class="form-readonly" v-else>
+            {{ form.dataXChannel ?? "-" }}
+          </div>
+        </qt-form-item>
+        <qt-form-item
+          label="字节限速"
+          prop="dataXByteSpeed"
+          tip="每秒最大传输字节数，0 表示不限速"
+        >
+          <el-input-number
+            v-if="title != '任务详情'"
+            v-model="form.dataXByteSpeed"
+            controls-position="right"
+            :min="0"
+            style="width: 100%"
+          />
+          <div class="form-readonly" v-else>
+            {{ form.dataXByteSpeed ?? "-" }}
+          </div>
+        </qt-form-item>
+        <qt-form-item
+          label="记录限速"
+          prop="dataXRecordSpeed"
+          tip="每秒最大传输记录数，0 表示不限速"
+        >
+          <el-input-number
+            v-if="title != '任务详情'"
+            v-model="form.dataXRecordSpeed"
+            controls-position="right"
+            :min="0"
+            style="width: 100%"
+          />
+          <div class="form-readonly" v-else>
+            {{ form.dataXRecordSpeed ?? "-" }}
+          </div>
+        </qt-form-item>
+        <qt-form-item
+          label="脏数据上限"
+          prop="dataXErrorLimit"
+          tip="允许的最大脏数据条数，超过后任务失败"
+        >
+          <el-input-number
+            v-if="title != '任务详情'"
+            v-model="form.dataXErrorLimit"
+            controls-position="right"
+            :min="0"
+            style="width: 100%"
+          />
+          <div class="form-readonly" v-else>
+            {{ form.dataXErrorLimit ?? "-" }}
+          </div>
+        </qt-form-item>
+      </template>
+      <template v-if="form.taskType == 'FLINK'">
+        <qt-form-item
+          label="JobManager内存数"
+          prop="jobManagerMemory"
+          tip="主控节点内存大小，如 1G、2G"
+        >
+          <el-input
+            v-if="title != '任务详情'"
+            v-model="form.jobManagerMemory"
+            placeholder="请输入JobManager内存数"
+          >
+          </el-input>
+          <div class="form-readonly" v-else>
+            {{ form.jobManagerMemory || "-" }}
+          </div>
+        </qt-form-item>
+        <qt-form-item
+          label="TaskManager内存数"
+          prop="taskManagerMemory"
+          tip="工作节点内存大小，如 2G、4G"
+        >
+          <el-input
+            v-if="title != '任务详情'"
+            v-model="form.taskManagerMemory"
+            placeholder="请输入TaskManager内存数"
+          >
+          </el-input>
+          <div class="form-readonly" v-else>
+            {{ form.taskManagerMemory || "-" }}
+          </div>
+        </qt-form-item>
+        <qt-form-item
+          label="Slot数量"
+          prop="slot"
+          tip="单节点任务槽数，建议设为CPU核数"
+        >
+          <el-input-number
+            v-if="title != '任务详情'"
+            placeholder="请输入Slot数量"
+            v-model="form.slot"
+            controls-position="right"
+            :min="0"
+            style="width: 100%"
+          />
+          <div class="form-readonly" v-else>{{ form.slot || "-" }}</div>
+        </qt-form-item>
+        <qt-form-item
+          label="TaskManager数量"
+          prop="taskManager"
+          tip="运行任务的工作节点总数"
+        >
+          <el-input
+            v-if="title != '任务详情'"
+            v-model="form.taskManager"
+            placeholder="请输入TaskManager数量"
+            style="width: 100%"
+          >
+          </el-input>
+          <div class="form-readonly" v-else>
+            {{ form.taskManager || "-" }}
+          </div>
+        </qt-form-item>
+        <qt-form-item
+          label="并行度"
+          prop="parallelism"
+          tip="全局并发数，建议 ≤ 节点数×Slot数"
+        >
+          <el-input-number
+            v-if="title != '任务详情'"
+            placeholder="请输入并行度"
+            v-model="form.parallelism"
+            controls-position="right"
+            :min="0"
+            style="width: 100%"
+          />
+          <div class="form-readonly" v-else>
+            {{ form.parallelism || "-" }}
+          </div>
+        </qt-form-item>
+        <qt-form-item
+          label="Yarn队列"
+          prop="yarnQueue"
+          tip="Flink使用的Yarn队列，默认default"
+        >
+          <el-input
+            v-if="title != '任务详情'"
+            v-model="form.yarnQueue"
+            placeholder="请输入Yarn队列(选填)"
+          >
+          </el-input>
+          <div class="form-readonly" v-else>
+            {{ form.yarnQueue || "-" }}
+          </div>
+        </qt-form-item>
+      </template>
+      <template v-if="form.taskType == 'SPARK'">
+        <qt-form-item
+          label="Driver核心数"
+          prop="driverCores"
+          tip="定义任务节点的执行组织方式"
+        >
+          <el-input-number
+            v-if="title != '任务详情'"
+            placeholder="请输入Driver核心数"
+            v-model="form.driverCores"
+            controls-position="right"
+            :min="0"
+            style="width: 100%"
+          />
+          <div class="form-readonly" v-else>
+            {{ form.driverCores || "-" }}
+          </div>
+        </qt-form-item>
+        <qt-form-item
+          label="Driver内存数"
+          prop="driverMemory"
+          tip="单个 Spark Executor 的内存大小"
+        >
+          <el-input
+            v-if="title != '任务详情'"
+            v-model="form.driverMemory"
+            placeholder="请输入Driver内存数"
+            style="width: 100%"
+          >
+          </el-input>
+          <div class="form-readonly" v-else>
+            {{ form.driverMemory || "-" }}
+          </div>
+        </qt-form-item>
+        <qt-form-item
+          label="Executor数量"
+          prop="numExecutors"
+          tip="Spark Executor 的进程数量"
+        >
+          <el-input-number
+            v-if="title != '任务详情'"
+            placeholder="请输入Executor数量"
+            v-model="form.numExecutors"
+            controls-position="right"
+            style="width: 100%"
+            :min="0"
+          />
+          <div class="form-readonly" v-else>
+            {{ form.numExecutors || "-" }}
+          </div>
+        </qt-form-item>
+        <qt-form-item
+          label="Executor内存数"
+          prop="executorMemory"
+          tip="单个 Spark Executor 的内存大小"
+        >
+          <el-input
+            v-if="title != '任务详情'"
+            v-model="form.executorMemory"
+            placeholder="请输入Executor内存数"
+            style="width: 100%"
+          >
+          </el-input>
+          <div class="form-readonly" v-else>
+            {{ form.executorMemory || "-" }}
+          </div>
+        </qt-form-item>
+        <qt-form-item
+          label="Executor核心数"
+          prop="executorCores"
+          tip="单个 Executor 使用的 CPU 核心数"
+        >
+          <el-input-number
+            v-if="title != '任务详情'"
+            placeholder="请输入Executor核心数"
+            v-model="form.executorCores"
+            controls-position="right"
+            style="width: 100%"
+            :min="0"
+          />
+          <div class="form-readonly" v-else>
+            {{ form.executorCores || "-" }}
+          </div>
+        </qt-form-item>
+        <qt-form-item
+          label="Yarn队列"
+          prop="yarnQueue"
+          tip="Spark 作业提交使用的 Yarn 资源队列"
+        >
+          <el-input
+            v-if="title != '任务详情'"
+            v-model="form.yarnQueue"
+            placeholder="请输入Yarn队列(选填)"
+          >
+          </el-input>
+          <div class="form-readonly" v-else>
+            {{ form.yarnQueue || "-" }}
+          </div>
+        </qt-form-item>
+      </template>
+
+      <template v-if="props.mode !== 'stream'">
+        <div class="h2-title scheduler-section-title row-full">
+          调度设置
+          <span class="form-item-description"
+            >设置任务的调度周期及调度系统。</span
+          >
+        </div>
+        <el-form-item label="调度系统" prop="scheduler" class="row-full">
+          <OptionCardGroup
+            v-if="title != '任务详情'"
+            v-model="form.scheduler"
+            type="scheduler"
+            :options="schedulerOptions"
+          />
+          <div class="form-readonly" v-else>{{ form.scheduler || "-" }}</div>
+        </el-form-item>
+        <qt-form-item
+          label="调度周期"
+          prop="crontab"
+          tip="定义任务自动触发的时间和频率"
+          :rules="[
+            {
+              required: title != '任务详情',
+              message: '请配置调度周期',
+              trigger: ['blur', 'change'],
+            },
+          ]"
+        >
+          <el-input
+            v-if="title != '任务详情'"
+            v-model="form.crontab"
+            placeholder="请配置调度周期"
+            readonly
+          >
+            <template #append>
+              <el-button
+                type="primary"
+                @click="handleShowCron"
+                class="qt-btn-theme"
+              >
+                配置
+                <i class="el-icon-time el-icon--right"></i>
+              </el-button>
+            </template>
+          </el-input>
+          <div class="form-readonly" v-else>{{ form.crontab }}</div>
+        </qt-form-item>
+        <qt-form-item
+          label="Worker分组"
+          prop="workerGroup"
+          tip="指定该任务运行的 Worker 组，用于资源隔离和负载均衡"
+        >
+          <el-input
+            v-if="title != '任务详情'"
+            v-model="form.workerGroup"
+            placeholder="请输入Worker分组"
+            disabled
+          />
+          <div class="form-readonly" v-else>
+            {{ form.workerGroup ?? "-" }}
+          </div>
+        </qt-form-item>
+      </template>
+
+      <div class="h2-title row-full">
+        运行策略
+        <span class="form-item-description">配置任务运行时的容错策略。</span>
+      </div>
+      <qt-form-item
+        label="任务优先级"
+        prop="taskPriority"
+        tip="用于资源竞争时确定任务调度顺序，优先级越高越优先执行"
+      >
+        <el-select
+          v-if="title != '任务详情'"
+          clearable
+          v-model="form.taskPriority"
+          placeholder="请选择任务优先级"
+        >
+          <el-option
+            v-for="(item, index) in dpp_etl_task_priority"
+            :key="index"
+            :label="item.label"
+            :value="item.value"
+          />
+        </el-select>
+        <div class="form-readonly" v-else>
+          {{
+            dpp_etl_task_priority.find(
+              (item) => item.value == form.taskPriority
+            )?.label || "-"
+          }}
+        </div>
+      </qt-form-item>
+      <qt-form-item
+        label="失败重试次数"
+        prop="failRetryTimes"
+        tip="定义任务失败后的最大自动重试次数"
+      >
+        <el-input
+          v-if="title != '任务详情'"
+          type="number"
+          v-model="form.failRetryTimes"
+          placeholder="请输入失败重试次数"
+        >
+          <template #append>次</template>
+        </el-input>
+        <div class="form-readonly" v-else>
+          {{ form.failRetryTimes || "-" }}
+        </div>
+      </qt-form-item>
+      <qt-form-item
+        label="失败重试间隔"
+        prop="failRetryInterval"
+        tip="定义相邻两次失败重试的间隔分钟数"
+      >
+        <el-input
+          v-if="title != '任务详情'"
+          type="number"
+          v-model="form.failRetryInterval"
+          placeholder="请输入失败重试间隔"
+        >
+          <template #append>分</template>
+        </el-input>
+        <div class="form-readonly" v-else>
+          {{ form.failRetryInterval || "-" }}
+        </div>
+      </qt-form-item>
+      <qt-form-item
+        label="延迟执行时间"
+        prop="delayTime"
+        tip="定义调度触发后的延迟执行分钟数"
+      >
+        <el-input
+          v-if="title != '任务详情'"
+          type="number"
+          v-model="form.delayTime"
+          placeholder="请输入延迟执行时间"
+        >
+          <template #append>分</template>
+        </el-input>
+        <div class="form-readonly" v-else>{{ form.delayTime || "-" }}</div>
+      </qt-form-item>
+      <qt-form-item
+        label="执行策略"
+        prop="executionType"
+        tip="定义任务节点的执行组织方式"
+      >
+        <el-select
+          v-if="title != '任务详情'"
+          class="el-form-input-width"
+          v-model="form.executionType"
+          placeholder="请选择执行策略"
+          style="width: 100%"
+        >
+          <el-option
+            v-for="dict in dpp_etl_task_execution_type"
+            :key="dict.value"
+            :label="dict.label"
+            :value="dict.value"
+          ></el-option>
+        </el-select>
+        <div class="form-readonly" v-else>
+          {{
+            dpp_etl_task_execution_type.find(
+              (item) => item.value == form.executionType
+            )?.label || "-"
+          }}
+        </div>
+      </qt-form-item>
     </el-form>
     <template #footer>
       <div style="text-align: right">
         <template v-if="info">
-          <el-button @click="closeDialog">{{
-            td("common.button.close", "Close")
-          }}</el-button>
-          <el-button
-            type="primary"
-            v-if="!route.query.info"
-            @click="saveClose"
-            >{{ td("common.button.save", "Save") }}</el-button
+          <el-button @click="closeDialog">关闭</el-button>
+          <el-button type="primary" v-if="!route.query.info" @click="saveClose"
+            >保存</el-button
           >
         </template>
         <template v-else>
-          <el-button @click="saveClose">{{
-            td("dpp.integratioTask.onlySave", "Save Only")
-          }}</el-button>
-          <el-button type="primary" @click="saveData">{{
-            td("dpp.integratioTask.saveAndConfigFlow", "Save and Configure Flow")
-          }}</el-button>
+          <el-button @click="closeDialog">取消</el-button>
+          <el-button :loading="saveLoading" @click="saveClose"
+            >仅保存</el-button
+          >
+          <el-button type="primary" :loading="saveLoading" @click="saveData"
+            >保存并配置流程</el-button
+          >
         </template>
       </div>
     </template>
   </el-dialog>
 
   <el-dialog
-    :title="td('dpp.integratioTask.cronGenerator', 'Cron Expression Generator')"
+    title="Cron表达式生成器"
     v-model="openCron"
     class="dialog"
     :append-to="$refs['app-container']"
@@ -817,130 +687,93 @@
 </template>
 
 <script setup>
-import { checkApi } from "@/api/ds/api/api.js";
-import useDefaultLang from "@/composables/useDefaultLang";
-import { defineProps, defineEmits, ref, computed, watch } from "vue";
-import Crontab from "@/components/Crontab/index.vue";
-import dataXIcon from "@/assets/images/common/img-datax.png";
-import sparkIcon from "@/assets/images/common/icon-spark-one.svg";
-import flinkIcon from "@/assets/images/common/icon-flink-one.svg";
-import quartzIcon from "@/assets/images/common/img-quartz.png";
-import dolphinSchedulerIcon from "@/assets/images/common/img-ds.png";
+import {
+  defineProps,
+  defineEmits,
+  ref,
+  computed,
+  watch,
+  getCurrentInstance,
+} from "vue";
+import Crontab from "@/components/QtCrontab/index.vue";
+import QtTagGroup from "@/components/QtTagGroup/index.vue";
+import OptionCardGroup from "./components/OptionCardGroup.vue";
+import { usePageRefresh } from "@/composables/usePageRefresh";
+import { getDicts } from "@/api/system/system/dict/data";
+import {
+  getSyncVolumeOptions,
+  parseSyncVolumeConfig,
+  syncVolumeDictTypes,
+} from "./syncVolume";
 const { proxy } = getCurrentInstance();
+const { setRefreshNeeded } = usePageRefresh("integratioTask");
 const {
   dpp_etl_task_execution_type,
   dpp_etl_task_status,
-  dpp_etl_task_priority
+  dpp_etl_task_priority,
 } = proxy.useDict(
   "dpp_etl_task_execution_type",
   "dpp_etl_task_status",
   "dpp_etl_task_priority"
 );
-import { useRoute, useRouter } from "vue-router";
 
-const { td } = useDefaultLang();
+// 任务状态选项：新增/修改表单不展示草稿(-1)
+const statusOptions = computed(() =>
+  (dpp_etl_task_status.value || []).filter(
+    (item) => String(item.value) !== "-1"
+  )
+);
+import { useRoute, useRouter } from "vue-router";
 const route = useRoute();
 const router = useRouter();
 
-const actuator_type = [
-  { label: "DataX", value: "DATAX" },
-  { label: "Spark", value: "SPARK" },
-  { label: "Flink", value: "FLINK" },
-];
-
-const scheduler_type = [
-  { label: "Quartz", value: "QUARTZ" },
-  { label: "DolphinScheduler", value: "DOLPHINSCHEDULER" },
-];
-
-const engineMeta = {
-  DATAX: {
-    icon: dataXIcon,
-    tag: td("dpp.integratioTask.lightweight", "轻量级"),
-    description: td(
-      "dpp.integratioTask.dataXDescription",
-      "轻量级数据同步引擎，单机运行，部署简单，适合关联数据抽取与导入场景。"
-    ),
-  },
-  SPARK: {
-    icon: sparkIcon,
-    tag: td("dpp.integratioTask.distributed", "分布式"),
-    description: td(
-      "dpp.integratioTask.sparkDescription",
-      "分布式计算引擎，适合大规模离线处理与复杂计算任务。"
-    ),
-  },
-  FLINK: {
-    icon: flinkIcon,
-    tag: td("dpp.integratioTask.notOnline", "暂未上线"),
-    description: td(
-      "dpp.integratioTask.flinkDescription",
-      "分布式流式计算引擎，适合实时处理与低延迟计算场景。"
-    ),
-  },
-};
-
-const schedulerMeta = {
-  QUARTZ: {
-    icon: quartzIcon,
-    tag: td("dpp.integratioTask.lightweight", "轻量级"),
-    description: td(
-      "dpp.integratioTask.quartzCardDescription",
-      "轻量级调度，适用于简单定时任务。"
-    ),
-  },
-  DOLPHINSCHEDULER: {
-    icon: dolphinSchedulerIcon,
-    tag: td("dpp.integratioTask.enterprise", "企业级"),
-    description: td(
-      "dpp.integratioTask.dolphinSchedulerCardDescription",
-      "企业级调度，适用于复杂工作流编排。"
-    ),
-  },
-};
-
-const getEngineMeta = (value) => engineMeta[value] || engineMeta.DATAX;
-const getSchedulerMeta = (value) =>
-  schedulerMeta[value] || schedulerMeta.QUARTZ;
-const props = defineProps({
-  visible: { type: Boolean, default: true },
-  title: { type: String, default: "表单标题" },
-  data: { type: Object, default: () => ({}) },
-  deptOptions: { type: Object, default: () => ({}) },
-  userList: { type: Object, default: () => ({}) },
-  info: { type: Boolean, default: false },
-  catCode: { type: String, default: "" },
-  defaultScheduler: { type: String, default: "" },
+const actuator_type = computed(() => {
+  if (props.mode === "stream") {
+    return [{ label: "Flink", value: "FLINK" }];
+  }
+  return [
+    { label: "DataX", value: "DATAX" },
+    { label: "Spark", value: "SPARK" },
+    { label: "Flink", value: "FLINK" },
+  ];
 });
 
-const emit = defineEmits(["update:visible", "confirm", "save"]);
+const scheduler_type = [
+  { label: "DolphinScheduler", value: "DOLPHINSCHEDULER" },
+  { label: "Quartz", value: "QUARTZ" },
+];
+
+const actuatorOptions = computed(() => {
+  return actuator_type.value.map((item) => {
+    return {
+      ...item,
+      disabled: !!props.data.id,
+    };
+  });
+});
+
+const schedulerOptions = computed(() => {
+  return scheduler_type.map((item) => {
+    return {
+      ...item,
+      disabled: item.value === "QUARTZ" || !!props.data.id,
+    };
+  });
+});
 
 const dataXDefaultConfig = {
-  dataXJvmXms: "1024m",
-  dataXJvmXmx: "2048m",
+  xms: "1024m",
+  xmx: "2048m",
   dataXChannel: 1,
   dataXByteSpeed: 0,
   dataXRecordSpeed: 0,
   dataXErrorLimit: 0,
 };
 
-const validateDataXMemory = (rule, value, callback) => {
-  if (!/^\d+[mMgG]$/.test(value || "")) {
-    callback(
-      new Error(
-        td(
-          "dpp.integratioTask.dataXMemoryFormatError",
-          "请输入正整数，单位为MB"
-        )
-      )
-    );
-    return;
-  }
-  callback();
-};
-
 const getDataXMemoryMbValue = (value) => {
-  const matched = String(value ?? "").trim().match(/^(\d+)([mMgG])?$/);
+  const matched = String(value ?? "")
+    .trim()
+    .match(/^(\d+)([mMgG])?$/);
   if (!matched) return "";
   return matched[2]?.toLowerCase() === "g"
     ? String(Number(matched[1]) * 1024)
@@ -952,107 +785,78 @@ const formatDataXMemoryMb = (value) => {
   return memoryMb ? `${memoryMb} MB` : "-";
 };
 
-const showCrontabDescription = ref(true);
-const validateCrontab = (_rule, value, callback) => {
-  showCrontabDescription.value = Boolean(value);
-  if (!value) {
-    callback(
-      new Error(
-        td("dpp.integratioTask.selectScheduleCycle", "调度周期不能为空")
-      )
-    );
-    return;
-  }
-  callback();
-};
+const props = defineProps({
+  visible: { type: Boolean, default: true },
+  title: { type: String, default: "表单标题" },
+  data: { type: Object, default: () => ({}) },
+  deptOptions: { type: Object, default: () => ({}) },
+  userList: { type: Object, default: () => ({}) },
+  info: { type: Boolean, default: false },
+  catCode: { type: String, default: "" },
+  mode: { type: String, default: "" }, // 'batch' | 'stream' | ''
+});
 
-// Define form validation rules
-const rules = {
-  name: [
-    {
-      required: true,
-      message: td("dpp.integratioTask.inputTaskName", "Please enter task name"),
-      trigger: "change",
-    },
-  ],
-  catCode: [
-    {
-      required: true,
-      message: td("dpp.integratioTask.selectTaskCategory", "Please select task category"),
-      trigger: "change",
-    },
-  ],
-  executionType: [
-    {
-      required: true,
-      message: td(
-        "dpp.integratioTask.selectExecutionStrategy",
-        "Please select execution strategy"
-      ),
-      trigger: "change",
-    },
-  ],
-  scheduler: [
-    {
-      required: true,
-      message: td("dpp.integratioTask.selectScheduler", "Scheduler is required"),
-      trigger: "change",
-    },
-  ],
-  crontab: [
-    {
-      required: true,
-      validator: validateCrontab,
-      trigger: "blur",
-    },
-  ],
+const emit = defineEmits(["update:visible", "confirm", "save"]);
 
-  // releaseState: [{ required: true, message: "Task status cannot be empty", trigger: "change" }],
-  taskType: [
-    {
-      required: true,
-      message: td("dpp.integratioTask.executionEngine", "Execution Engine"),
-      trigger: "change",
-    },
-  ],
-  personCharge: [
-    {
-      required: true,
-      message: td(
-        "dpp.integratioTask.selectResponsiblePerson",
-        "Please select responsible person"
-      ),
-      trigger: "change",
-    },
-  ],
-};
+// 定义表单验证规则
+const rules = computed(() => {
+  const baseRules = {
+    name: [
+      { required: true, message: "请输入任务名称", trigger: "blur" },
+      {
+        validator: (rule, value, callback) => {
+          if (value && value.trim() === "") {
+            callback(new Error("请输入任务名称"));
+          } else {
+            callback();
+          }
+        },
+        trigger: "blur",
+      },
+    ],
+    catCode: [{ required: true, message: "请选择任务类目", trigger: "change" }],
+    executionType: [
+      { required: true, message: "请选择执行策略", trigger: "change" },
+    ],
+    taskType: [
+      { required: true, message: "请选择执行引擎", trigger: "change" },
+    ],
+    releaseState: [
+      { required: true, message: "请选择任务状态", trigger: "change" },
+    ],
+    personCharge: [
+      { required: true, message: "请选择责任人", trigger: "change" },
+    ],
+  };
+  return baseRules;
+});
 const form = ref({
   catId: "",
   name: "",
   catCode: "", // Can be initialized to empty or set to default value
-  executionType: "PARALLEL", // Initialized to empty or default value
-  scheduler: "QUARTZ",
-  actuator: "DATAX",
-  crontab: "",
+  executionType: "SERIAL_DISCARD", // Initialized to empty or default value
+  scheduler: "DOLPHINSCHEDULER",
+  crontab: "0 0 0 * * ?",
   releaseState: "0",
   description: "",
   contactNumber: "",
   personCharge: "",
   // Newly added
-  taskPriority: dpp_etl_task_priority.value?.[0]?.value ?? "",
+  taskPriority: "HIGH",
   workerGroup: "default",
   failRetryTimes: 0,
   failRetryInterval: 0,
   delayTime: 0,
-  taskType: "DATAX",
+  taskType: "SPARK",
   // DataX configuration
   ...dataXDefaultConfig,
-  // Fink configuration
+  // Fink配置
+  taskExecuteType: "", // SPARK引擎时为空
   jobManagerMemory: "1G",
   taskManagerMemory: "2G",
-  slot: 1,
+  slot: 2,
   taskManager: 2,
-  parallelism: 1,
+  parallelism: 2,
   // Spark configuration
   driverCores: 1,
   driverMemory: "512m",
@@ -1071,178 +875,219 @@ const createDataXMemoryMbModel = (field) =>
     },
   });
 
-const dataXJvmXmsInput = createDataXMemoryMbModel("dataXJvmXms");
-const dataXJvmXmxInput = createDataXMemoryMbModel("dataXJvmXmx");
+const xmsInput = createDataXMemoryMbModel("xms");
+const xmxInput = createDataXMemoryMbModel("xmx");
 
-const reset = () => {
-  proxy.resetForm("daDiscoveryTaskRef");
-  showCrontabDescription.value = true;
-  form.value = {
-    name: "",
-    catId: "",
-    scheduler: "QUARTZ",
-    actuator: "DATAX",
-    catCode: "", // Can be initialized to empty or set to default value
-    executionType: "PARALLEL", // Initialized to empty or default value
-    crontab: "",
-    releaseState: "0",
-    description: "",
-    contactNumber: "",
-    personCharge: "",
-    // Newly added
-    taskPriority: dpp_etl_task_priority.value?.[0]?.value ?? "",
-    workerGroup: "default",
-    failRetryTimes: 0,
-    failRetryInterval: 0,
-    delayTime: 0,
-    taskType: "DATAX",
-    // DataX configuration
-    ...dataXDefaultConfig,
-    // Fink configuration
-    jobManagerMemory: "1G",
-    taskManagerMemory: "2G",
-    slot: 1,
-    taskManager: 2,
-    parallelism: 1,
-    // Spark configuration
-    driverCores: 1,
-    driverMemory: "512m",
-    numExecutors: 1,
-    executorMemory: "512m",
-    executorCores: 1,
-    yarnQueue: "",
-  };
+// 档位是本次配置的辅助状态，不加入任务提交对象，也不从历史资源参数反推。
+const syncVolume = ref("");
+const syncVolumeApplying = ref(false);
+const syncDictLoading = ref(false);
+const syncDictMessage = ref("");
+const syncDictItems = ref([]);
+const syncVolumeOptions = computed(() =>
+  getSyncVolumeOptions(syncDictItems.value)
+);
+let syncVolumeRevision = 0;
+const syncDictCache = new Map();
+
+const applySyncVolume = (key) => {
+  const option = syncVolumeOptions.value.find((item) => item.key === key);
+  if (!option) {
+    proxy.$modal.msgWarning(
+      "当前引擎没有对应的数据量配置，已保留原有资源参数，请手动检查。"
+    );
+    return false;
+  }
+  try {
+    const resources = parseSyncVolumeConfig(form.value.taskType, option.value);
+    if (!Object.keys(resources).length) {
+      let keys = "";
+      try {
+        let config =
+          typeof option.value === "string"
+            ? JSON.parse(option.value)
+            : option.value;
+        if (typeof config === "string") config = JSON.parse(config);
+        keys = Object.keys(config || {}).join(", ");
+      } catch {
+        keys = "无法解析配置 JSON";
+      }
+      throw new Error(
+        `当前引擎=${form.value.taskType}，字典配置字段=${keys || "空"}`
+      );
+    }
+    Object.assign(form.value, resources);
+    return true;
+  } catch (error) {
+    proxy.$modal.msgWarning(
+      `资源字典配置无效，已保留原有参数：${error.message}`
+    );
+    return false;
+  }
 };
+
+const changeSyncVolume = (key) => {
+  if (!key) {
+    syncVolumeRevision++;
+    syncVolume.value = "";
+    return;
+  }
+  if (syncDictLoading.value) return;
+  const revision = ++syncVolumeRevision;
+  syncVolumeApplying.value = true;
+  try {
+    if (revision === syncVolumeRevision && applySyncVolume(key)) {
+      syncVolume.value = key;
+    }
+  } finally {
+    syncVolumeApplying.value = false;
+  }
+};
+
 watch(
-  dpp_etl_task_priority,
-  (options) => {
-    if (
-      options?.length &&
-      (form.value.taskPriority === "" || form.value.taskPriority == null)
-    ) {
-      form.value.taskPriority = options[0].value;
+  () => [form.value.taskType, props.visible, props.mode],
+  async ([engine, visible, mode]) => {
+    const revision = ++syncVolumeRevision;
+    syncDictItems.value = [];
+    syncDictMessage.value = "";
+    syncDictLoading.value = false;
+    if (!visible || mode === "stream" || props.title === "任务详情") return;
+    const dictType = syncVolumeDictTypes[engine];
+    if (!dictType) return;
+    syncDictLoading.value = true;
+    try {
+      let items = syncDictCache.get(dictType);
+      if (!items) {
+        const response = await getDicts(dictType);
+        items = (response.data || []).map((item) => ({
+          label: item.dictLabel,
+          value: item.dictValue,
+          remark: item.remark,
+          elTagType: item.listClass,
+          elTagClass: item.cssClass,
+        }));
+        syncDictCache.set(dictType, items);
+      }
+      if (revision !== syncVolumeRevision) return;
+      syncDictItems.value = items;
+      if (!syncVolumeOptions.value.length) {
+        syncDictMessage.value =
+          "当前引擎暂无可识别的资源预设，请手动配置；字典备注应填写档位编码。";
+      }
+      if (syncVolume.value) applySyncVolume(syncVolume.value);
+    } catch {
+      if (revision === syncVolumeRevision) {
+        syncDictMessage.value =
+          "资源字典加载失败，已保留原有参数，请手动配置或重新打开后重试。";
+        proxy.$modal.msgWarning(syncDictMessage.value);
+      }
+    } finally {
+      if (revision === syncVolumeRevision) syncDictLoading.value = false;
     }
   },
   { immediate: true }
 );
+
+const defaultFormState = {
+  name: "",
+  catId: "",
+  catCode: "",
+  executionType: "SERIAL_DISCARD",
+  scheduler: "DOLPHINSCHEDULER",
+  crontab: "0 0 0 * * ?",
+  releaseState: "0",
+  description: "",
+  contactNumber: "",
+  personCharge: "",
+  taskPriority: "HIGH",
+  workerGroup: "default",
+  failRetryTimes: 0,
+  failRetryInterval: 0,
+  delayTime: 0,
+  taskType: "SPARK",
+  taskExecuteType: "",
+  jobManagerMemory: "1G",
+  taskManagerMemory: "2G",
+  slot: 2,
+  taskManager: 2,
+  parallelism: 2,
+  driverCores: 1,
+  driverMemory: "512m",
+  numExecutors: 1,
+  executorMemory: "512m",
+  executorCores: 1,
+  yarnQueue: "",
+};
+
+const reset = () => {
+  syncVolumeRevision++;
+  syncVolume.value = "";
+  proxy.resetForm("daDiscoveryTaskRef");
+  form.value = {
+    ...defaultFormState,
+    ...dataXDefaultConfig,
+  };
+};
+
 watch(
   () => props.visible,
   (newVal) => {
     if (newVal) {
+      syncVolume.value = "";
       if (props.data.id) {
         let data = JSON.parse(JSON.stringify(props.data.taskConfig));
         console.log("🚀 ~ props.data.taskConfig:", props.data.taskConfig);
-        let draftJson = JSON.parse(data.draftJson);
-        form.value = { ...dataXDefaultConfig, ...data, ...draftJson };
-        form.value.catCode = data.catCode;
-        // Preserve DS and Spark as defaults for legacy tasks without scheduler or actuator values.
-        form.value.scheduler = form.value.scheduler || "DOLPHINSCHEDULER";
-        form.value.taskType = form.value.actuator == "DATAX" ? "DATAX" : form.value.taskType || "SPARK";
-        syncActuatorByEngine();
-        enforceQuartzDataX();
+        let draftJson = JSON.parse(data.draftJson || "{}");
+        form.value = {
+          ...defaultFormState,
+          ...dataXDefaultConfig,
+          ...data,
+          ...draftJson,
+        };
         form.value.personCharge = Number(form.value.personCharge) || "";
         form.value.crontab = props?.data.taskConfig?.crontab;
       } else {
-        if (props.defaultScheduler) {
-          form.value.scheduler = props.defaultScheduler;
-          form.value.taskType =
-            props.defaultScheduler === "QUARTZ" ? "DATAX" : "SPARK";
-        }
         form.value.catCode = props?.catCode || "";
-        syncActuatorByEngine();
+      }
+      // stream 模式：执行引擎固定 FLINK，执行类型固定 流处理 STREAM
+      if (props.mode === "stream") {
+        form.value.taskType = "FLINK";
+        form.value.taskExecuteType = "STREAM";
+        // 实时集成任务不需要调度周期，设置默认值避免后端校验
+        if (!form.value.crontab) {
+          form.value.crontab = "0 * * * * ?";
+        }
+      }
+      // 非 stream 模式：FLINK、DATAX 使用批处理 BATCH；SPARK 不需要执行类型
+      if (props.mode !== "stream") {
+        if (["FLINK", "DATAX"].includes(form.value.taskType)) {
+          form.value.taskExecuteType = "BATCH";
+        } else if (form.value.taskType === "SPARK") {
+          form.value.taskExecuteType = "";
+        }
       }
     } else {
       reset();
     }
   }
 );
+
+// 非 stream 模式下监听 taskType 变化：FLINK、DATAX 设为 BATCH，SPARK 清空
+watch(
+  () => [form.value.taskType, props.mode],
+  ([taskType, mode]) => {
+    if (mode !== "stream") {
+      if (["FLINK", "DATAX"].includes(taskType)) {
+        form.value.taskExecuteType = "BATCH";
+      } else if (taskType === "SPARK") {
+        form.value.taskExecuteType = "";
+      }
+    }
+  }
+);
 const handleNodeClick = (val) => {
-  console.log("Task category changed; current value:", val);
+  console.log("任务类目改变了，当前值：", val);
   form.value.catId = val.id;
-};
-
-/**
- * DolphinScheduler
- * @returns {Promise<void>}
- */
-const handleSchedulerChange = async (value) => {
-  const engineSwitchMap = {
-    QUARTZ: {
-      taskType: "DATAX",
-      message: td(
-        "dpp.integratioTask.switchQuartzEngineConfirm",
-        "当前版本 Quartz 仅适配 DataX 执行引擎，切换后执行引擎将同步调整为 DataX，是否继续？"
-      ),
-    },
-    DOLPHINSCHEDULER: {
-      taskType: "SPARK",
-      message: td(
-        "dpp.integratioTask.switchDolphinSchedulerEngineConfirm",
-        "当前版本 DolphinScheduler 仅适配 Spark 执行引擎，切换后执行引擎将同步调整为 Spark，是否继续？"
-      ),
-    },
-  };
-  const switchConfig = engineSwitchMap[value];
-
-  if (switchConfig && form.value.taskType != switchConfig.taskType) {
-    try {
-      await proxy.$modal.confirm(switchConfig.message);
-      form.value.scheduler = value;
-      form.value.taskType = switchConfig.taskType;
-      syncActuatorByEngine();
-    } catch {
-      // 取消时保持原调度器和执行引擎，不更新选中状态。
-    }
-    return;
-  }
-
-  form.value.scheduler = value;
-  syncActuatorByEngine();
-};
-
-const handleExecutionEngineChange = async (value) => {
-  const schedulerSwitchMap = {
-    SPARK: {
-      scheduler: "DOLPHINSCHEDULER",
-      message: td(
-        "dpp.integratioTask.switchSparkSchedulerConfirm",
-        "当前版本 Spark 仅适配 DolphinScheduler 调度器，切换后调度器将同步调整为 DolphinScheduler，是否继续？"
-      ),
-    },
-    DATAX: {
-      scheduler: "QUARTZ",
-      message: td(
-        "dpp.integratioTask.switchDataXSchedulerConfirm",
-        "当前版本 DataX 仅适配 Quartz 调度器，切换后调度器将同步调整为 Quartz，是否继续？"
-      ),
-    },
-  };
-  const switchConfig = schedulerSwitchMap[value];
-
-  if (switchConfig && form.value.scheduler != switchConfig.scheduler) {
-    try {
-      await proxy.$modal.confirm(switchConfig.message);
-      form.value.scheduler = switchConfig.scheduler;
-      form.value.taskType = value;
-      syncActuatorByEngine();
-    } catch {
-      // 取消时保持原执行引擎和调度器，不更新选中状态。
-    }
-    return;
-  }
-
-  form.value.taskType = value;
-  syncActuatorByEngine();
-};
-
-const enforceQuartzDataX = () => {
-  if (form.value.scheduler == "QUARTZ") {
-    form.value.taskType = "DATAX";
-  }
-};
-
-const syncActuatorByEngine = () => {
-  form.value.actuator = form.value.taskType == "DATAX" ? "DATAX" : "SPARK";
 };
 // Computed property handling v-model
 const visibleDialog = computed({
@@ -1254,50 +1099,37 @@ const visibleDialog = computed({
   },
 });
 let daDiscoveryTaskRef = ref();
+const saveLoading = ref(false);
 const closeDialog = () => {
   emit("update:visible", false);
 };
-const saveClose = async () => {
-  if (form.value.scheduler === 'DOLPHINSCHEDULER' && !await checkDSUpStart()) {
-    return;
-  }
+const saveClose = () => {
   daDiscoveryTaskRef.value.validate((valid) => {
     if (valid) {
-      syncActuatorByEngine();
+      saveLoading.value = true;
+      setRefreshNeeded();
       emit("save", form.value);
       emit("update:visible", false);
+      saveLoading.value = false;
     } else {
-      console.log("Form validation failed");
+      console.log("表单校验未通过");
     }
   });
 };
 // How to save data
-const saveData = async () => {
-  if (form.value.scheduler === 'DOLPHINSCHEDULER' && !await checkDSUpStart()) {
-    return;
-  }
+const saveData = () => {
   daDiscoveryTaskRef.value.validate((valid) => {
     if (valid) {
-      syncActuatorByEngine();
+      saveLoading.value = true;
+      setRefreshNeeded();
       emit("confirm", form.value);
       emit("update:visible", false);
+      saveLoading.value = false;
     } else {
-      console.log("Form validation failed");
+      console.log("表单校验未通过");
     }
   });
 };
-
-/**
- * check dolphinscheduler api
- * @returns {Promise<AxiosResponse<any>>}
- */
-const checkDSUpStart = async () => {
-  const resp = await checkApi();
-  if (!resp.data) {
-    proxy.$modal.msgWarning(td("dpp.integratioTask.upDs", "Please start the DolphinScheduler scheduler！"));
-  }
-  return resp.data;
-}
 
 let openCron = ref(false);
 const expression = ref("");
@@ -1309,7 +1141,6 @@ function handleShowCron() {
 /** Return value after confirmation */
 function crontabFill(value) {
   form.value.crontab = value;
-  daDiscoveryTaskRef.value?.validateField("crontab");
 }
 const handleContactChange = (selectedValue) => {
   const selectedUser = props.userList.find(
@@ -1323,192 +1154,15 @@ const defaultExpandedCats = computed(() => {
 });
 </script>
 <style lang="scss" scoped>
-.blue-text {
-  color: var(--el-color-primary);
-}
-
-.form-item-description {
-  display: flex;
-  align-items: center;
-  color: #888;
-  font-size: 12px;
-  line-height: 1.5;
-  margin: 0;
-}
-
-:deep(.el-form-item__content .form-item-description){
-  margin-bottom: 0;
-}
-
-:deep(.el-select) {
-  .el-select__wrapper.is-disabled {
-    cursor: default;
-    background-color: #fcfcfc;
-    --el-select-disabled-color: #333;
-
-    .el-select__suffix {
-      display: none;
-    }
-  }
-}
-:deep(.el-divider--horizontal){
-  margin: 8px 0 12px;
-}
-
-.h2-title {
-  display: flex;
-  align-items: center;
-}
-
-.h2-title > .form-item-description {
-  align-self: center;
-}
-
-.scheduler-section-title {
-  margin-top: 4px;
-  padding-top: 16px;
-}
-
-.engine-card-group,
-.scheduler-card-group {
-  --option-card-width: max(210px, calc((100% - 34px) / 3));
-
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 17px;
-  width: 100%;
-}
-
-:deep(.engine-card-group .option-card.el-radio),
-:deep(.scheduler-card-group .option-card.el-radio) {
-  flex: 0 0 var(--option-card-width);
-  width: var(--option-card-width);
-  margin-right: 0;
-}
-
-:deep(.option-card.el-radio) {
-  position: relative;
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  min-width: 0;
-  padding: 13px 30px 13px 15px;
-  white-space: normal;
-  transition: border-color 0.2s, box-shadow 0.2s;
-  height: 86px;
-  background: #FFFFFF;
-  border-radius: 2px;
-  border: 1px solid #D6DAE1;
-
-  &:hover:not(.is-disabled) {
-    border-color: var(--el-color-primary);
-  }
-
-  &.is-checked {
-    border-color: var(--el-color-primary);
-  }
-
-  &.is-disabled {
-    background: var(--el-fill-color-lighter);
-  }
-
-  .el-radio__input {
-    position: absolute;
-    top: 14px;
-    right: 12px;
-  }
-
-  .el-radio__label {
-    display: flex;
-    flex: 1;
-    align-self: stretch;
-    align-items: center;
-    min-width: 0;
-    width: 100%;
-    padding-left: 0;
-    color: var(--el-text-color-primary);
-  }
-}
-
-.option-card__icon {
-  flex: 0 0 auto;
-  width: 36px;
-  margin-right: 12px;
-  object-fit: contain;
-}
-
-.engine-card__icon {
-  width: 36px;
-}
-
-.option-card__content,
-.option-card__heading,
-.option-card__description {
-  display: block;
-}
-
-.option-card__content {
-  flex: 1;
-  min-width: 0;
-  width: 0;
-}
-
-.option-card__heading {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  margin-bottom: 4px;
-  width: 100%;
-
-  .task-cat-ellipsis {
-    min-width: 60px;
-  }
-}
-
-.option-card__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  height: 20px;
-  font-family: PingFangSC, PingFang SC;
-  font-weight: 400;
-  font-size: 14px;
-  color: var(--color-third-party-Langfuse);
-  line-height: 20px;
-  text-align: left;
-  font-style: normal;
-  margin-right: 8px;
-  max-width: calc(100% - 60px);
-}
-
-.option-card__description {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  width: 108%;
-  font-family: PingFangSC, PingFang SC;
-  font-weight: 400;
-  font-size: 12px;
-  color: rgba(0,0,0,0.65);
-  line-height: 18px;
-  text-align: left;
-  font-style: normal;
-}
-
-:deep(.option-card.el-radio.is-disabled) {
-  .option-card__icon,
-  .option-card__content {
-    opacity: 0.55;
-  }
+:deep(.el-divider--horizontal) {
+  margin: var(--qt-space-2) 0 var(--qt-space-3);
 }
 
 .engine-config-grid {
   margin-top: 2px;
 
   :deep(.el-form-item) {
-    margin-bottom: 12px;
+    margin-bottom: var(--qt-space-3);
   }
 }
-
 </style>

@@ -45,13 +45,13 @@ export function hasDuplicateObjects(arr, key) {
  */
 export function formatDate(cellValue) {
   if (cellValue == null || cellValue == "") return "";
-  var date = new Date(cellValue)
-  var year = date.getFullYear()
-  var month = date.getMonth() + 1 < 10 ? '0' + (date.getMonth() + 1) : date.getMonth() + 1
-  var day = date.getDate() < 10 ? '0' + date.getDate() : date.getDate()
-  var hours = date.getHours() < 10 ? '0' + date.getHours() : date.getHours()
-  var minutes = date.getMinutes() < 10 ? '0' + date.getMinutes() : date.getMinutes()
-  var seconds = date.getSeconds() < 10 ? '0' + date.getSeconds() : date.getSeconds()
+  let date = new Date(cellValue)
+  let year = date.getFullYear()
+  let month = date.getMonth() + 1 < 10 ? '0' + (date.getMonth() + 1) : date.getMonth() + 1
+  let day = date.getDate() < 10 ? '0' + date.getDate() : date.getDate()
+  let hours = date.getHours() < 10 ? '0' + date.getHours() : date.getHours()
+  let minutes = date.getMinutes() < 10 ? '0' + date.getMinutes() : date.getMinutes()
+  let seconds = date.getSeconds() < 10 ? '0' + date.getSeconds() : date.getSeconds()
   return year + '-' + month + '-' + day + ' ' + hours + ':' + minutes + ':' + seconds
 }
 
@@ -60,7 +60,8 @@ export function formatDate(cellValue) {
  * @param {string} option
  * @returns {string}
  */
-export function formatTime(time, option) {
+export function formatTime(initialTime, option) {
+  let time = initialTime;
   if (('' + time).length === 10) {
     time = parseInt(time) * 1000
   } else {
@@ -99,10 +100,33 @@ export function formatTime(time, option) {
 }
 
 /**
+ * 运行时长按四档格式化:
+ * 超过1天 2天4小时32分 / 不足1天 18小时27分 / 不足1小时 32分18秒 / 不足1分钟 45秒
+ * @param {Number} seconds 运行秒数
+ * @returns {String} 展示文本, 无值返回 '-'
+ */
+export function formatDuration(seconds) {
+  const MINUTE = 60
+  const HOUR = 60 * MINUTE
+  const DAY = 24 * HOUR
+  const total = Math.floor(Number(seconds))
+  if (!Number.isFinite(total) || total <= 0) return '-'
+  const days = Math.floor(total / DAY)
+  const hours = Math.floor((total % DAY) / HOUR)
+  const minutes = Math.floor((total % HOUR) / MINUTE)
+  const secs = total % MINUTE
+  if (days) return `${days}天${hours}小时${minutes}分`
+  if (hours) return `${hours}小时${minutes}分`
+  if (minutes) return `${minutes}分${secs}秒`
+  return `${secs}秒`
+}
+
+/**
  * @param {string} url
  * @returns {Object}
  */
-export function getQueryObject(url) {
+export function getQueryObject(initialUrl) {
+  let url = initialUrl;
   url = url == null ? window.location.href : url
   const search = url.substring(url.lastIndexOf('?') + 1)
   const obj = {}
@@ -124,7 +148,7 @@ export function getQueryObject(url) {
 export function byteLength(str) {
   // returns the byte length of an utf8 string
   let s = str.length
-  for (var i = str.length - 1; i >= 0; i--) {
+  for (let i = str.length - 1; i >= 0; i--) {
     const code = str.charCodeAt(i)
     if (code > 0x7f && code <= 0x7ff) s++
     else if (code > 0x7ff && code <= 0xffff) s += 2
@@ -199,7 +223,8 @@ export function html2Text(val) {
  * @param {(Object|Array)} source
  * @returns {Object}
  */
-export function objectMerge(target, source) {
+export function objectMerge(initialTarget, source) {
+  let target = initialTarget;
   if (typeof target !== 'object') {
     target = {}
   }
@@ -275,7 +300,8 @@ export function debounce(func, wait, immediate) {
     }
   }
 
-  return function(...args) {
+  return function(...initialArgs) {
+    let args = initialArgs;
     context = this
     timestamp = +new Date()
     const callNow = immediate && !timeout
@@ -426,5 +452,40 @@ export function camelCase(str) {
 
 export function isNumberStr(str) {
   return /^[+-]?(0|([1-9]\d*))(\.\d+)?$/g.test(str)
+}
+
+export function formatFileSize(size, unit = 'B') {
+  if (!size || isNaN(Number(size))) {
+    return '-'
+  }
+  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
+  let index = units.indexOf(unit.toUpperCase())
+  if (index === -1) {
+    index = 0
+  }
+  let fileSize = Number(size)
+  while (fileSize >= 1024 && index < units.length - 1) {
+    fileSize /= 1024
+    index++
+  }
+  return fileSize.toFixed(2) + ' ' + units[index]
+}
+
+/**
+ * 同步速率按 1024 进制换算单位, 保留两位小数, 复用 formatFileSize 的换算口径
+ * @param {Number|String} value 原始速率, 单位 B/s
+ * @returns {String} 展示文本, 空值返回 '-'
+ */
+export function formatSyncRate(value) {
+  if (value === null || value === undefined || value === '') {
+    return '-'
+  }
+  const rate = formatFileSize(value)
+  return rate === '-' ? '-' : `${rate} / s`
+}
+
+// 人员信息展示：姓名 / 电话，缺省项自动忽略
+export function formatPersonContact(name, phone) {
+  return [name, phone].filter(Boolean).join(' / ')
 }
 

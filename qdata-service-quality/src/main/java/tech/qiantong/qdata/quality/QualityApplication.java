@@ -27,9 +27,7 @@ package tech.qiantong.qdata.quality;
 import org.dromara.x.file.storage.spring.EnableFileStorage;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.autoconfigure.data.mongo.MongoDataAutoConfiguration;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
-import org.springframework.boot.autoconfigure.mongo.MongoAutoConfiguration;
 import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
 import org.springframework.boot.web.servlet.ServletComponentScan;
 import org.springframework.context.annotation.ComponentScan;
@@ -50,11 +48,7 @@ import tech.qiantong.qdata.common.httpClient.DsRequestUtils;
         @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = {DsRequestUtils.class})
 })
 @ServletComponentScan(basePackages = {"tech.qiantong"})
-@SpringBootApplication(exclude = {DataSourceAutoConfiguration.class, SecurityAutoConfiguration.class,
-        //Temporarily join. If you encounter an error from Mongo, you can enable it and ignore it.
-//        MongoAutoConfiguration.class,
-//        MongoDataAutoConfiguration.class
-})
+@SpringBootApplication(exclude = {DataSourceAutoConfiguration.class, SecurityAutoConfiguration.class})
 @EnableAspectJAutoProxy(proxyTargetClass = true)
 public class QualityApplication {
     public static void main(String[] args) {

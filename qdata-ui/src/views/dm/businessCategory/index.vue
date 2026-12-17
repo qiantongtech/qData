@@ -43,7 +43,7 @@
           v-hasPermi="['dm:businesscategory:add']"
           @mousedown="(e) => e.preventDefault()"
         >
-          {{ td('common.button.add', 'Add') }}
+          新增
         </el-button>
         <el-button
           class="toggle-expand-all"
@@ -51,20 +51,20 @@
           plain
           @click="toggleExpandAll"
         >
-          <svg-icon
+          <qt-svg-icon
             v-if="tableStore.config.table.defaultExpandAll"
             icon-class="toggle"
           />
-          <svg-icon v-else icon-class="expand" />
+          <qt-svg-icon v-else icon-class="expand" />
           <span>{{
-            tableStore.config.table.defaultExpandAll ? td('common.button.fold', 'Collapse') : td('common.button.expand', 'Expand')
+            tableStore.config.table.defaultExpandAll ? "折叠" : "展开"
           }}</span>
         </el-button>
       </template>
 
       <qt-table v-bind="tableStore" ref="tableRef">
         <template #dataDomainName="{ row }">
-          <TagClamp
+          <qt-tag-clamp
             :tags="(row.domainList || []).map((item) => item.dataDomainName)"
             :max-lines="2"
           />
@@ -87,7 +87,7 @@
             :disabled="row.validFlag === true"
             v-hasPermi="['dm:businesscategory:edit']"
           >
-            {{ td('common.button.update', 'Edit') }}
+            修改
           </el-button>
           <el-button
             link
@@ -96,11 +96,11 @@
             @click="handleAdd(row)"
             v-hasPermi="['dm:businesscategory:add']"
           >
-            {{ td('common.button.add', 'Add') }}
+            新增
           </el-button>
           <el-popover placement="bottom" :width="150" trigger="click">
             <template #reference>
-              <el-button link type="primary" icon="ArrowDown">{{ td('common.button.more', 'More') }}</el-button>
+              <el-button link type="primary" icon="ArrowDown">更多</el-button>
             </template>
             <div style="width: 100px" class="butgdlist">
               <el-button
@@ -111,7 +111,7 @@
                 v-hasPermi="['dm:businesscategory:remove']"
                 style="padding-left: 14px"
               >
-                {{ td('common.button.details', 'Details') }}
+                详情
               </el-button>
               <el-button
                 link
@@ -121,7 +121,7 @@
                 v-hasPermi="['dm:businesscategory:remove']"
                 :disabled="row.validFlag === true"
               >
-                {{ td('common.button.delete', 'Delete') }}
+                删除
               </el-button>
             </div>
           </el-popover>
@@ -129,7 +129,7 @@
       </qt-table>
     </qt-wrap>
 
-    <BusinessLayerEditDialog
+    <business-layer-edit-dialog
       ref="businessLayerEditDialogRef"
       @submit="onDialogSubmit"
     />
@@ -137,7 +137,6 @@
 </template>
 
 <script setup name="BusinessCategory">
-import useDefaultLang from "@/composables/useDefaultLang"
 import {
   listBusinessCategory,
   getBusinessCategory,
@@ -150,9 +149,8 @@ import BusinessLayerEditDialog from "./components/businessLayerEditDialog.vue";
 import { computed, ref, reactive, getCurrentInstance } from "vue";
 import { useRouter } from "vue-router";
 import { deptUserTree } from "@/api/system/system/user";
-import TagClamp from "@/components/TagClamp";
+import QtTagClamp from "@/components/QtTagClamp";
 
-const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
 const router = useRouter();
 
@@ -175,54 +173,47 @@ const tableStore = reactive({
     },
   },
   columns: [
+    { label: "编号", prop: "id", width: 55, sortable: true },
     {
-      label: td('dm.businessCategory.name', 'Business Category Name'),
+      label: "业务名称",
       prop: "name",
       align: "left",
       width: 250,
       showOverflowTooltip: { effect: "light" },
     },
     {
-      label: td('common.texts.description', 'Description'),
+      label: "描述",
       prop: "description",
       align: "left",
       width: 250,
       showOverflowTooltip: { effect: "light" },
     },
     {
-      label: td('dm.businessCategory.engName', 'English Abbreviation'),
+      label: "英文缩写",
       prop: "engName",
       align: "left",
-      width: 120,
+      width: 200,
       showOverflowTooltip: { effect: "light" },
     },
     {
-      label: td('dm.businessCategory.dataDomain', 'Related Data Domain'),
+      label: "关联数据域",
       slot: "dataDomainName",
       align: "left",
       width: 180,
       showOverflowTooltip: { effect: "light" },
     },
-    { label: td('dm.businessCategory.ownerId', 'Responsible Person'), prop: "owner", width: 100 },
-    { label: td('dm.businessCategory.ownerPhone', 'Responsible Person Phone'), prop: "ownerPhone", width: 120 },
-    { label: td('common.texts.status', 'Status'), prop: "validFlag", width: 100, slot: "validFlag" },
+    { label: "负责人", prop: "owner", width: 100 },
+    { label: "负责人电话", prop: "ownerPhone", width: 120 },
+    { label: "状态", prop: "validFlag", width: 100, slot: "validFlag" },
     {
-      label: td('common.texts.remark', 'Remark'),
-      prop: "remark",
-      align: "left",
-      width: 150,
-      showOverflowTooltip: { effect: "light" },
-    },
-    { label: td('common.texts.createdBy', 'Created By'), prop: "createBy", width: 120 },
-    {
-      label: td('common.texts.createdTime', 'Created Time'),
+      label: "创建时间",
       prop: "createTime",
       width: 150,
       sortable: true,
       sortableKey: "create_time",
       date: true,
     },
-    { label: td('common.texts.operation', 'Operation'), width: 250, fixed: "right", slot: "action" },
+    { label: "操作", width: 250, fixed: "right", slot: "action" },
   ],
   func: listBusinessCategory,
   params: {
@@ -233,7 +224,7 @@ const tableStore = reactive({
     formatData: (data) => {
       const rows = (data || []).map((row) => {
         return {
-          ...row,
+          ...(row || {}),
           engName: row?.engName ?? row?.shortName,
           owner: row?.owner ?? row?.ownerName,
           domainId: row?.domainId ?? row?.dataDomainId,
@@ -247,33 +238,33 @@ const tableStore = reactive({
 const searchStore = reactive({
   items: [
     {
-      label: td('dm.businessCategory.name', 'Business Category Name'),
+      label: "业务名称",
       prop: "name",
-      component: { is: "input", placeholder: td('dm.businessCategory.namePlaceholder', 'Please enter business category name') },
+      component: { is: "input", placeholder: "请输入业务名称" },
     },
     {
-      label: td('dm.businessCategory.upperCategory', 'Parent Business Category'),
+      label: "关联数据域",
       prop: "parentId",
       component: {
         is: "tree-select",
         data: businessLayerOptions,
         props: { value: "id", label: "name", children: "children" },
         valueKey: "id",
-        placeholder: td('dm.businessCategory.parentIdPlaceholder', 'Please select parent business category'),
+        placeholder: "请选择关联数据域",
         checkStrictly: true,
         clearable: true,
         filterable: true,
       },
     },
     {
-      label: td('dm.businessCategory.ownerId', 'Responsible Person'),
+      label: "负责人",
       prop: "ownerId",
       component: {
         is: "tree-select",
         data: managerOptions,
         props: { value: "userId", label: "nickName", children: "children" },
         valueKey: "userId",
-        placeholder: td('dm.businessCategory.ownerIdPlaceholder', 'Please select responsible person'),
+        placeholder: "请选择负责人",
         clearable: true,
         filterable: true,
         checkStrictly: true,
@@ -288,30 +279,32 @@ function getManagerOptions() {
   });
 }
 
-/** Get tree structure data */
+/** 获取树结构数据 */
 function getTreeData() {
   listBusinessCategory().then((response) => {
     const rows = response?.data || [];
     businessLayerOptions.value = [];
-    const treeData = { id: 0, name: td('common.texts.topNode'), children: [] };
+    const treeData = { id: 0, name: "顶级节点", children: [] };
     treeData.children = proxy.handleTree(rows, "id", "parentId");
     businessLayerOptions.value.push(treeData);
   });
 }
 
 function handleQuery() {
+  tableStore.params.pageNum = 1;
   tableRef.value?.getList();
 }
 function handleReset() {
-  tableRef.value?.resetQuery();
+  tableStore.params.pageNum = 1;
+  tableRef.value?.getList();
 }
 function handleDetail(row) {
   router.push({ path: "/dm/businessCategory/detail", query: { id: row.id } });
 }
 function handleStatusChange(row) {
-  const text = row.validFlag ? td('dm.businessCategory.enableText', 'Enable') : td('dm.businessCategory.disableText', 'Disable');
+  const text = row.validFlag ? "启用" : "禁用";
   proxy.$modal
-    .confirm(td('dm.businessCategory.confirmStatusChange', 'Are you sure to "{text}" business category "{name}"?', { text, name: row.name }))
+    .confirm(`确认要"${text}","${row.name}"业务分类吗？`)
     .then(() =>
       updateBusinessCategory({
         id: row.id,
@@ -320,7 +313,7 @@ function handleStatusChange(row) {
       })
     )
     .then(() => {
-      proxy.$modal.msgSuccess(td('common.message.operationSuccess', 'Operation successful'));
+      proxy.$modal.msgSuccess(`${text}成功`);
       tableRef.value?.getList();
     })
     .catch(() => {
@@ -329,7 +322,7 @@ function handleStatusChange(row) {
 }
 function handleAdd(row) {
   businessLayerEditDialogRef.value.open({
-    title: td('dm.businessCategory.addTitle', 'Add Business Category'),
+    title: "新增业务分类",
     managerOptions: managerOptions.value,
     form: { parentId: row?.id || 0, validFlag: false, sortOrder: 0 },
   });
@@ -343,7 +336,7 @@ function handleUpdate(row) {
       engName: res.data?.engName ?? res.data?.shortName,
     };
     businessLayerEditDialogRef.value.open({
-      title: td('dm.businessCategory.editTitle', 'Edit Business Category'),
+      title: "修改业务分类",
       managerOptions: managerOptions.value,
       form: mappedForm,
     });
@@ -356,25 +349,28 @@ function onDialogSubmit(payload) {
       : addBusinessCategory(payload);
   apiCall
     .then(() => {
-      proxy.$modal.msgSuccess(payload.id ? td('common.message.editSuccess', 'Updated successfully') : td('common.message.addSuccess', 'Added successfully'));
+      proxy.$modal.msgSuccess(payload.id ? "修改成功" : "新增成功");
       businessLayerEditDialogRef.value.close();
-      businessLayerEditDialogRef.value.refreshTreeData(); // Refresh the internal tree cache of the pop-up window
+      businessLayerEditDialogRef.value.refreshTreeData(); // 刷新弹窗内部树缓存
       tableRef.value?.getList();
       getTreeData();
     })
     .catch(() => {
       businessLayerEditDialogRef.value.stopLoading();
+    })
+    .finally(() => {
+      businessLayerEditDialogRef.value.stopLoading();
     });
 }
 function handleDelete(row) {
   proxy.$modal
-    .confirm(td('dm.businessCategory.confirmDelete', 'Are you sure to delete business category "{name}"?', { name: row.name }))
+    .confirm(`是否确认删除业务名称为"${row.name}"的数据项？`)
     .then(() => delBusinessCategory(row.id))
     .then(() => {
       tableRef.value?.getList();
       getTreeData();
-      businessLayerEditDialogRef.value.refreshTreeData(); // Refresh the internal tree cache of the pop-up window
-      proxy.$modal.msgSuccess(td('common.message.deleteSuccess', 'Deleted successfully'));
+      businessLayerEditDialogRef.value.refreshTreeData(); // 刷新弹窗内部树缓存
+      proxy.$modal.msgSuccess("删除成功");
     })
     .catch(() => {});
 }

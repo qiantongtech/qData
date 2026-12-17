@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16.24" height="16.459" viewBox="0 0 16.24 16.459">
+  <g id="JSONL进" transform="translate(16714.77 22219.601)">
+    <g id="组_24921" data-name="组 24921" transform="translate(-54 1)">
+      <g id="组_23718" data-name="组 23718" transform="translate(-16660.77 -22220.602)">
+        <g id="组_23710" data-name="组 23710" transform="translate(0 0)">
+          <g id="组_24918" data-name="组 24918">
+            <g id="组_23668" data-name="组 23668">
+              <path id="路径_22944" data-name="路径 22944" d="M3.624,4.551V17.908H16.617V4.551ZM2.812,3H17.429a.794.794,0,0,1,.812.776V18.684a.794.794,0,0,1-.812.776H2.812A.794.794,0,0,1,2,18.684V3.776A.794.794,0,0,1,2.812,3Z" transform="translate(-2 -3)" fill="#2665fb"/>
+            </g>
+            <text id="JSONL" transform="translate(2.063 13.23)" fill="#2565fb" font-size="4" font-family="Helvetica-Bold, Helvetica" font-weight="700" letter-spacing="-0.05em"><tspan x="0" y="0">JSONL</tspan></text>
+            <path id="路径_23015" data-name="路径 23015" d="M276.814,299.716v3.45a.8.8,0,0,0,1.588,0v-3.45h.9a.7.7,0,1,0,0-1.391h-3.4a.7.7,0,1,0,0,1.391Zm7.957,2.926h-3.285a.7.7,0,1,0,0,1.391h3.285a.7.7,0,1,0,0-1.391Zm0-2.52h-3.285a.7.7,0,1,0,0,1.391h3.285a.7.7,0,1,0,0-1.391Z" transform="translate(-272.602 -295.346)" fill="#2665fb"/>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

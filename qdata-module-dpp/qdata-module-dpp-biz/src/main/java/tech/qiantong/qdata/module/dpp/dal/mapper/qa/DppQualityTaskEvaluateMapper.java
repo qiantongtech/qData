@@ -24,15 +24,15 @@
 
 package tech.qiantong.qdata.module.dpp.dal.mapper.qa;
 
-import tech.qiantong.qdata.common.core.page.PageResult;
-import tech.qiantong.qdata.module.dpp.controller.admin.qa.vo.DppQualityTaskEvaluatePageReqVO;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.qa.DppQualityTaskEvaluateDO;
-import tech.qiantong.qdata.mybatis.core.mapper.BaseMapperX;
-import tech.qiantong.qdata.mybatis.core.query.LambdaQueryWrapperX;
-
 import java.util.Arrays;
+
+import tech.qiantong.qdata.common.core.page.PageResult;
 import java.util.HashSet;
 import java.util.Set;
+import tech.qiantong.qdata.module.dpp.controller.admin.qa.vo.DppQualityTaskEvaluatePageReqVO;
+import tech.qiantong.qdata.mybatis.core.mapper.BaseMapperX;
+import tech.qiantong.qdata.mybatis.core.query.LambdaQueryWrapperX;
 
 /**
  * Data Quality Task-Evaluate Rule Mapper

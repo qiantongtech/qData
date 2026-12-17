@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="18px" height="18px" viewBox="0 0 18 18" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>fullscreen</title>
+    <g id="fullscreen" stroke="none" fill="none" fill-rule="nonzero">
+        <path d="M6,2.25 L6,3.75 L3,3.75 L3,6.75 L1.5,6.75 L1.5,2.25 L6,2.25 Z M1.5,15.75 L1.5,11.25 L3,11.25 L3,14.25 L6,14.25 L6,15.75 L1.5,15.75 Z M16.5,15.75 L12,15.75 L12,14.25 L15,14.25 L15,11.25 L16.5,11.25 L16.5,15.75 Z M16.5,6.75 L15,6.75 L15,3.75 L12,3.75 L12,2.25 L16.5,2.25 L16.5,6.75 Z" id="形状" fill="#333333"></path>
+    </g>
+</svg>

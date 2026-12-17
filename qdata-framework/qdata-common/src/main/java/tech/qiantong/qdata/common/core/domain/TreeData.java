@@ -29,13 +29,15 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.apache.commons.collections4.CollectionUtils;
 
 import java.io.Serializable;
+import java.util.Collection;
 import java.util.List;
 
 /**
  * <P>
- * Purpose: number structure data
+ * 用途:数结构数据
  * </p>
  *
  * @author: FXB
@@ -49,32 +51,61 @@ public class TreeData implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
-     * Node ID
+     * 节点ID
      */
     private Long id;
 
     /**
-     * Parent node ID (nullable)
+     * 父节点ID（可空）
      */
     private Long parentId;
 
     /**
-     * Node name
+     * 节点名称
      */
     private String name;
 
     /**
-     * Node type
+     * 节点类型
      */
     private String type;
 
     /**
-     * Other extended data
+     * 其他扩展数据
      */
     private JSONObject otherData;
 
     /**
-     * Child node
+     * 子节点
      */
     private List<TreeData> children;
+
+    /**
+     * 为 ODS 分类树节点补齐唯一标识及父节点标识，保证返回数据能够正确还原层级关系。
+     */
+    public static void generateCatTreeIds(Collection<TreeData> rootNodes) {
+        if (CollectionUtils.isEmpty(rootNodes)) {
+            return;
+        }
+        long[] nextId = {1L};
+        for (TreeData rootNode : rootNodes) {
+            rootNode.setId(nextId[0]++);
+            rootNode.setParentId(null);
+            generateCatChildrenIds(rootNode, rootNode.getChildren(), nextId);
+        }
+    }
+
+    /**
+     * 递归生成子节点 ID，并将直接父节点 ID 写入 parentId。
+     */
+    public static void generateCatChildrenIds(TreeData parentNode, List<TreeData> children, long[] nextId) {
+        if (CollectionUtils.isEmpty(children)) {
+            return;
+        }
+        for (TreeData child : children) {
+            child.setId(nextId[0]++);
+            child.setParentId(parentNode.getId());
+            generateCatChildrenIds(child, child.getChildren(), nextId);
+        }
+    }
 }

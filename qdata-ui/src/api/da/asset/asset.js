@@ -66,6 +66,16 @@ export function getDaAsset(id) {
     });
 }
 
+// 批量新增数据资产
+export function batchAddDaAsset(data, params) {
+    return request({
+        url: '/da/asset/batch',
+        params,
+        method: 'post',
+        data: data
+    });
+}
+
 // Add new data assets
 export function addDaAsset(data) {
     return request({

@@ -112,6 +112,21 @@ public class DaAssetSaveReqVO extends BaseEntity {
     @Schema(description = "元数据表id")
     private Long tableId;
 
+    @Schema(description = "数据板块")
+    private Long dataSectionId;
+
+    @Schema(description = "数据时效")
+    private String dataTimeliness;
+
+    @Schema(description = "来源系统")
+    private Long sourceSystemId;
+
+    @Schema(description = "业务实体")
+    private Long entityId;
+
+    @Schema(description = "统计粒度实体 ID（以逗号分隔）")
+    private String statisticsGranularity;
+
     @Schema(description = "是申请过来的资产还是项目自己生成的资产0：申请，1：自创", example = "")
     private String sourceType;
 

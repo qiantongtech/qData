@@ -24,44 +24,55 @@
 
 <template>
     <!-- View spot check result dialog - Step 3: inspection rule info  -->
-    <el-dialog v-model="visible" :title="td('da.qualityTask.spotCheckResult.title')" width="1200px" :before-close="handleClose">
+    <el-dialog
+      v-model="visible"
+      :title="td('da.qualityTask.spotCheckResult.title')"
+      width="1200px"
+      :before-close="handleClose"
+    >
         <el-tabs v-model="activeTab" @tab-click="handleTabClick">
             <el-tab-pane :label="td('da.qualityTask.spotCheckResult.problemData')" name="problem">
-                <el-table :data="problemData" height="600px" stripe v-loading="loading">
-                    <el-table-column v-for="col in tableColumns" :key="col.field" :prop="col.field" :min-width="'150px'"
-                        :show-overflow-tooltip="{ effect: 'light' }" align="center">
-                        <template #header>
-                            <div class="column-header">
-                                <div class="column-item">{{ col.en }}</div>
-                                <div class="column-item">{{ col.cn }}</div>
-                            </div>
-                        </template>
-                    </el-table-column>
-                    <el-table-column :label="td('da.qualityTask.spotCheckResult.result')" prop="result" min-width="100px" align="center">
-                        <template #default="{ row }">
-                            <span style="color: red;">{{ row.result }}</span>
-                        </template>
-                    </el-table-column>
-                </el-table>
+                <qt-wrap
+                  :columns="resultColumns"
+                  :table-ref="sharedTableRef1"
+                  :config="{ fullContent: false, actions: { show: false } }"
+                >
+                  <qt-table
+                    :columns="resultColumns"
+                    ref="sharedTableRef1"
+                    :data="problemData"
+                    height="600px"
+                    stripe
+                    :loading="loading"
+                    :refresh="() => (problemData)"
+                  >
+                    <template #result="{ row }">
+                              <span style="color: red;">{{ row.result }}</span>
+                          </template>
+                  </qt-table>
+                </qt-wrap>
             </el-tab-pane>
 
             <el-tab-pane :label="td('da.qualityTask.spotCheckResult.normalData')" name="normal">
-                <el-table :data="normalData" height="600px" stripe v-loading="loading">
-                    <el-table-column v-for="col in tableColumns" :key="col.field" :prop="col.field" :min-width="'150px'"
-                        :show-overflow-tooltip="{ effect: 'light' }" align="center">
-                        <template #header>
-                            <div class="column-header">
-                                <div class="column-item">{{ col.en }}</div>
-                                <div class="column-item">{{ col.cn }}</div>
-                            </div>
-                        </template>
-                    </el-table-column>
-                    <el-table-column :label="td('da.qualityTask.spotCheckResult.result')" prop="result" min-width="100px" align="center">
-                        <template #default="{ row }">
-                            <span style="color: green;">{{ row.result }}</span>
-                        </template>
-                    </el-table-column>
-                </el-table>
+                <qt-wrap
+                  :columns="resultColumns"
+                  :table-ref="sharedTableRef2"
+                  :config="{ fullContent: false, actions: { show: false } }"
+                >
+                  <qt-table
+                    :columns="resultColumns"
+                    ref="sharedTableRef2"
+                    :data="normalData"
+                    height="600px"
+                    stripe
+                    :loading="loading"
+                    :refresh="() => (normalData)"
+                  >
+                    <template #result="{ row }">
+                              <span style="color: green;">{{ row.result }}</span>
+                          </template>
+                  </qt-table>
+                </qt-wrap>
             </el-tab-pane>
         </el-tabs>
 
@@ -73,6 +84,7 @@
 
 <script setup>
 import useDefaultLang from "@/composables/useDefaultLang"
+
 import { ref } from 'vue'
 import { validationErrorDataSql, validationValidDataSql } from '@/api/da/quality/qualityTask'
 
@@ -186,6 +198,35 @@ function handleClose() {
 defineExpose({
     openDialog,
 })
+
+// Table instances and pagination state for the shared list components.
+const sharedTableRef1 = ref(null);
+const sharedTableRef2 = ref(null);
+
+// 查询结果列保留中英文双行表头，两个页签共用配置。
+const resultColumns = computed(() => reactive([
+  ...tableColumns.value.map((column) => ({
+    prop: column.field,
+    label: column.en,
+    minWidth: 150,
+    align: "center",
+    showOverflowTooltip: { effect: "light" },
+    renderHeader: () => h("div", {
+      class: "column-header",
+      style: { display: "flex", flexDirection: "column", alignItems: "center" },
+    }, [column.en, column.cn].map((label) => h("div", {
+      class: "column-item",
+      style: { fontSize: "12px", lineHeight: "18px", whiteSpace: "nowrap" },
+    }, label))),
+  })),
+  {
+    label: td('da.qualityTask.spotCheckResult.result'),
+    columnKey: "result",
+    minWidth: 100,
+    align: "center",
+    slot: "result",
+  },
+]));
 </script>
 
 <style scoped>

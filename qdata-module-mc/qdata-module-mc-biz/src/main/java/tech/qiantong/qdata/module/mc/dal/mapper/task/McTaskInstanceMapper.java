@@ -80,11 +80,14 @@ public interface McTaskInstanceMapper extends BaseMapperX<McTaskInstanceDO> {
                 .select("t2.NAME AS sourceSystemName"
                         , "t3.NAME AS name"
                         , "t3.STATUS AS taskStatus"
+                        , "task_owner.NICK_NAME AS personChargeName"
+                        , "t3.LEADER_PHONE AS personChargePhone"
                         ,"t4.DATASOURCE_NAME AS datasourceName"
                         ,"t4.DATASOURCE_TYPE AS datasourceType"
                 )
                 .leftJoin("ATT_SOURCE_SYSTEM t2 on t.SOURCE_SYSTEM_ID = t2.ID AND t2.DEL_FLAG = '0'")
                 .leftJoin("MC_TASK t3 ON t3.id = t.task_id")
+                .leftJoin("SYSTEM_USER task_owner ON task_owner.USER_ID = t3.LEADER AND task_owner.DEL_FLAG = '0'")
                 .leftJoin("DA_DATASOURCE t4 ON t3.datasource_id = t4.id AND t4.DEL_FLAG = '0'")
                 .eq(reqVO.getDatasourceId() != null,"t3.DATASOURCE_ID", reqVO.getDatasourceId())
                 .eq(reqVO.getSourceSystemId() != null,McTaskInstanceDO::getSourceSystemId, reqVO.getSourceSystemId())

@@ -28,7 +28,17 @@ import java.util.List;
 import java.util.Map;
 
 public interface DppQualityTaskApiService {
+    List<Map<String, Object>> getEvaluateTrend7d();
 
     Long getCountByCatCode(String catCode);
 
+
+    /**
+     * 将老的 CAT_CODE 批量更新成新的 CAT_CODE
+     *
+     * @param oldCatCode 旧分类编码
+     * @param newCatCode 新分类编码
+     * @return 受影响行数
+     */
+    int updateCatCode(String oldCatCode, String newCatCode);
 }

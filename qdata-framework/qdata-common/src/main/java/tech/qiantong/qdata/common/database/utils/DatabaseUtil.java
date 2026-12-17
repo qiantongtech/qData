@@ -35,13 +35,27 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Data connection tool methods
  */
 public class DatabaseUtil {
 
+    private static final Pattern SQL_STRING_LITERAL = Pattern.compile("'(?:[^']|'')*'");
+    private static final Pattern SQL_NUMERIC_LITERAL =
+            Pattern.compile("[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?");
 
+    public static String unwrapSqlStringLiteral(String value) {
+        if (value != null && SQL_STRING_LITERAL.matcher(value).matches()) {
+            return value.substring(1, value.length() - 1).replace("''", "'");
+        }
+        return value;
+    }
+
+    public static boolean isSqlNumericLiteral(String value) {
+        return value != null && SQL_NUMERIC_LITERAL.matcher(value).matches();
+    }
 
     /**
      * Convert a string to type Long. If the string is empty or cannot be converted, 0L is returned.
@@ -92,27 +106,57 @@ public class DatabaseUtil {
 
 
     /**
-     * Normalized database type
+     * 将 qData 数据源类型转换为 DolphinScheduler 的 DbType 枚举名称。
      *
-     * @param dbType database type, supports: MySql, Oracle11, Oracle, DM8, Kingbase8
-     * @return Standardized database type, return value is MYSQL, ORACLE, DM8, KINGBASE, Oracle11 also returns ORACLE
-     * @throws IllegalArgumentException thrown when dbType is null or empty string
+     * @param dbType 数据源类型，匹配时忽略大小写
+     * @return 对应的调度器枚举名称，无对应关系时返回原值
+     * @throws IllegalArgumentException 数据源类型为 null 或空字符串
      */
     public static String getNormalizedDbType(String dbType) {
         if (dbType == null || dbType.isEmpty()) {
             throw new IllegalArgumentException(MessageUtils.messageWithFallback(
                     "sys.error.database.type.empty", "Database type cannot be empty"));
         }
-        if (DbType.MYSQL.getDb().equals(dbType)) {
-            return "MYSQL";
-        } else if (DbType.ORACLE.getDb().equals(dbType) || DbType.ORACLE_12C.getDb().equals(dbType)) {
-            return "ORACLE";
-        } else if (DbType.DM8.getDb().equals(dbType)) {
-            return "DAMENG";
-        } else if (DbType.KINGBASE8.getDb().equals(dbType)) {
-            return "KINGBASE";
+        for (DbType type : DbType.values()) {
+            if (!type.getDb().equalsIgnoreCase(dbType)) {
+                continue;
+            }
+            switch (type) {
+                case ORACLE:
+                case ORACLE_12C:
+                    return "ORACLE";
+                case POSTGRE_SQL:
+                    return "POSTGRESQL";
+                case SQL_SERVER:
+                case SQL_SERVER2008:
+                    return "SQLSERVER";
+                case DM8:
+                    return "DAMENG";
+                case KINGBASE8:
+                    return "KINGBASE";
+                case CLICK_HOUSE:
+                    return "CLICKHOUSE";
+                case STAR_ROCKS:
+                    return "STARROCKS";
+                case SAP_HANA:
+                    return "HANA";
+                case OCEAN_BASE:
+                case OCEAN_BASE_ORACLE:
+                    // 两种 OceanBase 租户共用调度器类型，由 compatibleMode 区分。
+                    return "OCEANBASE";
+                case MYSQL:
+                case HIVE:
+                case DORIS:
+                case OSCAR:
+                case DB2:
+                case ODPS:
+                case PRESTO:
+                case TIDB:
+                    return type.name();
+                default:
+                    return dbType;
+            }
         }
-        // Returns primitive type value by default
         return dbType;
     }
 

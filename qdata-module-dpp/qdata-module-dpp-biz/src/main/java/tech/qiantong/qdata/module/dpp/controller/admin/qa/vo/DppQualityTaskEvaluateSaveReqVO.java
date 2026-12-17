@@ -26,9 +26,10 @@ package tech.qiantong.qdata.module.dpp.controller.admin.qa.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 import javax.validation.constraints.Size;
+
+import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 /**
  * Data Quality Task - Evaluation Rule Create/Update Request VO DPP_QUALITY_TASK_EVALUATE
@@ -36,7 +37,7 @@ import javax.validation.constraints.Size;
  * @author Chaos
  * @date 2025-07-21
  */
-@Schema(description = "Data Quality Task - Evaluation Rule Save Request VO")
+@Schema(description = "数据质量任务-评测规则 Response VO")
 @Data
 public class DppQualityTaskEvaluateSaveReqVO extends BaseEntity {
 
@@ -65,7 +66,7 @@ public class DppQualityTaskEvaluateSaveReqVO extends BaseEntity {
     private String dimensionType;
 
     @Schema(description = "规则类型", example = "")
-    @Size(max = 32, message = "规则类型长度不能超过32个字符")
+    @Size(max = 64, message = "规则类型长度不能超过64个字符")
     private String ruleType;
 
     @Schema(description = "状态", example = "")

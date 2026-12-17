@@ -24,6 +24,7 @@
 
 package tech.qiantong.qdata.module.dpp.dal.mapper.qa;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.apache.commons.lang3.StringUtils;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.module.dpp.controller.admin.qa.vo.DppQualityTaskPageReqVO;
@@ -71,5 +72,23 @@ public interface DppQualityTaskMapper extends BaseMapperX<DppQualityTaskDO> {
 
         // Build dynamic query conditions
         return selectPage(reqVO, lambdaWrapperX);
+    }
+
+
+    /**
+     * 将老的 CAT_CODE 批量更新成新的 CAT_CODE
+     *
+     * @param oldCatCode 旧分类编码
+     * @param newCatCode 新分类编码
+     * @return 受影响行数
+     */
+    default int updateCatCode(String oldCatCode, String newCatCode) {
+        return this.update(
+                null,
+                Wrappers.<DppQualityTaskDO>lambdaUpdate()
+                        .set(DppQualityTaskDO::getCatCode, newCatCode)
+                        .eq(DppQualityTaskDO::getDelFlag, "0")
+                        .eq(DppQualityTaskDO::getCatCode, oldCatCode)
+        );
     }
 }

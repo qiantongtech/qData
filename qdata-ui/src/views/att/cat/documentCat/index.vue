@@ -24,122 +24,151 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <div class="pagecont-top" v-show="showSearch">
-      <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true">
-        <el-form-item :label="td('att.common.documentCatName')" prop="name">
-          <el-input class="el-form-input-width" v-model="queryParams.name" :placeholder="td('att.common.namePlaceholder')" clearable
-            @keyup.enter="handleQuery" />
-        </el-form-item>
-        <el-form-item :label="td('att.common.parentCat')" prop="code">
-          <el-tree-select filterable class="el-form-input-width" v-model="queryParams.code" :data="AttTagCatOptions"
-            :props="{ value: 'code', label: 'name', children: 'children' }" value-key="id" :placeholder="td('att.common.parentCatPlaceholder')"
-            check-strictly />
-        </el-form-item>
-        <el-form-item>
-          <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()"
-            v-hasPermi="['att:documentCat:query']">
-            <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-          </el-button>
-          <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
-            <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-          </el-button>
-        </el-form-item>
-      </el-form>
-    </div>
-    <div class="pagecont-bottom">
-      <div class="justify-between mb15">
-        <el-row :gutter="10" class="btn-style">
-          <el-col :span="1.5">
-            <el-button type="primary" plain icon="Plus" @click="handleAdd"
-              v-hasPermi="['att:documentCat:add']">{{ td('common.button.add') }}</el-button>
-          </el-col>
-          <el-col :span="1.5">
-            <el-button class="toggle-expand-all" type="primary" plain @click="toggleExpandAll">
-              <svg-icon v-if="isExpandAll" icon-class="toggle" />
-              <svg-icon v-else icon-class="expand" />
-              <span>{{ isExpandAll ? td('common.button.fold') : td('common.button.expand') }}</span>
-            </el-button>
-          </el-col>
-        </el-row>
-        <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
-      </div>
-      <el-table v-if="refreshTable" height="60vh" v-loading="loading" :data="AttTagCatList" row-key="id"
-        :default-expand-all="isExpandAll" :tree-props="{ children: 'children', hasChildren: 'hasChildren' }">
-        <!--          <el-table-column :label="td('common.texts.number')"  prop="code" :show-overflow-tooltip="{effect: 'light'}" width="160">-->
-        <!--            <template #default="scope">-->
-        <!--              {{ scope.row.code || '-' }}-->
-        <!--            </template>-->
-        <!--          </el-table-column>-->
-        <el-table-column :label="td('att.documentCat.table.name')" align="left" prop="name" width="400"
-          :show-overflow-tooltip="{ effect: 'light' }">
-          <template #default="scope">
-            {{ scope.row.name || '-' }}
+    <qt-wrap
+      :columns="tableColumns"
+      :table-ref="listTableRef"
+      v-model:show-search="showSearch"
+      :config="{ actions: { table: { columns: false } } }"
+    >
+      <template #search>
+        <qt-search-bar
+          :params="queryParams"
+          ref="queryRef"
+          :config="{ form: { class: 'btn-style' } }"
+        >
+          <template #fields>
+            <el-form-item :label="td('att.common.documentCatName')" prop="name">
+              <el-input
+                class="el-form-input-width"
+                v-model="queryParams.name"
+                :placeholder="td('att.common.namePlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('att.common.parentCat')" prop="code">
+              <el-tree-select
+                filterable
+                class="el-form-input-width"
+                v-model="queryParams.code"
+                :data="AttTagCatOptions"
+                :props="{ value: 'code', label: 'name', children: 'children' }"
+                value-key="id"
+                :placeholder="td('att.common.parentCatPlaceholder')"
+                check-strictly
+              />
+            </el-form-item>
           </template>
-        </el-table-column>
+          <template #actions>
+            <el-form-item>
+              <el-button
+                plain
+                type="primary"
+                @click="handleQuery"
+                @mousedown="(e) => e.preventDefault()"
+                v-hasPermi="['att:documentCat:query']"
+              >
+                <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
+              </el-button>
+              <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
+                <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
+              </el-button>
+            </el-form-item>
+          </template>
+        </qt-search-bar>
+      </template>
+      <template #actions-data>
+        <el-button
+          type="primary"
+          plain
+          icon="Plus"
+          @click="handleAdd"
+          v-hasPermi="['att:documentCat:add']"
+        >{{ td('common.button.add') }}</el-button>
+        <el-button
+          type="primary"
+          plain
+          @click="toggleExpandAll"
+          class="toggle-expand-all"
+        >
+          <qt-svg-icon v-if="isExpandAll" icon-class="toggle" />
+          <qt-svg-icon v-else icon-class="expand" />
+          <span>{{ isExpandAll ? td('common.button.fold') : td('common.button.expand') }}</span>
+        </el-button>
+      </template>
+      <qt-table
+        :columns="tableColumns"
+        ref="listTableRef"
+        v-if="refreshTable"
+        height="60vh"
+        :data="AttTagCatList"
+        row-key="id"
+        :default-expand-all="isExpandAll"
+        :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
+        :refresh="getList"
+        :loading="loading"
+        v-model:page="queryParams.pageNum"
+        v-model:limit="queryParams.pageSize"
+        :total="total"
+        @pagination="getList"
+      >
+        <template #validFlag="scope">
+          <!--              <qt-dict-tag :options="sys_valid" :value="scope.row.validFlag"/>-->
 
-        <el-table-column :label="td('common.texts.description')" align="left" prop="description" :show-overflow-tooltip="{ effect: 'light' }"
-          width="300">
-          <template #default="scope">
-            {{ scope.row.description || '-' }}
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('common.texts.sortOrder')" align="left" prop="sortOrder" :show-overflow-tooltip="{ effect: 'light' }"
-          width="50">
-          <template #default="scope">
-            {{ scope.row.sortOrder }}
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('common.texts.createdBy')" align="center" prop="createBy">
-          <template #default="scope">
-            {{ scope.row.createBy || "-" }}
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('common.texts.createdTime')" align="center" prop="createTime" width="180">
-          <template #default="scope">
-            <span>{{
-              parseTime(scope.row.createTime, "{y}-{m}-{d} {h}:{i}")
-            }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('common.texts.status')" align="center" prop="validFlag">
-          <template #default="scope">
-            <!--              <dict-tag :options="sys_valid" :value="scope.row.validFlag"/>-->
-
-            <el-switch v-model="scope.row.validFlag" active-color="#13ce66" inactive-color="#ff4949"
-              @change="handleStatusChange(scope.row)">
-            </el-switch>
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('common.texts.remark')" align="left" prop="remark">
-          <template #default="scope">
-            {{ scope.row.remark || '-' }}
-          </template>
-        </el-table-column>
-
-        <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width" fixed="right" width="240">
-          <template #default="scope">
-            <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)"
-              v-hasPermi="['att:documentCat:edit']">{{ td('common.button.update') }}</el-button>
-            <el-button link type="primary" icon="Plus" @click="handleAdd(scope.row)"
-              v-hasPermi="['att:documentCat:add']">{{ td('common.button.add') }}</el-button>
-            <el-button link type="danger" icon="Delete" :disabled="scope.row.validFlag == true" @click="handleDelete(scope.row)"
-              v-hasPermi="['att:documentCat:remove']">{{ td('common.button.delete') }}</el-button>
-          </template>
-        </el-table-column>
+          <el-switch style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949;"
+            v-model="scope.row.validFlag"
+            @change="handleStatusChange(scope.row)"
+          >
+          </el-switch>
+        </template>
+        <template #actions="scope">
+          <el-button
+            link
+            type="primary"
+            icon="Edit"
+            @click="handleUpdate(scope.row)"
+            v-hasPermi="['att:documentCat:edit']"
+          >{{ td('common.button.update') }}</el-button>
+          <el-button
+            link
+            type="primary"
+            icon="Plus"
+            @click="handleAdd(scope.row)"
+            v-hasPermi="['att:documentCat:add']"
+          >{{ td('common.button.add') }}</el-button>
+          <el-button
+            link
+            type="danger"
+            icon="Delete"
+            :disabled="scope.row.validFlag == true"
+            @click="handleDelete(scope.row)"
+            v-hasPermi="['att:documentCat:remove']"
+          >{{ td('common.button.delete') }}</el-button>
+        </template>
         <template #empty>
-          <div class="emptyBg">
-            <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
+          <div class="empty-bg">
+            <span class="empty-bg-image" aria-hidden="true"></span>
             <p>{{ td('common.noData') }}</p>
           </div>
         </template>
-      </el-table>
-      <pagination v-show="total > 0" :total="total" :page.sync="queryParams.pageNum" :limit.sync="queryParams.pageSize"
-        @pagination="getList" />
-    </div>
+      </qt-table>
+    </qt-wrap>
     <!-- Add or edit document category management dialog -->
-    <el-dialog :title="title" v-model="open" width="800px" :append-to="$refs['app-container']" draggable
-      destroy-on-close>
-      <el-form ref="AttTagCatRef" :model="form" :rules="rules" label-width="80px" :label-position="labelPosition">
+    <el-dialog
+      :title="title"
+      v-model="open"
+      width="800px"
+      :append-to="$refs['app-container']"
+      draggable
+      destroy-on-close
+    >
+      <el-form
+        ref="AttTagCatRef"
+        :model="form"
+        :rules="rules"
+        label-width="80px"
+        :label-position="labelPosition"
+      >
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('att.common.categoryName')" prop="name" :label-position="labelPosition">
@@ -148,9 +177,16 @@
           </el-col>
           <el-col :span="12">
             <el-form-item :label="td('att.common.parentCat')" prop="parentId" :label-position="labelPosition">
-              <el-tree-select filterable :disabled="form.id" v-model="form.parentId" :data="AttTagCatOptions"
-                :props="{ value: 'id', label: 'name', children: 'children' }" value-key="id" :placeholder="td('att.common.parentCatPlaceholder')"
-                check-strictly />
+              <el-tree-select
+                filterable
+                :disabled="form.id"
+                v-model="form.parentId"
+                :data="AttTagCatOptions"
+                :props="{ value: 'id', label: 'name', children: 'children' }"
+                value-key="id"
+                :placeholder="td('att.common.parentCatPlaceholder')"
+                check-strictly
+              />
             </el-form-item>
           </el-col>
         </el-row>
@@ -158,20 +194,30 @@
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('att.common.sortOrder')" prop="sortOrder" :label-position="labelPosition">
-              <el-input-number style="width: 100%" v-model="form.sortOrder" controls-position="right" :min="0" />
+              <el-input-number
+                style="width: 100%"
+                v-model="form.sortOrder"
+                controls-position="right"
+                :min="0"
+              />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item :label="td('common.texts.status')" prop="validFlag" :label-position="labelPosition">
-              <el-radio v-model="form.validFlag" :label="true">{{ td('att.common.enable') }}</el-radio>
-              <el-radio v-model="form.validFlag" :label="false">{{ td('att.common.disable') }}</el-radio>
+              <el-radio v-model="form.validFlag" :value="true">{{ td('att.common.enable') }}</el-radio>
+              <el-radio v-model="form.validFlag" :value="false">{{ td('att.common.disable') }}</el-radio>
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
           <el-col :span="24">
             <el-form-item :label="td('common.texts.description')" :label-position="labelPosition">
-              <el-input type="textarea" :placeholder="td('common.form.descriptionPlaceholder')" v-model="form.description" :min-height="192" />
+              <el-input
+                type="textarea"
+                :placeholder="td('common.form.descriptionPlaceholder')"
+                v-model="form.description"
+                :min-height="192"
+              />
             </el-form-item>
           </el-col>
         </el-row>
@@ -179,7 +225,12 @@
         <el-row :gutter="20">
           <el-col :span="24">
             <el-form-item :label="td('common.texts.remark')" :label-position="labelPosition">
-              <el-input type="textarea" :placeholder="td('common.form.remarkPlaceholder')" v-model="form.remark" :min-height="192" />
+              <el-input
+                type="textarea"
+                :placeholder="td('common.form.remarkPlaceholder')"
+                v-model="form.remark"
+                :min-height="192"
+              />
             </el-form-item>
           </el-col>
         </el-row>
@@ -197,8 +248,11 @@
 
 <script setup name="DocumentCat">
 import { useI18n } from 'vue-i18n'
+
 import useDefaultLang from "@/composables/useDefaultLang";
 import { listAttDocumentCat, getAttDocumentCat, delAttDocumentCat, addAttDocumentCat, updateAttDocumentCat } from "@/api/att/cat/documentCat/documentCat";
+
+const listTableRef = ref(null);
 
 const { t } = useI18n();
 const { td } = useDefaultLang();
@@ -409,4 +463,74 @@ function handleDelete(row) {
 
 getList();
 getDataTree();
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
+
+const tableColumns = computed(() => reactive([
+  {
+    label: unref(td)('att.documentCat.table.name'),
+    align: "left",
+    prop: "name",
+    width: 400,
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+    minWidth: 400,
+  },
+  {
+    label: unref(td)('common.texts.description'),
+    align: "left",
+    prop: "description",
+    showOverflowTooltip: { effect: 'light' },
+    width: 300,
+    formatter: formatTableCell,
+    minWidth: 300,
+  },
+  {
+    label: unref(td)('common.texts.sortOrder'),
+    align: "left",
+    prop: "sortOrder",
+    showOverflowTooltip: { effect: 'light' },
+    width: 50,
+    minWidth: 50,
+  },
+  {
+    label: unref(td)('common.texts.createdBy'),
+    align: "center",
+    prop: "createBy",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 180,
+    date: "{y}-{m}-{d} {h}:{i}",
+    minWidth: 180,
+  },
+  {
+    label: unref(td)('common.texts.status'),
+    align: "center",
+    columnKey: "validFlag",
+    slot: "validFlag",
+  },
+  {
+    label: unref(td)('common.texts.remark'),
+    align: "left",
+    prop: "remark",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 </script>

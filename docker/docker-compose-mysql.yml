@@ -21,14 +21,13 @@
 # Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
 
 # Full startup: docker compose -f docker-compose-mysql.yml --profile all up -d
-# Lightweight startup (without DolphinScheduler and Spark):
+# Lightweight startup (with DolphinScheduler Standalone):
 # docker compose -f docker-compose-mysql.yml --profile light up -d
 include:
   - path: ./docker-compose-base-mysql.yml
   - path: ./docker-compose-dolphinscheduler.yml
-  - path: ./docker-compose-spark.yml
   - path: ./docker-compose-qdata-mysql.yml
-  - path: ./docker-compose-hadoop.yml
+  - path: ./docker-compose-seatunnel.yml
   - path: ./docker-compose-demo.yml
 
 version: "3.8"

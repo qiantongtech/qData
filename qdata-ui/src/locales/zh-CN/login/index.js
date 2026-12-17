@@ -24,6 +24,17 @@
 
 // Login page translation (form, greeting, bottom information)
 export default {
+  poster: {
+    title: '开源数据中台',
+    tagline: '轻量易用 · 功能完整 · AI 原生',
+    intro: '让个人轻松上手，让企业落地生产。',
+    easy: '轻量易用',
+    easyDetail: '单机起步，按需扩展',
+    build: '研发与建模',
+    buildDetail: '任务编排与数仓建模',
+    aiNative: 'AI Native',
+    aiDetail: '开发、配置、运维与分析'
+  },
   // form
   title: '账号登录',
   username: '用户名',

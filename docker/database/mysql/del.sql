@@ -1,4 +1,4 @@
-﻿-- This file is part of qData.
+-- This file is part of qData.
 --
 -- Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
 --
@@ -20,231 +20,261 @@
 --
 -- Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
 
--- 补充要求：敏感等级 DA_SENSITIVE_LEVEL 整表保留。
--- 最新范围：保留数仓分层层级及标准类目；清空分层规范、项目及成员关系、标准数据元类目。
--- 2026-10-29：扩大类目及业务配置清理；用户与权限、内置规则保留。
--- DA_ASSET_AUDIT_RULE 为质量结果记录表，继续清理；规则定义 ATT_AUDIT_RULE、ATT_CLEAN_RULE 保留。
--- 已按项目 sql/dm/initialization/latest初始化.sql 及相关源码复核。
--- 必须先通过应用下线 ETL、采集、质量等业务调度，再执行本脚本；仅停服务不足以清除持久化调度。
--- QDATA 开源版业务数据清理 SQL（项目复核版）
--- 仅生成脚本，未连接数据库执行。每条 DELETE 会清空整张表。
--- 执行前备份，停止业务写入及相关调度；关闭客户端自动提交。
--- 如有约束错误，应停止并依据实际 DDL 调整；不要跳过错误后提交或关闭约束强行执行。
--- 不含 COMMIT；事务起始语法按实际数据库处理，全部核对后手工提交。
+-- qData 演示数据清理（MySQL），对应 docker/database/mysql/init/init.sql。
+-- 适用于刚导入全量初始化数据、尚未录入正式业务数据的 qData 库。
+-- 每条 DELETE 会清空对应表。执行前备份并停止业务写入。
+-- 若调度已在应用中启用，先从应用下线 ETL、采集、质量等调度，再停服务。
+-- 保留用户与权限、菜单字典及系统配置，保留标准文档类目、数仓分层和敏感等级。
+-- 保留稽查、清洗和脱敏规则及其类目、SQL 模板、报表和大屏组件库、主数据预置字段。
+-- 使用新会话执行，事务保持打开，核对结果后手工提交。
 
--- AI 会话与模型配置（沿用原清理范围）
-DELETE FROM QDATA.AI_CHAT_MESSAGE;
-DELETE FROM QDATA.AI_CHAT_CONVERSATION;
-DELETE FROM QDATA.AI_MODEL;  -- 模型管理
+START TRANSACTION;
+
+-- AI 会话和模型配置
+DELETE FROM `qdata`.`ai_chat_message`;
+DELETE FROM `qdata`.`ai_chat_conversation`;
+DELETE FROM `qdata`.`ai_model`;
 
 -- 数据服务及调用记录
-DELETE FROM QDATA.DS_API_LOG;
-DELETE FROM QDATA.DS_API_APPLY;
-DELETE FROM QDATA.ATT_CLIENT_API_REL;
-DELETE FROM QDATA.DS_API;
-DELETE FROM QDATA.ATT_CLIENT;
+DELETE FROM `qdata`.`ds_api_log`;
+DELETE FROM `qdata`.`ds_api_apply`;
+DELETE FROM `qdata`.`att_client_api_rel`;
+DELETE FROM `qdata`.`ds_api`;
+DELETE FROM `qdata`.`att_client`;
+DELETE FROM `qdata`.`att_api_cat`;
 
--- 资产关联、明细及资产
-DELETE FROM QDATA.DA_ASSET_AUDIT_ALERT;
-DELETE FROM QDATA.DA_ASSET_AUDIT_SCHEDULE;
-DELETE FROM QDATA.DA_ASSET_AUDIT_RULE;
-DELETE FROM QDATA.DA_ASSET_API_PARAM;
-DELETE FROM QDATA.DA_ASSET_API;
-DELETE FROM QDATA.DA_ASSET_APPLY;
-DELETE FROM QDATA.DA_ASSET_OPERATE_APPLY;
-DELETE FROM QDATA.DA_ASSET_OPERATE_LOG;
-DELETE FROM QDATA.DA_ASSET_PROJECT_REL;
-DELETE FROM QDATA.DA_ASSET_THEME_REL;
-DELETE FROM QDATA.ATT_TAG_ASSET_REL;
-DELETE FROM QDATA.DP_DATA_ELEM_ASSET_REL;
-DELETE FROM QDATA.DG_DESENSITIZE_ASSETCOLUMN;
-DELETE FROM QDATA.DA_ASSET_COLUMN;
-DELETE FROM QDATA.DA_ASSET_FILE;
-DELETE FROM QDATA.DA_ASSET_FILES;
-DELETE FROM QDATA.DA_ASSET_GEO;
-DELETE FROM QDATA.DA_ASSET_GIS;
-DELETE FROM QDATA.DA_ASSET_VIDEO;
-DELETE FROM QDATA.DA_ASSET;
-DELETE FROM QDATA.DA_DASHBOARD_CONFIG;
+-- 数据集市、数据资产和字段关联
+DELETE FROM `qdata`.`da_assetmart_apply`;
+DELETE FROM `qdata`.`da_asset_mart`;
+DELETE FROM `qdata`.`att_asset_mart_cat`;
+DELETE FROM `qdata`.`da_asset_audit_alert`;
+DELETE FROM `qdata`.`da_asset_audit_schedule`;
+DELETE FROM `qdata`.`da_asset_audit_rule`;
+DELETE FROM `qdata`.`da_asset_api_param`;
+DELETE FROM `qdata`.`da_asset_api`;
+DELETE FROM `qdata`.`da_asset_apply`;
+DELETE FROM `qdata`.`da_asset_operate_apply`;
+DELETE FROM `qdata`.`da_asset_operate_log`;
+DELETE FROM `qdata`.`da_asset_project_rel`;
+DELETE FROM `qdata`.`da_asset_theme_rel`;
+DELETE FROM `qdata`.`da_asset_collect_statistics_rel`;
+DELETE FROM `qdata`.`att_tag_asset_rel`;
+DELETE FROM `qdata`.`dp_data_elem_asset_rel`;
+DELETE FROM `qdata`.`dg_desensitize_assetcolumn`;
+DELETE FROM `qdata`.`da_term_column_rel`;
+DELETE FROM `qdata`.`da_asset_column`;
+DELETE FROM `qdata`.`da_asset_file`;
+DELETE FROM `qdata`.`da_asset_files`;
+DELETE FROM `qdata`.`da_asset_geo`;
+DELETE FROM `qdata`.`da_asset_gis`;
+DELETE FROM `qdata`.`da_asset_video`;
+DELETE FROM `qdata`.`da_asset`;
+DELETE FROM `qdata`.`da_dashboard_config`;
+DELETE FROM `qdata`.`da_term`;
+DELETE FROM `qdata`.`da_term_cat`;
+DELETE FROM `qdata`.`att_asset_cat`;
+DELETE FROM `qdata`.`att_tag`;
+DELETE FROM `qdata`.`att_tag_cat`;
+DELETE FROM `qdata`.`att_theme`;
 
--- 数据发现及数据源
-DELETE FROM QDATA.DA_DISCOVERY_COLUMN;
-DELETE FROM QDATA.DA_DISCOVERY_TABLE_LOG;
-DELETE FROM QDATA.DA_DISCOVERY_TABLE;
-DELETE FROM QDATA.DA_DISCOVERY_TASK_LOG;
-DELETE FROM QDATA.DA_DISCOVERY_TASK;
-DELETE FROM QDATA.DA_DATASOURCE_PROJECT_REL;
-DELETE FROM QDATA.DA_DATASOURCE;
-DELETE FROM QDATA.DA_DOC;
+-- 数据发现、数据源和文档
+DELETE FROM `qdata`.`da_discovery_column`;
+DELETE FROM `qdata`.`da_discovery_table_log`;
+DELETE FROM `qdata`.`da_discovery_table`;
+DELETE FROM `qdata`.`da_discovery_task_log`;
+DELETE FROM `qdata`.`da_discovery_task`;
+DELETE FROM `qdata`.`att_discover_task_cat`;
+DELETE FROM `qdata`.`da_datasource_project_rel`;
+DELETE FROM `qdata`.`da_doc`;
+DELETE FROM `qdata`.`att_doc_cat`;
 
--- ETL 任务、实例及日志
-DELETE FROM QDATA.DPP_ETL_TASK_NODE_REL_LOG;
-DELETE FROM QDATA.DPP_ETL_TASK_NODE_REL;
-DELETE FROM QDATA.DPP_ETL_NODE_INSTANCE_LOG;
-DELETE FROM QDATA.DPP_ETL_NODE_INSTANCE;
-DELETE FROM QDATA.DPP_ETL_TASK_INSTANCE_LOG;
-DELETE FROM QDATA.DPP_ETL_TASK_INSTANCE;
-DELETE FROM QDATA.DPP_ETL_NODE_LOG;
-DELETE FROM QDATA.DPP_ETL_TASK_LOG;
-DELETE FROM QDATA.DPP_ETL_TASK_EXT;
-DELETE FROM QDATA.DPP_ETL_SCHEDULER;
-DELETE FROM QDATA.DPP_ETL_TASK;
-DELETE FROM QDATA.DPP_ETL_NODE;
+-- 数据集成任务、实例和日志
+DELETE FROM `qdata`.`dpp_etl_task_node_rel_log`;
+DELETE FROM `qdata`.`dpp_etl_task_node_rel`;
+DELETE FROM `qdata`.`dpp_etl_node_instance_log`;
+DELETE FROM `qdata`.`dpp_etl_task_instance_log`;
+DELETE FROM `qdata`.`dpp_etl_node_instance`;
+DELETE FROM `qdata`.`dpp_etl_task_instance`;
+DELETE FROM `qdata`.`dpp_etl_node_log`;
+DELETE FROM `qdata`.`dpp_etl_task_log`;
+DELETE FROM `qdata`.`dpp_etl_scheduler`;
+DELETE FROM `qdata`.`dpp_etl_task_ext`;
+DELETE FROM `qdata`.`dpp_task_instance_stat`;
+DELETE FROM `qdata`.`dpp_etl_task`;
+DELETE FROM `qdata`.`dpp_etl_node`;
+DELETE FROM `qdata`.`att_data_dev_cat`;
+DELETE FROM `qdata`.`att_job_cat`;
+DELETE FROM `qdata`.`att_task_cat`;
 
--- 质量任务和表单数据
-DELETE FROM QDATA.DPP_QUALITY_TASK_EVALUATE;
-DELETE FROM QDATA.DPP_QUALITY_TASK_OBJ;
-DELETE FROM QDATA.DPP_EVALUATE_LOG;
-DELETE FROM QDATA.DPP_QUALITY_LOG;
-DELETE FROM QDATA.DPP_QUALITY_TASK;
-DELETE FROM QDATA.DPP_ONL_DESFORM_DATA;
-DELETE FROM QDATA.DPP_ONL_DESFORM;
-
--- 数据标准和模型
-DELETE FROM QDATA.DP_DATA_ELEM_RULE_REL;
-DELETE FROM QDATA.DP_DATA_ELEM_CODE;
-DELETE FROM QDATA.DP_CODE_MAP;
-DELETE FROM QDATA.DP_DATA_ELEM;
-DELETE FROM QDATA.DP_MODEL_MATERIALIZED;
-DELETE FROM QDATA.DP_MODEL_COLUMN;
-DELETE FROM QDATA.DP_MODEL;
-DELETE FROM QDATA.DP_DOCUMENT;
+-- 数据质量任务、评估及运行记录
+DELETE FROM `qdata`.`dpp_quality_task_evaluate`;
+DELETE FROM `qdata`.`dpp_quality_task_obj`;
+DELETE FROM `qdata`.`dpp_evaluate_log`;
+DELETE FROM `qdata`.`dpp_quality_log`;
+DELETE FROM `qdata`.`dpp_quality_task`;
+DELETE FROM `qdata`.`att_quality_cat`;
 
 -- 元数据采集
-DELETE FROM QDATA.MC_TABLE_COLUMN_REL_LOG;
-DELETE FROM QDATA.MC_COLUMN_LOG;
-DELETE FROM QDATA.MC_TABLE_LOG;
-DELETE FROM QDATA.MC_TASK_INSTANCE_LOG;
-DELETE FROM QDATA.MC_TASK_INSTANCE;
-DELETE FROM QDATA.MC_TASK_SCOPE;
-DELETE FROM QDATA.MC_TASK_SCHEDULER;
-DELETE FROM QDATA.MC_TASK;
-DELETE FROM QDATA.MC_COLUMN;
-DELETE FROM QDATA.MC_TABLE;
-DELETE FROM QDATA.MC_DB;
+DELETE FROM `qdata`.`mc_table_column_rel_log`;
+DELETE FROM `qdata`.`mc_column_log`;
+DELETE FROM `qdata`.`mc_table_log`;
+DELETE FROM `qdata`.`mc_task_instance_log`;
+DELETE FROM `qdata`.`mc_task_instance`;
+DELETE FROM `qdata`.`mc_task_scope`;
+DELETE FROM `qdata`.`mc_task_scheduler`;
+DELETE FROM `qdata`.`mc_column`;
+DELETE FROM `qdata`.`mc_table`;
+DELETE FROM `qdata`.`mc_db`;
+DELETE FROM `qdata`.`mc_task`;
+DELETE FROM `qdata`.`mc_domain`;
+DELETE FROM `qdata`.`att_source_system`;
 
-DELETE FROM QDATA.JIMU_REPORT_EXPORT_LOG;
-DELETE FROM QDATA.JIMU_REPORT_EXPORT_JOB;
-DELETE FROM QDATA.JIMU_REPORT_SHARE;
-DELETE FROM QDATA.JIMU_REPORT_LINK;
-DELETE FROM QDATA.JIMU_REPORT_DB_FIELD;
-DELETE FROM QDATA.JIMU_REPORT_DB_PARAM;
-DELETE FROM QDATA.JIMU_REPORT_DB;
-DELETE FROM QDATA.JIMU_REPORT;
+-- 主数据模型、维护记录及推送
+DELETE FROM `qdata`.`mdm_push_instance_log`;
+DELETE FROM `qdata`.`mdm_push_instance`;
+DELETE FROM `qdata`.`mdm_push_column_mapping`;
+DELETE FROM `qdata`.`mdm_push`;
+DELETE FROM `qdata`.`mdm_model_maintain_record`;
+DELETE FROM `qdata`.`mdm_model_column`;
+DELETE FROM `qdata`.`mdm_model`;
+DELETE FROM `qdata`.`mdm_model_cat`;
 
--- 拖拽页面和数据集
-DELETE FROM QDATA.ONL_DRAG_SHARE;
-DELETE FROM QDATA.ONL_DRAG_PAGE_COMP;
-DELETE FROM QDATA.ONL_DRAG_TABLE_RELATION;
-DELETE FROM QDATA.ONL_DRAG_PAGE;
-DELETE FROM QDATA.ONL_DRAG_DATASET_PARAM;
-DELETE FROM QDATA.ONL_DRAG_DATASET_ITEM;
-DELETE FROM QDATA.ONL_DRAG_DATASET_HEAD;
+-- 数据建模：逻辑模型、物化记录及动态
+DELETE FROM `qdata`.`dm_recent_activity`;
+DELETE FROM `qdata`.`dm_model_column_logic_model_rel_log`;
+DELETE FROM `qdata`.`dm_model_column_logic_model_rel`;
+DELETE FROM `qdata`.`dm_model_column_rel_log`;
+DELETE FROM `qdata`.`dm_model_collect_statistics_rel_log`;
+DELETE FROM `qdata`.`dm_model_collect_statistics_rel`;
+DELETE FROM `qdata`.`dm_model_materialized`;
+DELETE FROM `qdata`.`dm_model_column_log`;
+DELETE FROM `qdata`.`dm_model_column`;
+DELETE FROM `qdata`.`dm_model_log`;
+DELETE FROM `qdata`.`dm_model`;
 
+-- 数据建模：指标、业务限定及计算逻辑
+DELETE FROM `qdata`.`dm_metric_derived_biz_condition_rel_log`;
+DELETE FROM `qdata`.`dm_metric_derived_biz_condition_rel`;
+DELETE FROM `qdata`.`dm_metric_derived_log`;
+DELETE FROM `qdata`.`dm_metric_derived`;
+DELETE FROM `qdata`.`dm_metric_biz_condition_logic_tree`;
+DELETE FROM `qdata`.`dm_metric_biz_condition_segment_logic`;
+DELETE FROM `qdata`.`dm_metric_biz_condition_log`;
+DELETE FROM `qdata`.`dm_metric_biz_condition`;
+DELETE FROM `qdata`.`dm_metric_atomic_log`;
+DELETE FROM `qdata`.`dm_metric_atomic`;
 
--- 业务消息（保留消息模板）
-DELETE FROM QDATA.MESSAGE;
+-- 数据建模：实体、业务域及数仓分层规范
+DELETE FROM `qdata`.`dm_entity_flow_event_rel_log`;
+DELETE FROM `qdata`.`dm_entity_flow_event_rel`;
+DELETE FROM `qdata`.`dm_entity_process_rel_log`;
+DELETE FROM `qdata`.`dm_entity_process_rel`;
+DELETE FROM `qdata`.`dm_entity_rel_log`;
+DELETE FROM `qdata`.`dm_entity_rel`;
+DELETE FROM `qdata`.`dm_entity_log`;
+DELETE FROM `qdata`.`dm_entity`;
+DELETE FROM `qdata`.`dm_data_section_naming_rule`;
+DELETE FROM `qdata`.`dm_data_section`;
+DELETE FROM `qdata`.`dm_business_domain_rel`;
+DELETE FROM `qdata`.`dm_business_category`;
+DELETE FROM `qdata`.`dm_data_domain`;
+DELETE FROM `qdata`.`dm_theme_domain`;
+DELETE FROM `qdata`.`dm_data_layer_specification`;
 
--- 专业版脚本中已有的示例业务数据
-DELETE FROM QDATA.GW_B_STINFO;
-DELETE FROM QDATA.HUIYUAN_AGE;
-DELETE FROM QDATA.HUIYUAN_FENGONGSI;
-DELETE FROM QDATA.HUIYUAN_HUOYUEDU;
-DELETE FROM QDATA.HUIYUAN_SEX;
-DELETE FROM QDATA.HUIYUAN_WORK;
-DELETE FROM QDATA.HUIYUAN_WXTL;
-DELETE FROM QDATA.HUIYUAN_WXTLSHULIANG;
-DELETE FROM QDATA.HUIYUAN_XUELI;
+-- 数据标准、数据元和数据模型
+DELETE FROM `qdata`.`dp_model_materialized`;
+DELETE FROM `qdata`.`dp_model_column`;
+DELETE FROM `qdata`.`dp_model`;
+DELETE FROM `qdata`.`att_model_cat`;
+DELETE FROM `qdata`.`dp_data_elem_rule_rel`;
+DELETE FROM `qdata`.`dp_data_elem_code`;
+DELETE FROM `qdata`.`dp_code_map`;
+DELETE FROM `qdata`.`dp_data_elem`;
+DELETE FROM `qdata`.`att_data_elem_cat`;
+DELETE FROM `qdata`.`dp_document`;
+DELETE FROM `qdata`.`dg_data_elem`;
+DELETE FROM `qdata`.`dg_data_elem_cat`;
 
--- 积木报表字典、数据源及展示配置
-DELETE FROM QDATA.JIMU_DICT;
-DELETE FROM QDATA.JIMU_DICT_ITEM;
-DELETE FROM QDATA.JIMU_REPORT_DATA_SOURCE;
-DELETE FROM QDATA.JIMU_REPORT_ICON_LIB;  -- 积木图库表
-DELETE FROM QDATA.JIMU_REPORT_MAP;  -- 地图配置表
+-- 拖拽页面、数据集及报表
+DELETE FROM `qdata`.`onl_drag_share`;
+DELETE FROM `qdata`.`onl_drag_page_comp`;
+DELETE FROM `qdata`.`onl_drag_table_relation`;
+DELETE FROM `qdata`.`onl_drag_page`;
+DELETE FROM `qdata`.`onl_drag_dataset_param`;
+DELETE FROM `qdata`.`onl_drag_dataset_item`;
+DELETE FROM `qdata`.`onl_drag_dataset_head`;
+DELETE FROM `qdata`.`jimu_report_export_log`;
+DELETE FROM `qdata`.`jimu_report_export_job`;
+DELETE FROM `qdata`.`jimu_report_share`;
+DELETE FROM `qdata`.`jimu_report_link`;
+DELETE FROM `qdata`.`jimu_report_db_field`;
+DELETE FROM `qdata`.`jimu_report_db_param`;
+DELETE FROM `qdata`.`jimu_report_db`;
+DELETE FROM `qdata`.`jimu_report_data_source`;
+DELETE FROM `qdata`.`jimu_report`;
 
--- 代码生成配置
-DELETE FROM QDATA.GEN_TABLE;  -- 代码生成业务表
-DELETE FROM QDATA.GEN_TABLE_COLUMN;  -- 代码生成业务表字段
+-- 积木报表类目和字典
+DELETE FROM `qdata`.`jimu_report_category`;
+DELETE FROM `qdata`.`jimu_dict_item`;
+DELETE FROM `qdata`.`jimu_dict`;
 
--- 报表示例数据（沿用原清理范围）
-DELETE FROM QDATA.REP_DEMO_DXTJ;
-DELETE FROM QDATA.REP_DEMO_EMPLOYEE;
-DELETE FROM QDATA.REP_DEMO_GONGSI;
-DELETE FROM QDATA.REP_DEMO_JIANPIAO;
-DELETE FROM QDATA.REP_DEMO_XIAOSHOU;
+-- 报表样例、领域基础信息和代码生成记录
+DELETE FROM `qdata`.`gw_b_stinfo`;
+DELETE FROM `qdata`.`huiyuan_age`;
+DELETE FROM `qdata`.`huiyuan_fengongsi`;
+DELETE FROM `qdata`.`huiyuan_huoyuedu`;
+DELETE FROM `qdata`.`huiyuan_sex`;
+DELETE FROM `qdata`.`huiyuan_work`;
+DELETE FROM `qdata`.`huiyuan_wxtl`;
+DELETE FROM `qdata`.`huiyuan_wxtlshuliang`;
+DELETE FROM `qdata`.`huiyuan_xueli`;
+DELETE FROM `qdata`.`rep_demo_dxtj`;
+DELETE FROM `qdata`.`rep_demo_employee`;
+DELETE FROM `qdata`.`rep_demo_gongsi`;
+DELETE FROM `qdata`.`rep_demo_jianpiao`;
+DELETE FROM `qdata`.`rep_demo_xiaoshou`;
+DELETE FROM `qdata`.`att_bas_base`;
+DELETE FROM `qdata`.`gen_table_column`;
+DELETE FROM `qdata`.`gen_table`;
 
--- SQL 模板、消息模板与组件库
-DELETE FROM QDATA.DPP_ETL_SQL_TEMP;  -- 数据集成SQL模版
-DELETE FROM QDATA.MESSAGE_TEMPLATE;  -- 消息模板
-DELETE FROM QDATA.ONL_DRAG_COMP;  -- 组件库
+-- 业务消息（消息模板整表保留）
+DELETE FROM `qdata`.`message`;
 
+-- 调度任务、触发器及运行记录
+DELETE FROM `qdata`.`qrtz_fired_triggers`;
+DELETE FROM `qdata`.`qrtz_blob_triggers`;
+DELETE FROM `qdata`.`qrtz_cron_triggers`;
+DELETE FROM `qdata`.`qrtz_simple_triggers`;
+DELETE FROM `qdata`.`qrtz_simprop_triggers`;
+DELETE FROM `qdata`.`qrtz_triggers`;
+DELETE FROM `qdata`.`qrtz_job_details`;
+DELETE FROM `qdata`.`qrtz_calendars`;
+DELETE FROM `qdata`.`qrtz_paused_trigger_grps`;
+DELETE FROM `qdata`.`qrtz_scheduler_state`;
+DELETE FROM `qdata`.`quartz_job_log`;
+DELETE FROM `qdata`.`quartz_job`;
+DELETE FROM `qdata`.`system_job_log`;
+DELETE FROM `qdata`.`system_job`;
 
--- 调度基础表、任务配置与调度日志
-DELETE FROM QDATA.QRTZ_BLOB_TRIGGERS;  -- Blob类型的触发器表
-DELETE FROM QDATA.QRTZ_CALENDARS;  -- 日历信息表
-DELETE FROM QDATA.QRTZ_CRON_TRIGGERS;  -- Cron类型的触发器表
-DELETE FROM QDATA.QRTZ_FIRED_TRIGGERS;  -- 已触发的触发器表
-DELETE FROM QDATA.QRTZ_LOCKS;  -- 存储的悲观锁信息表
-DELETE FROM QDATA.QRTZ_PAUSED_TRIGGER_GRPS;  -- 暂停的触发器表
-DELETE FROM QDATA.QRTZ_SCHEDULER_STATE;  -- 调度器状态表
-DELETE FROM QDATA.QRTZ_SIMPLE_TRIGGERS;  -- 简单触发器的信息表
-DELETE FROM QDATA.QRTZ_SIMPROP_TRIGGERS;  -- 同步机制的行锁表
-DELETE FROM QDATA.QRTZ_TRIGGERS;  -- 触发器详细信息表
-DELETE FROM QDATA.QRTZ_JOB_DETAILS;  -- 任务详细信息表
-DELETE FROM QDATA.QUARTZ_JOB;  -- 定时任务调度表
-DELETE FROM QDATA.QUARTZ_JOB_LOG;  -- 定时任务调度日志表
-DELETE FROM QDATA.SYSTEM_JOB;  -- 定时任务调度表
-DELETE FROM QDATA.SYSTEM_JOB_LOG;  -- 定时任务调度日志表
+-- 系统访问、操作及流程记录
+DELETE FROM `qdata`.`system_logininfor`;
+DELETE FROM `qdata`.`system_oper_log`;
+DELETE FROM `qdata`.`system_flow_my_business`;
 
--- 系统日志与流程记录（沿用原清理范围）
-DELETE FROM QDATA.SYSTEM_LOGININFOR;  -- 系统访问记录
-DELETE FROM QDATA.SYSTEM_OPER_LOG;  -- 操作日志记录
-DELETE FROM QDATA.SYSTEM_FLOW_MY_BUSINESS;  -- 审批记录表
+-- 应用认证和证书数据
+DELETE FROM `qdata`.`auth_client_user`;
+DELETE FROM `qdata`.`rel_user_auth_product`;
+DELETE FROM `qdata`.`auth_client`;
+DELETE FROM `qdata`.`ca_cert`;
+DELETE FROM `qdata`.`ca_subject`;
 
--- 领域基础信息（沿用原清理范围）
-DELETE FROM QDATA.ATT_BAS_BASE;  -- 流域基础信息表
+-- 数据源（在相关业务表之后清理）
+DELETE FROM `qdata`.`da_datasource`;
 
--- 项目及项目成员授权
+-- 项目及项目成员关系（角色和授权表整表保留）
+DELETE FROM `qdata`.`att_project_user_rel`;
+DELETE FROM `qdata`.`att_project`;
 
--- 认证授权与证书
-DELETE FROM QDATA.AUTH_CLIENT;  -- 应用管理
-DELETE FROM QDATA.AUTH_CLIENT_USER;  -- 应用和用户关联表
-DELETE FROM QDATA.REL_USER_AUTH_PRODUCT;  -- 用户与认证中心关系表
-DELETE FROM QDATA.CA_CERT;  -- 证书管理
-DELETE FROM QDATA.CA_SUBJECT;  -- 主体管理
-
-
--- 可新增类目、分类及基础信息（整表清空，包含预置记录）
-DELETE FROM QDATA.SYSTEM_CONTENT;
-
-DELETE FROM QDATA.ATT_API_CAT;
-DELETE FROM QDATA.ATT_ASSET_CAT;
-DELETE FROM QDATA.ATT_DATA_DEV_CAT;
-DELETE FROM QDATA.ATT_DISCOVER_TASK_CAT;
-DELETE FROM QDATA.ATT_DOC_CAT;
-DELETE FROM QDATA.ATT_JOB_CAT;
-DELETE FROM QDATA.ATT_MODEL_CAT;
-DELETE FROM QDATA.ATT_QUALITY_CAT;
-DELETE FROM QDATA.ATT_TAG_CAT;
-DELETE FROM QDATA.ATT_TASK_CAT;
-DELETE FROM QDATA.JIMU_REPORT_CATEGORY;
-DELETE FROM QDATA.ATT_TAG;
-DELETE FROM QDATA.ATT_THEME;
-DELETE FROM QDATA.ATT_SOURCE_SYSTEM;
-DELETE FROM QDATA.DG_DATA_CATEGORY;
-DELETE FROM QDATA.MC_DOMAIN;
-DELETE FROM QDATA.DM_BUSINESS_CATEGORY;
-DELETE FROM QDATA.DM_BUSINESS_DOMAIN_REL;
-DELETE FROM QDATA.DM_DATA_DOMAIN;
-DELETE FROM QDATA.DM_THEME_DOMAIN;
-
--- 本次明确要求清理的配置记录
-DELETE FROM QDATA.ATT_PROJECT_USER_REL;  -- 项目成员关系
-DELETE FROM QDATA.ATT_PROJECT;  -- 项目管理
-DELETE FROM QDATA.DM_DATA_LAYER_SPECIFICATION;  -- 数仓分层右侧规范记录（表前缀、业务英文缩写等）
-DELETE FROM QDATA.ATT_DATA_ELEM_CAT;  -- 标准数据元类目
-DELETE FROM QDATA.DA_SENSITIVE_LEVEL;  -- 敏感等级
-DELETE FROM QDATA.ATT_DOCUMENT_CAT;  -- 标准类目
-
-COMMIT;  -- 仅在确认无误后手工提交，避免与未提交业务事务混用
+-- 在同一会话核对结果后提交。遇到错误或结果不符时回滚。
+-- COMMIT;
+-- ROLLBACK;

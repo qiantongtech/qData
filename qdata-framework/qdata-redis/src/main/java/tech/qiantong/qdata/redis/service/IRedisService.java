@@ -46,18 +46,29 @@ public interface IRedisService {
      */
     void set(String key, String value, long timeout);
 
-    /** Atomically sets a non-negative integer value only when it is greater. */
-    boolean setIfGreater(String key, String value);
+    /** 原子写入不存在的键并设置过期秒数，用于跨节点防重复提交。 */
+    boolean setIfAbsent(String key, String value, long timeout);
 
-    /** Atomically compares and stores a group of formatted time cursors. */
-    boolean setDatesIfLater(Map<String, String> values, Map<String, Long> epochMillis,
-                            Map<String, Long> legacyEpochMillis);
+    /** 仅删除值仍匹配的键，避免过期请求误删后续请求的保护标记。 */
+    boolean deleteIfValue(String key, String value);
+
+    /** 仅在键仍由当前持有者占用时延长过期时间。 */
+    boolean expireIfValue(String key, String value, long timeout);
 
     String get(String key);
 
     boolean delete(String key);
 
     boolean hasKey(String key);
+
+    /**
+     * 为已经存在的Redis键设置秒级过期时间。
+     *
+     * @param key Redis键
+     * @param timeout 过期秒数
+     * @return 键存在且成功设置过期时间时返回true
+     */
+    boolean expire(String key, long timeout);
 
     void leftPush(String key, String value);
 

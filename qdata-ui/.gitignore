@@ -21,3 +21,6 @@ selenium-debug.log
 
 package-lock.json
 yarn.lock
+
+# Keep icon assets visible when the root Icon? rule matches icons on Windows.
+!src/assets/**/icons/

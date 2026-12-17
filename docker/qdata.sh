@@ -71,12 +71,12 @@ qData Docker 管理脚本
   sh qdata.sh logs
   sh qdata.sh stop
   sh qdata.sh restart
-  sh qdata.sh doctor [light|all|local]
+  sh qdata.sh doctor [light|all|local] [--db dm8|mysql] [--demo] [--force]
   sh qdata.sh uninstall
 
 说明：
   --db       覆盖 .env 中的 DB_TYPE，并写回 .env
-  --demo     启动演示数据库（可与 light/all 叠加）
+  --demo     启动演示数据库并初始化 Doris 演示数据（可与 light/all 叠加）
   --offline  不访问镜像仓库，仅使用本机已有镜像
   --force    忽略资源不足、远程 Docker Context 等非配置类限制
   uninstall  彻底删除 qData 容器、网络、数据卷、运行数据和未被占用的相关镜像
@@ -339,56 +339,48 @@ prepare_files() {
     normalize_entrypoint "$SCRIPT_DIR/demo/dm8/entrypoint-arm64.sh"
 }
 
-# Fail with a package-integrity error when a required path is missing.
-require_path() {
-    path=$1
-    description=$2
-    [ -e "$path" ] || fail "部署包不完整：缺少${description}（${path#$SCRIPT_DIR/}）。" 3
+# Fail with a package-integrity error when a required file is missing.
+require_files() {
+    for required_file do
+        [ -f "$SCRIPT_DIR/$required_file" ] || fail "部署包不完整：缺少 ${required_file}。" 3
+    done
 }
 
 # Verify that all artifacts required by the selected mode and database exist.
 check_package() {
-    # Light and full modes require the web application and backend assets.
-    if [ "$MODE" = light ] || [ "$MODE" = all ]; then
-        require_path "$SCRIPT_DIR/nginx/dist/index.html" "前端文件 nginx/dist/index.html"
-        require_path "$SCRIPT_DIR/qdata-server/application-prod.yml" "qData服务配置"
-        require_path "$SCRIPT_DIR/qdata-service-quality/application-prod.yml" "质量服务配置"
-        require_path "$SCRIPT_DIR/qdata-service-ai/application-prod.yml" "AI服务配置"
-        require_path "$SCRIPT_DIR/qdata-server/datax" "DataX目录"
-    fi
+    require_files neo4j/conf/neo4j.conf dolphinscheduler/sql/dolphinscheduler_dump.sql \
+        seatunnel/config/log4j2.properties seatunnel/config/jvm_client_options \
+        seatunnel/config/hazelcast-client.yaml seatunnel/config/seatunnel-env.sh
 
-    # Full and local modes require the scheduler runtimes and qData ETL artifact.
-    if [ "$MODE" = all ] || [ "$MODE" = local ]; then
-        require_path "$SCRIPT_DIR/dolphinscheduler/soft/spark" "DolphinScheduler使用的Spark目录"
-        require_path "$SCRIPT_DIR/dolphinscheduler/soft/flink" "DolphinScheduler使用的Flink目录"
-        etl_jar_found=0
-        for etl_jar in "$SCRIPT_DIR"/dolphinscheduler/resource/default/resources/spark-jar/qdata-executor-etl*.jar; do
-            [ -f "$etl_jar" ] && etl_jar_found=1
-        done
-        [ "$etl_jar_found" -eq 1 ] ||
-            fail "部署包不完整：缺少 qData ETL jar（dolphinscheduler/resource/default/resources/spark-jar/）。" 3
-    fi
-
-    # Each database implementation must include its corresponding initialization SQL.
-    if [ "$DB_TYPE" = dm8 ]; then
-        require_path "$SCRIPT_DIR/database/dm8/init-qdata.sql" "DM8初始化SQL"
+    if [ "$MODE" = local ]; then
+        require_files seatunnel/config/dev-log-proxy.conf
     else
-        require_path "$SCRIPT_DIR/database/mysql/init/init.sql" "MySQL初始化SQL"
+        require_files nginx/dist/index.html nginx/nginx.conf nginx/sites/qdata.conf \
+            qdata-server/application-prod.yml qdata-service-quality/application-prod.yml \
+            qdata-service-ai/application-prod.yml
+    fi
+
+    if [ "$DB_TYPE" = dm8 ]; then
+        require_files database/dm8/init-qdata.sql database/dm8/entrypoint.sh database/dm8/entrypoint-arm64.sh
+    else
+        require_files database/mysql/init/init.sql database/mysql/conf.d/my.cnf
+    fi
+
+    if [ "$WITH_DEMO" -eq 1 ]; then
+        require_files demo/doris/fe.conf demo/doris/mysql-with-password.sh demo/doris/init-demo.sh \
+            demo/doris/init.sql demo/mysql/init/init.sql \
+            demo/oracle/seed.sql demo/dm8/init-qdata.sql demo/dm8/entrypoint.sh demo/dm8/entrypoint-arm64.sh
     fi
     log "部署包完整性检查通过"
 }
 
-# Ask Compose to validate the selected application and optional demo profiles.
+# Resolve the active Compose model, including overrides and optional demo services.
 validate_compose() {
-    output=$(compose_mode config --quiet 2>&1)
-    if [ $? -ne 0 ]; then
-        fail "Compose 配置校验失败：$output" 3
-    fi
+    set -- --profile "$MODE"
     if [ "$WITH_DEMO" -eq 1 ]; then
-        output=$(compose_demo config --quiet 2>&1)
-        [ $? -eq 0 ] || fail "Demo Compose 配置校验失败：$output" 3
+        set -- "$@" --profile demo
     fi
-    log "Compose 配置校验通过"
+    COMPOSE_CONFIG=$(compose_base "$@" config) || fail "Compose 配置校验失败。" 3
 }
 
 # Verify Docker CPU and memory allocations and warn about low host disk space.
@@ -422,21 +414,14 @@ check_resources() {
     fi
 }
 
-# Return the Compose project and container currently publishing a host port.
-port_owner() {
-    port=$1
-    docker ps --filter "publish=$port" --format '{{.Label "com.docker.compose.project"}}|{{.Names}}' 2>/dev/null | sed -n '1p'
-}
-
 # Detect a non-Docker process listening on a host TCP port.
 port_in_use_host() {
-    port=$1
-    if command -v lsof >/dev/null 2>&1; then
-        lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1
-    elif command -v ss >/dev/null 2>&1; then
-        ss -ltn 2>/dev/null | awk -v p=":$port" '$4 ~ p"$" {found=1} END {exit !found}'
+    if command -v ss >/dev/null 2>&1; then
+        ss -ltn 2>/dev/null | awk -v p=":$1" '$4 ~ p"$" {found=1} END {exit !found}'
+    elif command -v lsof >/dev/null 2>&1; then
+        lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
     elif command -v netstat >/dev/null 2>&1; then
-        netstat -an 2>/dev/null | awk -v p=".$port" '$0 ~ /LISTEN/ && $4 ~ p"$/ {found=1} END {exit !found}'
+        netstat -an 2>/dev/null | awk -v p="[:.]$1" '$0 ~ /LISTEN/ && $4 ~ p"$" {found=1} END {exit !found}'
     else
         return 1
     fi
@@ -444,27 +429,54 @@ port_in_use_host() {
 
 # Ensure all ports required by the selected profile are available to qData.
 check_ports() {
-    # Build the required port list from the active database and deployment mode.
-    nginx_port=$(env_value EXPOSE_NGINX_PORT 2>/dev/null || printf '80')
-    redis_port=$(env_value EXPOSE_REDIS_PORT 2>/dev/null || printf '6379')
-    db_port=5236
-    [ "$DB_TYPE" = mysql ] && db_port=3306
-    if [ "$MODE" = local ]; then
-        ports="$redis_port 5672 15672 27017 $db_port 5432 12345 25333"
-    else
-        ports="$nginx_port $redis_port 5672 15672 27017 7474 7687 $db_port"
-        [ "$MODE" = all ] && ports="$ports 5432 12345 25333"
+    # Compose emits normalized port entries. Older releases indent the lists differently.
+    ports=$(printf '%s\n' "$COMPOSE_CONFIG" | awk '
+        function emit_port() {
+            if (published ~ /^[0-9]+$/ && protocol != "udp" && protocol != "sctp")
+                print service "|" published "|" target
+            published=protocol=target=""
+        }
+        /^services:$/ { in_services=1; next }
+        in_ports && !/^      / && !/^    - / { emit_port(); in_ports=0 }
+        in_services && /^[^ ]/ { exit }
+        in_services && /^  [^ ]+:$/ { service=$1; sub(/:$/, "", service) }
+        in_services && /^    ports:$/ { in_ports=1; next }
+        in_ports && /^    (  )?- / { emit_port(); sub(/- /, "  ") }
+        in_ports && /^      (  )?published: / { published=$2; gsub(/"/, "", published) }
+        in_ports && /^      (  )?protocol: / { protocol=$2 }
+        in_ports && /^      (  )?target: / { target=$2 }
+        END { emit_port() }
+    ')
+
+    duplicate=$(printf '%s\n' "$ports" | awk -F'|' 'seen[$2] {print $2 " 同时分配给 " seen[$2] " 和 " $1; exit} {seen[$2]=$1}')
+    [ -z "$duplicate" ] || fail "Compose 端口 ${duplicate}，请调整端口映射。" 3
+
+    container_ids=$(docker ps -q) || fail "无法查询正在运行的 Docker 容器。" 3
+    bindings=
+    if [ -n "$container_ids" ]; then
+        # Inspect actual host bindings so a remapped container port is checked correctly.
+        bindings=$(docker inspect --type container --format '{{ $c := . }}{{ range $target, $bindings := .NetworkSettings.Ports }}{{ range $bindings }}{{ printf "%s|%s|%s|%s|%s\n" .HostPort $target (index $c.Config.Labels "com.docker.compose.project") (index $c.Config.Labels "com.docker.compose.service") $c.Name }}{{ end }}{{ end }}' $container_ids) ||
+            fail "无法查询容器的宿主机端口映射。" 3
     fi
 
-    # Allow ports already owned by this project and reject all other listeners.
-    for port in $ports; do
-        owner=$(port_owner "$port")
-        if [ -n "$owner" ]; then
-            owner_project=${owner%%|*}
-            owner_name=${owner#*|}
-            [ "$owner_project" = "$PROJECT_NAME" ] || fail "端口 $port 已被容器 $owner_name 占用。" 3
+    WEB_PORT=
+    SCHEDULER_PORT=
+    for binding in $ports; do
+        target=${binding##*|}
+        service=${binding%%|*}
+        port=${binding%|*}
+        port=${port#*|}
+        case "$service" in
+            nginx) [ -n "$WEB_PORT" ] || WEB_PORT=$port ;;
+            dolphinscheduler-api|dolphinscheduler-standalone-server) [ "$target" != 12345 ] || SCHEDULER_PORT=$port ;;
+        esac
+
+        owners=$(printf '%s\n' "$bindings" | awk -F'|' -v port="$port" '$1 == port && $2 ~ /\/tcp$/')
+        if [ -n "$owners" ]; then
+            conflict=$(printf '%s\n' "$owners" | awk -F'|' -v project="$PROJECT_NAME" -v service="$service" '$3 != project || $4 != service {print $5; exit}')
+            [ -z "$conflict" ] || fail "$service 需要的端口 $port 已被容器 ${conflict#/} 占用。" 3
         elif port_in_use_host "$port"; then
-            fail "端口 $port 已被宿主机进程占用，请释放端口或修改 Compose 端口配置。" 3
+            fail "$service 需要的端口 $port 已被宿主机进程占用，请释放端口或修改 Compose 端口配置。" 3
         fi
     done
     log "端口检查通过"
@@ -472,7 +484,13 @@ check_ports() {
 
 # Detect IPv4 subnet collisions with the fixed qData bridge network.
 check_network_subnet() {
-    subnet=172.28.0.0/16
+    subnet=$(printf '%s\n' "$COMPOSE_CONFIG" | awk '
+        /^networks:$/ { in_networks=1; next }
+        in_networks && /^[^ ]/ { exit }
+        in_networks && /^  [^ ]+:$/ { in_qdatanet=($1 == "qdatanet:") }
+        in_qdatanet && $2 == "subnet:" && $3 ~ /\./ { print $3; exit }
+    ')
+    [ -n "$subnet" ] || return 0
 
     # Compare two IPv4 CIDR ranges and return success when they overlap.
     cidr_overlaps() {
@@ -504,7 +522,7 @@ check_network_subnet() {
         for network_subnet in $network_subnets; do
             case "$network_subnet" in *.*/*) ;; *) continue ;; esac
             if cidr_overlaps "$subnet" "$network_subnet"; then
-                fail "qData网段 $subnet 与已有Docker网络 $network_name（$network_subnet）冲突。请先停止并删除冲突网络，或将 docker-compose.yml 和 docker-compose-mysql.yml 中的 qdatanet 网段改为未占用网段后重试。" 3
+                fail "qData网段 $subnet 与已有Docker网络 ${network_name}（${network_subnet}）冲突。请先停止并删除冲突网络，或将 docker-compose.yml 和 docker-compose-mysql.yml 中的 qdatanet 网段改为未占用网段后重试。" 3
             fi
         done
     done
@@ -641,13 +659,12 @@ wait_profile() {
 
 # Confirm that the qData web endpoint responds after its containers become healthy.
 wait_web() {
-    [ "$MODE" = local ] && return 0
+    [ -n "$WEB_PORT" ] || return 0
     command -v curl >/dev/null 2>&1 || {
         warn "系统没有 curl，跳过网页可用性检查。"
         return 0
     }
-    port=$(env_value EXPOSE_NGINX_PORT 2>/dev/null || printf '80')
-    url="http://127.0.0.1:$port/"
+    url="http://127.0.0.1:$WEB_PORT/"
     elapsed=0
     while [ "$elapsed" -lt 180 ]; do
         code=$(curl -L -sS -o /dev/null -w '%{http_code}' --max-time 5 "$url" 2>/dev/null || printf '000')
@@ -673,13 +690,13 @@ start_qdata() {
     check_network_subnet
     prepare_images
 
-    # Initialize the selected primary database and shared MongoDB service first.
+    # Initialize the selected primary database first.
     log "正在初始化数据库..."
     output=$(compose_base --profile schema up -d 2>&1)
     [ $? -eq 0 ] || fail "数据库启动失败：$output" 5
     db_service=dm8
     [ "$DB_TYPE" = mysql ] && db_service=mysql
-    wait_services schema 1200 "$db_service" mongodb || fail "数据库未能正常就绪。" 6
+    wait_services schema 1200 "$db_service" || fail "数据库未能正常就绪。" 6
 
     # Start the application stack after the databases report healthy states.
     log "数据库已就绪，正在启动 $MODE 模式..."
@@ -693,24 +710,19 @@ start_qdata() {
         [ $? -eq 0 ] || fail "演示数据库启动失败：$output" 5
         demo_services=$(compose_demo config --services 2>/dev/null | tr '\n' ' ')
         wait_services demo 1200 $demo_services || fail "演示数据库存在未就绪或异常容器。" 6
+        compose_demo exec -T be bash /opt/qdata/doris/init-demo.sh || fail "Doris 演示数据初始化失败。" 6
     fi
 
-    # Apply the longer readiness timeout required by scheduler-enabled modes.
-    timeout=600
-    if [ "$MODE" = all ] || [ "$MODE" = local ]; then
-        timeout=1200
-    fi
-    wait_profile "$timeout" || fail "$MODE 模式存在未就绪或异常容器。" 6
+    wait_profile 1200 || fail "$MODE 模式存在未就绪或异常容器。" 6
     wait_web
 
     # Print access details only after the deployment has passed readiness checks.
     log "qData启动完成"
-    if [ "$MODE" != local ]; then
-        port=$(env_value EXPOSE_NGINX_PORT 2>/dev/null || printf '80')
-        printf '\nqData访问地址：http://localhost:%s\n账号：admin\n密码：qData123\n' "$port"
+    if [ -n "$WEB_PORT" ]; then
+        printf '\nqData访问地址：http://localhost:%s\n账号：admin\n密码：qData123\n' "$WEB_PORT"
     fi
-    if [ "$MODE" = all ]; then
-        printf '\nDolphinScheduler：http://localhost:12345/dolphinscheduler/ui/home\n账号：admin\n密码：dolphinscheduler123\n'
+    if [ -n "$SCHEDULER_PORT" ]; then
+        printf '\nDolphinScheduler：http://localhost:%s/dolphinscheduler/ui/home\n账号：admin\n密码：dolphinscheduler123\n' "$SCHEDULER_PORT"
     fi
     printf '状态查看：sh qdata.sh status\n日志查看：sh qdata.sh logs\n'
 }
@@ -816,6 +828,7 @@ uninstall_qdata() {
         "$SCRIPT_DIR/qdata-service-quality/job-log" \
         "$SCRIPT_DIR/qdata-service-ai/logs" \
         "$SCRIPT_DIR/dolphinscheduler/logs" \
+        "$SCRIPT_DIR/seatunnel/logs" \
         "$SCRIPT_DIR/neo4j/data" \
         "$SCRIPT_DIR/neo4j/logs" \
         "$SCRIPT_DIR/hadoop/data" \

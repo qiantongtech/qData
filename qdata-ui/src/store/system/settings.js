@@ -24,6 +24,7 @@
 
 import defaultSettings from '@/settings';
 import { useDynamicTitle } from '@/utils/dynamicTitle';
+import { getStyleVariable } from '@/utils/theme';
 
 const { sideTheme, showSettings, topNav, tagsView, fixedHeader, sidebarLogo, dynamicTitle } =
     defaultSettings;
@@ -33,7 +34,7 @@ const storageSetting = JSON.parse(localStorage.getItem('layout-setting')) || '';
 const useSettingsStore = defineStore('settings', {
     state: () => ({
         title: '',
-        theme: storageSetting.theme || '#2666fb',
+        theme: storageSetting.theme || getStyleVariable('--qt-primary', '#2666fb'),
         sideTheme: storageSetting.sideTheme || sideTheme,
         showSettings: showSettings,
         topNav: true,
@@ -50,7 +51,7 @@ const useSettingsStore = defineStore('settings', {
         // Modify layout settings
         changeSetting(data) {
             const { key, value } = data;
-            if (this.hasOwnProperty(key)) {
+            if (Object.prototype.hasOwnProperty.call(this, key)) {
                 this[key] = value;
             }
         },

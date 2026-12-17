@@ -23,8 +23,19 @@
 -->
 
 <template>
-    <el-dialog v-model="visible" :title="td('da.qualityTaskLog.problemDataDetail.title')" class="medium-dialog" @close="handleClose" destroy-on-close>
-        <el-descriptions v-if="parsedFields.length" :column="1" border label-class-name="desc-label">
+    <el-dialog
+      v-model="visible"
+      :title="td('da.qualityTaskLog.problemDataDetail.title')"
+      class="medium-dialog"
+      @close="handleClose"
+      destroy-on-close
+    >
+        <el-descriptions
+          v-if="parsedFields.length"
+          :column="1"
+          border
+          label-class-name="desc-label"
+        >
             <el-descriptions-item v-for="(item, index) in parsedFields" :key="index" :label="item.name">
                 {{ item.value }}
             </el-descriptions-item>
@@ -37,6 +48,7 @@
 
 <script setup>
 import useDefaultLang from "@/composables/useDefaultLang"
+
 import { ref, defineExpose, watch } from 'vue'
 
 const { td } = useDefaultLang();
@@ -78,6 +90,7 @@ defineExpose({
     close: handleClose,
 })
 </script>
+
 <style scoped lang="scss">
 :deep(.el-descriptions__label) {
     width: 300px !important;

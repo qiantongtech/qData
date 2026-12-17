@@ -36,21 +36,27 @@
     <artifactId>qdata-module-dpp-biz</artifactId>
 
     <description>
-        System module
+        system系统模块
     </description>
 
     <dependencies>
+        <!-- 复用 SeaTunnel 客户端及其 Spring 服务实现。 -->
+        <dependency>
+            <groupId>tech.qiantong</groupId>
+            <artifactId>qdata-api-seatunnel-biz</artifactId>
+            <version>${qdata.version}</version>
+        </dependency>
+        <!-- 三类集成表单共用的 SeaTunnel 配置生成模块。 -->
+        <dependency>
+            <groupId>tech.qiantong</groupId>
+            <artifactId>qdata-module-dpp-seatunnel</artifactId>
+            <version>${qdata.version}</version>
+        </dependency>
+
         <!-- Core module configuration-->
         <dependency>
             <groupId>tech.qiantong</groupId>
             <artifactId>qdata-config</artifactId>
-            <version>${qdata.version}</version>
-        </dependency>
-
-        <!-- Scheduled task configuration-->
-        <dependency>
-            <groupId>tech.qiantong</groupId>
-            <artifactId>qdata-quartz</artifactId>
             <version>${qdata.version}</version>
         </dependency>
 
@@ -86,6 +92,7 @@
         <dependency>
             <groupId>tech.qiantong</groupId>
             <artifactId>qdata-common</artifactId>
+            <version>${qdata.version}</version>
         </dependency>
 
         <!-- File upload-->
@@ -95,17 +102,23 @@
             <version>${qdata.version}</version>
         </dependency>
 
-        <!-- Local DataX executor -->
+
+        <!-- 通用工具-->
         <dependency>
             <groupId>tech.qiantong</groupId>
-            <artifactId>qdata-executor-etl</artifactId>
-            <version>${qdata.version}</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>*</groupId>
-                    <artifactId>*</artifactId>
-                </exclusion>
-            </exclusions>
+            <artifactId>qdata-module-da-api</artifactId>
+        </dependency>
+        <!-- es-->
+<!--        <dependency>-->
+<!--            <groupId>tech.qiantong</groupId>-->
+<!--            <artifactId>qdata-es</artifactId>-->
+<!--            <version>${qdata.version}</version>-->
+<!--        </dependency>-->
+
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-test</artifactId>
+            <scope>test</scope>
         </dependency>
 
         <dependency>
@@ -142,6 +155,21 @@
             <artifactId>qdata-module-da-api</artifactId>
             <version>${qdata.version}</version>
             <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.quartz-scheduler</groupId>
+            <artifactId>quartz</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-spring</artifactId>
+            <version>5.10.0</version>
+        </dependency>
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-provider-jdbc-template</artifactId>
+            <version>5.10.0</version>
         </dependency>
     </dependencies>
 

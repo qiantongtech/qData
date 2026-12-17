@@ -118,6 +118,7 @@ export default {
     login: '登录',
     home: '首页',
     tagDetail: '标签详情',
+    projectDetail: '项目详情',
     assetMapDetail: '资产地图详情',
     dataQualityAdd: '数据质量新增',
     dataQualityConfig: '数据质量配置',

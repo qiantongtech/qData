@@ -28,220 +28,298 @@
     Note: Do not modify this component without authorization. Contact wy first if there are any issues.
 -->
 <template>
-  <div class="qt-table" v-loading="store.loading">
-    <div :class="['qt-table--main', config.table?.class]">
+  <div class="qt-table" v-loading="controlled ? loading : store.loading">
+    <div :class="['qt-table--main', config.table?.class, { 'is-empty': tableData?.length === 0 }]">
       <el-table
-          ref="elTableRef"
-          :data="tableData"
-          v-bind="config.table"
-          :default-sort="defaultTableSort"
-          @sort-change="handleSortChange"
-          v-if="store.showTable"
+        ref="elTableRef"
+        :data="tableData"
+        v-bind="controlled ? $attrs : config.table"
+        :default-sort="controlled ? $attrs['default-sort'] ?? $attrs.defaultSort : defaultTableSort"
+        @sort-change="handleSortChange"
+        v-if="store.showTable"
       >
-        <template v-for="(column, index) in props.columns" :key="index">
-          <el-table-column
-              v-bind="getElColumnData(column)"
-              v-if="!column.hide"
-              :align="column.align || 'center'"
-          >
-            <template #header>
-              <div class="tip-wrap" v-if="column.tip">
-                <div class="tip-label">
-                  {{ column.label }}
-                </div>
-                <el-tooltip
-                    v-bind="column.tip"
-                    :effect="column.tip.effect || 'light'"
-                    :placement="column.tip.placement || 'top'"
-                >
-                  <template #content v-if="column.tip.custom">
-                    <div class="tip-content" v-html="column.tip.content"></div>
-                  </template>
-                  <slot :name="column.tip.slot || 'tip'">
-                    <el-icon><InfoFilled /></el-icon>
-                  </slot>
-                </el-tooltip>
-              </div>
-            </template>
-            <template #default="scope">
-              <!-- Empty data processing -->
+        <slot name="columns">
+          <template v-for="(column, index) in props.columns" :key="index">
+            <el-table-column
+                v-bind="getElColumnData(column)"
+                v-if="!column.hide"
+                :align="column.align || 'center'"
+            >
               <template
+                  #header
                   v-if="
-                  column.prop &&
-                  [undefined, null].includes(scope.row[column.prop])
-                "
+                    column.tip ||
+                    (column.headerTooltip && column.showHeaderTooltip) ||
+                    column.required
+                  "
               >
-                {{ getFormatValue(scope.row[column.prop]) }}
+                <div class="tip-wrap">
+                  <div class="tip-label" :class="{ 'is-required': column.required }">
+                    {{ column.label }}
+                  </div>
+                  <el-tooltip
+                      v-if="column.tip"
+                      v-bind="column.tip"
+                      :effect="column.tip.effect || 'light'"
+                      :placement="column.tip.placement || 'top'"
+                  >
+                    <template #content v-if="column.tip.custom">
+                      <div class="tip-content" v-html="column.tip.content"></div>
+                    </template>
+                    <slot :name="column.tip.slot || 'tip'">
+                      <el-icon><InfoFilled /></el-icon>
+                    </slot>
+                  </el-tooltip>
+                  <el-tooltip
+                      v-else-if="column.headerTooltip && column.showHeaderTooltip"
+                      effect="light"
+                      placement="top"
+                  >
+                    <template #content>
+                      <div v-html="column.headerTooltip"></div>
+                    </template>
+                    <el-icon><InfoFilled /></el-icon>
+                  </el-tooltip>
+                </div>
               </template>
+              <template #default="scope">
+                <!-- Empty data processing -->
+                <template
+                    v-if="
+                    column.prop &&
+                    !column.slot &&
+                    !column.info &&
+                    !column.list &&
+                    [undefined, null, ''].includes(getPropValue(column.prop, scope.row))
+                  "
+                >
+                  {{ getFormatValue(getPropValue(column.prop, scope.row)) || "-" }}
+                </template>
 
-              <!-- dictionary -->
-              <dict-tag
-                  :options="getDictOptions(column.dict)"
-                  v-if="column.dict"
-                  :value="scope.row[column.prop]"
-              />
+                <!-- dictionary -->
+                <qt-dict-tag
+                    :options="getDictOptions(column.dict)"
+                    v-if="column.dict"
+                    :value="getPropValue(column.prop, scope.row)"
+                />
 
-              <!-- label -->
-              <el-tag
-                  v-if="column.tag && scope.row[column.prop]"
+                <!-- label -->
+                <qt-dict-tag
+                  v-if="column.tag && getPropValue(column.prop, scope.row)"
                   v-bind="typeof column.tag === 'object' ? column.tag : {}"
                   :type="
-                  (typeof column.tag === 'object' ? column.tag.type : '') ||
-                  'primary'
-                "
-                  :class="typeof column.tag === 'object' ? column.tag.class : ''"
-              >
-                {{ scope.row[column.prop] }}
-              </el-tag>
+                    (typeof column.tag === 'object' ? column.tag.type : '') ||
+                    'primary'
+                  "
+                  :class="[
+                    'qt-table-tag-ellipsis',
+                    typeof column.tag === 'object' ? column.tag.class : '',
+                  ]"
+                  :title="getPropValue(column.prop, scope.row)"
+                >
+                  {{ getPropValue(column.prop, scope.row) }}
+                </qt-dict-tag>
 
-              <!-- link -->
-              <el-link
+                <!-- link -->
+                <el-link
                   v-bind="column.link"
                   :underline="column.link?.underline || 'never'"
                   :type="column.link?.type || 'primary'"
                   v-if="column.link"
+                  :class="{ 'qt-table-link-ellipsis': column.showOverflowTooltip }"
                   @click="handleLinkClick(column, scope.row)"
-              >
-                {{ scope.row[column.prop] }}
-              </el-link>
+                >
+                  {{ getPropValue(column.prop, scope.row) }}
+                </el-link>
 
-              <!-- icon -->
-              <svg-icon
-                  v-bind="column.svg"
-                  v-if="column.svg"
-                  :icon-class="scope.row[column.prop]"
-              />
+                <!-- icon -->
+                <qt-svg-icon
+                    v-bind="column.svg"
+                    v-if="column.svg"
+                    :icon-class="getPropValue(column.prop, scope.row)"
+                />
 
-              <!-- Uniform processing time -->
-              <template v-if="column.date">
-                {{
-                  parseTime(
-                      scope.row[column.prop],
-                      column.date === true ? "{y}-{m}-{d} {h}:{i}" : column.date
-                  )
-                }}
-              </template>
-
-              <!-- Multi-field display -->
-              <div
-                  v-if="column.list"
-                  :class="['flex-column', column.listClass || 'fz14']"
-                  :style="{ alignItems: column.align || 'center' }"
-              >
-                <template v-for="(item, i) in column.list" :key="i">
-                  <span
-                      :class="['text-ellipsis', item.class]"
-                      :title="
-                      item.title ? scope.row[item.title] : scope.row[item.prop]
-                    "
-                  >
-                    {{ scope.row[item.prop] || "-" }}
-                  </span>
+                <!-- Uniform processing time -->
+                <template v-if="column.date">
+                  {{
+                    [undefined, null, ""].includes(
+                      getPropValue(column.prop, scope.row)
+                    )
+                      ? "-"
+                      : parseTime(
+                          getPropValue(column.prop, scope.row),
+                          column.date === true
+                            ? "{y}-{m}-{d} {h}:{i}"
+                            : column.date
+                        )
+                  }}
                 </template>
-              </div>
-              <!-- Information column (icon + title + label / description) -->
-              <div v-if="column.info" class="qt-table-info">
-                <div class="qt-table-info__main">
-                  <img
-                      v-if="column.info.icon"
-                      :src="
-                      typeof column.info.icon === 'function'
-                        ? column.info.icon(scope.row)
-                        : scope.row[column.info.icon]
-                    "
-                      v-show="
-                      typeof column.info.icon === 'function'
-                        ? column.info.icon(scope.row)
-                        : scope.row[column.info.icon]
-                    "
+
+                <!-- Multi-field display -->
+                <div
+                    v-if="column.list"
+                    :class="['flex-column', 'flex-column-gap', column.listClass || 'fz14']"
+                    :style="{ alignItems: column.align || 'center' }"
+                >
+                  <template v-for="(item, i) in column.list" :key="i">
+                    <div
+                        :class="['flex-center', item.class]"
+                        :title="
+                        item.title
+                          ? getPropValue(item.title, scope.row)
+                          : getPropValue(item.prop, scope.row)
+                      "
+                    >
+                      <span v-if="item.label" class="mr5">{{ item.label }}</span>
+                      <qt-dict-tag
+                        v-if="item.dict"
+                        :options="getDictOptions(item.dict)"
+                        :value="getPropValue(item.prop, scope.row)"
+                      />
+                      <span v-else class="text-ellipsis">
+                        {{ getPropValue(item.prop, scope.row) || "-" }}
+                      </span>
+                    </div>
+                  </template>
+                </div>
+                <!-- Information column (icon + title + label / description) -->
+                <div v-if="column.info" class="qt-table-info">
+                  <div class="qt-table-info__main">
+                    <template v-if="column.info.iconSlot">
+                      <slot :name="column.info.iconSlot" v-bind="scope" />
+                    </template>
+                    <img
+                      v-else-if="column.info.icon"
+                      v-show="getPropValue(column.info.icon, scope.row)"
+                      :src="getPropValue(column.info.icon, scope.row)"
                       class="info-icon"
-                  />
-                  <el-link
-                      v-if="column.info.title"
-                      type="primary"
-                      :underline="false"
-                      class="info-title text-ellipsis"
-                      :title="
-                      typeof column.info.title === 'function'
-                        ? column.info.title(scope.row)
-                        : scope.row[column.info.title]
-                    "
-                      @click="column.info.click && column.info.click(scope.row)"
-                  >
-                    {{
-                      (typeof column.info.title === "function"
-                          ? column.info.title(scope.row)
-                          : scope.row[column.info.title]) || "-"
-                    }}
-                  </el-link>
-                  <el-tag
-                      v-if="
-                      column.info.tag &&
-                      (typeof column.info.tag === 'function'
-                        ? column.info.tag(scope.row)
-                        : scope.row[column.info.tag])
-                    "
+                    />
+                    <template v-if="column.info.title">
+                      <el-link
+                        v-if="column.info.click"
+                        type="primary"
+                        :underline="false"
+                        :title="getPropValue(column.info.title, scope.row)"
+                        @click="
+                          column.info.click &&
+                          column.info.click(scope.row, scope.$index)
+                        "
+                        class="info-title text-ellipsis"
+                      >
+                        {{ getPropValue(column.info.title, scope.row) || "-" }}
+                      </el-link>
+                      <span
+                        v-else
+                        class="info-title text-ellipsis"
+                        :title="getPropValue(column.info.title, scope.row)"
+                      >
+                        {{ getPropValue(column.info.title, scope.row) || "-" }}
+                      </span>
+                    </template>
+                    <template v-if="column.info.tagGroup">
+                      <QtTagGroup
+                        v-bind="column.info.tagGroup"
+                        :items="getPropValue(column.info.tagGroup.items, scope.row)"
+                      />
+                    </template>
+                    <template v-if="column.info.custom">
+                      <slot :name="column.info.custom" v-bind="scope" />
+                    </template>
+                    <template v-else-if="column.info.tags">
+                      <qt-dict-tag
+                        v-for="(tag, idx) in column.info.tags"
+                        :key="idx"
+                        :options="tag.options || getDictOptions(tag.dict)"
+                        :value="getPropValue(tag.value, scope.row)"
+                        :size="tag.size || 'small'"
+                        :type="tag.type || 'primary'"
+                        :class="[tag.class || '', idx > 0 ? 'ml4' : '']"
+                      />
+                    </template>
+                    <qt-dict-tag
+                      v-else-if="typeof column.info.tag === 'object'"
+                      :options="column.info.tag.options || getDictOptions(column.info.tag.dict)"
+                      :value="getPropValue(column.info.tag.value, scope.row)"
+                      :size="column.info.tag.size || 'small'"
+                      :type="column.info.tag.type || 'primary'"
+                      :class="['info-tag', column.info.tag.class || '']"
+                    />
+                    <el-tag
+                      v-else-if="
+                        column.info.tag &&
+                        (typeof column.info.tag === 'function'
+                          ? column.info.tag(scope.row)
+                          : scope.row[column.info.tag])
+                      "
                       type="primary"
                       size="small"
                       class="info-tag"
+                    >
+                      {{
+                        typeof column.info.tag === "function"
+                            ? column.info.tag(scope.row)
+                            : scope.row[column.info.tag]
+                      }}
+                    </el-tag>
+                  </div>
+                  <div
+                      v-if="column.info.desc"
+                      class="info-desc text-ellipsis"
+                      :title="getPropValue(column.info.desc, scope.row)"
                   >
-                    {{
-                      typeof column.info.tag === "function"
-                          ? column.info.tag(scope.row)
-                          : scope.row[column.info.tag]
-                    }}
-                  </el-tag>
+                    {{ getPropValue(column.info.desc, scope.row) || "-" }}
+                  </div>
                 </div>
-                <div
-                    v-if="column.info.desc"
-                    class="info-desc text-ellipsis"
-                    :title="
-                    typeof column.info.desc === 'function'
-                      ? column.info.desc(scope.row)
-                      : scope.row[column.info.desc]
-                  "
-                >
-                  {{
-                    (typeof column.info.desc === "function"
-                        ? column.info.desc(scope.row)
-                        : scope.row[column.info.desc]) || "-"
-                  }}
-                </div>
-              </div>
 
-              <!-- Custom slot -->
-              <slot
+                <!-- Custom slot -->
+                <slot
                   v-if="scope.$index > -1 && column.slot"
                   :name="column.slot"
                   v-bind="scope"
                   :column_data="column"
-              />
-            </template>
-          </el-table-column>
-        </template>
+                />
+              </template>
+            </el-table-column>
+          </template>
+        </slot>
 
         <template #empty>
-          <div class="emptyBg">
-            <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
-            <p>{{td('common.noData')}}</p>
-          </div>
+          <slot name="empty">
+            <div class="empty-bg">
+              <span class="empty-bg-image" aria-hidden="true"></span>
+              <p>{{ td("common.noData") }}</p>
+            </div>
+          </slot>
         </template>
       </el-table>
     </div>
+    <qt-pagination
+      v-if="controlled && total !== undefined"
+      v-show="!hideEmptyPagination || total > 0"
+      v-model:page="page"
+      v-model:limit="limit"
+      :total="total"
+      v-bind="config.pagination"
+      @pagination="emit('pagination', $event)"
+    />
     <div
         :class="['qt-table--pagination', config.pagination?.class]"
-        v-if="!config.notPagination"
+        v-if="!controlled && !config.notPagination"
     >
+      <!-- 分页区上方独立提示行: 悬浮定位, 不占分页布局空间 -->
+      <div class="qt-table--tip" v-if="$slots['pagination-tip']">
+        <slot name="pagination-tip" />
+      </div>
       <el-pagination
-          layout="total, sizes, prev, pager, next, jumper"
-          :total="store.total"
-          v-model:current-page="store.params.pageNum"
-          v-model:page-size="store.params.pageSize"
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
-          v-bind="config.pagination"
-          :background="config.pagination?.background || true"
-          :pager-count="config.pagination?.pagerCount || store.pagerCount"
+        layout="total, sizes, prev, pager, next, jumper"
+        :total="store.total"
+        v-model:current-page="store.params.pageNum"
+        v-model:page-size="store.params.pageSize"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+        v-bind="config.pagination"
+        :background="config.pagination?.background || true"
+        :pager-count="config.pagination?.pagerCount || store.pagerCount"
       >
       </el-pagination>
     </div>
@@ -249,9 +327,12 @@
 </template>
 
 <script setup name="QtTable">
-import { reactive, computed, nextTick } from "vue";
+import { reactive, computed, nextTick, toRaw } from "vue";
+
 import { useRouter } from "vue-router";
-import SvgIcon from "@/components/SvgIcon/index.vue";
+
+import QtSvgIcon from "@/components/QtSvgIcon/index.vue";
+import QtTagGroup from "@/components/QtTagGroup/index.vue";
 import { scrollTo } from "@/utils/scroll-to";
 import useDefaultLang from "@/composables/useDefaultLang";
 
@@ -297,11 +378,32 @@ const props = defineProps({
   },
   columns: {
     type: Array,
-    required: true,
+    default: () => [],
   },
   func: {
     type: Function,
-    required: true,
+    default: undefined,
+  },
+  // Controlled lists retain their page-specific request and sorting logic.
+  data: {
+    type: Array,
+    default: undefined,
+  },
+  loading: {
+    type: Boolean,
+    default: false,
+  },
+  total: {
+    type: Number,
+    default: undefined,
+  },
+  refresh: {
+    type: Function,
+    default: undefined,
+  },
+  hideEmptyPagination: {
+    type: Boolean,
+    default: true,
   },
   params: {
     type: Object,
@@ -321,7 +423,11 @@ const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
 const router = useRouter();
 
+const page = defineModel("page", { type: Number, default: 1 });
+const limit = defineModel("limit", { type: Number, default: 10 });
+const emit = defineEmits(["pagination"]);
 const elTableRef = ref(null);
+const controlled = computed(() => typeof props.refresh === "function");
 
 const DEFAULT_PAGE_PARAMS = {
   pageNum: 1,
@@ -356,6 +462,7 @@ const defaultTableSort = computed(() => {
 
 // tabular data
 const tableData = computed(() => {
+  if (controlled.value) return props.data ?? [];
   const { notPagination, autoPagination } = config.value;
   if (notPagination) return store.data;
   const { pageNum, pageSize } = store.params;
@@ -367,6 +474,8 @@ const tableData = computed(() => {
 
 // Get data
 function getList() {
+  if (controlled.value) return props.refresh?.();
+  if (!props.func) return;
   store.loading = true;
   const { formatParams, formatData } = props.events;
   const { notPagination, autoPagination } = config.value;
@@ -386,14 +495,46 @@ function getList() {
         data = formatData ? formatData(data, params) : data;
         store.data = data;
         store.loading = false;
+        // 列表加载完成后通知业务页面，用于恢复依赖当前行数据的状态同步任务。
+        props.events?.onDataLoaded?.(store.data);
       })
       .catch(() => {
         store.loading = false;
+        store.data = [];
+        store.total = 0;
       });
+}
+
+// 按表格 rowKey 更新当前数据行，避免列表刷新后轮询仍只修改旧行对象。
+function updateRow(rowKey, patch) {
+  const key = props.config?.table?.rowKey || "id";
+  const target = store.data.find((item) => String(item?.[key]) === String(rowKey));
+  if (target) Object.assign(target, patch);
+  return target;
+}
+
+// 对多行建立一次索引，避免整库同步批量更新时逐行扫描表格。
+function updateRows(rows = []) {
+  if (!rows.length) return;
+  const key = props.config?.table?.rowKey || "id";
+  const index = new Map();
+  for (const row of toRaw(store.data)) {
+    if (!row) continue;
+    const id = String(row[key]);
+    if (!index.has(id)) index.set(id, row);
+  }
+  for (const patch of rows) {
+    const row = index.get(String(patch[key]));
+    if (row) Object.assign(reactive(row), patch);
+  }
 }
 
 // Reset data
 function resetQuery() {
+  if (controlled.value) {
+    page.value = 1;
+    return getList();
+  }
   setupDefaultPageParams();
   getList();
 }
@@ -424,6 +565,7 @@ function handleCurrentChange() {
 
 // Sort change
 function handleSortChange({ column, order, prop }) {
+  if (controlled.value) return;
   const { onSortChange } = props.events;
   const index = column.getColumnIndex();
   const data = props.columns[index];
@@ -437,7 +579,23 @@ function handleSortChange({ column, order, prop }) {
 
 // Filter Column data
 function getElColumnData(column) {
-  const { hide, dict, link, ...otherData } = column;
+  const { hide, dict, link, headerTooltip, showHeaderTooltip, ...otherData } = column;
+  // 必填标识仅用于表头渲染, 不透传给 el-table-column
+  delete otherData.required;
+  if (otherData.width && !otherData.minWidth) {
+    otherData.minWidth = otherData.width;
+    delete otherData.width;
+  }
+  // 标签列缩略悬浮提示由 dict-tag 原生 title 实现, 剔除 el-table 气泡避免双重提示
+  if (otherData.tag) {
+    delete otherData.showOverflowTooltip;
+  } else if (
+    otherData.prop &&
+    otherData.showOverflowTooltip === undefined
+  ) {
+    // 数据列默认开启超出省略 + 悬浮展示全部, 页面显式配 false 可关闭
+    otherData.showOverflowTooltip = { effect: "light" };
+  }
   return otherData;
 }
 
@@ -463,6 +621,11 @@ function getDictOptions(key) {
   const value = proxy.useDict(key)[key];
   store.dict[key] = value;
   return value;
+}
+
+// 获取列字段值, 支持函数
+function getPropValue(prop, row) {
+  return typeof prop === "function" ? prop(row) : row[prop];
 }
 
 // reload
@@ -516,49 +679,17 @@ if (config.value.sort) {
   store.params[sort.order] = defaultSort.order;
 }
 
-if (config.value.initResquest || config.value.initResquest === undefined) {
+if (!controlled.value && (config.value.initResquest || config.value.initResquest === undefined)) {
   getList();
 }
 
 defineExpose({
   getList,
+  updateRow,
+  updateRows,
   resetQuery,
   reload,
   elTableRef,
 });
 </script>
 
-<style lang="scss" scoped>
-::v-deep(.el-table) {
-  --el-table-header-bg-color: #f1f1f5;
-  --el-table-header-text-color: #666;
-}
-
-.tip-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.is-center.el-table__cell {
-  .tip-wrap {
-    justify-content: center;
-  }
-}
-
-.qt-table--pagination {
-  padding: 20px 10px;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.empty-wrap {
-  img {
-    width: 380px;
-  }
-  p {
-    font-size: 14px;
-    margin: 14px 0;
-  }
-}
-</style>

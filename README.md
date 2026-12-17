@@ -40,13 +40,13 @@ qData is available under the Apache License 2.0 with additional qData terms. See
 
 The lightweight profile checks for **4 CPU cores and 8 GiB of RAM on one host**. It includes one qData instance, a single SeaTunnel Zeta node, DolphinScheduler Standalone, and supporting services. You can get started without a distributed data cluster, which keeps setup and maintenance costs down.
 
-### Build and operate ETL pipelines, from sync to production
+### Data development: 6 sync scenarios and 3 script types
 
-Handle **data synchronization, script development, workflow orchestration, scheduling, and operations** in one place. Sync individual tables or entire databases in batch or in real time, and write tasks in **RDS SQL, Doris SQL, or shell scripts**. Reuse templates, set task dependencies, monitor runs, and retry failures to make data jobs easier to build and more reliable to run.
+Support **6 data synchronization scenarios**: single-table offline sync, single-table real-time sync, database-wide offline sync, database-wide real-time sync, offline workflows, and real-time workflows. Develop tasks with **3 script types: RDS SQL, Doris SQL, and shell**. Visual workflow orchestration, Cron scheduling, run monitoring, and retries cover the path from task development to operations.
 
-### Data warehouse modeling from business planning to model publishing
+### Data modeling: 5 steps from business planning to model publishing
 
-Plan business domains and warehouse layers, define logical models and business metrics, and publish the models. Managing models, metrics, and data standards together keeps data structures and business definitions consistent and makes models easier to reuse.
+Cover **5 steps: business planning, warehouse layering, logical modeling, metric definition, and model publishing**. Model data in **3 warehouse layers: DIM, DWD, and DWS**, using **3 core logical model types: dimension, fact, and summary**. Coordinate models, metrics, and data standards to keep data structures and business definitions consistent. Publish logical models as physical models with one action.
 
 ### AI-native assistance across the data workflow
 
@@ -76,12 +76,9 @@ Start with pipeline development and data modeling. Then explore the data catalog
 
 ### Choose a deployment method
 
-| Deployment method | Best for | Resource requirements |
-| --- | --- | --- |
-| [One-click Docker Compose deployment](https://docs.qdata.tech/en/qData/quick/deploy.html) | Quick trials and technical evaluation | [Lightweight setup](#deployment-architecture) |
-| [Manual Docker Compose deployment](https://docs.qdata.tech/en/qData/deploy/docker-compose-deployment.html) | Custom components and deployment modes | Depends on the startup mode |
-| [Run from source](https://docs.qdata.tech/en/qData/deploy/build-from-source.html) | Development, debugging, and extensions | [Development environment](https://docs.qdata.tech/en/qData/deploy/build-from-source.html) |
-| [Self-managed deployment](https://docs.qdata.tech/en/qData/deploy/manual-deployment/) | Enterprise production and custom installations | [Enterprise setup](https://docs.qdata.tech/en/qData/deploy/server-resource-specifications.html) |
+- **[Run locally with Docker Compose](https://docs.qdata.tech/en/qData/quick/deploy.html)**. Follow the instructions to set up and start the full local environment.
+- **[Run from source](https://docs.qdata.tech/en/qData/deploy/build-from-source.html)**. Start the backend `qdata-server` and frontend `qdata-ui` separately for development and integration testing.
+- **[Deploy services individually](https://docs.qdata.tech/en/qData/deploy/manual-deployment/)**. Install, configure, and manage each service manually for production or custom setups.
 
 See the [deployment guide](https://docs.qdata.tech/en/qData/deploy/deploy-open-source.html) for requirements, installation, configuration, and troubleshooting.
 

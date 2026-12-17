@@ -52,21 +52,22 @@ public class DppEtlNewNodeSaveReqVO extends BaseEntity {
     /** Category Code */
     @Parameter(name = "catCode", description = "类目编码")
     private String catCode;
+
     private Long catId;
 
     /** Person in Charge */
-    @Parameter(name = "catCode", description = "责任人")
+    @Parameter(name = "personCharge", description = "责任人")
     private String personCharge;
 
     /** Contact Number */
-    @Parameter(name = "catCode", description = "联系电话")
+    @Parameter(name = "contactNumber", description = "联系电话")
     private String contactNumber;
 
     @Parameter(name = "projectCode", description = "项目编码", required = true)
     @NotNull(message = "项目编码不能为空")
     private Long projectCode;
 
-    @Schema(description = "任务类型", example = "")
+    @Schema(description = "任务类型 1：离线任务 2：实时任务 3：数据开发任务 4：作业任务 5：整库同步", example = "")
     @Size(max = 256, message = "任务类型长度不能超过256个字符")
     private String type;
 
@@ -77,7 +78,7 @@ public class DppEtlNewNodeSaveReqVO extends BaseEntity {
     private String name;
 
     @Parameter(name = "description", description = "描述", required = true)
-    @Size(max = 255, message = "描述长度不能超过256个字符")
+    @Size(max = 255, message = "描述长度不能超过255个字符")
     private String description;
 
     @Parameter(name = "globalParams", description = "全局参数", required = false)
@@ -101,50 +102,20 @@ public class DppEtlNewNodeSaveReqVO extends BaseEntity {
     @Parameter(name = "executionType", description = "执行类型", required = false)
     private String executionType;
 
-    // Online status 0:Offline, 1:Online
+    //Online status 0:Offline, 1:Online
     private String releaseState;
-    // Online status 0:Offline, 1:Online
+    //Online status 0:Offline, 1:Online
     private String schedulerState;
     private String status;
     private String code;
     private String crontab;
     private String id;
-    private Integer version;
 
-    @Schema(description = "调度器", example = "DOLPHINSCHEDULER")
-    private String scheduler;
-
-    @Schema(description = "执行器", example = "SPARK")
-    private String actuator;
-
-    /**
-     * taskType (SPARK, FINK)
-     * taskPriority - Task Priority
-     * workerGroup - Group
-     * failRetryTimes - Fail Retry Count
-     * delayTime - Delay Execution Time
-     * failRetryInterval - Fail Retry Interval
-     *
-     *
-     * SPARK:
-     * driverCores - Driver Cores
-     * driverMemory - Driver Memory
-     * numExecutors - Number of Executors
-     * executorMemory - Executor Memory
-     * executorCores - Executor Cores
-     * yarnQueue    -----Yarn Queue
-     *
-     *
-     * FINK:
-     * jobManagerMemory----JobManager Memory
-     * taskManagerMemory------TaskManager Memory
-     * slot-----Slot Count
-     * taskManager-----TaskManager Count
-     * parallelism - Parallelism
-     * yarnQueue    -----Yarn Queue
-     */
     @Schema(description = "草稿任务配置信息", example = "")
     private String draftJson;
+
+    @Schema(description = "执行方式 1:Cron表单式 2:手动执行", example = "")
+    private String runMode;
 
     public DppEtlNewNodeSaveReqVO(DppEtlTaskUpdateQueryRespVO src) {
         if (src == null) {
@@ -163,8 +134,6 @@ public class DppEtlNewNodeSaveReqVO extends BaseEntity {
         this.locations = src.getLocations();
         this.timeout = src.getTimeout();
         this.executionType = src.getExecutionType();
-        this.scheduler = src.getScheduler();
-        this.actuator = src.getActuator();
         this.crontab = src.getCrontab();
         this.draftJson = src.getDraftJson();
 

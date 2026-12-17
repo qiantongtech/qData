@@ -24,9 +24,9 @@
 
 package tech.qiantong.qdata.module.dpp.api.etl.dto;
 
-import lombok.Data;
-
 import java.util.Date;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.*;
 
 /**
  * Evaluate Rule Result DTO - DPP_EVALUATE_LOG

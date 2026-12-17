@@ -24,7 +24,7 @@
 
 import request from '@/utils/request'
 
-// Query the data domain management list
+// 查询数据域管理列表
 export function listDataDomain(query) {
   return request({
     url: '/dm/dataDomain/list',
@@ -32,42 +32,7 @@ export function listDataDomain(query) {
     params: query
   })
 }
-
-// Query data domain management details
-export function getDataDomain(id) {
-  return request({
-    url: '/dm/dataDomain/' + id,
-    method: 'get'
-  })
-}
-
-// Added data domain management
-export function addDataDomain(data) {
-  return request({
-    url: '/dm/dataDomain',
-    method: 'post',
-    data: data
-  })
-}
-
-// Modify data domain management
-export function updateDataDomain(data) {
-  return request({
-    url: '/dm/dataDomain',
-    method: 'put',
-    data: data
-  })
-}
-
-// Delete data domain management
-export function delDataDomain(id) {
-  return request({
-    url: '/dm/dataDomain/' + id,
-    method: 'delete'
-  })
-}
-
-// Query business classification
+// 查询业务分类
 export function listDataDomainlist(query) {
   return request({
     url: '/dm/dataDomain/listByCategoryId',
@@ -76,7 +41,42 @@ export function listDataDomainlist(query) {
   })
 }
 
-// Batch deletion of data domain management and business hierarchical binding
+// 查询数据域管理详细
+export function getDataDomain(id) {
+  return request({
+    url: '/dm/dataDomain/' + id,
+    method: 'get'
+  })
+}
+
+
+// 新增数据域管理
+export function addDataDomain(data) {
+  return request({
+    url: '/dm/dataDomain',
+    method: 'post',
+    data: data
+  })
+}
+
+// 修改数据域管理
+export function updateDataDomain(data) {
+  return request({
+    url: '/dm/dataDomain',
+    method: 'put',
+    data: data
+  })
+}
+
+// 删除数据域管理
+export function delDataDomain(id) {
+  return request({
+    url: '/dm/dataDomain/' + id,
+    method: 'delete'
+  })
+}
+
+// 批量删除数据域管理 业务分层绑定的
 export function getDeletebyDomainId(query) {
   return request({
     url: '/dm/BusinessDomainRel/deletebyDomainId/' + query.domainId + '/' + query.businessCategoryId,

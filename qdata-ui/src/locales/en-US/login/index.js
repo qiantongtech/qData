@@ -24,6 +24,21 @@
 
 // Login page translation (forms, greetings, footer info)
 export default {
+  poster: {
+    title: 'Open Source Data Platform',
+    tagline: 'Lightweight · Full-featured · AI-native',
+    intro: 'Easy to get started. Ready for production.',
+    workflow: 'Task orchestration',
+    modeling: 'Data modeling',
+    sql: '-- Data development',
+    ai: 'AI-native',
+    easy: 'Easy to use',
+    easyDetail: 'Start small, scale as needed',
+    build: 'Build & model',
+    buildDetail: 'Orchestration and modeling',
+    aiNative: 'AI Native',
+    aiDetail: 'Develop, configure, operate, analyze'
+  },
   // Form
   title: 'Account Login',
   username: 'Username',

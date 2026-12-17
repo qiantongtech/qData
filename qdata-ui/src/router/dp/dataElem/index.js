@@ -28,24 +28,24 @@ import Layout from '@/layout/index.vue';
 // Example module moving public routing
 export default [
     {
-        path: '/dp/dataElem/dict/detail',
+        path: '/dm/dataElem/dict/detail',
         component: Layout,
         hidden: true,
         children: [
             {
-                path: '', // Use dynamic routing parameters
+                path: '', // 使用动态路由参数
                 component: () => import('@/views/dp/dataElem/detail/dict'),
-                name: 'DataElemCodeDetail',
+                name: 'DataElemDictDetail',
                 meta: {
                     title: 'Data Element Details',
-                    activeMenu: '/dp/dataElem',
+                    activeMenu: '/dm/dataElem/dataElem',
                     lang: 'public.dataElementDetail'
                 }
             },
         ]
     },
     {
-        path: '/dp/dataElem/column/detail',
+        path: '/dm/dataElem/column/detail',
         component: Layout,
         hidden: true,
         children: [
@@ -55,7 +55,7 @@ export default [
                 name: 'DataElemDetail',
                 meta: {
                     title: 'Data Element Details',
-                    activeMenu: '/dp/dataElem',
+                    activeMenu: '/dm/dataElem/dataElem',
                     lang: 'public.dataElementDetail'
                 }
             }

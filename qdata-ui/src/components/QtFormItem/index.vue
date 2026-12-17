@@ -23,51 +23,95 @@
 -->
 
 <template>
-    <!-- No! of -->
-  <el-form-item v-bind="$attrs">
+  <!-- 带！号的  -->
+  <el-form-item v-bind="$attrs" :class="{ 'has-tip': hasTip }">
     <template #default="scope">
       <div class="default-wrap">
         <slot name="default" v-bind="scope || {}" />
+        <div class="tip-content" v-if="hasTip">
+          <slot name="tip">
+            <span :title="tipText" v-html="tipText || '&nbsp;'"></span>
+          </slot>
+        </div>
       </div>
-    </template>
-
-    <template #label="scope">
-        <slot name="label" v-bind="scope">
-          {{ scope.label }}
-        </slot>
     </template>
   </el-form-item>
 </template>
 
 <script setup name="QtFromItem">
-import { computed } from "vue";
+import { computed, useSlots } from "vue";
 
 const props = defineProps({
   tip: {
     type: [String, Object],
-    default: "",
+    default: undefined,
   },
 });
 
-const isString = computed(() => {
-  return typeof props.tip === "string";
-});
+const slots = useSlots();
+
+// 字符串 tip 与 #tip 插槽二选一, 传插槽时可在提示位放按钮等组件
+const hasTip = computed(() => props.tip !== undefined || !!slots.tip);
+const tipText = computed(() =>
+  typeof props.tip === "string" ? props.tip : ""
+);
 </script>
 
 <style lang="scss" scoped>
+// 双列网格的行间距由 .column-form 的 row-gap 统一控制, 不能再叠加外边距
+:global(.column-form .el-form-item.has-tip) {
+  margin-bottom: 0 !important;
+}
+
+// 双列网格内提示回到文档流: 绝对定位会压到下一行/相邻说明文字上,
+// 改为正常占位让网格行高自动撑开, 行间距随之生效, 消除重叠
+:global(.column-form .el-form-item.has-tip .tip-content) {
+  position: static;
+}
+
 .default-wrap {
   width: 100%;
   position: relative;
 
   .tip-content {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    padding-top: var(--qt-space-1);
     display: flex;
-    align-items: center;
-    gap: 2px;
+    align-items: flex-start;
+    gap: var(--qt-space-1);
     color: #888;
     font-size: 12px;
-    line-height: 1.5;
-    padding-top: 4px;
-    white-space: wrap;
+    font-weight: var(--qt-font-weight-regular) !important;
+    line-height: 1;
+    letter-spacing: 0.2px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+
+    span {
+      flex: 1;
+      font-weight: var(--qt-font-weight-regular) !important;
+      color: inherit;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    // 提示行「文字 + 按钮」混排: 文字不拉伸占满、行高与提示文字同口径,
+    // 按钮紧随文字并与 12px 提示文字同基线 (对齐口径同 datasourceSelect 状态行)
+    :deep(.form-item-description) {
+      flex: initial;
+      line-height: 1;
+    }
+
+    :deep(.el-button) {
+      font-size: inherit;
+      height: auto;
+      padding: 0;
+      line-height: 1;
+    }
   }
 }
 
@@ -81,13 +125,42 @@ const isString = computed(() => {
 }
 
 ::v-deep(.el-form-item__error) {
-  padding-top: 6px;
+  padding-top: 2px;
+  top: 100%;
 }
 
-.el-form-item.is-error {
-  padding-bottom: 16px;
+.el-form-item.has-tip {
+  ::v-deep(.el-form-item__error) {
+    position: absolute;
+    top: 100%;
+    bottom: auto;
+    padding-top: 2px;
+    line-height: 1;
+    margin: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--qt-space-1);
+  }
+}
+
+.el-form-item.has-tip.is-error {
   .tip-content {
     display: none;
   }
+}
+
+:global(.column-form .el-form-item.has-tip.is-error .tip-content) {
+  display: flex;
+  visibility: hidden;
+}
+:global(.column-form .el-form-item.has-tip.is-error .el-form-item__error) {
+  top: auto;
+  bottom: 0;
+  right: 0;
+  padding-top: 4px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 </style>

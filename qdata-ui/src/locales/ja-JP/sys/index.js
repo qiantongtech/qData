@@ -23,6 +23,14 @@
  */
 
 export default {
+  showroom: {
+    menu: '製品ガイド',
+    overview: '製品紹介',
+    manual: 'ユーザーマニュアル',
+    source: 'ソースコード',
+    compare: 'エディション比較',
+    contact: 'お問い合わせ'
+  },
   dashboard: {
     admin: 'システム管理者',
     personalCenter: '個人センター',
@@ -63,7 +71,10 @@ export default {
     dataConnection: 'データ接続',
     assetMap: 'アセットマップ',
     dataIntegration: 'データ統合',
+    dataQuality: 'データ品質',
+    jobManagement: 'ジョブ管理',
     apiManagement: 'API管理',
+    assetMart: 'データマーケット',
     quote1: '整然としたデータの中に、心の安らぎを感じてください。',
     quote2: 'データが明確なら思考も明確に。心がゆったりすれば、仕事も自然とスムーズに。',
     quote3: 'データガバナンスの一つ一つが未来への道づくり。安心して前進すれば、必ず成果が得られます。',
@@ -850,6 +861,8 @@ export default {
     },
     userInfo: {
       userNickName: 'ユーザーニックネーム',
+      updateToken: '更新',
+      updateTokenSuccess: '更新に成功しました',
       phone: '電話番号',
       email: 'メール',
       gender: '性別',
@@ -859,7 +872,11 @@ export default {
       emailRequired: 'メールアドレスは必須です',
       emailFormat: '有効なメールアドレスを入力してください',
       phoneRequired: '電話番号は必須です',
-      phoneFormat: '有効な電話番号を入力してください'
+      phoneFormat: '有効な電話番号を入力してください',
+      token: 'Token',
+      tokenPlaceholder: 'Tokenを入力してください',
+      tokenUpdate: '更新',
+      tokenUpdateSuccess: '更新しました'
     }
   },
   tool: {

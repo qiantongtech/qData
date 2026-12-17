@@ -24,11 +24,13 @@
 
 package tech.qiantong.qdata.module.da.api.service.asset;
 
+import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.common.database.DbQuery;
 import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
 import tech.qiantong.qdata.common.database.core.DbColumn;
 import tech.qiantong.qdata.common.database.core.DbName;
 import tech.qiantong.qdata.common.database.core.DbTable;
+import tech.qiantong.qdata.module.da.api.datasource.dto.DaDatasourceReqDTO;
 import tech.qiantong.qdata.module.da.api.datasource.dto.DaDatasourceRespDTO;
 import tech.qiantong.qdata.module.da.api.datasource.dto.DatasourceCreaTeTableListReqDTO;
 import tech.qiantong.qdata.module.da.api.datasource.dto.DatasourceCreaTeTableReqDTO;
@@ -48,6 +50,16 @@ public interface IDaDatasourceApiService {
     public boolean creaDatasourceTeTableApi(DatasourceCreaTeTableReqDTO datasourceCreaTeTableReqDTO);
     public boolean creaDatasourceTeTableApi(DbQuery dbQuery, DbQueryProperty dbQueryProperty, DatasourceCreaTeTableReqDTO creaTeTableReqDTO);
     public boolean creaDatasourceTeTableListApi(DatasourceCreaTeTableListReqDTO datasourceCreaTeTableListReqDTO);
+
+    /**
+     * 获得数据源分页列表
+     *
+     * @param pageReqVO 分页请求
+     * @return 数据源分页列表
+     */
+    PageResult<DaDatasourceRespDTO> getDaDatasourcePage(DaDatasourceReqDTO pageReqVO);
+
+    Long getDatasourceApiListCount();
 
     /**
      * Get column list

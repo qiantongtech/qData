@@ -75,6 +75,13 @@ public class DaAssetColumnController extends BaseController {
         return CommonResult.success(BeanUtils.toBean(page, DaAssetColumnRespVO.class));
     }
 
+    @Operation(summary = "查询术语关联的资产字段")
+    @PreAuthorize("@ss.hasPermi('da:assetColumn:list')")
+    @GetMapping("/listAssetColumnTerm")
+    public CommonResult<PageResult<DaAssetColumnRespVO>> listAssetColumnTerm(DaAssetColumnPageReqVO query) {
+        PageResult<DaAssetColumnDO> page = daAssetColumnService.getDaAssetColumnPageByTermId(query);
+        return CommonResult.success(BeanUtils.toBean(page, DaAssetColumnRespVO.class));
+    }
 
     @Operation(summary = "根据选择的资产表id信息查询字段信息")
     @PreAuthorize("@ss.hasPermi('da:assetColumn:list')")

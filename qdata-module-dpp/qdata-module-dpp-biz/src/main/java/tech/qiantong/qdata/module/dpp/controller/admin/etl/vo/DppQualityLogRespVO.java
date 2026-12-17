@@ -24,13 +24,14 @@
 
 package tech.qiantong.qdata.module.dpp.controller.admin.etl.vo;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
-import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Data;
-import tech.qiantong.qdata.common.annotation.Excel;
-
-import java.io.Serializable;
 import java.util.Date;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.*;
+import io.swagger.v3.oas.annotations.media.Schema;
+import tech.qiantong.qdata.common.annotation.Excel;
+import java.util.Date;
+import java.io.Serializable;
 
 /**
  * Data Quality Log Response VO Object DPP_QUALITY_LOG
@@ -38,7 +39,7 @@ import java.util.Date;
  * @author qdata
  * @date 2025-07-19
  */
-@Schema(description = "Data Quality Log Response VO")
+@Schema(description = "数据质量日志 Response VO")
 @Data
 public class DppQualityLogRespVO implements Serializable {
 
@@ -48,77 +49,77 @@ public class DppQualityLogRespVO implements Serializable {
     @Schema(description = "ID")
     private Long id;
 
-    @Excel(name = "Name")
-    @Schema(description = "Name", example = "")
+    @Excel(name = "名称")
+    @Schema(description = "名称", example = "")
     private String name;
 
-    @Excel(name = "Status")
-    @Schema(description = "Status", example = "")
+    @Excel(name = "状态")
+    @Schema(description = "状态", example = "")
     private String successFlag;
 
-    @Excel(name = "Start Time", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
+    @Excel(name = "开始时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    @Schema(description = "Start Time", example = "")
+    @Schema(description = "开始时间", example = "")
     private Date startTime;
 
-    @Excel(name = "End Time", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
+    @Excel(name = "结束时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    @Schema(description = "End Time", example = "")
+    @Schema(description = "结束时间", example = "")
     private Date endTime;
 
-    @Excel(name = "Task ID")
-    @Schema(description = "Task ID", example = "")
+    @Excel(name = "任务id")
+    @Schema(description = "任务id", example = "")
     private String qualityId;
 
-    @Excel(name = "Score")
-    @Schema(description = "Score", example = "")
+    @Excel(name = "评分")
+    @Schema(description = "评分", example = "")
     private Long score;
 
-    @Excel(name = "Problem Data")
-    @Schema(description = "Problem Data", example = "")
+    @Excel(name = "问题数据")
+    @Schema(description = "问题数据", example = "")
     private Long problemData;
 
-    @Excel(name = "Valid")
-    @Schema(description = "Valid", example = "")
+    @Excel(name = "是否有效")
+    @Schema(description = "是否有效", example = "")
     private Boolean validFlag;
 
-    @Excel(name = "Delete Flag")
-    @Schema(description = "Delete Flag", example = "")
+    @Excel(name = "删除标志")
+    @Schema(description = "删除标志", example = "")
     private Boolean delFlag;
 
-    @Excel(name = "Created By")
-    @Schema(description = "Created By", example = "")
+    @Excel(name = "创建人")
+    @Schema(description = "创建人", example = "")
     private String createBy;
 
-    @Excel(name = "Creator ID")
-    @Schema(description = "Creator ID", example = "")
+    @Excel(name = "创建人id")
+    @Schema(description = "创建人id", example = "")
     private Long creatorId;
 
-    @Excel(name = "Create Time", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
+    @Excel(name = "创建时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    @Schema(description = "Create Time", example = "")
+    @Schema(description = "创建时间", example = "")
     private Date createTime;
 
-    @Excel(name = "Updated By")
-    @Schema(description = "Updated By", example = "")
+    @Excel(name = "更新人")
+    @Schema(description = "更新人", example = "")
     private String updateBy;
 
-    @Excel(name = "Updater ID")
-    @Schema(description = "Updater ID", example = "")
+    @Excel(name = "更新人id")
+    @Schema(description = "更新人id", example = "")
     private Long updaterId;
 
-    @Excel(name = "Update Time", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
+    @Excel(name = "更新时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    @Schema(description = "Update Time", example = "")
+    @Schema(description = "更新时间", example = "")
     private Date updateTime;
 
-    @Excel(name = "Remark")
-    @Schema(description = "Remark", example = "")
+    @Excel(name = "备注")
+    @Schema(description = "备注", example = "")
     private String remark;
 
     private String path;
 
-    // Total
+    //Total
     private Long totalSum;
 
 }

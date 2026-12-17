@@ -23,192 +23,113 @@
 -->
 
 <template>
-    <div class="justify-between mb15">
-        <el-row :gutter="15" class="btn-style">
-            <el-col :span="1.5">
-                <el-button
-                    type="primary"
-                    plain
-                    @click="handleAdd"
-                    v-hasPermi="['genStudent:student:add']"
-                    @mousedown="(e) => e.preventDefault()"
-                >
-                    <i class="iconfont-mini icon-xinzeng mr5"></i>新增
-                </el-button>
-            </el-col>
-            <el-col :span="1.5">
-                <el-button
-                    type="warning"
-                    plain
-                    @click="handleExport"
-                    v-hasPermi="['genStudent:student:export']"
-                    @mousedown="(e) => e.preventDefault()"
-                >
-                    <i class="iconfont-mini icon-download-line mr5"></i>导出
-                </el-button>
-            </el-col>
-        </el-row>
-        <div class="justify-end top-right-btn">
-            <right-toolbar
-                v-model:showSearch="showSearch"
-                @queryTable="getList"
-                :columns="columns"
-            ></right-toolbar>
-        </div>
-    </div>
-    <el-table
+    <qt-wrap
+      :table-ref="sharedTableRef1"
+      :columns="columns"
+      v-model:show-search="showSearch"
+      :config="{ fullContent: false }"
+    >
+      <template #actions-data>
+        <el-button
+          type="primary"
+          plain
+          @click="handleAdd"
+          v-hasPermi="['genStudent:student:add']"
+          @mousedown="(e) => e.preventDefault()"
+        >
+            <i class="iconfont-mini icon-xinzeng mr5"></i>新增
+        </el-button>
+        <el-button
+          type="warning"
+          plain
+          @click="handleExport"
+          v-hasPermi="['genStudent:student:export']"
+          @mousedown="(e) => e.preventDefault()"
+        >
+            <i class="iconfont-mini icon-download-line mr5"></i>导出
+        </el-button>
+      </template>
+      <qt-table
+        :columns="columns"
+        ref="sharedTableRef1"
         stripe
         height="374px"
-        v-loading="loading"
+        :loading="loading"
         :data="studentList"
         @selection-change="handleSelectionChange"
         :default-sort="defaultSort"
         @sort-change="handleSortChange"
-    >
-        <el-table-column type="selection" width="55" align="center" />
-        <el-table-column v-if="columns[0].visible" label="ID" align="center" prop="id" />
-        <el-table-column v-if="columns[1].visible" label="姓名" align="center" prop="name">
-            <template #default="scope">
-                {{ scope.row.name || '-' }}
-            </template>
-        </el-table-column>
-        <el-table-column
-            v-if="columns[2].visible"
-            label="学生照"
-            align="center"
-            prop="pictureUrl"
-            width="100"
-        >
-            <template #default="scope">
-                <image-preview :src="scope.row.pictureUrl" :width="50" :height="50" />
-            </template>
-        </el-table-column>
-        <el-table-column
-            v-if="columns[3].visible"
-            label="教育经历"
-            align="center"
-            prop="experience"
-        >
-            <template #default="scope">
-                {{ scope.row.experience || '-' }}
-            </template>
-        </el-table-column>
-        <el-table-column v-if="columns[4].visible" label="性别" align="center" prop="sex">
-            <template #default="scope">
-                <dict-tag :options="sys_user_sex" :value="scope.row.sex" />
-            </template>
-        </el-table-column>
-        <el-table-column v-if="columns[5].visible" label="年龄" align="center" prop="age">
-            <template #default="scope">
-                {{ scope.row.age || '-' }}
-            </template>
-        </el-table-column>
-        <el-table-column v-if="columns[6].visible" label="学号" align="center" prop="studentNumber">
-            <template #default="scope">
-                {{ scope.row.studentNumber || '-' }}
-            </template>
-        </el-table-column>
-        <el-table-column v-if="columns[7].visible" label="班级" align="center" prop="grade">
-            <template #default="scope">
-                {{ scope.row.grade || '-' }}
-            </template>
-        </el-table-column>
-        <el-table-column v-if="columns[8].visible" label="爱好" align="center" prop="hobby">
-            <template #default="scope">
-                <dict-tag
-                    :options="message_level"
-                    :value="scope.row.hobby ? scope.row.hobby.split(',') : []"
-                />
-            </template>
-        </el-table-column>
-        <el-table-column v-if="columns[11].visible" label="创建人" align="center" prop="createBy">
-            <template #default="scope">
-                {{ scope.row.createBy || '-' }}
-            </template>
-        </el-table-column>
-        <el-table-column
-            v-if="columns[13].visible"
-            label="创建时间"
-            align="center"
-            prop="createTime"
-            width="180"
-            sortable="custom"
-            :sort-orders="['descending', 'ascending']"
-        >
-            <template #default="scope">
-                <span>{{ parseTime(scope.row.createTime, '{y}-{m}-{d}') }}</span>
-            </template>
-        </el-table-column>
-        <el-table-column v-if="columns[17].visible" label="备注" align="center" prop="remark">
-            <template #default="scope">
-                {{ scope.row.remark || '-' }}
-            </template>
-        </el-table-column>
-        <el-table-column
-            label="操作"
-            align="center"
-            class-name="small-padding fixed-width"
-            fixed="right"
-            width="240"
-        >
-            <template #default="scope">
-                <el-button
-                    link
-                    type="primary"
-                    icon="Edit"
-                    @click="handleUpdate(scope.row)"
-                    v-hasPermi="['genStudent:student:edit']"
-                    >修改</el-button
-                >
-                <el-button
-                    link
-                    type="danger"
-                    icon="Delete"
-                    @click="handleDelete(scope.row)"
-                    v-hasPermi="['genStudent:student:remove']"
-                    >删除</el-button
-                >
-                <el-button
-                    link
-                    type="primary"
-                    icon="view"
-                    @click="handleDetail(scope.row)"
-                    v-hasPermi="['genStudent:student:edit']"
-                    >详情</el-button
-                >
-            </template>
-        </el-table-column>
-
+        :refresh="getList"
+        v-model:page="queryParams.pageNum"
+        v-model:limit="queryParams.pageSize"
+        :total="total"
+        @pagination="getList"
+      >
+        <template #pictureUrl="scope">
+            <qt-image-preview :src="scope.row.pictureUrl" :width="50" :height="50" />
+        </template>
+        <template #hobby="scope">
+            <qt-dict-tag
+                :options="message_level"
+                :value="scope.row.hobby ? scope.row.hobby.split(',') : []"
+            />
+        </template>
+        <template #actions="scope">
+            <el-button
+              link
+              type="primary"
+              icon="view"
+              @click="handleDetail(scope.row)"
+              v-hasPermi="['genStudent:student:edit']"
+            >详情</el-button>
+            <el-button
+              link
+              type="primary"
+              icon="Edit"
+              @click="handleUpdate(scope.row)"
+              v-hasPermi="['genStudent:student:edit']"
+            >修改</el-button>
+            <el-button
+              link
+              type="danger"
+              icon="Delete"
+              @click="handleDelete(scope.row)"
+              v-hasPermi="['genStudent:student:remove']"
+            >删除</el-button>
+        </template>
         <template #empty>
-            <div class="emptyBg">
-                <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
+            <div class="empty-bg">
+                <span class="empty-bg-image" aria-hidden="true"></span>
                 <p>{{td('common.noData')}}</p>
             </div>
         </template>
-    </el-table>
 
-    <pagination
-        v-show="total > 0"
-        :total="total"
-        v-model:page="queryParams.pageNum"
-        v-model:limit="queryParams.pageSize"
-        @pagination="getList"
-    />
+        <template #dictSex="{ row }">
+          <qt-dict-tag :options="sys_user_sex" :value="row.sex" />
+        </template>
+      </qt-table>
+    </qt-wrap>
 
     <!-- Add or modify student dialog box -->
     <el-dialog
-        :title="title"
-        v-model="open"
-        width="800px"
-        :append-to="$refs['app-container']"
-        draggable
+      :title="title"
+      v-model="open"
+      width="800px"
+      :append-to="$refs['app-container']"
+      draggable
     >
         <template #header="{ close, titleId, titleClass }">
             <span role="heading" aria-level="2" class="el-dialog__title">
                 {{ title }}
             </span>
         </template>
-        <el-form ref="studentRef" :model="form" :rules="rules" label-width="80px" :label-position="labelPosition">
+        <el-form
+          ref="studentRef"
+          :model="form"
+          :rules="rules"
+          label-width="80px"
+          :label-position="labelPosition"
+        >
             <el-row :gutter="20">
                 <el-col :span="12">
                     <el-form-item label="姓名" prop="name" :label-position="labelPosition">
@@ -217,24 +138,24 @@
                 </el-col>
                 <el-col :span="24">
                     <el-form-item label="学生照" prop="pictureUrl" :label-position="labelPosition">
-                        <image-upload v-model="form.pictureUrl" />
+                        <qt-image-upload v-model="form.pictureUrl" />
                     </el-form-item>
                 </el-col>
             </el-row>
             <el-row :gutter="20">
                 <el-col :span="24">
                     <el-form-item label="教育经历" :label-position="labelPosition">
-                        <editor v-model="form.experience" :min-height="192" />
+                        <qt-rich-text-editor v-model="form.experience" :min-height="192" />
                     </el-form-item>
                 </el-col>
                 <el-col :span="12">
                     <el-form-item label="性别" prop="sex" :label-position="labelPosition">
                         <el-select v-model="form.sex" placeholder="请选择性别">
                             <el-option
-                                v-for="dict in sys_user_sex"
-                                :key="dict.value"
-                                :label="dict.label"
-                                :value="parseInt(dict.value)"
+                              v-for="dict in sys_user_sex"
+                              :key="dict.value"
+                              :label="dict.label"
+                              :value="parseInt(dict.value)"
                             ></el-option>
                         </el-select>
                     </el-form-item>
@@ -264,7 +185,7 @@
                             <el-checkbox
                                 v-for="dict in message_level"
                                 :key="dict.value"
-                                :label="dict.value"
+                                :value="dict.value"
                             >
                                 {{ dict.label }}
                             </el-checkbox>
@@ -282,26 +203,31 @@
         </el-form>
         <template #footer>
             <div class="dialog-footer">
-                <el-button size="mini" @click="cancel">取 消</el-button>
-                <el-button type="primary" size="mini" @click="submitForm">确 定</el-button>
+                <el-button size="default" @click="cancel">取 消</el-button>
+                <el-button type="primary" size="default" @click="submitForm">确 定</el-button>
             </div>
         </template>
     </el-dialog>
 
     <!-- Student details dialog -->
     <el-dialog
-        :title="title"
-        v-model="openDetail"
-        width="800px"
-        :append-to="$refs['app-container']"
-        draggable
+      :title="title"
+      v-model="openDetail"
+      width="800px"
+      :append-to="$refs['app-container']"
+      draggable
     >
         <template #header="{ close, titleId, titleClass }">
             <span role="heading" aria-level="2" class="el-dialog__title">
                 {{ title }}
             </span>
         </template>
-        <el-form ref="studentRef" :model="form" label-width="80px" :label-position="labelPosition">
+        <el-form
+          ref="studentRef"
+          :model="form"
+          label-width="80px"
+          :label-position="labelPosition"
+        >
             <el-row :gutter="20">
                 <el-col :span="12">
                     <el-form-item label="姓名" prop="name" :label-position="labelPosition">
@@ -312,7 +238,7 @@
                 </el-col>
                 <el-col :span="12">
                     <el-form-item label="学生照" prop="pictureUrl" :label-position="labelPosition">
-                        <image-preview :src="form.pictureUrl" :width="50" :height="50" />
+                        <qt-image-preview :src="form.pictureUrl" :width="50" :height="50" />
                     </el-form-item>
                 </el-col>
             </el-row>
@@ -324,7 +250,7 @@
                 </el-col>
                 <el-col :span="12">
                     <el-form-item label="性别" prop="sex" :label-position="labelPosition">
-                        <dict-tag :options="sys_user_sex" :value="form.sex" />
+                        <qt-dict-tag :options="sys_user_sex" :value="form.sex" />
                     </el-form-item>
                 </el-col>
             </el-row>
@@ -354,7 +280,7 @@
                 </el-col>
                 <el-col :span="12">
                     <el-form-item label="爱好" prop="hobby" :label-position="labelPosition">
-                        <dict-tag :options="message_level" :value="form.hobby" />
+                        <qt-dict-tag :options="message_level" :value="form.hobby" />
                     </el-form-item>
                 </el-col>
             </el-row>
@@ -370,7 +296,7 @@
         </el-form>
         <template #footer>
             <div class="dialog-footer">
-                <el-button size="mini" @click="cancel">关 闭</el-button>
+                <el-button size="default" @click="cancel">关 闭</el-button>
             </div>
         </template>
     </el-dialog>
@@ -393,26 +319,100 @@
     const studentList = ref([]);
 
     // Show hidden information
-    const columns = ref([
-        { key: 0, label: 'ID', visible: true },
-        { key: 1, label: '姓名', visible: true },
-        { key: 2, label: '学生照', visible: true },
-        { key: 3, label: '教育经历', visible: true },
-        { key: 4, label: '性别', visible: true },
-        { key: 5, label: '年龄', visible: true },
-        { key: 6, label: '学号', visible: true },
-        { key: 7, label: '班级', visible: true },
-        { key: 8, label: '爱好', visible: true },
-        { key: 9, label: '是否有效', visible: true },
-        { key: 10, label: '删除标志', visible: true },
-        { key: 11, label: '创建人', visible: true },
-        { key: 12, label: '创建人id', visible: true },
-        { key: 13, label: '创建时间', visible: true },
-        { key: 14, label: '更新人', visible: true },
-        { key: 15, label: '更新人id', visible: true },
-        { key: 16, label: '更新时间', visible: true },
-        { key: 17, label: '备注', visible: true }
-    ]);
+    const columns = computed(() => reactive([
+  {
+    type: "selection",
+    width: 55,
+    align: "center",
+    minWidth: 55,
+  },
+  {
+    label: "ID",
+    align: "center",
+    prop: "id",
+  },
+  {
+    label: "姓名",
+    align: "center",
+    prop: "name",
+    formatter: formatTableCell,
+  },
+  {
+    label: "学生照",
+    align: "center",
+    width: 100,
+    columnKey: "pictureUrl",
+    slot: "pictureUrl",
+    minWidth: 100,
+  },
+  {
+    label: "教育经历",
+    align: "center",
+    prop: "experience",
+    formatter: formatTableCell,
+  },
+  {
+    label: "性别",
+    align: "center",
+    columnKey: "sex",
+    slot: "dictSex",
+  },
+  {
+    label: "年龄",
+    align: "center",
+    prop: "age",
+    formatter: formatTableCell,
+  },
+  {
+    label: "学号",
+    align: "center",
+    prop: "studentNumber",
+    formatter: formatTableCell,
+  },
+  {
+    label: "班级",
+    align: "center",
+    prop: "grade",
+    formatter: formatTableCell,
+  },
+  {
+    label: "爱好",
+    align: "center",
+    columnKey: "hobby",
+    slot: "hobby",
+  },
+  {
+    label: "创建人",
+    align: "center",
+    prop: "createBy",
+    formatter: formatTableCell,
+  },
+  {
+    label: "创建时间",
+    align: "center",
+    prop: "createTime",
+    width: 180,
+    sortable: "custom",
+    sortOrders: ['descending', 'ascending'],
+    date: "{y}-{m}-{d}",
+    minWidth: 180,
+  },
+  {
+    label: "备注",
+    align: "center",
+    prop: "remark",
+    formatter: formatTableCell,
+  },
+  {
+    label: "操作",
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 
     const open = ref(false);
     const openDetail = ref(false);
@@ -609,4 +609,13 @@
     }
 
     getList();
+
+// Table instances and pagination state for the shared list components.
+const sharedTableRef1 = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
 </script>

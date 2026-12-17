@@ -24,12 +24,12 @@
 
 package tech.qiantong.qdata.module.dpp.controller.admin.etl.vo;
 
+import java.util.Date;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import tech.qiantong.qdata.common.annotation.Excel;
 import tech.qiantong.qdata.common.core.page.PageParam;
-
-import java.util.Date;
 
 /**
  * Evaluate Rule Result Request VO Object DPP_EVALUATE_LOG
@@ -37,47 +37,47 @@ import java.util.Date;
  * @author qdata
  * @date 2025-07-21
  */
-@Schema(description = "Evaluate Rule Result Request VO")
+@Schema(description = "评测规则结果 Request VO")
 @Data
 public class DppEvaluateLogPageReqVO extends PageParam {
 
     private static final long serialVersionUID = 1L;
         @Schema(description = "ID", example = "")
         private Long id;
-    @Schema(description = "Table Name", example = "")
+    @Schema(description = "表名称", example = "")
     private String tableName;
 
-    @Schema(description = "Column Name", example = "")
+    @Schema(description = "字段名", example = "")
     private String columnName;
 
-    @Schema(description = "Audit Rule Code", example = "")
+    @Schema(description = "稽查规则编号", example = "")
     private String ruleCode;
 
-    @Schema(description = "Audit Rule Name", example = "")
+    @Schema(description = "稽查规则名称", example = "")
     private String ruleName;
 
-    @Schema(description = "Quality Dimension", example = "")
+    @Schema(description = "质量维度", example = "")
     private String dimensionType;
 
-    @Schema(description = "Rule Description", example = "")
+    @Schema(description = "规则描述", example = "")
     private String ruleDescription;
 
-    @Schema(description = "Data Quality Record ID", example = "")
+    @Schema(description = "数据质量记录id", example = "")
     private String taskLogId;
 
-    @Schema(description = "Evaluate ID", example = "")
+    @Schema(description = "评测id", example = "")
     private String evaluateId;
 
-    @Schema(description = "Total", example = "")
+    @Schema(description = "总数", example = "")
     private Long total;
 
-    @Schema(description = "Problem Total", example = "")
+    @Schema(description = "问题总数", example = "")
     private Long problemTotal;
 
-    @Schema(description = "Check Time", example = "")
+    @Schema(description = "核查时间", example = "")
     private Date checkDate;
 
-    @Excel(name = "Rule Custom Config, JSON Format")
+    @Excel(name = "不同规则的自定义,JSON形式")
     private String rule;
 
 

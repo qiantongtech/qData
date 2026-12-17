@@ -484,6 +484,7 @@ export default {
             no: '否'
         },
         tableDialogApi: {
+            serialNumber: '序号',
             paramName: '参数名称',
             description: '描述',
             dataType: '数据类型',

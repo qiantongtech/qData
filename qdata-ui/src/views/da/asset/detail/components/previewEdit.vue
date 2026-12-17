@@ -23,7 +23,7 @@
 -->
 
 <template>
-    <!-- Data preview modification pop-up window -->
+    <!-- 数据预览的修改弹窗 -->
     <el-dialog v-model="visible" class="dialog" draggable destroy-on-close>
         <template #header="{ close, titleId, titleClass }">
             <span role="heading" aria-level="2" class="el-dialog__title">
@@ -31,46 +31,43 @@
             </span>
         </template>
         <el-form ref="queryFormRef" :model="dataForm" :rules="rules" label-width="200px" @submit.prevent
-            v-loading="loading" :label-position="labelPosition">
+            v-loading="loading">
             <el-row v-for="item in columnsTwo" :key="item.en" :gutter="20">
                 <el-col :span="24">
-                    <el-form-item :prop="item.en" style="width: 100%;" :label-position="labelPosition">
+                    <el-form-item :prop="item.en" style="width: 100%;">
                         <!-- label -->
                         <template #label>
                             <overflow-tooltip :text="item.cn ? `${item.en} (${item.cn})` : item.en" max-width="200px" />
                         </template>
                         <el-input v-model="dataForm[item.en]" :type="item.dataLength > 200 ? 'textarea' : 'input'"
-                            :placeholder="`${td('dpp.asset.detail.preview.enterValue')} ${formatLabel(item)}`" style="width: 100%;" />
+                            :placeholder="`请输入 ${formatLabel(item)}`" style="width: 100%;" />
                     </el-form-item>
                 </el-col>
             </el-row>
         </el-form>
 
         <template #footer>
-            <el-button @click="visible = false">{{ td('common.button.cancel') }}</el-button>
-            <el-button type="primary" @click="submitForm" :disabled="loading">
-                {{ td('common.button.confirm') }}
+            <el-button @click="visible = false">取消</el-button>
+            <el-button type="primary" @click="submitForm" :loading="loading">
+                确定
             </el-button>
         </template>
     </el-dialog>
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
 import { ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { addDaAssetOperateLog } from "@/api/da/assetchild/operate/daAssetOperateLog.js";
 import moment from "moment";
-import OverflowTooltip from "@/components/OverflowTooltip";
-
-const { td } = useDefaultLang();
+import OverflowTooltip from "@/components/QtOverflowTooltip/index.vue";
 const { proxy } = getCurrentInstance();
 const props = defineProps({
     columns: {
         type: Array,
         default: () => [],
     },
-    maxWidth: { type: Number, default: 300 }, // Default 300
+    maxWidth: { type: Number, default: 300 }, // 默认 300
 });
 
 const emit = defineEmits(["ok"]);
@@ -96,7 +93,7 @@ watch(
             const rulesObj = {};
             requiredFields.forEach((item) => {
                 rulesObj[item.en] = [
-                    { required: true, message: `${td('dpp.asset.detail.preview.enterValue')}${item.en}`, trigger: "blur" },
+                    { required: true, message: `请输入${item.en}`, trigger: "blur" },
                     { validator: noSpecialCharacters, trigger: "blur" },
                 ];
             });
@@ -106,16 +103,16 @@ watch(
     { immediate: true }
 );
 
-// -------- Label splicing and tooltip judgment ----------
+// -------- label 拼接和 tooltip 判断 ----------
 function formatLabel(item) {
     return item.cn ? `${item.en} (${item.cn})` : item.en;
 }
 
 function isLongLabel(item) {
-    return formatLabel(item).length > 16; // Display tooltip only if it exceeds 16 characters
+    return formatLabel(item).length > 16; // 超过 16 个字符才显示 tooltip
 }
 
-// Special character check
+// 特殊字符校验
 function noSpecialCharacters(rule, value, callback) {
     const datePattern = /^(19|20)\d{2}[-/](0[1-9]|1[0-2])[-/](0[1-9]|[12]\d|3[01])$/;
     const isValidInput = /^[a-zA-Z0-9\s]+$/.test(value);
@@ -123,7 +120,7 @@ function noSpecialCharacters(rule, value, callback) {
     if (datePattern.test(value)) {
         callback();
     } else if (!value) {
-        callback(new Error(td('dpp.asset.detail.preview.inputRequired')));
+        callback(new Error("输入不能为空"));
     } else if (!isValidInput) {
         callback();
     } else {
@@ -143,7 +140,7 @@ function addRow(row, data) {
         operateType: row ? "2" : "1",
     };
 
-    title.value = row ? td('common.button.update') : td('common.button.add');
+    title.value = row ? "修改" : "新增";
     visible.value = true;
     dataForm.value = { ...row };
     oldData.value = { ...row };
@@ -153,7 +150,7 @@ function submitForm() {
     queryFormRef.value.validate((valid) => {
         if (!valid) return;
         if(uniqueKeys.value.length == 0){
-          proxy.$modal.msgWarning(td('dpp.asset.detail.preview.noPrimaryKey'));
+          proxy.$modal.msgWarning("当前表未设置物理主键，无法执行修改操作。");
           return;
         }
         loading.value = true;
@@ -181,7 +178,7 @@ function submitForm() {
             .then((res) => {
                 if (res.code == "200") {
                     close();
-                    ElMessage.success(td('common.message.editSuccess'));
+                    ElMessage.success("修改成功");
                     emit("ok");
                 }
             })

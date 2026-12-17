@@ -24,31 +24,38 @@
 
 package tech.qiantong.qdata.module.dpp.service.etl.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.github.yulichang.wrapper.MPJLambdaWrapper;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import tech.qiantong.qdata.common.core.page.PageResult;
-import tech.qiantong.qdata.common.exception.ServiceException;
-import tech.qiantong.qdata.common.utils.MessageUtils;
-import tech.qiantong.qdata.common.utils.StringUtils;
-import tech.qiantong.qdata.common.utils.object.BeanUtils;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeLogPageReqVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeLogRespVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNodeLogSaveReqVO;
-import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlNodeLogDO;
-import tech.qiantong.qdata.module.dpp.dal.mapper.etl.DppEtlNodeLogMapper;
-import tech.qiantong.qdata.module.dpp.service.etl.IDppEtlNodeLogService;
-
-import javax.annotation.Resource;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.github.yulichang.wrapper.MPJLambdaWrapper;
+import lombok.extern.slf4j.Slf4j;
+
+import javax.annotation.Resource;
+
+import org.apache.commons.collections4.CollectionUtils;
+import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.common.utils.object.BeanUtils;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import tech.qiantong.qdata.common.exception.ServiceException;
+
+import java.util.ArrayList;
+
+import tech.qiantong.qdata.common.utils.StringUtils;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tech.qiantong.qdata.module.dpp.api.etl.dto.DppEtlNodeRespDTO;
+import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.*;
+import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlNodeDO;
+import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlNodeLogDO;
+import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskNodeRelDO;
+import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskNodeRelLogDO;
+import tech.qiantong.qdata.module.dpp.dal.mapper.etl.DppEtlNodeLogMapper;
+import tech.qiantong.qdata.module.dpp.dal.mapper.etl.DppEtlTaskNodeRelLogMapper;
+import tech.qiantong.qdata.module.dpp.service.etl.IDppEtlNodeLogService;
 
 /**
  * Data Integration Node Log Service Business Layer Processing
@@ -62,6 +69,9 @@ import java.util.stream.Collectors;
 public class DppEtlNodeLogServiceImpl extends ServiceImpl<DppEtlNodeLogMapper, DppEtlNodeLogDO> implements IDppEtlNodeLogService {
     @Resource
     private DppEtlNodeLogMapper dppEtlNodeLogMapper;
+
+    @Resource
+    private DppEtlTaskNodeRelLogMapper dppEtlTaskNodeRelLogMapper;
 
     @Override
     public PageResult<DppEtlNodeLogDO> getDppEtlNodeLogPage(DppEtlNodeLogPageReqVO pageReqVO) {
@@ -156,7 +166,7 @@ public class DppEtlNodeLogServiceImpl extends ServiceImpl<DppEtlNodeLogMapper, D
     @Override
     public String importDppEtlNodeLog(List<DppEtlNodeLogRespVO> importExcelList, boolean isUpdateSupport, String operName) {
         if (StringUtils.isNull(importExcelList) || importExcelList.size() == 0) {
-            throw new ServiceException("dpp.error.import.empty", "Import data cannot be empty!");
+            throw new ServiceException("导入数据不能为空！");
         }
 
         int successNum = 0;
@@ -174,17 +184,14 @@ public class DppEtlNodeLogServiceImpl extends ServiceImpl<DppEtlNodeLogMapper, D
                         if (existingDppEtlNodeLog != null) {
                             dppEtlNodeLogMapper.updateById(dppEtlNodeLogDO);
                             successNum++;
-                            successMessages.add(MessageUtils.messageWithFallback("dpp.import.update.success",
-                                    "Data update successful, ID {0} {1} record.", dppEtlNodeLogId, MessageUtils.messageWithFallback("dpp.entity.etl.node.log", "Data integration node log")));
+                            successMessages.add("数据更新成功，ID为 " + dppEtlNodeLogId + " 的数据集成节点-日志记录。");
                         } else {
                             failureNum++;
-                            failureMessages.add(MessageUtils.messageWithFallback("dpp.import.update.fail",
-                                    "Data update failed, ID {0} {1} record does not exist.", dppEtlNodeLogId, MessageUtils.messageWithFallback("dpp.entity.etl.node.log", "Data integration node log")));
+                            failureMessages.add("数据更新失败，ID为 " + dppEtlNodeLogId + " 的数据集成节点-日志记录不存在。");
                         }
                     } else {
                         failureNum++;
-                        failureMessages.add(MessageUtils.messageWithFallback("dpp.import.update.id.missing",
-                                "Data update failed, record ID does not exist."));
+                        failureMessages.add("数据更新失败，某条记录的ID不存在。");
                     }
                 } else {
                     QueryWrapper<DppEtlNodeLogDO> queryWrapper = new QueryWrapper<>();
@@ -193,54 +200,68 @@ public class DppEtlNodeLogServiceImpl extends ServiceImpl<DppEtlNodeLogMapper, D
                     if (existingDppEtlNodeLog == null) {
                         dppEtlNodeLogMapper.insert(dppEtlNodeLogDO);
                         successNum++;
-                        successMessages.add(MessageUtils.messageWithFallback("dpp.import.insert.success",
-                                "Data insert successful, ID {0} {1} record.", dppEtlNodeLogId, MessageUtils.messageWithFallback("dpp.entity.etl.node.log", "Data integration node log")));
+                        successMessages.add("数据插入成功，ID为 " + dppEtlNodeLogId + " 的数据集成节点-日志记录。");
                     } else {
                         failureNum++;
-                        failureMessages.add(MessageUtils.messageWithFallback("dpp.import.insert.fail",
-                                "Data insert failed, ID {0} {1} record already exists.", dppEtlNodeLogId, MessageUtils.messageWithFallback("dpp.entity.etl.node.log", "Data integration node log")));
+                        failureMessages.add("数据插入失败，ID为 " + dppEtlNodeLogId + " 的数据集成节点-日志记录已存在。");
                     }
                 }
             } catch (Exception e) {
                 failureNum++;
-                String errorMsg = MessageUtils.messageWithFallback("dpp.import.error.detail",
-                "Data import failed, error: {0}", e.getMessage());
+                String errorMsg = "数据导入失败，错误信息：" + e.getMessage();
                 failureMessages.add(errorMsg);
                 log.error(errorMsg, e);
             }
         }
         StringBuilder resultMsg = new StringBuilder();
         if (failureNum > 0) {
-            String failureDetails = String.join("<br/>", failureMessages);
-            resultMsg.append(MessageUtils.messageWithFallback("dpp.import.result.fail",
-                    "Import failed! {0} records have incorrect format, errors:<br/>{1}",
-                    failureNum, failureDetails));
-            throw new ServiceException("dpp.error.import.fail", resultMsg.toString(), resultMsg.toString());
+            resultMsg.append("很抱歉，导入失败！共 ").append(failureNum).append(" 条数据格式不正确，错误如下：");
+            resultMsg.append("<br/>").append(String.join("<br/>", failureMessages));
+            throw new ServiceException(resultMsg.toString());
         } else {
-            resultMsg.append(MessageUtils.messageWithFallback("dpp.import.result.success",
-                    "Congratulations! All data imported! Total: {0} records.", successNum));
+            resultMsg.append("恭喜您，数据已全部导入成功！共 ").append(successNum).append(" 条。");
         }
         return resultMsg.toString();
     }
 
     @Override
     public DppEtlNodeLogDO getByNodeCodeAndVersion(String nodeCode, Integer version) {
-        DppEtlNodeLogDO dppEtlNodeLogDO = baseMapper.selectOne(Wrappers.lambdaQuery(DppEtlNodeLogDO.class)
+        List<DppEtlNodeLogDO> nodeLogs = baseMapper.selectList(Wrappers.lambdaQuery(DppEtlNodeLogDO.class)
                 .eq(DppEtlNodeLogDO::getCode, nodeCode)
-                .eq(DppEtlNodeLogDO::getVersion, version));
-        return dppEtlNodeLogDO;
+                .eq(DppEtlNodeLogDO::getVersion, version)
+                .orderByDesc(DppEtlNodeLogDO::getId));
+        if (nodeLogs.isEmpty()) {
+            return null;
+        }
+        if (nodeLogs.size() == 1) {
+            return nodeLogs.get(0);
+        }
+        if (isLegacyFileImportNodeCode(nodeCode)) {
+            log.warn("检测到历史文件导入节点编码重复，临时兼容最新节点日志，nodeCode={}, version={}, count={}",
+                    nodeCode, version, nodeLogs.size());
+            return nodeLogs.get(0);
+        }
+        throw new ServiceException("节点日志编码和版本存在重复数据，请检查节点日志表：" + nodeCode + "/" + version);
+    }
+
+    private boolean isLegacyFileImportNodeCode(String nodeCode) {
+        return StringUtils.startsWith(nodeCode, "file-reader-")
+                || StringUtils.startsWith(nodeCode, "file-writer-");
     }
 
     @Override
     public Integer getMaxVersionByNodeCode(String nodeCode) {
-        return baseMapper.getMaxVersionByNodeCode(nodeCode);
+        Integer maxVersionByNodeCode = baseMapper.getMaxVersionByNodeCode(nodeCode);
+        return maxVersionByNodeCode == null ? 0 : maxVersionByNodeCode;
     }
 
     @Override
     public List<DppEtlNodeLogDO> listByTaskCode(String taskCode, Integer version) {
         MPJLambdaWrapper<DppEtlNodeLogDO> wrapper = new MPJLambdaWrapper<>();
         wrapper.selectAll(DppEtlNodeLogDO.class)
-                .innerJoin("DPP_ETL_TASK_NODE_REL_LOG t2 ON ((t.CODE = t2.PRE_NODE_CODE AND t.VERSION = t2.PRE_NODE_VERSION) OR (t.CODE = t2.POST_NODE_CODE AND t.VERSION = t2.POST_NODE_VERSION)) AND t2.DEL_FLAG = '0' AND t2.TASK_CODE =" + taskCode + " AND  t2.TASK_VERSION  =" + version)
+                .innerJoin("DPP_ETL_TASK_NODE_REL_LOG t2 ON ((t.CODE = t2.PRE_NODE_CODE AND t.VERSION = t2.PRE_NODE_VERSION)"
+                        + " OR (t.CODE = t2.POST_NODE_CODE AND t.VERSION = t2.POST_NODE_VERSION)) AND t2.DEL_FLAG = '0'")
+                .apply("t2.TASK_CODE = {0} AND t2.TASK_VERSION = {1}", taskCode, version)
                 .distinct();
         List<DppEtlNodeLogDO> dppEtlTaskNodeRelDOS = dppEtlNodeLogMapper.selectList(wrapper);
         return dppEtlTaskNodeRelDOS;

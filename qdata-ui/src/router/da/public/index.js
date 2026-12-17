@@ -34,7 +34,7 @@ export default [
         children: [
             {
                 path: '',
-                component: () => import('@/views/da/asset/detail/assetDetail.vue'),
+                component: () => import('@/views/da/asset/detail/index.vue'),
                 name: 'daDaAssetDetail',
                 meta: { title: 'Asset Map Details', activeMenu: '/da/asset', lang: 'public.assetMapDetail' }
             }

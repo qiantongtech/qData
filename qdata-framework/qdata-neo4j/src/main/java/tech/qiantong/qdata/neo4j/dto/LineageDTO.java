@@ -26,33 +26,36 @@ package tech.qiantong.qdata.neo4j.dto;
 
 import com.alibaba.fastjson.JSONObject;
 import lombok.Data;
+import tech.qiantong.qdata.neo4j.node.ColumnNode;
 import tech.qiantong.qdata.neo4j.node.TableNode;
 import tech.qiantong.qdata.neo4j.node.TaskNode;
-import tech.qiantong.qdata.neo4j.rel.TableToTaskRel;
-import tech.qiantong.qdata.neo4j.rel.TaskToTableRel;
 
 import java.util.List;
-import java.util.Map;
 
 @Data
 public class LineageDTO {
 
     /**
-     * Current table node
+     * 当前表节点
      */
     private TableNode currentTable;
 
     /**
-     * All Task nodes
+     * 所有Task节点
      */
     private List<TaskNode> tasks;
     /**
-     * All Table nodes
+     * 所有Table节点
      */
     private List<TableNode> tables;
 
     /**
-     * Node relationship
+     * 所有Column节点
+     */
+    private List<ColumnNode> columns;
+
+    /**
+     * 节点关系
      */
     private List<JSONObject> rels;
 }

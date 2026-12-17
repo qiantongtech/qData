@@ -51,6 +51,37 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select ID, DATA_ELEM_TYPE, DATA_ELEM_ID, ASSET_ID, TABLE_NAME, COLUMN_ID, COLUMN_NAME, VALID_FLAG, DEL_FLAG, CREATE_BY, CREATOR_ID, CREATE_TIME, UPDATE_BY, UPDATER_ID, UPDATE_TIME, REMARK from DP_DATA_ELEM_ASSET_REL
     </sql>
 
+    <select id="selectCodeTableAssets" resultType="tech.qiantong.qdata.module.dp.dal.dataobject.dataElem.DpDataElemAssetRelDO">
+        SELECT c.ID, '2' AS DATA_ELEM_TYPE, c.DATA_ELEM_CODE_ID AS DATA_ELEM_ID,
+               c.ASSET_ID, a.NAME AS ASSET_NAME, a.TABLE_NAME, a.TABLE_COMMENT, a.DESCRIPTION,
+               c.ID AS COLUMN_ID, c.COLUMN_NAME, c.CREATE_BY, c.CREATE_TIME, c.UPDATE_BY, c.UPDATE_TIME
+        FROM DA_ASSET_COLUMN c
+        INNER JOIN DA_ASSET a ON a.ID = CAST(c.ASSET_ID AS DECIMAL(19, 0)) AND a.DEL_FLAG = '0'
+        WHERE c.DEL_FLAG = '0'
+          AND c.DATA_ELEM_CODE_FLAG = '1'
+          AND c.DATA_ELEM_CODE_ID IS NOT NULL
+        <if test="query.dataElemId != null">AND c.DATA_ELEM_CODE_ID = #{query.dataElemId}</if>
+        <if test="query.assetId != null">AND c.ASSET_ID = #{query.assetId}</if>
+        <if test="columnId != null">AND c.ID = #{columnId}</if>
+        <if test="query.tableName != null and query.tableName != ''">
+            AND a.TABLE_NAME LIKE CONCAT('%', CONCAT(#{query.tableName}, '%'))
+        </if>
+        <if test="query.columnName != null and query.columnName != ''">
+            AND c.COLUMN_NAME LIKE CONCAT('%', CONCAT(#{query.columnName}, '%'))
+        </if>
+        <if test="query.createTime != null">AND c.CREATE_TIME = #{query.createTime}</if>
+        ORDER BY
+        <choose>
+            <when test="query.orderByColumn == 'id'">c.ID</when>
+            <when test="query.orderByColumn == 'update_time'">c.UPDATE_TIME</when>
+            <otherwise>c.CREATE_TIME</otherwise>
+        </choose>
+        <choose>
+            <when test="query.isAsc == 'asc'">ASC</when>
+            <otherwise>DESC</otherwise>
+        </choose>, c.ID DESC
+    </select>
+
     <select id="selectDpDataElemAssetRelList" parameterType="DpDataElemAssetRelDO" resultMap="DpDataElemAssetRelResult">
         <include refid="selectDpDataElemAssetRelVo"/>
         <where>

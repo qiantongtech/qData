@@ -25,6 +25,14 @@
 export default {
   task: {
     structured: {
+      deleteSelected: '選択項目を削除',
+      taskInfo: 'タスク情報',
+      collectionSource: '収集元',
+      taskScheduleStatus: 'タスク / スケジュール状態',
+      scheduleAndLastRun: 'スケジュール / 最終実行日時',
+      collectionInfo: '収集情報',
+      tableCountValue: '収集テーブル数：{count}',
+      durationValue: '所要時間：{seconds} 秒',
       taskName: 'タスク名',
       taskNamePlaceholder: 'タスク名を入力してください',
       sourceSystem: 'ソースシステム',
@@ -39,7 +47,6 @@ export default {
       portPlaceholder: 'ポート番号を入力してください',
       username: 'アカウント',
       usernamePlaceholder: 'アカウントを入力してください',
-      scheduler: 'スケジューラー',
       cronExpression: 'スケジュール周期',
       cronExpressionPlaceholder: 'スケジュール周期を設定してください',
       cronConfig: '設定',
@@ -107,7 +114,6 @@ export default {
       ipRequired: 'データベースIPを入力してください',
       portRequired: 'データベースポートを入力してください',
       usernameRequired: 'データベースユーザー名を入力してください',
-      schedulerRequired: 'スケジューラーを選択してください',
       cronRequired: 'スケジュール周期を設定してください',
       collectionModeRequired: '収集モードを選択してください',
       collectionScopeRequired: '収集範囲を選択してください',

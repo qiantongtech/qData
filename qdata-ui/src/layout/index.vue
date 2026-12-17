@@ -31,7 +31,7 @@
     />
     <sidebar v-if="!sidebarHide" class="sidebar-container" />
     <div
-      :class="{ hasTagsView: needTagsView, sidebarHide: sidebarHide }"
+      :class="{ 'has-tags-view': needTagsView, 'sidebar-hide': sidebarHide }"
       class="main-container"
     >
       <div :class="{ 'fixed-header': fixedHeader }">
@@ -47,6 +47,7 @@
 <script setup>
 import { useRoute } from "vue-router";
 import { useWindowSize } from "@vueuse/core";
+
 import Sidebar from "./components/Sidebar/index.vue";
 import { AppMain, Navbar, Settings, TagsView } from "./components";
 import defaultSettings from "@/settings";
@@ -80,9 +81,9 @@ const sidebarHide = computed(() => {
 });
 
 const classObj = computed(() => ({
-  hideSidebar: !sidebar.value.opened,
-  openSidebar: sidebar.value.opened,
-  withoutAnimation: sidebar.value.withoutAnimation,
+  'hide-sidebar': !sidebar.value.opened,
+  'open-sidebar': sidebar.value.opened,
+  'without-animation': sidebar.value.withoutAnimation,
   mobile: device.value === "mobile",
 }));
 
@@ -118,8 +119,7 @@ function setLayout() {
 </script>
 
 <style lang="scss" scoped>
-@import "@/assets/styles/system/mixin.scss";
-@import "@/assets/styles/system/variables.module.scss";
+@import "@/styles/mixin.scss";
 
 .app-wrapper {
   @include clearfix;
@@ -128,7 +128,7 @@ function setLayout() {
   height: 100%;
   width: 100%;
 
-  &.mobile.openSidebar {
+  &.mobile.open-sidebar {
     position: fixed;
     top: 0;
   }
@@ -153,11 +153,11 @@ function setLayout() {
   transition: width 0.28s;
 }
 
-.hideSidebar .fixed-header {
+.hide-sidebar .fixed-header {
   width: calc(100% - 54px);
 }
 
-.sidebarHide .fixed-header {
+.sidebar-hide .fixed-header {
   width: 100%;
 }
 

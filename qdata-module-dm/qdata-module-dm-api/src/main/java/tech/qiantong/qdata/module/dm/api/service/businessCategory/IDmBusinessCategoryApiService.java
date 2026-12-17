@@ -30,7 +30,7 @@ import java.util.List;
 
 /**
  * <P>
- * Purpose: Business Category ApiService Interface
+ * 用途:业务分类ApiService接口
  * </p>
  *
  * @author: FXB
@@ -38,8 +38,8 @@ import java.util.List;
  **/
 public interface IDmBusinessCategoryApiService {
     /**
-     * Get tree data
-     * @param type Statistics type 1: count assets
+     * 获取树形数据
+     * @param type 统计类型 1：统计资产数量
      * @return
      */
     List<TreeData> getTreeData(String type);

@@ -24,7 +24,7 @@
 
 import request from '@/utils/request'
 
-// Query the data warehouse hierarchical management list
+// 查询数仓分层管理列表
 export function listDataLayer(query) {
   return request({
     url: '/dm/dataLayer/list',
@@ -33,7 +33,7 @@ export function listDataLayer(query) {
   })
 }
 
-// Query the details of hierarchical management of data warehouse
+// 查询数仓分层管理详细
 export function getDataLayer(id) {
   return request({
     url: '/dm/dataLayer/' + id,
@@ -41,15 +41,16 @@ export function getDataLayer(id) {
   })
 }
 
-// Query the data warehouse hierarchical management tree
-export function treeDataLayer() {
+// 查询数仓分层管理树
+export function treeDataLayer(query) {
   return request({
     url: '/dm/dataLayer/tree',
-    method: 'get'
+    method: 'get',
+    params: query
   })
 }
 
-// Added new data warehouse hierarchical management
+// 新增数仓分层管理
 export function addDataLayer(data) {
   return request({
     url: '/dm/dataLayer',
@@ -58,7 +59,7 @@ export function addDataLayer(data) {
   })
 }
 
-// Modify data warehouse hierarchical management
+// 修改数仓分层管理
 export function updateDataLayer(data) {
   return request({
     url: '/dm/dataLayer',
@@ -67,7 +68,7 @@ export function updateDataLayer(data) {
   })
 }
 
-// Delete data warehouse hierarchical management
+// 删除数仓分层管理
 export function delDataLayer(id) {
   return request({
     url: '/dm/dataLayer/' + id,

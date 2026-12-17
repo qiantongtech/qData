@@ -1,3 +1,5 @@
+
+
 <!--
   This file is part of qData.
 
@@ -23,20 +25,20 @@
 -->
 
 <template>
-  <div></div>
+    <div></div>
 </template>
 
 <script setup>
 defineProps({
-  form: Object,
-  falg: Boolean,
-  inputFields: Array,
-  columnList: Array,
+    form: Object,
+    falg: Boolean,
+    inputFields: Array,
+    columnList: Array
 });
 
 // Placeholder component verification always returns passed
 const validate = async () => {
-  return { valid: true, data: {} };
+    return { valid: true, data: {} };
 };
 
 defineExpose({ validate });

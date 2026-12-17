@@ -24,12 +24,12 @@
 
 package tech.qiantong.qdata.module.dpp.controller.admin.etl.vo;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.*;
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Data;
 import tech.qiantong.qdata.common.annotation.Excel;
-
-import java.io.Serializable;
 import java.util.Date;
+import java.io.Serializable;
 
 /**
  * Data Integration Task Node Relation-Log Response VO Object DPP_ETL_TASK_NODE_REL_LOG
@@ -37,7 +37,7 @@ import java.util.Date;
  * @author qdata
  * @date 2025-02-13
  */
-@Schema(description = "Data Integration Task Node Relation Log Response VO")
+@Schema(description = "数据集成任务节点关系-日志 Response VO")
 @Data
 public class DppEtlTaskNodeRelLogRespVO implements Serializable {
 

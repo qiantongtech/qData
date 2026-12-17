@@ -40,7 +40,7 @@
         </template>
         <template #handle="{ row }">
           <el-button link type="primary" icon="View" @click="handleDetail(row)">
-            {{ td('common.button.details', 'Details') }}
+            详情
           </el-button>
           <el-button
             link
@@ -48,13 +48,13 @@
             icon="Delete"
             @click="handleDelete(row)"
           >
-            {{ td('common.button.delete', 'Delete') }}
+            删除
           </el-button>
         </template>
       </qt-table>
     </qt-wrap>
 
-    <!-- Data Domain Management Details Dialog Box -->
+    <!-- 数据域管理详情对话框 -->
     <el-dialog
       :title="title"
       v-model="openDetail"
@@ -73,54 +73,50 @@
         :model="form"
         label-width="110px"
         class="column-form"
-       :label-position="labelPosition">
-        <el-form-item :label="td('common.texts.number', 'No.') + ':'" prop="id" :label-position="labelPosition">
+      >
+        <el-form-item label="编号:" prop="id">
           <div class="form-readonly">
             {{ form.id }}
           </div>
         </el-form-item>
-        <el-form-item :label="td('dm.dataDomain.dataDomain', 'Data Domain')" prop="name" :label-position="labelPosition">
+        <el-form-item label="数据域" prop="name">
           <div class="form-readonly">{{ form.name ?? "-" }}</div>
         </el-form-item>
-        <el-form-item :label="td('dm.dataDomain.engName', 'English Abbreviation')" prop="engName" :label-position="labelPosition">
+        <el-form-item label="英文缩写" prop="engName">
           <div class="form-readonly">{{ form.engName ?? "-" }}</div>
         </el-form-item>
-        <el-form-item :label="td('dm.dataDomain.ownerId', 'Responsible Person')" prop="ownerUserId" :label-position="labelPosition">
+        <el-form-item label="负责人" prop="ownerUserId">
           <div class="form-readonly">{{ form.ownerUserName || "-" }}</div>
         </el-form-item>
-        <el-form-item :label="td('dm.dataDomain.ownerPhone', 'Responsible Person Phone')" prop="ownerUserPhoneNumber" :label-position="labelPosition">
+        <el-form-item label="负责人电话" prop="ownerUserPhoneNumber">
           <div class="form-readonly">
             {{ form.ownerUserPhoneNumber || "-" }}
           </div>
         </el-form-item>
-        <el-form-item :label="td('common.texts.description', 'Description')" prop="description" class="row-full" :label-position="labelPosition">
+        <el-form-item label="描述" prop="description" class="row-full">
           <div class="form-readonly textarea">
             {{ form.description ?? "-" }}
           </div>
         </el-form-item>
-        <el-form-item :label="td('common.texts.remark', 'Remark')" prop="remark" class="row-full" :label-position="labelPosition">
-          <div class="form-readonly textarea">{{ form.remark ?? "-" }}</div>
-        </el-form-item>
-
-        <el-form-item :label="td('common.texts.createdBy', 'Created By')" prop="createBy" :label-position="labelPosition">
+        <el-form-item label="创建人" prop="createBy">
           <div class="form-readonly">
             {{ form.createBy }}
           </div>
         </el-form-item>
 
-        <el-form-item :label="td('common.texts.createdTime', 'Created Time')" prop="createTime" :label-position="labelPosition">
+        <el-form-item label="创建时间" prop="createTime">
           <div class="form-readonly">
             {{ parseTime(form.createTime, "{y}-{m}-{d} {h}:{i}") || "-" }}
           </div>
         </el-form-item>
 
-        <el-form-item :label="td('common.texts.updatedBy', 'Updated By')" prop="createBy" :label-position="labelPosition">
+        <el-form-item label="更新人" prop="createBy">
           <div class="form-readonly">
             {{ form.updateBy }}
           </div>
         </el-form-item>
 
-        <el-form-item :label="td('common.texts.updatedTime', 'Updated Time')" prop="updateTime" :label-position="labelPosition">
+        <el-form-item label="更新时间" prop="updateTime">
           <div class="form-readonly">
             {{ parseTime(form.updateTime, "{y}-{m}-{d} {h}:{i}") || "-" }}
           </div>
@@ -129,7 +125,7 @@
 
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="cancel">{{ td('common.button.close', 'Close') }}</el-button>
+          <el-button @click="cancel">关 闭</el-button>
         </div>
       </template>
     </el-dialog>
@@ -137,7 +133,6 @@
 </template>
 
 <script setup name="BusinessLayerDataDomains">
-import useDefaultLang from "@/composables/useDefaultLang"
 import {
   ref,
   reactive,
@@ -153,7 +148,6 @@ import {
 } from "@/api/dm/dataDomain/dataDomain.js";
 import { useRouter } from "vue-router";
 
-const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
 const props = defineProps({
   businessLayerDetail: {
@@ -173,13 +167,13 @@ const data = reactive({
 
 const { form } = toRefs(data);
 
-// Cancel button
+// 取消按钮
 function cancel() {
   openDetail.value = false;
   reset();
 }
 
-// form reset
+// 表单重置
 function reset() {
   form.value = {
     id: null,
@@ -209,27 +203,27 @@ const tableStore = reactive({
     },
   },
   columns: [
-    { label: td('common.texts.number', 'No.'), prop: "id", width: 60, sortable: true },
-    { label: td('dm.dataDomain.name', 'Data Domain Name'), prop: "name", align: "left", minWidth: 150 },
+    { label: "编号", prop: "id", width: 60, sortable: true },
+    { label: "数据域名称", prop: "name", align: "left", minWidth: 150 },
     {
-      label: td('common.texts.description', 'Description'),
+      label: "描述",
       prop: "description",
       align: "left",
       minWidth: 200,
       showOverflowTooltip: { effect: "light" },
     },
-    { label: td('dm.dataDomain.engName', 'English Abbreviation'), prop: "engName", align: "left", minWidth: 120 },
-    { label: td('dm.dataDomain.ownerId', 'Responsible Person'), prop: "ownerUserName", width: 120 },
-    { label: td('dm.dataDomain.ownerPhone', 'Responsible Person Phone'), prop: "ownerUserPhoneNumber", width: 120 },
-    { label: td('common.texts.createdBy', 'Created By'), prop: "createBy", width: 120 },
+    { label: "英文缩写", prop: "engName", align: "left", minWidth: 120 },
+    { label: "负责人", prop: "ownerUserName", width: 120 },
+    { label: "负责人电话", prop: "ownerUserPhoneNumber", width: 120 },
+    { label: "创建人", prop: "createBy", width: 120 },
     {
-      label: td('common.texts.createdTime', 'Created Time'),
+      label: "创建时间",
       prop: "createTime",
       width: 160,
       date: true,
       sortable: true,
     },
-    { label: td('common.texts.operation', 'Operation'), width: 150, fixed: "right", slot: "handle" },
+    { label: "操作", width: 150, fixed: "right", slot: "handle" },
   ],
   func: listDataDomainlist,
   params: {
@@ -258,13 +252,13 @@ function handleDetail(row) {
   getDataDomain(_id).then((response) => {
     form.value = response.data;
     openDetail.value = true;
-    title.value = td('dm.dataDomain.detailTitle', 'Data Domain Detail');
+    title.value = "数据域详情";
   });
 }
 
 function handleDelete(row) {
   proxy.$modal
-    .confirm(td('dm.dataDomain.confirmDeleteByName', 'Are you sure to delete data domain "{name}"?', { name: row.name }))
+    .confirm('是否确认删除数据域名称为"' + row.name + '"的数据项？')
     .then(function () {
       return getDeletebyDomainId({
         businessCategoryId: props.businessLayerDetail.id,
@@ -272,7 +266,7 @@ function handleDelete(row) {
       });
     })
     .then(() => {
-      proxy.$modal.msgSuccess(td('common.message.deleteSuccess', 'Deleted successfully'));
+      proxy.$modal.msgSuccess("删除成功");
       tableRef.value?.getList();
     })
     .catch(() => {});

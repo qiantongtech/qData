@@ -48,7 +48,7 @@
               <div class="infotop-row border-top">
                   <div class="infotop-row-lable">{{ td('common.texts.status') }}</div>
                   <div class="infotop-row-value">
-                      <dict-tag :options="sys_disable" :value="dsApiDetail.status" />
+                      <qt-dict-tag :options="sys_disable" :value="dsApiDetail.status" />
                   </div>
               </div>
           </el-col>
@@ -64,19 +64,19 @@
             <div class="infotop-row border-top">
               <div class="infotop-row-lable">{{td('ds.api.apiDetail.requestMethod')}}</div>
               <div class="infotop-row-value">
-                <dict-tag :options="ds_api_bas_info_api_method_type" :value="dsApiDetail.reqMethod" />
+                <qt-dict-tag :options="ds_api_bas_info_api_method_type" :value="dsApiDetail.reqMethod" />
               </div>
             </div>
           </el-col>
-          <el-col :span="8" >
+          <el-col :span="8">
             <div class="infotop-row border-top">
               <div class="infotop-row-lable">{{ td('ds.api.apiDetail.returnResultType') }}</div>
               <div class="infotop-row-value">
-                <dict-tag :options="ds_api_bas_info_res_data_type" :value="dsApiDetail.resDataType" />
+                <qt-dict-tag :options="ds_api_bas_info_res_data_type" :value="dsApiDetail.resDataType" />
               </div>
             </div>
           </el-col>
-          <el-col :span="24" >
+          <el-col :span="24">
               <div class="infotop-row border-top">
                   <div class="infotop-row-lable">{{ td('common.texts.description') }}</div>
                   <div class="infotop-row-value">
@@ -107,7 +107,7 @@
               </div>
             </div>
           </el-col>
-          <el-col :span="24" >
+          <el-col :span="24">
             <div class="infotop-row border-top">
               <div class="infotop-row-lable">{{ td('common.texts.remark') }}</div>
               <div class="infotop-row-value">
@@ -139,7 +139,9 @@
 
 <script setup name="DsApi">
 import { getDsApi } from "@/api/ds/api/api.js";
+
 import { onBeforeRouteLeave, useRoute } from 'vue-router';
+
 import ComponentOne from "@/views/ds/api/detail/parameter.vue";
 import ComponentTwo from "@/views/ds/api/detail/simulation.vue";
 import useDefaultLang from "@/composables/useDefaultLang";

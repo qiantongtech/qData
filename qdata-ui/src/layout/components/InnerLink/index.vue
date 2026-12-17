@@ -26,9 +26,9 @@
   <div :style="'height:' + height">
     <iframe
       :id="iframeId"
-      style="width: 100%; height: 100%"
       :src="src"
       frameborder="no"
+      style="width: 100%; height: 100%"
     ></iframe>
   </div>
 </template>
@@ -40,7 +40,8 @@ const props = defineProps({
     default: "/"
   },
   iframeId: {
-    type: String
+    type: String,
+    default: undefined
   }
 });
 

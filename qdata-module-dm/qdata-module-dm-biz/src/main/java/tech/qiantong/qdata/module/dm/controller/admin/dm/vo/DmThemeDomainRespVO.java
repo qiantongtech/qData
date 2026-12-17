@@ -24,17 +24,16 @@
 
 package tech.qiantong.qdata.module.dm.controller.admin.dm.vo;
 
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.fasterxml.jackson.annotation.JsonFormat;
-import lombok.*;
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
 import tech.qiantong.qdata.common.annotation.Excel;
 
-import java.util.Date;
 import java.io.Serializable;
+import java.util.Date;
 
 /**
- * Theme Domain Response VO - DM_THEME_DOMAIN
+ * 主题域管理 Response VO 对象 DM_THEME_DOMAIN
  *
  * @author FXB
  * @date 2026-03-24
@@ -49,9 +48,30 @@ public class DmThemeDomainRespVO implements Serializable {
     @Schema(description = "ID")
     private Long id;
 
-    @Excel(name = "层级编码")
-    @Schema(description = "层级编码", example = "")
+    @Excel(name = "主题域编码")
+    @Schema(description = "主题域业务编码", example = "")
     private String code;
+
+    @Excel(name = "层级编码")
+    @Schema(description = "系统维护的层级路径编码")
+    private String levelCode;
+
+    @Excel(name = "所属数据板块 ID")
+    @Schema(description = "所属数据板块 ID")
+    private Long dataSectionId;
+
+    @Excel(name = "所属数据板块")
+    @Schema(description = "所属数据板块名称")
+    private String dataSectionName;
+
+    @Schema(description = "所属数据板块图标")
+    private String dataSectionIcon;
+
+    @Schema(description = "直接所属的未删除业务实体数量")
+    private Long entityCount;
+
+    @Schema(description = "负责人联系方式")
+    private String ownerUserContactNumber;
 
     @Excel(name = "名称")
     @Schema(description = "名称", example = "")
@@ -81,7 +101,7 @@ public class DmThemeDomainRespVO implements Serializable {
     @Schema(description = "数仓分层ID", example = "")
     private Long dataLayerId;
 
-    /** Data warehouse layer name */
+    /** 数仓分层名称 */
     @Excel(name = "数仓分层名称")
     @Schema(description = "数仓分层名称", example = "")
     private String dataLayerName;
@@ -101,6 +121,9 @@ public class DmThemeDomainRespVO implements Serializable {
     @Excel(name = "创建人")
     @Schema(description = "创建人", example = "")
     private String createBy;
+
+    @Schema(description = "创建人联系方式", example = "")
+    private String createUserContactNumber;
 
     @Excel(name = "创建人id")
     @Schema(description = "创建人id", example = "")

@@ -24,23 +24,19 @@
 
 package tech.qiantong.qdata.module.dm.dal.dataobject.dm;
 
+import com.baomidou.mybatisplus.annotation.*;
 import lombok.*;
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableLogic;
-import com.baomidou.mybatisplus.annotation.TableName;
 import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 /**
- * Data Warehouse Layer Specification DO - DM_DATA_LAYER_SPECIFICATION
+ * 数仓分层-规范管理 DO 对象 DM_DATA_LAYER_SPECIFICATION
  *
  * @author FXB
  * @date 2026-03-24
  */
 @Data
 @TableName(value = "DM_DATA_LAYER_SPECIFICATION")
-// Used for auto-increment primary keys in Oracle, PostgreSQL, Kingbase, DB2, H2 databases. Can be omitted for MySQL and similar databases.
+// 用于 Oracle、PostgreSQL、Kingbase、DB2、H2 数据库的主键自增。如果是 MySQL 等数据库，可不写。
 // @KeySequence("DM_DATA_LAYER_SPECIFICATION_seq")
 @Builder
 @NoArgsConstructor
@@ -54,39 +50,39 @@ public class DmDataLayerSpecificationDO extends BaseEntity {
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** Data Warehouse Layer ID */
+    /** 数仓分层ID */
     private Long dataLayerId;
 
-    /** Table Prefix */
+    /** 表前缀 */
     private String prefixName;
 
-    /** Business Category Abbreviation */
+    /** 业务大类英文缩写 */
     private String businessEngName;
 
-    /** Owner User ID */
+    /** 负责人ID */
     private Long ownerUserId;
 
-    /** Status */
+    /** 状态 */
     private String status;
 
-    /** Description */
+    /** 描述 */
     private String description;
 
-    /** Valid Flag */
+    /** 是否有效 */
     private Boolean validFlag;
 
-    /** Delete Flag */
+    /** 删除标志 */
     @TableLogic
     private Boolean delFlag;
 
 
     /**
-     * Owner Name
+     * 负责人名称
      */
     @TableField(exist = false)
     private String ownerUserName;
     /**
-     * Owner Contact
+     * 负责人联系方式
      */
     @TableField(exist = false)
     private String ownerUserPhoneNumber;

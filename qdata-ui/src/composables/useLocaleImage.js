@@ -25,7 +25,7 @@
 import useLocaleStore from '@/store/system/locale'
 
 const modules = import.meta.glob(
-  '@/assets/images/locales/**/*.{png,jpg,jpeg,svg,webp,gif}',
+  '@/assets/modules/sys/images/locales/**/*.{png,jpg,jpeg,svg,webp,gif}',
   { eager: true, import: 'default' }
 )
 

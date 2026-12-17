@@ -90,10 +90,8 @@
         </template>
 
         <template #status="scope">
-          <el-switch
+          <el-switch style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949;"
             v-model="scope.row.status"
-            active-color="#13ce66"
-            inactive-color="#ff4949"
             active-value="1"
             inactive-value="0"
             @change="(e) => handleStatusChange(scope.row.id, scope.row, e)"
@@ -152,7 +150,8 @@
         :rules="rules"
         label-width="110px"
         @submit.prevent
-       :label-position="labelPosition">
+        :label-position="labelPosition"
+      >
         <el-form-item :label="td('dg.desensWhitelist.whitelistName')" prop="whitelistName" :label-position="labelPosition">
           <el-input
             v-model="form.whitelistName"
@@ -204,13 +203,18 @@
             <el-radio
               v-for="dict in dp_model_status"
               :key="dict.value"
-              :label="dict.value"
+              :value="dict.value"
             >
               {{ dict.label }}
             </el-radio>
           </el-radio-group>
         </qt-form-item>
-        <el-form-item :label="td('common.texts.description')" prop="description" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.description')"
+          prop="description"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <el-input
             v-model="form.description"
             type="textarea"
@@ -220,7 +224,12 @@
             :maxlength="500"
           />
         </el-form-item>
-        <el-form-item :label="td('common.texts.remark')" prop="remark" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.remark')"
+          prop="remark"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <el-input
             v-model="form.remark"
             type="textarea"
@@ -255,8 +264,9 @@
         ref="whitelistDetailRef"
         :model="form"
         label-width="110px"
+        :label-position="labelPosition"
         class="column-form"
-       :label-position="labelPosition">
+      >
         <el-form-item :label="td('common.texts.number') + ':'" prop="id" :label-position="labelPosition">
           <div class="form-readonly">{{ form.id ?? "-" }}</div>
         </el-form-item>
@@ -266,7 +276,12 @@
         <el-form-item :label="td('dg.desensWhitelist.dataCategory')" prop="dataCategoryName" :label-position="labelPosition">
           <div class="form-readonly">{{ form.dataCategoryName ?? "-" }}</div>
         </el-form-item>
-        <el-form-item :label="td('dg.desensWhitelist.effectiveAccount')" prop="effectiveAccount" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('dg.desensWhitelist.effectiveAccount')"
+          prop="effectiveAccount"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <div
             class="form-readonly effective-account-readonly"
             :title="formatEffectiveAccount(form.effectiveAccount)"
@@ -284,12 +299,22 @@
             {{ getStatusLabel(form.status) }}
           </div>
         </el-form-item>
-        <el-form-item :label="td('common.texts.description')" prop="description" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.description')"
+          prop="description"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <div class="form-readonly textarea">
             {{ form.description ?? "-" }}
           </div>
         </el-form-item>
-        <el-form-item :label="td('common.texts.remark')" prop="remark" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.remark')"
+          prop="remark"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <div class="form-readonly textarea">{{ form.remark ?? "-" }}</div>
         </el-form-item>
         <el-form-item :label="td('common.texts.createdBy')" prop="createBy" :label-position="labelPosition">
@@ -333,7 +358,9 @@ import {
   updateMockDesensWhitelist,
 } from "./mockData";
 import { selectTreeDataCategory } from "@/api/dg/safety/dataCategory/dataCategory";
+
 import { getCurrentInstance, onMounted, reactive, ref, toRefs } from "vue";
+
 import useDefaultLang from "@/composables/useDefaultLang";
 
 const { td } = useDefaultLang();
@@ -540,7 +567,7 @@ const searchStore = reactive({
 });
 
 function handleQueryClick() {
-  tableRef.value.getList();
+  tableRef.value?.resetQuery();
 }
 function handleResetQueryClick() {
   tableRef.value.resetQuery();

@@ -290,30 +290,7 @@ public class DaAssetOperateLogServiceImpl extends ServiceImpl<DaAssetOperateLogM
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int updateDaAssetOperateLog(DaAssetOperateLogSaveReqVO updateReqVO) {
-        // Related validation
-        // 1. Validate asset and datasource
-        DaAssetRespVO asset = iDaAssetService.getDaAssetByIdSimple(updateReqVO.getAssetId());
-        if (asset == null || asset.getDelFlag()) {
-            throw new AssetOperateException(MessageUtils.messageWithFallback(
-                    "da.error.asset.notfound", "Asset information was not found; refresh and try again"));
-        }
-        DaDatasourceRespVO ds = iDaDatasourceService.getDaDatasourceByIdSimple(updateReqVO.getDatasourceId());
-        if (ds == null) {
-            throw new AssetOperateException(MessageUtils.messageWithFallback(
-                    "da.error.datasource.notfound", "Data source information was not found; refresh and try again"));
-        }
-
-        // 2. Dispatch to specific operation
-        String type = StringUtils.trimToNull(updateReqVO.getOperateType());
-        if (type == null) {
-            throw new AssetOperateException(MessageUtils.messageWithFallback(
-                    "da.error.asset.change.type.missing", "Change type was not obtained; refresh and try again"));
-        }
-        PreContext ctx = prepareContext(ds, updateReqVO.getTableName());
-        handlers.getOrDefault(type, (r, c) -> {
-            throw new AssetOperateException(MessageUtils.messageWithFallback(
-                    "da.error.asset.operation.type.unsupported", "Unsupported operation type: {0}", type));
-        }).accept(updateReqVO, ctx);
+        executeOperation(updateReqVO);
 
         // Update data asset operation log
         DaAssetOperateLogDO updateObj = new DaAssetOperateLogDO();
@@ -327,29 +304,7 @@ public class DaAssetOperateLogServiceImpl extends ServiceImpl<DaAssetOperateLogM
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long createDaAssetOperateLog(DaAssetOperateLogSaveReqVO reqVO) {
-        // 1. Validate asset and datasource
-        DaAssetRespVO asset = iDaAssetService.getDaAssetByIdSimple(reqVO.getAssetId());
-        if (asset == null || asset.getDelFlag()) {
-            throw new AssetOperateException(MessageUtils.messageWithFallback(
-                    "da.error.asset.notfound", "Asset information was not found; refresh and try again"));
-        }
-        DaDatasourceRespVO ds = iDaDatasourceService.getDaDatasourceByIdSimple(reqVO.getDatasourceId());
-        if (ds == null) {
-            throw new AssetOperateException(MessageUtils.messageWithFallback(
-                    "da.error.datasource.notfound", "Data source information was not found; refresh and try again"));
-        }
-
-        // 2. Dispatch to specific operation
-        String type = StringUtils.trimToNull(reqVO.getOperateType());
-        if (type == null) {
-            throw new AssetOperateException(MessageUtils.messageWithFallback(
-                    "da.error.asset.change.type.missing", "Change type was not obtained; refresh and try again"));
-        }
-        PreContext ctx = prepareContext(ds, reqVO.getTableName());
-        handlers.getOrDefault(type, (r, c) -> {
-            throw new AssetOperateException(MessageUtils.messageWithFallback(
-                    "da.error.asset.operation.type.unsupported", "Unsupported operation type: {0}", type));
-        }).accept(reqVO, ctx);
+        executeOperation(reqVO);
 
         // 3. Write log
         DaAssetOperateLogDO logDo = BeanUtils.toBean(reqVO, DaAssetOperateLogDO.class);
@@ -357,26 +312,48 @@ public class DaAssetOperateLogServiceImpl extends ServiceImpl<DaAssetOperateLogM
         return logDo.getId();
     }
 
-    /**
-     * Common: validate table, construct query context
-     */
-    private PreContext prepareContext(DaDatasourceRespVO ds, String tableName) {
+    private void executeOperation(DaAssetOperateLogSaveReqVO request) {
+        DaAssetRespVO asset = iDaAssetService.getDaAssetByIdSimple(request.getAssetId());
+        if (asset == null || asset.getDelFlag()) {
+            throw new AssetOperateException(MessageUtils.messageWithFallback(
+                    "da.error.asset.notfound", "Asset information was not found; refresh and try again"));
+        }
+        DaDatasourceRespVO ds = iDaDatasourceService.getDaDatasourceByIdSimple(asset.getDatasourceId());
+        if (ds == null) {
+            throw new AssetOperateException(MessageUtils.messageWithFallback(
+                    "da.error.datasource.notfound", "Data source information was not found; refresh and try again"));
+        }
+        String type = StringUtils.trimToNull(request.getOperateType());
+        if (type == null) {
+            throw new AssetOperateException(MessageUtils.messageWithFallback(
+                    "da.error.asset.change.type.missing", "Change type was not obtained; refresh and try again"));
+        }
+        BiConsumer<DaAssetOperateLogSaveReqVO, PreContext> handler = handlers.get(type);
+        if (handler == null) {
+            throw new AssetOperateException(MessageUtils.messageWithFallback(
+                    "da.error.asset.operation.type.unsupported", "Unsupported operation type: {0}", type));
+        }
+
+        DbQueryProperty prop = new DbQueryProperty(ds.getDatasourceType(), ds.getIp(), ds.getPort(), ds.getDatasourceConfig());
+        String tableName = iDaAssetService.resolveSourceTable(asset, prop);
         if (StringUtils.isBlank(tableName)) {
             throw new AssetOperateException(MessageUtils.messageWithFallback(
                     "da.error.table.name.empty", "Table name cannot be empty"));
         }
-        DbQueryProperty prop = new DbQueryProperty(
-                ds.getDatasourceType(), ds.getIp(), ds.getPort(), ds.getDatasourceConfig());
         DbQuery query = dataSourceFactory.createDbQuery(prop);
-        if (!query.valid()) {
-            throw new DataQueryException("db.error.datasource.realtime.fail", "Failed to establish real-time datasource connection!");
+        try {
+            if (!query.valid()) {
+                throw new DataQueryException("db.error.datasource.realtime.fail", "Failed to establish real-time datasource connection!");
+            }
+            if (query.generateCheckTableExistsSQL(prop, tableName) == 0) {
+                throw new DataQueryException("db.error.table.not.exist", "Table does not exist, please check the database!");
+            }
+            List<DbColumn> cols = query.getTableColumns(prop, tableName);
+            DbDialect dialect = DialectFactory.getDialect(DbType.getDbType(prop.getDbType()));
+            handler.accept(request, new PreContext(query, prop, cols, dialect.getTableName(prop, tableName)));
+        } finally {
+            query.close();
         }
-        if (query.generateCheckTableExistsSQL(prop, tableName) == 0) {
-            throw new DataQueryException("db.error.table.not.exist", "Table does not exist, please check the database!");
-        }
-        List<DbColumn> cols = query.getTableColumns(prop, tableName);
-        DbDialect dbDialect = DialectFactory.getDialect(DbType.getDbType(prop.getDbType()));
-        return new PreContext(query, prop, cols, dbDialect.getTableName(prop, tableName));
     }
 
     private final Map<String, BiConsumer<DaAssetOperateLogSaveReqVO, PreContext>> handlers = new HashMap<>();

@@ -23,6 +23,14 @@
  */
 
 export default {
+  showroom: {
+    menu: '产品指南',
+    overview: '产品概览',
+    manual: '用户手册',
+    source: '开源仓库',
+    compare: '版本对比',
+    contact: '咨询专业版'
+  },
   dashboard: {
     admin: '系统管理员',
     personalCenter: '个人中心',
@@ -63,7 +71,10 @@ export default {
     dataConnection: '数据连接',
     assetMap: '资产地图',
     dataIntegration: '数据集成',
+    dataQuality: '数据质量',
+    jobManagement: '作业管理',
     apiManagement: 'API 管理',
+    assetMart: '数据集市',
     quote1: '在数据有序中，愿您也能感受到内心的安定。',
     quote2: '数据清晰，思路清晰；心情舒展，工作自然顺畅。',
     quote3: '每一次数据治理，都是在为未来铺路；安心前行，自有收获。',
@@ -859,6 +870,8 @@ export default {
     },
     userInfo: {
       userNickName: '用户昵称',
+      updateToken: '更新',
+      updateTokenSuccess: '更新成功',
       phone: '手机号码',
       email: '邮箱',
       gender: '性别',
@@ -868,7 +881,11 @@ export default {
       emailRequired: '邮箱地址不能为空',
       emailFormat: '请输入正确的邮箱地址',
       phoneRequired: '手机号码不能为空',
-      phoneFormat: '请输入正确的手机号码'
+      phoneFormat: '请输入正确的手机号码',
+      token: 'Token',
+      tokenPlaceholder: '请输入Token',
+      tokenUpdate: '更新',
+      tokenUpdateSuccess: '更新成功'
     }
   },
   tool: {

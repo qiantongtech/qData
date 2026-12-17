@@ -92,10 +92,8 @@
         </template>
 
         <template #status="scope">
-          <el-switch
+          <el-switch style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949;"
             v-model="scope.row.validFlag"
-            active-color="#13ce66"
-            inactive-color="#ff4949"
             @change="(e) => handleStatusChange(scope.row.id, scope.row, e)"
           />
         </template>
@@ -153,7 +151,8 @@
         :rules="rules"
         label-width="110px"
         @submit.prevent
-       :label-position="labelPosition">
+        :label-position="labelPosition"
+      >
         <el-form-item :label="td('dg.whitelist.whitelistName')" prop="name" :label-position="labelPosition">
           <el-input v-model="form.name" :placeholder="td('dg.whitelist.whitelistNamePlaceholder')" />
         </el-form-item>
@@ -186,7 +185,7 @@
             <el-radio
               v-for="opt in effective_category_type"
               :key="opt.value"
-              :label="opt.value"
+              :value="opt.value"
               :disabled="String(opt.value) == '2' || String(opt.value) == '3'"
             >
               {{ opt.label }}
@@ -202,7 +201,7 @@
               disabled
             />
             <el-button
-              style="margin-left: 12px"
+              style="margin-left: var(--qt-space-3)"
               type="primary"
               @click="openEffectiveAccountPicker"
             >
@@ -224,13 +223,18 @@
             <el-radio
               v-for="opt in validFlagOptions"
               :key="opt.label"
-              :label="opt.value"
+              :value="opt.value"
             >
               {{ opt.label }}
             </el-radio>
           </el-radio-group>
         </qt-form-item>
-        <el-form-item :label="td('common.texts.description')" prop="description" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.description')"
+          prop="description"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <el-input
             v-model="form.description"
             type="textarea"
@@ -240,7 +244,12 @@
             :maxlength="500"
           />
         </el-form-item>
-        <el-form-item :label="td('common.texts.remark')" prop="remark" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.remark')"
+          prop="remark"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <el-input
             v-model="form.remark"
             type="textarea"
@@ -275,8 +284,9 @@
         ref="whitelistDetailRef"
         :model="form"
         label-width="110px"
+        :label-position="labelPosition"
         class="column-form"
-       :label-position="labelPosition">
+      >
         <el-form-item :label="td('common.texts.number') + ':'" prop="id" :label-position="labelPosition">
           <div class="form-readonly">{{ form.id ?? "-" }}</div>
         </el-form-item>
@@ -293,7 +303,12 @@
             {{ formatEffectiveCategory(form.effectiveCategory) }}
           </div>
         </el-form-item>
-        <el-form-item :label="td('dg.whitelist.effectiveAccount')" prop="effectiveAccount" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('dg.whitelist.effectiveAccount')"
+          prop="effectiveAccount"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <div
             class="form-readonly effective-account-readonly"
             :title="formatEffectiveAccountDetail()"
@@ -308,16 +323,24 @@
         </el-form-item>
         <el-form-item :label="td('common.texts.status')" prop="validFlag" :label-position="labelPosition">
           <el-tag v-if="form.validFlag === true" type="primary">{{ td('dg.whitelist.enabled') }}</el-tag>
-          <el-tag v-else-if="form.validFlag === false" type="danger"
-            >{{ td('dg.whitelist.disabled') }}</el-tag
-          >
+          <el-tag v-else-if="form.validFlag === false" type="danger">{{ td('dg.whitelist.disabled') }}</el-tag>
         </el-form-item>
-        <el-form-item :label="td('common.texts.description')" prop="description" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.description')"
+          prop="description"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <div class="form-readonly textarea">
             {{ form.description ?? "-" }}
           </div>
         </el-form-item>
-        <el-form-item :label="td('common.texts.remark')" prop="remark" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.remark')"
+          prop="remark"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <div class="form-readonly textarea">{{ form.remark ?? "-" }}</div>
         </el-form-item>
         <el-form-item :label="td('common.texts.createdBy')" prop="createBy" :label-position="labelPosition">
@@ -363,197 +386,160 @@
       </template>
 
       <template v-if="String(form.effectiveCategory) == '1'">
-        <el-form
-          class="btn-style"
-          :model="userQueryParams"
-          ref="userQueryRef"
-          :inline="true"
-
-         :label-position="labelPosition">
-          <el-form-item :label="td('dg.whitelist.loginAccount')" prop="userName" :label-position="labelPosition">
-            <el-input
-              v-model="userQueryParams.userName"
-              :placeholder="td('dg.whitelist.loginAccountPlaceholder')"
-              clearable
-              class="el-form-input-width"
-              @keyup.enter="handleQueryUser"
-            />
-          </el-form-item>
-          <el-form-item :label="td('dg.whitelist.phoneNumber')" prop="phonenumber" :label-position="labelPosition">
-            <el-input
-              v-model="userQueryParams.phonenumber"
-              :placeholder="td('dg.whitelist.phoneNumberPlaceholder')"
-              clearable
-              class="el-form-input-width"
-              @keyup.enter="handleQueryUser"
-            />
-          </el-form-item>
-          <el-form-item :label-position="labelPosition">
-            <el-button
-              plain
-              type="primary"
-              @click="handleQueryUser"
-              @mousedown="(e) => e.preventDefault()"
-            >
-              {{ td('common.button.query') }}
-            </el-button>
-            <el-button
-              @click="resetQueryUser"
-              @mousedown="(e) => e.preventDefault()"
-            >
-              {{ td('common.button.reset') }}
-            </el-button>
-          </el-form-item>
-        </el-form>
-
-        <el-table
-          ref="effectiveUserTableRef"
-          stripe
-          v-loading="loadingUser"
-          :data="userList"
-          row-key="userId"
-          @selection-change="handleSelectionChangeUser"
+        <qt-wrap
+          :columns="tableColumns2"
+          :table-ref="effectiveUserTableRef"
+          :config="{ fullContent: false, search: true, actions: { table: { columns: false } } }"
         >
-          <el-table-column type="selection" width="70" align="center" />
-          <el-table-column
-            :label="td('common.texts.number')"
-            width="80"
-            align="center"
-            prop="userId"
-          />
-          <el-table-column
-            :label="td('dg.whitelist.loginAccount')"
-            align="center"
-            prop="userName"
-            :show-overflow-tooltip="{ effect: 'light' }"
-          />
-          <el-table-column
-            :label="td('dg.whitelist.userName')"
-            align="center"
-            prop="nickName"
-            :show-overflow-tooltip="{ effect: 'light' }"
-          />
-          <el-table-column
-            :label="td('dg.whitelist.department')"
-            width="180"
-            align="center"
-            prop="dept.deptName"
-            :show-overflow-tooltip="{ effect: 'light' }"
-          />
-          <el-table-column
-            :label="td('dg.whitelist.phoneNumber')"
-            width="180"
-            align="center"
-            prop="phonenumber"
-          />
-        </el-table>
-        <pagination
-          v-show="totalUser > 0"
-          :total="totalUser"
-          v-model:page="userQueryParams.pageNum"
-          v-model:limit="userQueryParams.pageSize"
-          @pagination="getListUser"
-        />
+          <template #search>
+            <qt-search-bar
+              :params="userQueryParams"
+              ref="userQueryRef"
+              :config="{ form: { labelPosition: labelPosition, class: 'btn-style' } }"
+            >
+              <template #fields>
+                <el-form-item :label="td('dg.whitelist.loginAccount')" prop="userName" :label-position="labelPosition">
+                  <el-input
+                    v-model="userQueryParams.userName"
+                    :placeholder="td('dg.whitelist.loginAccountPlaceholder')"
+                    clearable
+                    class="el-form-input-width"
+                    @keyup.enter="handleQueryUser"
+                  />
+                </el-form-item>
+                <el-form-item :label="td('dg.whitelist.phoneNumber')" prop="phonenumber" :label-position="labelPosition">
+                  <el-input
+                    v-model="userQueryParams.phonenumber"
+                    :placeholder="td('dg.whitelist.phoneNumberPlaceholder')"
+                    clearable
+                    class="el-form-input-width"
+                    @keyup.enter="handleQueryUser"
+                  />
+                </el-form-item>
+              </template>
+              <template #actions>
+                <el-form-item :label-position="labelPosition">
+                  <el-button
+                    plain
+                    type="primary"
+                    @click="handleQueryUser"
+                    @mousedown="(e) => e.preventDefault()"
+                  >
+                    {{ td('common.button.query') }}
+                  </el-button>
+                  <el-button
+                    @click="resetQueryUser"
+                    @mousedown="(e) => e.preventDefault()"
+                  >
+                    {{ td('common.button.reset') }}
+                  </el-button>
+                </el-form-item>
+              </template>
+            </qt-search-bar>
+          </template>
+          <qt-table
+            :columns="tableColumns2"
+            ref="effectiveUserTableRef"
+            stripe
+            :loading="loadingUser"
+            :data="userList"
+            row-key="userId"
+            @selection-change="handleSelectionChangeUser"
+            :refresh="getListUser"
+            v-model:page="userQueryParams.pageNum"
+            v-model:limit="userQueryParams.pageSize"
+            :total="totalUser"
+            @pagination="getListUser"
+          >
+
+          </qt-table>
+        </qt-wrap>
+
       </template>
 
       <template v-else-if="String(form.effectiveCategory) == '2'">
-        <el-form
-          class="btn-style"
-          :model="roleQueryParams"
-          ref="roleQueryRef"
-          :inline="true"
-
-         :label-position="labelPosition">
-          <el-form-item :label="td('dg.whitelist.roleName')" prop="roleName" :label-position="labelPosition">
-            <el-input
-              v-model="roleQueryParams.roleName"
-              :placeholder="td('dg.whitelist.roleNamePlaceholder')"
-              clearable
-              class="el-form-input-width"
-              @keyup.enter="handleQueryRole"
-            />
-          </el-form-item>
-          <el-form-item :label-position="labelPosition">
-            <el-button
-              plain
-              type="primary"
-              @click="handleQueryRole"
-              @mousedown="(e) => e.preventDefault()"
-            >
-              {{ td('common.button.query') }}
-            </el-button>
-            <el-button
-              @click="resetQueryRole"
-              @mousedown="(e) => e.preventDefault()"
-            >
-              {{ td('common.button.reset') }}
-            </el-button>
-          </el-form-item>
-        </el-form>
-
-        <el-table
-          ref="effectiveRoleTableRef"
-          stripe
-          v-loading="loadingRole"
-          :data="roleList"
-          row-key="roleId"
-          @selection-change="handleSelectionChangeRole"
+        <qt-wrap
+          :columns="tableColumns3"
+          :table-ref="effectiveRoleTableRef"
+          :config="{ fullContent: false, search: true, actions: { table: { columns: false } } }"
         >
-          <el-table-column type="selection" width="70" align="center" />
-          <el-table-column
-            :label="td('common.texts.number')"
-            width="80"
-            align="center"
-            prop="roleId"
-          />
-          <el-table-column
-            :label="td('dg.whitelist.roleName')"
-            align="center"
-            prop="roleName"
-            :show-overflow-tooltip="{ effect: 'light' }"
-          />
-          <el-table-column
-            :label="td('dg.whitelist.roleKey')"
-            align="center"
-            prop="roleKey"
-            :show-overflow-tooltip="{ effect: 'light' }"
-          />
-          <el-table-column
-            :label="td('common.texts.remark')"
-            align="center"
-            prop="remark"
-            :show-overflow-tooltip="{ effect: 'light' }"
-          />
-        </el-table>
-        <pagination
-          v-show="totalRole > 0"
-          :total="totalRole"
-          v-model:page="roleQueryParams.pageNum"
-          v-model:limit="roleQueryParams.pageSize"
-          @pagination="getListRole"
-        />
+          <template #search>
+            <qt-search-bar
+              :params="roleQueryParams"
+              ref="roleQueryRef"
+              :config="{ form: { labelPosition: labelPosition, class: 'btn-style' } }"
+            >
+              <template #fields>
+                <el-form-item :label="td('dg.whitelist.roleName')" prop="roleName" :label-position="labelPosition">
+                  <el-input
+                    v-model="roleQueryParams.roleName"
+                    :placeholder="td('dg.whitelist.roleNamePlaceholder')"
+                    clearable
+                    class="el-form-input-width"
+                    @keyup.enter="handleQueryRole"
+                  />
+                </el-form-item>
+              </template>
+              <template #actions>
+                <el-form-item :label-position="labelPosition">
+                  <el-button
+                    plain
+                    type="primary"
+                    @click="handleQueryRole"
+                    @mousedown="(e) => e.preventDefault()"
+                  >
+                    {{ td('common.button.query') }}
+                  </el-button>
+                  <el-button
+                    @click="resetQueryRole"
+                    @mousedown="(e) => e.preventDefault()"
+                  >
+                    {{ td('common.button.reset') }}
+                  </el-button>
+                </el-form-item>
+              </template>
+            </qt-search-bar>
+          </template>
+          <qt-table
+            :columns="tableColumns3"
+            ref="effectiveRoleTableRef"
+            stripe
+            :loading="loadingRole"
+            :data="roleList"
+            row-key="roleId"
+            @selection-change="handleSelectionChangeRole"
+            :refresh="getListRole"
+            v-model:page="roleQueryParams.pageNum"
+            v-model:limit="roleQueryParams.pageSize"
+            :total="totalRole"
+            @pagination="getListRole"
+          >
+
+          </qt-table>
+        </qt-wrap>
+
       </template>
 
       <template v-else>
         <el-tree
           ref="effectiveDeptTreeRef"
-          class="effective-dept-tree"
           :data="deptTreeOptions"
           node-key="id"
           show-checkbox
           default-expand-all
           :props="{ children: 'children', label: 'label' }"
+          class="effective-dept-tree"
         />
       </template>
 
       <template #footer>
         <div class="dialog-footer">
-          <el-button size="mini" @click="effectiveAccountPickerOpen = false">
+          <el-button size="default" @click="effectiveAccountPickerOpen = false">
             {{ td('common.button.cancel') }}
           </el-button>
           <el-button
             type="primary"
-            size="mini"
+            size="default"
             :loading="submitLoading"
             @click="confirmEffectiveAccount"
           >
@@ -576,6 +562,7 @@ import {
 import { selectTreeDataCategory } from "@/api/dg/safety/dataCategory/dataCategory";
 import { deptTreeSelect, listUser } from "@/api/system/system/user";
 import { listRole } from "@/api/system/system/role";
+
 import {
   getCurrentInstance,
   nextTick,
@@ -585,6 +572,7 @@ import {
   toRefs,
   computed,
 } from "vue"
+
 import useDefaultLang from "@/composables/useDefaultLang";
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
@@ -852,7 +840,7 @@ onMounted(() => {
 });
 
 function handleQueryClick() {
-  tableRef.value.getList();
+  tableRef.value?.resetQuery();
 }
 function handleResetQueryClick() {
   tableRef.value.resetQuery();
@@ -1121,7 +1109,7 @@ async function getListUser() {
   const selected = normalizeEffectiveAccount(form.value.effectiveAccount);
   userList.value.forEach((u) => {
     if (selected.includes(String(u.userName))) {
-      effectiveUserTableRef.value?.toggleRowSelection(u, true);
+      effectiveUserTableRef.value?.elTableRef?.toggleRowSelection(u, true);
     }
   });
 }
@@ -1156,7 +1144,7 @@ async function getListRole() {
   );
   roleList.value.forEach((r) => {
     if (selected.includes(String(r.roleId))) {
-      effectiveRoleTableRef.value?.toggleRowSelection(r, true);
+      effectiveRoleTableRef.value?.elTableRef?.toggleRowSelection(r, true);
     }
   });
 }
@@ -1336,6 +1324,84 @@ function handleDelete(row) {
       .catch(() => {});
 }
 
+// 表格列配置；交互列通过具名插槽渲染。
+const tableColumns2 = computed(() => reactive([
+  {
+    type: "selection",
+    width: 70,
+    align: "center",
+    minWidth: 70,
+  },
+  {
+    label: unref(td)('common.texts.number'),
+    width: 80,
+    align: "center",
+    prop: "userId",
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('dg.whitelist.loginAccount'),
+    align: "center",
+    prop: "userName",
+    showOverflowTooltip: { effect: 'light' },
+  },
+  {
+    label: unref(td)('dg.whitelist.userName'),
+    align: "center",
+    prop: "nickName",
+    showOverflowTooltip: { effect: 'light' },
+  },
+  {
+    label: unref(td)('dg.whitelist.department'),
+    width: 180,
+    align: "center",
+    columnKey: "dept.deptName",
+    formatter: (row) => row.dept?.deptName ?? "-",
+    showOverflowTooltip: { effect: 'light' },
+    minWidth: 180,
+  },
+  {
+    label: unref(td)('dg.whitelist.phoneNumber'),
+    width: 180,
+    align: "center",
+    prop: "phonenumber",
+    minWidth: 180,
+  }
+]));
+
+const tableColumns3 = computed(() => reactive([
+  {
+    type: "selection",
+    width: 70,
+    align: "center",
+    minWidth: 70,
+  },
+  {
+    label: unref(td)('common.texts.number'),
+    width: 80,
+    align: "center",
+    prop: "roleId",
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('dg.whitelist.roleName'),
+    align: "center",
+    prop: "roleName",
+    showOverflowTooltip: { effect: 'light' },
+  },
+  {
+    label: unref(td)('dg.whitelist.roleKey'),
+    align: "center",
+    prop: "roleKey",
+    showOverflowTooltip: { effect: 'light' },
+  },
+  {
+    label: unref(td)('common.texts.remark'),
+    align: "center",
+    prop: "remark",
+    showOverflowTooltip: { effect: 'light' },
+  }
+]));
 </script>
 
 <style scoped lang="scss">
@@ -1350,7 +1416,7 @@ function handleDelete(row) {
 .effective-dept-tree {
   max-height: 520px;
   overflow: auto;
-  padding: 8px 4px;
+  padding: var(--qt-space-2) var(--qt-space-1);
 }
 .effective-account-readonly {
   width: 100%;

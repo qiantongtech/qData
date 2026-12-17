@@ -26,7 +26,7 @@
   <div class="app-container">
     <el-input
       v-model="input1"
-      style="max-width: 300px; margin-right: 20px"
+      style="max-width: 300px; margin-right: var(--qt-space-5)"
       :placeholder="t('common.form.singleSelect')"
       class="input-with-select"
     >
@@ -54,8 +54,9 @@
 </template>
 
 <script setup name="ToolChoose">
-import Current from "./temp-current.vue";
+import Current from "./tempCurrent.vue";
 import Selection from "./userTypeMultiple.vue";
+
 import { Search } from "@element-plus/icons-vue";
 const dictRef1 = ref();
 const dictRef2 = ref();

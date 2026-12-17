@@ -119,4 +119,5 @@ public interface IDppQualityLogService extends IService<DppQualityLogDO> {
      */
     void sendMessage(Long id);
 
+    List<Map<String, Object>> selectDailyAggByQualityIdWithRange(String s, String startStr, String endStr);
 }

@@ -34,24 +34,18 @@
     <el-row>
       <el-col :span="12">
         <el-form-item
-          :label="td('dpp.cleanRule.regex', 'Regular Expression')"
+          label="正则表达式"
           prop="regex"
-          :rules="
-            !falg
-              ? [
-                  {
-                    required: true,
-                    message: td('dpp.cleanRule.inputRegex', 'Please enter regular expression'),
-                    trigger: 'blur',
-                  },
-                ]
-              : []
-          "
+          :rules="!falg? [
+        { required: true, message: '请输入正则表达式', trigger: 'blur' },
+        { pattern: /^(?!\s*$).+/, message: '正则表达式不能为空格', trigger: 'blur' },
+        { validator: validateRegexRule, trigger: ['blur','change'] }
+      ]: []"
         >
           <el-input
             v-if="!falg"
             v-model="form.regex"
-            :placeholder="td('dpp.cleanRule.inputRegex', 'Please enter regular expression')"
+            placeholder="请输入正则表达式"
             class="rule-half"
           />
           <div v-else class="form-readonly">{{ form.regex || "-" }}</div>
@@ -59,18 +53,21 @@
       </el-col>
       <el-col :span="12">
         <el-form-item
-          :label="td('dpp.cleanRule.replaceWith', 'Replace With')"
+          label="替换为"
           prop="replacement"
           :rules="
             !falg
-              ? [{ required: true, message: td('dpp.cleanRule.inputReplacement', 'Please enter replacement content'), trigger: 'blur' }]
+              ? [
+                  { required: true, message: '请输入替换内容', trigger: 'blur' },
+                  { pattern: /^(?!\s*$).+/, message: '替换内容不能为空格', trigger: 'blur' }
+                ]
               : []
           "
         >
           <el-input
             v-if="!falg"
             v-model="form.replacement"
-            :placeholder="td('dpp.cleanRule.inputReplacement', 'Please enter replacement content')"
+            placeholder="请输入替换内容"
             class="rule-half"
           />
           <div v-else class="form-readonly">{{ form.replacement || "-" }}</div>
@@ -81,10 +78,8 @@
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
 import { reactive, ref, watch } from "vue";
 import { getColumnByAssetId } from "@/api/dpp/task/index.js";
-const { td } = useDefaultLang();
 
 const props = defineProps({
   form: Object,
@@ -100,15 +95,10 @@ const rules = {
   regex: [
     {
       validator: (rule, value, callback) => {
-        if (!value) {
-          callback(new Error(td('dpp.cleanRule.inputRegex', 'Please enter regular expression')));
+        if (form.pattern && !value) {
+          callback(new Error("请输入正则表达式"));
         } else {
-          try {
-            new RegExp(value);
-            callback();
-          } catch {
-            callback(new Error('正则表达式格式不正确'));
-          }
+          callback();
         }
       },
       trigger: "blur",
@@ -119,12 +109,12 @@ const rules = {
       type: "array",
       required: true,
       min: 1,
-      message: td('dpp.cleanRule.selectAllowedChars', 'Please select allowed character types'),
+      message: "请选择允许的字符类型",
       trigger: "change",
     },
   ],
   ignoreNullValue: [
-    { required: true, message: td('dpp.cleanRule.selectIgnoreNull', 'Please select ignore null value'), trigger: "change" },
+    { required: true, message: "请选择忽略空值", trigger: "change" },
   ],
 };
 const exposedFields = ["regex", "replacement"];
@@ -143,13 +133,21 @@ function validate() {
   });
 }
 
+// 正则合法性校验
+const validateRegexRule = (rule, value, callback) => {
+  if (!value?.trim()) return callback();
+  try {
+    // 尝试实例化正则，非法正则会直接抛异常
+    new RegExp(value);
+    callback();
+  } catch (err) {
+    callback(new Error("正则表达式不合法，请检查。"));
+  }
+};
+
 defineExpose({ validate });
 </script>
 <style scoped>
-.form-readonly {
-  min-height: 32px;
-  line-height: 32px;
-}
 .rule-half {
   width: 100%;
 }

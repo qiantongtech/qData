@@ -24,113 +24,126 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <div class="pagecont-top" v-show="showSearch">
-      <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true">
-        <el-form-item :label="td('sys.client.clientId')" prop="id">
-          <el-input
-              class="el-form-input-width"
-              v-model="queryParams.id"
-              :placeholder="td('sys.client.clientIdPlaceholder')"
-              clearable
-              @keyup.enter="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item :label="td('sys.client.clientName')" prop="name" :label-position="labelPosition">
-          <el-input
-              class="el-form-input-width"
-              v-model="queryParams.name"
-              :placeholder="td('sys.client.clientNamePlaceholder')"
-              clearable
-              @keyup.enter="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-            <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-          </el-button>
-          <el-button @click="resetQuery" @mousedown="e => e.preventDefault()">
-            <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-          </el-button>
-        </el-form-item>
-      </el-form>
-    </div>
-    <div  class="pagecont-bottom">
-      <div class="justify-between mb15">
-        <el-row :gutter="10" class="btn-style">
-          <el-col :span="1.5">
-            <el-button
-                type="primary"
+    <qt-wrap
+      :columns="tableColumns"
+      :table-ref="sharedTableRef1"
+      v-model:show-search="showSearch"
+      :config="{ actions: { table: { columns: false } } }"
+    >
+      <template #search>
+        <qt-search-bar
+          :params="queryParams"
+          ref="queryRef"
+          :config="{ form: { class: 'btn-style' } }"
+        >
+          <template #fields>
+            <el-form-item :label="td('sys.client.clientId')" prop="id">
+              <el-input
+                class="el-form-input-width"
+                v-model="queryParams.id"
+                :placeholder="td('sys.client.clientIdPlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item :label="td('sys.client.clientName')" prop="name" :label-position="labelPosition">
+              <el-input
+                class="el-form-input-width"
+                v-model="queryParams.name"
+                :placeholder="td('sys.client.clientNamePlaceholder')"
+                clearable
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+          </template>
+          <template #actions>
+            <el-form-item>
+              <el-button
                 plain
-                icon="Plus"
-                @click="handleAdd"
-                v-hasPermi="['auth:client:add']"
-            >{{ td('common.button.add') }}</el-button>
-          </el-col>
-        </el-row>
-            <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
-      </div>
+                type="primary"
+                @click="handleQuery"
+                @mousedown="(e) => e.preventDefault()"
+              >
+                <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
+              </el-button>
+              <el-button @click="resetQuery" @mousedown="e => e.preventDefault()">
+                <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
+              </el-button>
+            </el-form-item>
+          </template>
+        </qt-search-bar>
+      </template>
+      <template #actions-data>
+        <el-button
+          type="primary"
+          plain
+          icon="Plus"
+          @click="handleAdd"
+          v-hasPermi="['auth:client:add']"
+        >{{ td('common.button.add') }}</el-button>
+      </template>
+      <qt-table
+        :columns="tableColumns"
+        ref="sharedTableRef1"
+        stripe
+        height="60vh"
+        :loading="loading"
+        :data="clientList"
+        @selection-change="handleSelectionChange"
+        :refresh="getList"
+        v-model:page="queryParams.pageNum"
+        v-model:limit="queryParams.pageSize"
+        :total="total"
+        @pagination="getList"
+      >
+        <template #icon="scope">
+          <qt-image-preview :src="scope.row.icon" :width="50" :height="50" />
+        </template>
+        <template #actions="scope">
+          <el-button
+            link
+            type="primary"
+            icon="Edit"
+            @click="handleUpdate(scope.row)"
+            v-hasPermi="['auth:client:edit']"
+          >{{ td('common.button.update') }}</el-button>
+          <el-button
+            link
+            type="danger"
+            icon="Delete"
+            @click="handleDelete(scope.row)"
+            v-hasPermi="['auth:client:remove']"
+          >{{ td('common.button.delete') }}</el-button>
+        </template>
 
-      <el-table stripe height="60vh"  v-loading="loading" :data="clientList" @selection-change="handleSelectionChange">
-        <el-table-column :label="td('sys.client.clientId')" align="center" prop="id" />
-        <el-table-column :label="td('sys.client.clientSecret')" align="center" prop="secretKey"  width="300"/>
-        <el-table-column :label="td('sys.client.clientName')" align="center" prop="name" width="120"/>
-        <el-table-column :label="td('sys.client.clientType')" align="center" prop="type">
-          <template #default="scope">
-            <dict-tag :options="auth_app_type" :value="scope.row.type"/>
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('sys.client.clientIcon')" align="center" prop="icon" width="100">
-          <template #default="scope">
-            <image-preview :src="scope.row.icon" :width="50" :height="50"/>
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('sys.client.clientHomepage')" align="center" prop="homeUrl" >
-        <template #default="scope">
-            <span>{{ scope.row.homeUrl || "-" }}</span>
-          </template>
-        </el-table-column>
-  <!--      <el-table-column :label="td('sys.client.syncUrl')" align="center" prop="syncUrl" />-->
-        <el-table-column :label="td('sys.client.authorizedUrl')" align="center" prop="redirectUrl" width="150"/>
-        <el-table-column :label="td('sys.client.isPublic')" align="center" prop="publicFlag">
-          <template #default="scope">
-            <dict-tag :options="auth_public" :value="scope.row.publicFlag"/>
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('sys.client.isActive')" align="center" prop="validFlag">
-          <template #default="scope">
-            <dict-tag :options="sys_valid" :value="scope.row.validFlag"/>
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('common.texts.createdTime')" align="center" prop="createTime" width="180">
-          <template #default="scope">
-            <span>{{ parseTime(scope.row.createTime, '{y}-{m}-{d}') }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('common.texts.remark')" align="center" prop="remark">
-        <template #default="scope">
-            <span>{{ scope.row.remark || "-" }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width" fixed="right" width="240">
-          <template #default="scope">
-            <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['auth:client:edit']">{{ td('common.button.update') }}</el-button>
-            <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['auth:client:remove']">{{ td('common.button.delete') }}</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <pagination
-          v-show="total>0"
-          :total="total"
-          v-model:page="queryParams.pageNum"
-          v-model:limit="queryParams.pageSize"
-          @pagination="getList"
-      />
-    </div>
+        <template #dictType="{ row }">
+          <qt-dict-tag :options="auth_app_type" :value="row.type" />
+        </template>
+        <template #dictPublicFlag="{ row }">
+          <qt-dict-tag :options="auth_public" :value="row.publicFlag" />
+        </template>
+        <template #dictValidFlag="{ row }">
+          <qt-dict-tag :options="sys_valid" :value="row.validFlag" />
+        </template>
+      </qt-table>
+    </qt-wrap>
 
     <!-- Add or modify the application management dialog box -->
-    <el-dialog :title="title" v-model="open" width="800px" :append-to="$refs['app-container']"  draggable destroy-on-close>
-      <el-form ref="clientRef" :model="form" :rules="rules" label-width="110px" :label-position="labelPosition">
+    <el-dialog
+      :title="title"
+      v-model="open"
+      width="800px"
+      :append-to="$refs['app-container']"
+      draggable
+      destroy-on-close
+    >
+      <el-form
+        ref="clientRef"
+        :model="form"
+        :rules="rules"
+        label-width="110px"
+        :label-position="labelPosition"
+      >
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('sys.client.clientHomepage')" prop="homeUrl" :label-position="labelPosition">
@@ -153,10 +166,10 @@
             <el-form-item :label="td('sys.client.clientType')" prop="type" :label-position="labelPosition">
               <el-select v-model="form.type" :placeholder="td('sys.client.selectClientType')">
                 <el-option
-                    v-for="dict in auth_app_type"
-                    :key="dict.value"
-                    :label="dict.label"
-                    :value="parseInt(dict.value)"
+                  v-for="dict in auth_app_type"
+                  :key="dict.value"
+                  :label="dict.label"
+                  :value="parseInt(dict.value)"
                 ></el-option>
               </el-select>
             </el-form-item>
@@ -169,7 +182,7 @@
                 <el-radio
                     v-for="dict in auth_public"
                     :key="dict.value"
-                    :label="dict.value"
+                    :value="dict.value"
                 >{{ dict.label }}</el-radio>
               </el-radio-group>
             </el-form-item>
@@ -180,7 +193,7 @@
                 <el-radio
                     v-for="dict in sys_valid"
                     :key="dict.value"
-                    :label="dict.value"
+                    :value="dict.value"
                 >{{ dict.label }}</el-radio>
               </el-radio-group>
             </el-form-item>
@@ -190,8 +203,8 @@
           <el-col :span="24">
             <el-form-item :label="td('sys.client.clientIcon')" prop="icon" :label-position="labelPosition">
               <div class="xgtpcont">
-                  <ImageUpload class="sctplist" v-model="form.icon">
-                  </ImageUpload>
+                  <qt-image-upload class="sctplist" v-model="form.icon">
+                  </qt-image-upload>
               </div>
             </el-form-item>
           </el-col>
@@ -419,6 +432,99 @@ function handleExport() {
 }
 
 getList();
+
+// Table instances and pagination state for the shared list components.
+const sharedTableRef1 = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
+
+const tableColumns = computed(() => reactive([
+  {
+    label: unref(td)('sys.client.clientId'),
+    align: "center",
+    prop: "id",
+  },
+  {
+    label: unref(td)('sys.client.clientSecret'),
+    align: "center",
+    prop: "secretKey",
+    width: 300,
+    minWidth: 300,
+  },
+  {
+    label: unref(td)('sys.client.clientName'),
+    align: "center",
+    prop: "name",
+    width: 120,
+    minWidth: 120,
+  },
+  {
+    label: unref(td)('sys.client.clientType'),
+    align: "center",
+    columnKey: "type",
+    slot: "dictType",
+  },
+  {
+    label: unref(td)('sys.client.clientIcon'),
+    align: "center",
+    width: 100,
+    columnKey: "icon",
+    slot: "icon",
+    minWidth: 100,
+  },
+  {
+    label: unref(td)('sys.client.clientHomepage'),
+    align: "center",
+    prop: "homeUrl",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('sys.client.authorizedUrl'),
+    align: "center",
+    prop: "redirectUrl",
+    width: 150,
+    minWidth: 150,
+  },
+  {
+    label: unref(td)('sys.client.isPublic'),
+    align: "center",
+    columnKey: "publicFlag",
+    slot: "dictPublicFlag",
+  },
+  {
+    label: unref(td)('sys.client.isActive'),
+    align: "center",
+    columnKey: "validFlag",
+    slot: "dictValidFlag",
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 180,
+    date: "{y}-{m}-{d}",
+    minWidth: 180,
+  },
+  {
+    label: unref(td)('common.texts.remark'),
+    align: "center",
+    prop: "remark",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 </script>
 
 <style scoped lang="scss">

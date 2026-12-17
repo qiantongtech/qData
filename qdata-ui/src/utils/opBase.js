@@ -29,7 +29,9 @@ import { DataUri, Shape } from '@antv/x6';
 import { History } from '@antv/x6-plugin-history';
 import { Export } from '@antv/x6-plugin-export';
 import { Selection } from '@antv/x6-plugin-selection';
-import '@/assets/styles/system/global.scss'
+
+import '@/styles/common/global.scss'
+
 import { cuPort } from '@/utils/graph';
 import useUserStore from "@/store/system/user";
 
@@ -37,8 +39,8 @@ const userStore = useUserStore();
 import {
   getNodeUniqueKey,
 } from "@/api/dpp/task/index.js";
-import sxPng from '@/assets/images/common/dpp/img-sx.png';
-import xxPng from '@/assets/images/common/dpp/img-xx.png';
+import sxPng from '@/assets/common/images/img-sx.png';
+import xxPng from '@/assets/common/images/img-xx.png';
 
 /**
  * Plug-in usage
@@ -87,7 +89,6 @@ export const handleRmNodes = graph => {
   graph.clearCells();
 };
 
-
 /**
  * Use graph.fromJSON to restore the data flow graph canvas processed by transNodeData
  */
@@ -101,8 +102,8 @@ export const renderGraph = (graph, savedData, width) => {
         shape: 'cu-data-node',
         x: location.x,
         y: location.y,
-        width: width || 170,
-        height: 50,
+        width: width || 320,
+        height: 122,
         data: nodeData,
         ports: {
           ...cuPort,
@@ -132,11 +133,19 @@ export const renderGraph = (graph, savedData, width) => {
             sourceId: relation.preNodeCode,
             targetId: relation.postNodeCode
           },
+          router: {
+            name: 'manhattan',
+            args: { padding: 10, avoid: true }
+          },
+          connector: {
+            name: 'rounded',
+            args: { radius: 8 }
+          },
           attrs: {
             line: {
-              stroke: '#2666FB',  // edge color
+              stroke: '#C4D4E7',  // edge color
               strokeWidth: 1,
-              targetMarker: { name: 'block', width: 12, height: 8 },
+              targetMarker: { name: 'classic', size: 6, fill: '#C4D4E7', stroke: '#C4D4E7' },
             }
           },
         });
@@ -159,8 +168,6 @@ export const fetchNodeUniqueKey = async () => {
     return null; // Returns null on error
   }
 };
-
-
 
 let sxBase64 = '';
 let xxBase64 = '';
@@ -190,11 +197,11 @@ export const useHtmlNode = (node) => {
       const { name: nodeName, createPerson, icon, length, releaseState, taskParams = {} } = cell.getData();
 
       const htmlContainer = document.createElement('div');
-      htmlContainer.setAttribute('class', 'cu_html_container');
+      htmlContainer.setAttribute('class', 'cu-html-container');
       htmlContainer.style.position = 'relative'; // Absolute positioning reference
 
       const htmlTop = document.createElement('img');
-      htmlTop.setAttribute('class', 'cu_html_top');
+      htmlTop.setAttribute('class', 'cu-html-top');
 
       let iconSrc = taskParams.icon || icon;
 
@@ -213,11 +220,11 @@ export const useHtmlNode = (node) => {
       }
 
       const htmlText = document.createElement('div');
-      htmlText.setAttribute('class', 'cu_html_text');
+      htmlText.setAttribute('class', 'cu-html-text');
 
       if (taskParams.falg) {
         const tagImage = document.createElement('img');
-        tagImage.setAttribute('class', 'cu_html_tag_image');
+        tagImage.setAttribute('class', 'cu-html-tag-image');
         const isOffline = releaseState == '-2' || releaseState == '0';
 
         // Directly use the base64 icon converted in advance to ensure that the image is displayed when exporting
@@ -230,7 +237,7 @@ export const useHtmlNode = (node) => {
       }
 
       const htmlTitle = document.createElement('div');
-      htmlTitle.setAttribute('class', 'cu_html_title');
+      htmlTitle.setAttribute('class', 'cu-html-title');
       htmlTitle.innerText = nodeName;
 
       htmlText.appendChild(htmlTitle);
@@ -257,7 +264,6 @@ export const updateNodeImage = (cell, releaseState) => {
   };
   cell.setData(newData);
 };
-
 
 export const waitForAllImagesLoaded = (container) => {
   const images = container.querySelectorAll('img')
@@ -296,7 +302,7 @@ export const exportGraphAsPNG = async (
   const container = graph.container;
   await waitForAllImagesLoaded(container);
   const defaultStylesheet = `
-.cu_html_container {
+.cu-html-container {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -310,13 +316,13 @@ export const exportGraphAsPNG = async (
   overflow: hidden;
 }
 
-.cu_html_top {
+.cu-html-top {
   width: 30px;
   height: 30px;
   margin-right: 10px;
 }
 
-.cu_html_text {
+.cu-html-text {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -326,7 +332,7 @@ export const exportGraphAsPNG = async (
   text-overflow: ellipsis;
 }
 
-.cu_html_title {
+.cu-html-title {
   font-size: 14px;
   font-weight: 500;
   color: #333;
@@ -334,7 +340,7 @@ export const exportGraphAsPNG = async (
   text-overflow: ellipsis;
 }
 
-.cu_html_tag {
+.cu-html-tag {
   position: absolute;
   top: 0px;
   right: 5px;

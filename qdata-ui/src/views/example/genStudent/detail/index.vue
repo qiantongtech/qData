@@ -39,11 +39,10 @@
     }
  -->
 
-
 <template>
   <div class="app-container" ref="app-container">
     <div class="pagecont-top" v-show="showSearch" style="padding-bottom:15px">
-      <div class="infotop" >
+      <div class="infotop">
         <div class="infotop-title mb15">
           {{ studentDetail.id }}
         </div>
@@ -66,7 +65,7 @@
             <div class="infotop-row border-top">
               <div class="infotop-row-lable">学生照</div>
               <div class="infotop-row-value">
-                <image-preview :src="studentDetail.pictureUrl" :width="50" :height="50"/>
+                <qt-image-preview :src="studentDetail.pictureUrl" :width="50" :height="50" />
               </div>
             </div>
           </el-col>
@@ -82,7 +81,7 @@
             <div class="infotop-row border-top">
               <div class="infotop-row-lable">性别</div>
               <div class="infotop-row-value">
-                <dict-tag :options="sys_user_sex" :value="studentDetail.sex "/>
+                <qt-dict-tag :options="sys_user_sex" :value="studentDetail.sex " />
               </div>
             </div>
           </el-col>
@@ -114,7 +113,7 @@
             <div class="infotop-row border-top">
               <div class="infotop-row-lable">爱好</div>
               <div class="infotop-row-value">
-                <dict-tag :options="message_level" :value="studentDetail.hobby "/>
+                <qt-dict-tag :options="message_level" :value="studentDetail.hobby " />
               </div>
             </div>
           </el-col>
@@ -161,8 +160,11 @@
 
 <script setup name="Student">
 import { useI18n } from 'vue-i18n'
+
 import {getStudent } from "@/api/example/genStudent/student";
+
 import { useRoute } from 'vue-router';
+
 import ComponentOne from "@/views/example/genStudent/detail/componentOne.vue";
 import ComponentTwo from "@/views/example/genStudent/detail/componentTwo.vue";
 

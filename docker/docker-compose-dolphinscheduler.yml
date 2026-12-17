@@ -24,30 +24,62 @@ version: "3.8"
 
 services:
   dolphinscheduler-postgresql:
-    image: ${DS_HUB}/postgresql:15.2.0
+    image: ${HUB}/postgresql:15.2.0
+    restart: unless-stopped
     ports:
       - "5432:5432"
-    profiles: ["all", "local", "dsdb" ]
+    profiles: [ "all","light", "local", "dsdb" ]
     environment:
       POSTGRESQL_USERNAME: ${SPRING_DATASOURCE_USERNAME}
       POSTGRESQL_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
       POSTGRESQL_DATABASE: ${POSTGRESQL_DATABASE}
     volumes:
-#      - dolphinscheduler-postgresql:/bitnami/postgresql
+      # - dolphinscheduler-postgresql:/bitnami/postgresql
       - ./dolphinscheduler/sql/dolphinscheduler_dump.sql:/docker-entrypoint-initdb.d/01_dolphinscheduler.sql:ro
     healthcheck:
-      test: ["CMD", "bash", "-c", "cat < /dev/null > /dev/tcp/127.0.0.1/5432"]
+      test: ["CMD-SHELL", "PGPASSWORD=\"root\" psql -h 127.0.0.1 -p 5432 -U \"root\" -d \"dolphinscheduler\" -tAc 'SELECT 1'"]
       interval: 5s
       timeout: 60s
       retries: 120
+      start_period: 20s
+    networks:
+      - qdatanet
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  dolphinscheduler-standalone-server:
+    image: ${HUB}/dolphinscheduler-standalone-server-ce:${DS_TAG}
+    container_name: dolphinscheduler-api
+    restart: unless-stopped
+    environment:
+      MASTER_MAX_CPU_LOAD_AVG: 100
+      WORKER_TENANT_AUTO_CREATE: 'true'
+    ports:
+      - "12345:12345"
+    profiles: [ "light" ]
+    env_file: .env
+    volumes:
+      - ./seatunnel/config/jvm_client_options:/opt/soft/seatunnel/config/jvm_client_options:ro
+      - ./seatunnel/config/hazelcast-client.yaml:/opt/soft/seatunnel/config/hazelcast-client.yaml:ro
+      - ./seatunnel/config/seatunnel-env.sh:/opt/soft/seatunnel/config/seatunnel-env.sh:ro
+      - ./dolphinscheduler/logs:/opt/dolphinscheduler/logs
+    healthcheck:
+      test: [ "CMD", "curl", "http://localhost:12345/dolphinscheduler/actuator/health" ]
+      interval: 5s
+      timeout: 300s
+      retries: 120
+    depends_on:
+      dolphinscheduler-postgresql:
+        condition: service_healthy
     networks:
       - qdatanet
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
   dolphinscheduler-zookeeper:
-    image: ${DS_HUB}/zookeeper:3.7.1
-    profiles: ["all", "local" ]
+    image: ${HUB}/zookeeper:3.7.1
+    restart: unless-stopped
+    profiles: [ "all", "local" ]
     environment:
       ALLOW_ANONYMOUS_LOGIN: "yes"
       ZOO_4LW_COMMANDS_WHITELIST: srvr,ruok,wchs,cons
@@ -64,29 +96,14 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
-#  dolphinscheduler-schema-initializer:
-#    image: ${DS_HUB}/dolphinscheduler-tools:${DS_TAG}
-#    env_file: .env
-#    profiles: ["schema"]
-#    command: [ tools/bin/upgrade-schema.sh ]
-#    depends_on:
-#      dolphinscheduler-postgresql:
-#        condition: service_healthy
-#    volumes:
-#      - ./dolphinscheduler/logs:/opt/dolphinscheduler/logs
-#      - ./dolphinscheduler/soft:/opt/soft
-#      - ./dolphinscheduler/resource:/dolphinscheduler
-#    networks:
-#      - qdatanet
-#    extra_hosts:
-#      - "host.docker.internal:host-gateway"
-
   dolphinscheduler-api:
-    image: ${DS_HUB}/dolphinscheduler-api:${DS_TAG}
+    image: ${HUB}/dolphinscheduler-api-ce:${DS_TAG}
+    container_name: dolphinscheduler-api
+    restart: unless-stopped
     ports:
       - "12345:12345"
       - "25333:25333"
-    profiles: ["all", "local" ]
+    profiles: [ "all", "local" ]
     env_file: .env
     healthcheck:
       test: [ "CMD", "curl", "http://localhost:12345/dolphinscheduler/actuator/health" ]
@@ -94,22 +111,21 @@ services:
       timeout: 5s
       retries: 3
     depends_on:
-      dolphinscheduler-zookeeper:
+      dolphinscheduler-postgresql:
         condition: service_healthy
-      rabbitmq:
+      dolphinscheduler-zookeeper:
         condition: service_healthy
     volumes:
       - ./dolphinscheduler/logs:/opt/dolphinscheduler/logs
-      - ./dolphinscheduler/soft:/opt/soft
-      - ./dolphinscheduler/resource:/dolphinscheduler
     networks:
       - qdatanet
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
   dolphinscheduler-alert:
-    image: ${DS_HUB}/dolphinscheduler-alert-server:${DS_TAG}
-    profiles: ["all", "local" ]
+    image: ${HUB}/dolphinscheduler-alert-server-ce:${DS_TAG}
+    restart: unless-stopped
+    profiles: [ "all", "local" ]
     env_file: .env
     healthcheck:
       test: [ "CMD", "curl", "http://localhost:50053/actuator/health" ]
@@ -117,9 +133,9 @@ services:
       timeout: 5s
       retries: 3
     depends_on:
-      dolphinscheduler-zookeeper:
+      dolphinscheduler-postgresql:
         condition: service_healthy
-      rabbitmq:
+      dolphinscheduler-zookeeper:
         condition: service_healthy
     volumes:
       - ./dolphinscheduler/logs:/opt/dolphinscheduler/logs
@@ -129,8 +145,9 @@ services:
       - "host.docker.internal:host-gateway"
 
   dolphinscheduler-master:
-    image: ${DS_HUB}/dolphinscheduler-master:${DS_TAG}
-    profiles: ["all", "local" ]
+    image: ${HUB}/dolphinscheduler-master-ce:${DS_TAG}
+    restart: unless-stopped
+    profiles: [ "all", "local" ]
     env_file: .env
     healthcheck:
       test: [ "CMD", "curl", "http://localhost:5679/actuator/health" ]
@@ -138,21 +155,21 @@ services:
       timeout: 5s
       retries: 3
     depends_on:
-      dolphinscheduler-zookeeper:
+      dolphinscheduler-postgresql:
         condition: service_healthy
-      rabbitmq:
+      dolphinscheduler-zookeeper:
         condition: service_healthy
     volumes:
       - ./dolphinscheduler/logs:/opt/dolphinscheduler/logs
-      - ./dolphinscheduler/soft:/opt/soft
     networks:
       - qdatanet
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
   dolphinscheduler-worker:
-    image: ${DS_HUB}/dolphinscheduler-worker:${DS_TAG}
-    profiles: ["all", "local" ]
+    image: ${HUB}/dolphinscheduler-worker-ce:${DS_TAG}
+    restart: unless-stopped
+    profiles: [ "all", "local" ]
     env_file: .env
     environment:
       - JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8
@@ -162,15 +179,15 @@ services:
       timeout: 5s
       retries: 3
     depends_on:
+      dolphinscheduler-postgresql:
+        condition: service_healthy
       dolphinscheduler-zookeeper:
         condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
     volumes:
-      - dolphinscheduler-worker-data:/tmp/dolphinscheduler
+      - ./seatunnel/config/jvm_client_options:/opt/soft/seatunnel/config/jvm_client_options:ro
+      - ./seatunnel/config/hazelcast-client.yaml:/opt/soft/seatunnel/config/hazelcast-client.yaml:ro
+      - ./seatunnel/config/seatunnel-env.sh:/opt/soft/seatunnel/config/seatunnel-env.sh:ro
       - ./dolphinscheduler/logs:/opt/dolphinscheduler/logs
-      - ./dolphinscheduler/soft:/opt/soft
-      - ./dolphinscheduler/resource:/dolphinscheduler
     networks:
       - qdatanet
     extra_hosts:

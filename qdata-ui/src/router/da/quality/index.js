@@ -28,7 +28,7 @@ import Layout from '@/layout/index.vue'
 // Data quality module activates public routing
 export default [
     {
-        path: '/da/quality/qualityTask/add',
+        path: '/dg/quality/qualityTask/add',
         component: Layout,
         hidden: true,
         children: [
@@ -36,12 +36,12 @@ export default [
                 path: '',
                 component: () => import('@/views/da/quality/qualityTask/add/add.vue'),
                 name: 'qualityTaskAdd',
-                meta: { title: 'Add Data Quality', activeMenu: '/da/quality/qualityTask', lang: 'public.dataQualityAdd' }
+                meta: { title: 'Add Data Quality', activeMenu: '/dg/quality/qualityTask', lang: 'public.dataQualityAdd' }
             }
         ]
     },
     {
-        path: '/da/quality/qualityTask/edit',
+        path: '/dg/quality/qualityTask/edit',
         component: Layout,
         hidden: true,
         children: [
@@ -49,26 +49,26 @@ export default [
                 path: '',
                 component: () => import('@/views/da/quality/qualityTask/add/add.vue'),
                 name: 'qualityTaskEdit',
-                meta: { title: 'Data Quality Configuration', activeMenu: '/da/quality/qualityTask', lang: 'public.dataQualityConfig' }
+                meta: { title: 'Data Quality Configuration', activeMenu: '/dg/quality/qualityTask', lang: 'public.dataQualityConfig' }
             },
         ]
     },
     {
-        path: '/da/quality/qualityTask/detail',
+        path: '/dg/quality/qualityTask/detail',
         component: Layout,
         hidden: true,
         children: [
             {
                 path: '',
-                component: () => import('@/views/da/quality/qualityTask/add/add.vue'),
+                component: () => import('@/views/da/quality/qualityTask/detail/index.vue'),
                 name: 'qualityTaskDetail',
-                meta: { title: 'Data Quality Details', activeMenu: '/da/quality/qualityTask', lang: 'public.dataQualityDetail' }
+                meta: { title: 'Data Quality Details', activeMenu: '/dg/quality/qualityTask', lang: 'public.dataQualityDetail' }
             }
         ]
     },
 
     {
-        path: '/da/quality/qualityTaskLog/detail',
+        path: '/dg/quality/qualityTaskLog/detail',
         component: Layout,
         redirect: 'detail',
         hidden: true,
@@ -77,11 +77,9 @@ export default [
                 path: '',
                 component: () => import('@/views/da/quality/qualityTaskLog/detail/index.vue'),
                 name: 'qualityTaskLogDetail',
-                meta: { title: 'Quality Task Log Details', activeMenu: '/da/quality/qualityTaskLog', lang: 'public.qualityTaskLogDetail' }
+                meta: { title: 'Quality Task Log Details', activeMenu: '/dg/quality/qualityTaskLog', lang: 'public.qualityTaskLogDetail' }
             }
         ]
     }
-
-
 
 ]

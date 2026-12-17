@@ -25,7 +25,9 @@
 package tech.qiantong.qdata.module.dpp.api.etl.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Data;
+import lombok.*;
+import tech.qiantong.qdata.common.core.domain.BaseEntity;
+import tech.qiantong.qdata.common.core.page.PageParam;
 
 /**
  * Data Integration Task DTO - DPP_ETL_TASK
@@ -34,7 +36,7 @@ import lombok.Data;
  * @date 2025-02-13
  */
 @Data
-public class DppEtlTaskReqDTO {
+public class DppEtlTaskReqDTO extends PageParam {
 
     private static final long serialVersionUID = 1L;
 
@@ -59,7 +61,7 @@ public class DppEtlTaskReqDTO {
     /** Project Code */
     private String projectCode;
 
-    @Schema(description = "Task Execution Strategy", example = "")
+    @Schema(description = "任务的执行策略", example = "")
     private String executionType;
 
     /** Person in Charge */
@@ -86,20 +88,17 @@ public class DppEtlTaskReqDTO {
     /** DolphinScheduler ID */
     private Long dsId;
 
-    /** Quartz scheduled task ID passed with API calls to identify the Quartz job bound to the task. */
-    private Long quartzId;
-
-    /** scheduler */
-    private String scheduler;
-
-    /** actuator */
-    private String actuator;
-
     /** Whether the record is active */
     private Boolean validFlag;
 
     /** Delete Flag */
     private Boolean delFlag;
 
+
+    @Schema(description = "草稿任务配置信息", example = "")
+    private String draftJson;
+
+    @Schema(description = "执行方式 1:Cron表单式 2:手动执行", example = "")
+    private String runMode;
 
 }

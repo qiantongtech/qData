@@ -31,16 +31,16 @@ import java.util.List;
 @Data
 public class DatasourceCreaTeTableListReqDTO {
 
-    /** Datasource Type */
+    /** 数据源类型 */
     private String datasourceType;
 
-    /** Datasource Config (JSON String) */
+    /** 数据源配置(json字符串) */
     private String datasourceConfig;
 
     /** IP */
     private String ip;
 
-    /** Port */
+    /** 端口号 */
     private Long port;
 
 

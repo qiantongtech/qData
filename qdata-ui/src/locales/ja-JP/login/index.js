@@ -24,6 +24,21 @@
 
 // ログインページ翻訳（フォーム、挨拶、フッター情報）
 export default {
+  poster: {
+    title: 'オープンソースデータ基盤',
+    tagline: '軽量で使いやすい · 多機能 · AI ネイティブ',
+    intro: '個人でも手軽に始められ、企業の本番運用にも対応。',
+    workflow: 'タスク編成',
+    modeling: 'データモデリング',
+    sql: '-- データ開発',
+    ai: 'AI ネイティブ',
+    easy: '軽量で使いやすい',
+    easyDetail: '単一ノードから柔軟に拡張',
+    build: '開発とモデリング',
+    buildDetail: 'タスク編成とデータモデリング',
+    aiNative: 'AI Native',
+    aiDetail: '開発・設定・運用・分析'
+  },
   // フォーム
   title: 'アカウントログイン',
   username: 'ユーザー名',

@@ -101,6 +101,18 @@ public class DaAssetPageReqVO extends PageParam {
     @Schema(description = "元数据表id")
     private Long tableId;
 
+    @Schema(description = "数据板块")
+    private Long dataSectionId;
+
+    @Schema(description = "数据时效")
+    private String dataTimeliness;
+
+    @Schema(description = "来源系统")
+    private Long sourceSystemId;
+
+    @Schema(description = "业务实体")
+    private Long entityId;
+
     @Schema(description = "资产类型", example = "")
     private String type;
 

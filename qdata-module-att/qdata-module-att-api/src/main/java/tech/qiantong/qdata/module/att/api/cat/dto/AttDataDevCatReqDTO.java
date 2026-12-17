@@ -24,7 +24,10 @@
 
 package tech.qiantong.qdata.module.att.api.cat.dto;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
  * Data Development Category Management DTO ATT_DATA_DEV_CAT
@@ -32,6 +35,9 @@ import lombok.Data;
  * @author qdata
  * @date 2025-03-11
  */
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 @Data
 public class AttDataDevCatReqDTO {
 
@@ -61,5 +67,10 @@ public class AttDataDevCatReqDTO {
     /** Delete Flag */
     private Boolean delFlag;
 
+    /** project id */
+    private Long projectId;
+
+    /**  project code */
+    private String projectCode;
 
 }

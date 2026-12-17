@@ -40,13 +40,13 @@ qData は Apache License 2.0 に qData 固有の追加条件を加えて提供�
 
 軽量構成の目安は、**サーバー 1 台、CPU 4 コア、メモリ 8 GiB**です。qData 1 インスタンス、SeaTunnel Zeta 1 ノード、DolphinScheduler Standalone と基本サービスをまとめて導入できます。事前に分散処理クラスタを構築する必要がなく、導入や運用の負担を抑えられます。
 
-### データ同期から本番運用までの ETL パイプライン開発
+### データ開発：6 種類の同期シナリオと 3 種類のスクリプト
 
-**データ同期、スクリプト開発、ワークフロー管理、スケジューリング、運用**を一つの環境で行えます。テーブル単位またはデータベース全体をバッチ転送・リアルタイム同期でき、**RDS SQL、Doris SQL、シェルスクリプト**で処理を記述できます。テンプレートの再利用、依存関係の設定、実行監視、失敗時の再実行により、ジョブを効率よく開発し、安定して運用できます。
+**単一テーブルのバッチ同期、単一テーブルのリアルタイム同期、データベース全体のバッチ同期、データベース全体のリアルタイム同期、バッチワークフロー、リアルタイムワークフロー**の 6 種類に対応しています。**RDS SQL、Doris SQL、Shell の 3 種類のスクリプト**でタスクを開発できます。ビジュアルなワークフロー設定、Cron スケジュール、実行監視、失敗時の再試行に対応しています。
 
-### 業務領域の整理からモデル公開までのデータウェアハウス設計
+### データモデリング：業務計画からモデル公開までの 5 工程
 
-業務領域とデータウェアハウス（DWH）のレイヤーを整理し、論理データモデルと業務指標を定義して公開できます。モデル、指標、データ標準をまとめて管理することで、データ構造と業務上の定義をそろえ、モデルを再利用しやすくします。
+**業務計画、DWH のレイヤー設計、論理モデリング、指標定義、モデル公開**の 5 工程を一貫して支援します。**DIM、DWD、DWS の 3 層**に対応し、ディメンション、ファクト、サマリーの **3 種類の論理モデル**を扱えます。モデル、指標、データ標準を組み合わせてデータ構造と業務上の定義をそろえ、論理モデルをワンクリックで物理モデルとして公開できます。
 
 ### データ活用の全工程を支える AI ネイティブ機能
 
@@ -76,12 +76,9 @@ qData を複数インスタンスで稼働させ、SeaTunnel Zeta と DolphinSch
 
 ### インストール方法を選ぶ
 
-| 導入方法 | 適した用途 | 必要なリソース |
-| --- | --- | --- |
-| [Docker Compose でワンクリック導入](https://docs.qdata.tech/ja/qData/quick/deploy.html) | お試し、技術検証 | [軽量構成の要件](#導入構成の比較図) |
-| [Docker Compose で手動導入](https://docs.qdata.tech/ja/qData/deploy/docker-compose-deployment.html) | コンポーネントや起動モードの選択 | 起動モードによって異なる |
-| [ソースコードから起動](https://docs.qdata.tech/ja/qData/deploy/build-from-source.html) | 開発、デバッグ、機能拡張 | [開発環境の要件](https://docs.qdata.tech/ja/qData/deploy/build-from-source.html) |
-| [各サービスを個別に導入](https://docs.qdata.tech/ja/qData/deploy/manual-deployment/) | 企業の本番運用、独自構成 | [企業向けの推奨構成](https://docs.qdata.tech/ja/qData/deploy/server-resource-specifications.html) |
+- **[Docker Compose でローカルに導入](https://docs.qdata.tech/ja/qData/quick/deploy.html)**。手順に沿って設定し、ローカル環境一式を起動します。
+- **[ソースから起動](https://docs.qdata.tech/ja/qData/deploy/build-from-source.html)**。バックエンドの `qdata-server` とフロントエンドの `qdata-ui` を個別に起動し、開発や結合テストを行えます。
+- **[各サービスを個別に導入](https://docs.qdata.tech/ja/qData/deploy/manual-deployment/)**。各サービスを手動でインストール、設定、管理します。本番環境や独自の構成に適しています。
 
 動作要件、インストール手順、各コンポーネントの設定、よくある質問は[導入ガイド](https://docs.qdata.tech/ja/qData/deploy/deploy-open-source.html)をご覧ください。
 

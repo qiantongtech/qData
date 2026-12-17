@@ -27,11 +27,15 @@
     <div class="flex-container">
       <!-- Main content on the right -->
       <div class="right-pane" v-loading="loading">
-        <el-empty
-          :description="td('common.noTaskProcess')"
-          v-if="!nodeData?.locations || nodeData.locations.length === 0"
-        >
-        </el-empty>
+<!--        <el-empty-->
+<!--          description="暂无任务流程"-->
+<!--          v-if="!nodeData?.locations || nodeData.locations.length === 0"-->
+<!--        >-->
+<!--        </el-empty>-->
+          <div v-if="!nodeData?.locations || nodeData.locations.length === 0" class="emptyBg">
+            <img src="@/assets/common/images/empty-state/empty-nodata.png" alt="" />
+            <p>暂无任务流程</p>
+          </div>
         <div
           id="graphContainers"
           class="graph-container"
@@ -46,9 +50,9 @@
               effect="light"
               :content="item.tip"
               placement="bottom"
-              v-if="item.tip !== td('dpp.integration.reset') && item.tip !== td('dpp.integration.export')"
+              v-if="item.tip !== '重置' && item.tip !== '导出'"
             >
-              <div class="toolbar-item" @click="toolbarClick(item)">
+              <div class="qt-graph-toolbar-item" @click="toolbarClick(item)">
                 <img :src="getAssetsFile(item.icon)" alt="" />
               </div>
             </el-tooltip>
@@ -72,33 +76,18 @@
   </div>
 </template>
 <script setup name="process">
-import useDefaultLang from "@/composables/useDefaultLang";
-const { td } = useDefaultLang();
 import { Graph } from "@antv/x6";
 import { Dnd } from "@antv/x6-plugin-dnd";
-import { ref, computed, watch } from "vue";
+import { ref, shallowRef, computed, watch, defineAsyncComponent } from "vue";
+import { useThemeAsset } from "@/utils/theme";
 import { useRoute, useRouter } from "vue-router";
-// input component
-import InputForm from "@/views/dpp/task/integratioTask/components/input/tableForm.vue";
-import excelInputForm from "@/views/dpp/task/integratioTask/components/input/excelForm.vue";
-import csvForm from "@/views/dpp/task/integratioTask/components/input/csvForm.vue";
-// src/views/dpp/task/integratioTask/components/transform/dedupFilter.vue
-import DedupFilter from "@/views/dpp/task/integratioTask/components/transform/dedupFilter.vue";
-import AddConstants from "@/views/dpp/task/integratioTask/components/transform/addConstants.vue";
-import FieldSelectAndmodificat from "@/views/dpp/task/integratioTask/components/transform/fieldSelectAndmodificat.vue";
-import ValueMapping from "@/views/dpp/task/integratioTask/components/transform/valueMapping.vue";
-// Transform component
-// Clean components
-import TransformForm from "@/views/dpp/task/integratioTask/components/clean/cleanForm.vue";
-// sorting component
-import OrderConfig from "@/views/dpp/task/integratioTask/components/transform/orderConfig.vue";
-// Field derivation period
-import FieldBuilder from "@/views/dpp/task/integratioTask/components/transform/fieldBuilder.vue";
-// Output table component
-import OutputForm from "@/views/dpp/task/integratioTask/components/output/tableForm.vue";
+import FieldPreviewDialog from "@/views/dpp/task/integratioTask/components/fieldPreview.vue";
+import { getTreeData } from "@/views/dpp/task/integratioTask/data.js";
+
 import useUserStore from "@/store/system/user";
 import { Export } from "@antv/x6-plugin-export";
 import { etlTask } from "@/api/dpp/task/index.js";
+import { baseConfig, toolbar } from "@/utils/dpp/graph";
 import { register, getTeleport } from "@antv/x6-vue-shape";
 const TeleportContainer = defineComponent(getTeleport());
 import { Selection } from "@antv/x6-plugin-selection";
@@ -108,8 +97,9 @@ import {
   exportGraphAsPNG,
   useVueNode,
   renderGraphs,
-} from "@/views/dpp/utils/opBase";
+} from "@/utils/dpp/opBase";
 const { proxy } = getCurrentInstance();
+const themeAsset = useThemeAsset();
 const route = useRoute();
 let hasUnsavedChanges = ref(false);
 let nodeData = ref({ taskConfig: {}, name: null });
@@ -117,71 +107,31 @@ let graph = null;
 let dnd = null;
 const drawer = ref(false);
 const addVisible = ref(false);
-const currentNode = ref({});
-const sourceNode = ref({});
+const currentNode = shallowRef({});
+const sourceNode = shallowRef({});
+const formModules = import.meta.glob(
+  "/src/views/dpp/task/integratioTask/components/**/*.vue"
+);
+const treeData = ref([]);
 const currentFormComponent = computed(() => {
   if (!drawer.value || !currentNode.value) return null;
-  const componentType = currentNode.value?.data?.componentType || "";
-  switch (componentType) {
-    case "1":
-      return InputForm;
-    case "2":
-      return ExcelInputForm;
-    case "4":
-      return csvForm;
-    case "5":
-      return hiveForm;
-    case "6":
-      return hdfsForm;
-    case "7":
-      return ApiForm;
-    case "31":
-      return TransformForm;
-    case "33":
-      return TransformForm;
-    case "34":
-      return OrderConfig;
-    case "35":
-      return fieldSplit;
-    case "21":
-      return StringReplace;
-    case "50":
-      return StringOperation;
-    case "47":
-      return ValueMapping;
-    case "48":
-      return AddConstants;
-    case "49":
-      return NumericRange;
-    case "22":
-      return FieldSelectAndmodificat;
-    case "23":
-      return SetFieldValues;
-    case "39":
-      return FieldBuilder;
-    case "40":
-      return DedupFilter;
-    case "41":
-      return addField;
-    case "42":
-      return RowToColumn;
-    case "43":
-      return ColumnToRow;
-    case "44":
-      return CryptoBox;
-    case "45":
-      return DecryptForm;
-    case "46":
-      return CalcWidget;
-    case "91":
-      return OutputForm;
-    case "92":
-      return HiveoutForm;
-    case "93":
-      return hdfsOutputForm;
-    default:
-      return null;
+  const componentType = String(currentNode.value?.data?.componentType || "");
+  let form = null;
+  for (const group of treeData.value) {
+    if (group.children && Array.isArray(group.children)) {
+      const found = group.children.find(
+        (c) => String(c.componentType || "") === componentType
+      );
+      if (found && found.form) {
+        form = found.form;
+        break;
+      }
+    }
   }
+  if (!form) return null;
+  const modulePath = Object.keys(formModules).find((p) => p.endsWith(form));
+  if (!modulePath) return null;
+  return defineAsyncComponent(formModules[modulePath]);
 });
 const props = defineProps({
   dppEtlTaskDetail: {
@@ -191,12 +141,25 @@ const props = defineProps({
 });
 const undoDisabled = ref(null);
 let loading = ref(false);
+const getTaskType = (json) => {
+  if (!json) return "SPARK";
+  try {
+    const type = json && JSON.parse(json).taskType;
+    return type || "SPARK";
+  } catch (e) {
+    return "SPARK";
+  }
+};
 function getList() {
   // If the detail passed by the parent component already contains draftJson, use it directly.
   if (props.dppEtlTaskDetail?.draftJson) {
     nodeData.value = props.dppEtlTaskDetail;
     renderGraphs(graph, nodeData.value, 2);
     loading.value = false;
+    nextTick(() => {
+      centerGraph();
+    });
+    treeData.value = [...getTreeData(getTaskType(nodeData.value.draftJson))];
     return;
   }
   if (!route.query.id) return;
@@ -208,6 +171,10 @@ function getList() {
       draftJson: nodeData.value.draftJson,
     };
     renderGraphs(graph, nodeData.value, 2);
+    nextTick(() => {
+      centerGraph();
+    });
+    treeData.value = [...getTreeData(getTaskType(nodeData.value.draftJson))];
   });
 }
 
@@ -232,13 +199,12 @@ function initializeGraph() {
     grid: false,
     background: { color: "#ff0000" },
     autoResize: true,
-    panning: false,
+    panning: true,
     interactive: {
-      nodeMovable: () => false,
+      nodeMovable: () => true,
       edgeMovable: () => false,
       arrowMovable: () => false,
     },
-    interacting: false,
     mousewheel: {
       enabled: true,
       zoomAtMousePosition: true,
@@ -258,18 +224,41 @@ function initializeGraph() {
       enabled: true,
       multiple: true,
       rubberband: true,
-      movable: false,
+      movable: true,
       showNodeSelectionBox: true,
     })
   );
   graph.use(new Export());
   usePlugins(graph);
 }
+
+function centerGraph() {
+  const nodes = graph.getNodes(); // 获取所有节点
+  if (nodes.length === 0) return; // 如果没有节点，则不执行任何操作
+
+  let minX = Infinity,
+    maxX = -Infinity,
+    minY = Infinity,
+    maxY = -Infinity;
+
+  // 遍历所有节点以找到边界
+  nodes.forEach((node) => {
+    const bbox = node.getBBox(); // 获取节点的边界框
+    minX = Math.min(minX, bbox.x);
+    maxX = Math.max(maxX, bbox.x + bbox.width);
+    minY = Math.min(minY, bbox.y);
+    maxY = Math.max(maxY, bbox.y + bbox.height);
+  });
+  // 计算所有节点的中心点
+  const centerX = (minX + maxX) / 2;
+  const centerY = (minY + maxY) / 2;
+
+  // 设置画布的中心点为计算出的中心点，并通过缩放使所有节点可见（根据需要调整缩放比例）
+  graph.centerContent([centerX, centerY], { padding: 20 }); // 设置中心点和内边距，使内容不完全贴边
+}
+
 // Save without code
 const closeDialog = () => {
-  if (!currentNode.value.data.code) {
-    graph.removeNode(currentNode.value.id); // Remove component based on component ID
-  }
   drawer.value = false;
 };
 // Binding events
@@ -292,37 +281,15 @@ async function handleNodeAdded({ node }) {
     hasUnsavedChanges.value = true;
     currentNode.value = {};
     sourceNode.value = {};
-    const nodeData = graph.getNodes();
     const nodeType = node.data.taskParams.type;
-
-    if (nodeType == "1" || nodeType == "2") {
-      const existingNode = nodeData.find(
-        (item) => item.data.taskParams.type === nodeType && item.id !== node.id
-      );
-      if (existingNode) {
-        handleExistingNode(node);
-        return;
-      }
-    }
-
     if (nodeType !== "1") {
       handleNonInputNode(node);
     }
-
     // currentNode.value = node;
     // drawer.value = true;
   }
 }
 
-// Handle the situation of existing nodes
-function handleExistingNode(node) {
-  if (node.data.taskParams.type == 2) {
-    proxy.$message.warning(td('dpp.utils.onlyOneOutputComponent'));
-  } else if (node.data.taskParams.type == 1) {
-    proxy.$message.warning(td('dpp.utils.onlyOneInputComponent'));
-  }
-  graph.removeNode(node.id);
-}
 // Handle non-input nodes
 function handleNonInputNode(node) {
   const edges = graph.getEdges();
@@ -331,7 +298,7 @@ function handleNonInputNode(node) {
       sourceNode.value = edge.getSourceNode();
     }
   });
-  // drawer.value = true; //Control drawer display
+  // drawer.value = true; // 控制抽屉显示
 }
 function handleNodeDblClick({ node }, type = "edit") {
   graph.cleanSelection();
@@ -342,13 +309,15 @@ function handleNodeDblClick({ node }, type = "edit") {
 // Reset operation logic
 const handleCancel = () => {
   proxy.$modal
-    .confirm(td('dpp.utils.resetConfirm'))
+    .confirm(`点击重置将清除所有未保存的更改，您确定要继续吗？`)
     .then(() => {
       // Refresh the current tab
       proxy.$tab.refreshPage(route);
     });
 };
 const toolbarClick = (item) => {
+  console.log("item", item);
+
   switch (item.id) {
     // case "full-screen": {
     //   toggle();
@@ -390,6 +359,7 @@ async function updateFlow(data) {
   bindGraphEvents();
   nodeData.value = { ...data, ...nodeData.value };
   renderGraphs(graph, nodeData.value, 2);
+  centerGraph();
 }
 onActivated(() => {});
 watch(
@@ -402,7 +372,8 @@ watch(
   { immediate: true, deep: true } // immediate guarantees that it will be triggered for the first time
 );
 const getAssetsFile = (url) => {
-  return new URL(`/src/assets/images/dpp/etl/${url}`, import.meta.url).href;
+  if (!url) return "";
+  return themeAsset(`common/icons/task-toolbar/${url}`);
 };
 defineExpose({ updateFlow });
 </script>
@@ -417,6 +388,11 @@ defineExpose({ updateFlow });
   display: flex;
   min-height: calc(100vh - 455px) !important;
   overflow: hidden;
+  .emptyBg {
+    color: var(--qt-text-secondary);
+    font-size: var(--qt-font-size-base);
+    margin: 15px;
+  }
 }
 
 .right-pane {
@@ -437,25 +413,6 @@ defineExpose({ updateFlow });
     display: flex;
     align-items: center;
     z-index: 100;
-
-    .toolbar-item {
-      width: 34px;
-      height: 32px;
-      cursor: pointer;
-      margin-right: 5px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      img {
-        width: 100%;
-        height: 100%;
-      }
-
-      &:hover {
-        background-color: rgba(255, 255, 255, 0.2);
-      }
-    }
   }
 }
 
@@ -468,7 +425,7 @@ defineExpose({ updateFlow });
 }
 
 :deep(.x6-graph-background) {
-  background-color: white !important;
+  background-color: var(--qt-surface-background) !important;
   box-shadow: 0 5px 8px rgba(128, 145, 165, 0.1) !important;
 }
 

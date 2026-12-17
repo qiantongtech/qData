@@ -24,45 +24,75 @@
 
 package tech.qiantong.qdata.server;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.junit.runner.RunWith;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.util.ReflectionTestUtils;
+import tech.qiantong.qdata.common.core.domain.entity.SysUser;
+import tech.qiantong.qdata.common.core.domain.model.LoginUser;
 import tech.qiantong.qdata.module.system.controller.admin.system.message.vo.MessageSaveReqVO;
+import tech.qiantong.qdata.module.system.dal.dataobject.message.MessageDO;
+import tech.qiantong.qdata.module.system.dal.dataobject.message.MessageTemplateDO;
+import tech.qiantong.qdata.module.system.dal.mapper.message.MessageMapper;
+import tech.qiantong.qdata.module.system.dal.mapper.message.MessageTemplateMapper;
 import tech.qiantong.qdata.module.system.service.message.impl.MessageServiceImpl;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.Collections;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
-@RunWith(SpringJUnit4ClassRunner.class)
-@SpringBootTest(classes = QDataApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ExtendWith(MockitoExtension.class)
 public class SystemMessageTest {
+    @Mock
+    private MessageMapper messageMapper;
 
-    @Autowired
-    private MessageServiceImpl iMessageService;
-    /**
-     *
-     * Message test
-     * Long templateId, MessageSaveReqVO messageSaveReqVO, Object entity
-     */
-    @Test
-    public void testInternalMessageSend() {
-        MessageSaveReqVO messageSaveReqVO = new MessageSaveReqVO();
-        messageSaveReqVO.setSenderId(1L);
-        messageSaveReqVO.setReceiverId(731L);
-        Map<String, Object> map = new HashMap<>();
-        map.put("test","àáâäǎæãåā");
+    @Mock
+    private MessageTemplateMapper messageTemplateMapper;
 
+    @InjectMocks
+    private MessageServiceImpl messageService;
 
-        iMessageService.send(1L,messageSaveReqVO,map);
-
-
-
-
+    @AfterEach
+    void clearLogin() {
+        SecurityContextHolder.clearContext();
     }
 
+    @Test
+    public void testInternalMessageSend() {
+        ReflectionTestUtils.setField(messageService, "baseMapper", messageMapper);
 
+        SysUser user = new SysUser(1L);
+        user.setNickName("Test Sender");
+        LoginUser loginUser = new LoginUser(user.getUserId(), 10L, user, Collections.emptySet());
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(loginUser, null, Collections.emptyList()));
 
+        MessageTemplateDO template = MessageTemplateDO.builder().content("Message: ${text}").build();
+        when(messageTemplateMapper.selectById(1L)).thenReturn(template);
+        when(messageMapper.insert(any(MessageDO.class))).thenReturn(1);
+
+        MessageSaveReqVO message = new MessageSaveReqVO();
+        message.setSenderId(user.getUserId());
+        message.setReceiverId(731L);
+        String text = "àáâäǎæãåā";
+        assertTrue(messageService.send(1L, message, Collections.singletonMap("text", text)));
+
+        ArgumentCaptor<MessageDO> insertedMessage = ArgumentCaptor.forClass(MessageDO.class);
+        verify(messageMapper).insert(insertedMessage.capture());
+        MessageDO savedMessage = insertedMessage.getValue();
+        assertEquals("Message: " + text, savedMessage.getContent());
+        assertEquals(message.getReceiverId(), savedMessage.getReceiverId());
+        assertEquals(user.getUserId(), savedMessage.getCreatorId());
+        assertEquals(user.getNickName(), savedMessage.getCreateBy());
+    }
 }

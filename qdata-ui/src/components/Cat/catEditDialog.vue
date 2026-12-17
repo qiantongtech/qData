@@ -36,23 +36,23 @@
       :rules="currentRules"
       label-width="140px"
       @submit.prevent
-     :label-position="labelPosition">
+    >
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="t('components.catEditDialog.parentIdLabel')" prop="parentId" :label-position="labelPosition">
+          <el-form-item label="上级类目" prop="parentId">
             <el-tree-select
               filterable
               v-model="form.parentId"
               :data="treeOptions"
               :props="{ value: 'id', label: 'name', children: 'children' }"
               value-key="id"
-              :placeholder="t('components.catEditDialog.parentIdPlaceholder')"
+              placeholder="请选择上级"
               check-strictly
             />
           </el-form-item>
         </el-col>
         <el-col :span="24">
-          <el-form-item :label="effectiveNameLabel" prop="name" :label-position="labelPosition">
+          <el-form-item :label="effectiveNameLabel" prop="name">
             <el-input
               v-model="form.name"
               :placeholder="effectiveNamePlaceholder"
@@ -61,14 +61,14 @@
         </el-col>
       </el-row>
       <el-col :span="24">
-        <el-form-item :label="t('common.texts.status')" prop="validFlag" :label-position="labelPosition">
-          <el-radio v-model="form.validFlag" :label="true">{{ t('components.catEditDialog.enable') }}</el-radio>
-          <el-radio v-model="form.validFlag" :label="false">{{ t('components.catEditDialog.disable') }}</el-radio>
+        <el-form-item label="状态" prop="validFlag">
+          <el-radio v-model="form.validFlag" :label="true">启用</el-radio>
+          <el-radio v-model="form.validFlag" :label="false">禁用</el-radio>
         </el-form-item>
       </el-col>
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="t('components.catEditDialog.sortOrder')" prop="sortOrder" :label-position="labelPosition">
+          <el-form-item label="排序" prop="sortOrder">
             <el-input-number
               style="width: 100%"
               v-model="form.sortOrder"
@@ -80,26 +80,26 @@
       </el-row>
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="t('common.texts.description')" prop="description" :label-position="labelPosition">
+          <el-form-item label="描述" prop="description">
             <el-input
               type="textarea"
-              :maxlength="500"
+              maxlength="256个字符"
               show-word-limit
-              :placeholder="t('common.form.descriptionPlaceholder')"
+              placeholder="请输入描述"
               v-model="form.description"
               :min-height="192"
             />
           </el-form-item>
         </el-col>
       </el-row>
-      <el-row :gutter="20">
+      <el-row v-if="!props.hideRemark" :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="t('common.texts.remark')" prop="remark" :label-position="labelPosition">
+          <el-form-item label="备注"  prop="remark">
             <el-input
               type="textarea"
-              :maxlength="500"
+              maxlength="256个字符"
               show-word-limit
-              :placeholder="t('common.form.remarkPlaceholder')"
+              placeholder="请输入备注"
               v-model="form.remark"
               :min-height="192"
             />
@@ -109,61 +109,61 @@
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="onCancel">{{ t('common.button.cancel') }}</el-button>
-        <el-button type="primary" @click="onSubmit">{{ t('common.button.confirm') }}</el-button>
+        <el-button @click="onCancel">取 消</el-button>
+        <el-button type="primary" @click="onSubmit">确 定</el-button>
       </div>
     </template>
   </el-dialog>
 </template>
 
 <script setup>
-import { useI18n } from 'vue-i18n'
-
 /**
- * CatEditDialog component usage instructions
+ * CatEditDialog 组件使用说明
  *
- * This component is used for editing and adding operations to categories.
- * No longer use props to pass data, but call it through the exposed open method.
+ * 该组件用于类目（Category）的编辑和新增操作。
+ * 不再使用 props 传递数据，而是通过 expose 出的 open 方法进行调用。
  *
- * How to use:
- * 1. Introduce and place the component in the parent component:
+ * 使用方法：
+ * 1. 在父组件中引入并放置组件：
  *    <CatEditDialog ref="catEditDialogRef" @submit="handleDialogSubmit" />
  *
- * 2. Define ref in script:
+ * 2. 在 script 中定义 ref：
  *    const catEditDialogRef = ref();
  *
- * 3. Call the open method to open the pop-up window:
+ * 3. 调用 open 方法打开弹窗：
  *    catEditDialogRef.value.open({
- * title: "New Category", // Pop-up window title
- * nameLabel: "Category name", // label of the name field
- * treeOptions: [...], // Parent category tree data
- * form: { ... }, // Initial data of the form (if it is modified, pass in the current row data; if it is added, pass in the default value or part of the preset value)
- * rules: { ... } // (optional) form validation rules, if not passed, the default rules will be used
+ *      title: "新增类目",          // 弹窗标题
+ *      nameLabel: "类目名称",      // 名称字段的 label
+ *      treeOptions: [...],        // 上级类目树形数据
+ *      form: { ... },             // 表单初始数据（如果是修改，传入当前行数据；如果是新增，传入默认值或部分预设值）
+ *      rules: { ... }             // (可选) 表单校验规则，如果不传则使用默认规则
  *    });
  *
- * 4. Listen to the @submit event to get the results:
+ * 4. 监听 @submit 事件获取结果：
  *    const handleDialogSubmit = (formData) => {
- * // Call the interface to save formData
- * // There is no need to manually close the pop-up window after successful saving. The pop-up window will automatically close after clicking OK and passing the verification (or adjust according to business needs)
- * // Note: The current implementation is to automatically close the pop-up window and emit submit after the verification is passed.
+ *      // 调用接口保存 formData
+ *      // 保存成功后无需手动关闭弹窗，弹窗会在点击确定且校验通过后自动关闭（或者根据业务需求调整）
+ *      // 注意：目前的实现是校验通过后自动关闭弹窗并 emit submit。
  *    };
  */
 
 import { ref, reactive, computed, nextTick } from "vue";
 
-const { t } = useI18n();
 const emit = defineEmits(["submit", "cancel"]);
+const props = defineProps({
+  hideRemark: { type: Boolean, default: false },
+});
 
 const visible = ref(false);
 const formRef = ref();
 
-// Component internal state
+// 组件内部状态
 const title = ref("");
-const nameLabel = ref(t('components.catEditDialog.nameLabel'));
+const nameLabel = ref("类目名称");
 const treeOptions = ref([]);
 const customRules = ref(null);
 
-// Default form data
+// 默认表单数据
 const defaultForm = {
   parentId: undefined,
   name: "",
@@ -176,21 +176,21 @@ const defaultForm = {
 const form = ref({ ...defaultForm });
 
 const effectiveNameLabel = computed(() => nameLabel.value);
-const effectiveNamePlaceholder = computed(() => t('components.catEditDialog.namePlaceholder', { nameLabel: nameLabel.value }));
+const effectiveNamePlaceholder = computed(() => `请输入${nameLabel.value}`);
 
-// Default validation rules
+// 默认校验规则
 const defaultRules = {
-  name: [{ required: true, message: t('common.form.nameRequired'), trigger: "blur" }],
-  parentId: [{ required: true, message: t('components.catEditDialog.parentIdRequired'), trigger: "blur" }],
-  code: [{ required: true, message: t('components.catEditDialog.codeRequired'), trigger: "blur" }],
+  name: [{ required: true, message: "名称不能为空", trigger: "blur" }],
+  parentId: [{ required: true, message: "上级类目不能为空", trigger: "blur" }],
+  code: [{ required: true, message: "编码不能为空", trigger: "blur" }],
 };
 
-// Calculate the final rules used, giving priority to the passed customRules
+// 计算最终使用的规则，优先使用传入的 customRules
 const currentRules = computed(() => {
   if (customRules.value) {
     return customRules.value;
   }
-  // Dynamically update the message in the default rule
+  // 动态更新默认规则中的 message
   const rules = JSON.parse(JSON.stringify(defaultRules));
   if (rules.name && rules.name[0]) {
     rules.name[0].message = `${nameLabel.value}不能为空`;
@@ -199,18 +199,18 @@ const currentRules = computed(() => {
 });
 
 /**
- * How to open a pop-up window
- * @param {Object} options configuration items
+ * 打开弹窗的方法
+ * @param {Object} options 配置项
  */
 const open = (options = {}) => {
-  title.value = options.title || t('components.catEditDialog.editTitle');
-  nameLabel.value = t('components.catEditDialog.nameLabel');
+  title.value = options.title || "编辑";
+  nameLabel.value = options.nameLabel || "类目名称";
   treeOptions.value = options.treeOptions || [];
   customRules.value = options.rules || null;
 
-  // Initialize form data
-  // If form is passed in, it will be merged into defaultForm (deep copy to avoid reference problems)
-  // Note: This assumes that options.form contains the data that needs to be echoed
+  // 初始化表单数据
+  // 如果传入了 form，则合并到 defaultForm 中（深拷贝避免引用问题）
+  // 注意：这里假设 options.form 包含了需要回显的数据
   if (options.form) {
     form.value = JSON.parse(
       JSON.stringify({ ...defaultForm, ...options.form })
@@ -221,7 +221,7 @@ const open = (options = {}) => {
 
   visible.value = true;
 
-  // Reset verification status
+  // 重置校验状态
   nextTick(() => {
     formRef.value?.clearValidate();
   });
@@ -241,7 +241,7 @@ const onSubmit = () => {
   });
 };
 
-// Expose the open method to the parent component
+// 暴露 open 方法给父组件
 defineExpose({
   open,
 });

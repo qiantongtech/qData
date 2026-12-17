@@ -70,6 +70,19 @@
             <version>${qdata.version}</version>
             <scope>compile</scope>
         </dependency>
+
+        <dependency>
+            <groupId>tech.qiantong</groupId>
+            <artifactId>qdata-module-da-api</artifactId>
+            <version>${qdata.version}</version>
+            <scope>compile</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>tech.qiantong</groupId>
+            <artifactId>qdata-neo4j</artifactId>
+            <version>${qdata.version}</version>
+        </dependency>
     </dependencies>
 
 </project>

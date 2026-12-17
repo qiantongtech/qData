@@ -21,27 +21,17 @@
  *
  * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
  */
-
 package tech.qiantong.qdata.common.database.dialect;
 
 import lombok.extern.slf4j.Slf4j;
-import net.sf.jsqlparser.JSQLParserException;
-import net.sf.jsqlparser.expression.LongValue;
-import net.sf.jsqlparser.parser.CCJSqlParserUtil;
-import net.sf.jsqlparser.statement.select.PlainSelect;
-import net.sf.jsqlparser.statement.select.Select;
-import net.sf.jsqlparser.statement.select.SelectBody;
-import net.sf.jsqlparser.statement.select.SetOperationList;
-import net.sf.jsqlparser.statement.select.Top;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.jdbc.core.RowMapper;
+import org.apache.commons.lang3.StringUtils;
 import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
 import tech.qiantong.qdata.common.database.core.DbColumn;
 import tech.qiantong.qdata.common.database.core.DbName;
 import tech.qiantong.qdata.common.database.core.DbTable;
 import tech.qiantong.qdata.common.database.exception.DataQueryException;
-import tech.qiantong.qdata.common.database.utils.DatabaseUtil;
-import tech.qiantong.qdata.common.utils.MessageUtils;
+import tech.qiantong.qdata.common.database.utils.*;
 
 import javax.sql.DataSource;
 import java.sql.*;
@@ -50,13 +40,143 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * SQLServer 2005 database dialect
+ * SQLServer 2005 数据库方言
  *
  * @author QianTongDC
  * @date 2022-11-14
  */
 @Slf4j
 public class SQLServer2008Dialect extends AbstractDbDialect {
+
+    @Override
+    public String getPrimaryKeys(DbQueryProperty property) {
+        // 按主键索引中的键序号排序，排除非键列。
+        return "SELECT t.name AS TABLENAME, c.name AS COLNAME " +
+                "FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id " +
+                "JOIN sys.indexes i ON i.object_id = t.object_id AND i.is_primary_key = 1 " +
+                "JOIN sys.index_columns k ON k.object_id = i.object_id AND k.index_id = i.index_id " +
+                "JOIN sys.columns c ON c.object_id = k.object_id AND c.column_id = k.column_id " +
+                "WHERE s.name = COALESCE(NULLIF(:sid, ''), 'dbo') AND t.name IN (:tableNames) " +
+                "AND k.key_ordinal > 0 ORDER BY t.name, k.key_ordinal";
+    }
+
+    /**
+     * 返回当前数据库使用的 JDBC 驱动类名。
+     */
+    @Override
+    public String getDriver() {
+        return "net.sourceforge.jtds.jdbc.Driver";
+    }
+
+    @Override
+    protected String fromStandardDefaultFunction(String defaultValue) {
+        if ("SYSDATE".equalsIgnoreCase(defaultValue)) {
+            return "GETDATE()";
+        }
+        if ("CURRENT_DATE".equalsIgnoreCase(defaultValue)) {
+            return "CONVERT(DATE, GETDATE())";
+        }
+        if ("SYSTIMESTAMP".equalsIgnoreCase(defaultValue)) {
+            return "SYSDATETIME()";
+        }
+        if ("SYS_GUID".equalsIgnoreCase(defaultValue)) {
+            return "NEWID()";
+        }
+        if ("CURRENT_TIME".equalsIgnoreCase(defaultValue)) {
+            return "CONVERT(TIME, GETDATE())";
+        }
+        return defaultValue;
+    }
+
+    @Override
+    public String formatDateTimeLiteral(String value) {
+        // SQL Server 受 DATEFORMAT / 语言设置影响，采用 ISO 8601 格式（分隔符改为 T）
+        return "'" + value.replace(' ', 'T') + "'";
+    }
+
+    private static final long MAX_VARCHAR_LENGTH = 8000L;
+
+    @Override
+    public String getColumnType(DbColumn column) {
+        if (column == null) {
+            return null;
+        }
+        String type = normalizeTypeName(column.getDataType());
+        switch (type) {
+            case "NUMBER":
+            case "NUMERIC":
+            case "DECIMAL":
+                return "DECIMAL";
+            case "TIMESTAMP":
+                return "DATETIME";
+            case "VARCHAR":
+            case "VARCHAR2":
+                long varcharLength = DatabaseUtil.getStringToLong(column.getDataLength());
+                return varcharLength <= 0 || varcharLength > MAX_VARCHAR_LENGTH ? "VARCHAR(MAX)" : "VARCHAR";
+            default:
+                return super.getColumnType(column);
+        }
+    }
+
+    @Override
+    public DbColumn toStandardColumn(DbColumn column) {
+        String type = normalizeTypeName(column == null ? null : column.getDataType());
+        switch (type) {
+            case "CHAR":
+            case "NCHAR":
+                return toStandardColumn(column, "CHAR");
+            case "VARCHAR":
+            case "NVARCHAR":
+                return toStandardColumn(column, "VARCHAR2");
+            case "TEXT":
+            case "NTEXT":
+            case "XML":
+                return toStandardColumn(column, "TEXT");
+            case "TINYINT":
+            case "SMALLINT":
+            case "INT":
+            case "INTEGER":
+            case "BIGINT":
+            case "DECIMAL":
+            case "NUMERIC":
+            case "MONEY":
+            case "SMALLMONEY": {
+                DbColumn standardColumn = toStandardColumn(column, "NUMBER");
+                if (StringUtils.isNotBlank(standardColumn.getDataPrecision())) {
+                    // SQL Server max_length is stored in bytes; numeric DDL requires decimal precision.
+                    standardColumn.setDataLength(standardColumn.getDataPrecision());
+                }
+                return standardColumn;
+            }
+            case "REAL":
+                return toStandardColumn(column, "FLOAT");
+            case "FLOAT":
+                return toStandardColumn(column, "DOUBLE");
+            case "BIT":
+            case "BOOLEAN":
+                return toStandardColumn(column, "TINYINT");
+            case "DATE":
+                return toStandardColumn(column, "DATE");
+            case "TIME":
+                return toStandardColumn(column, "TIMESTAMP");
+            case "DATETIME":
+            case "DATETIME2":
+            case "SMALLDATETIME":
+            case "DATETIMEOFFSET":
+                return toStandardColumn(column, "DATETIME");
+            case "TIMESTAMP":
+            case "ROWVERSION":
+                return toStandardColumn(column, "BLOB");
+            case "BINARY":
+            case "VARBINARY":
+            case "IMAGE":
+                return toStandardColumn(column, "BLOB");
+            case "UNIQUEIDENTIFIER":
+                return toStandardColumn(column, "VARCHAR2");
+            default:
+                return super.toStandardColumn(column);
+        }
+    }
 
     @Override
     public String metadataSchema(Connection connection, DbQueryProperty property) {
@@ -77,30 +197,36 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
 
     @Override
     public String columns(String dbName, String tableName) {
+        String objectName = DatabaseUtil.escapeSingleQuotes(tableName);
         return "select columns.name AS colName, columns.column_id AS COLPOSITION, columns.max_length AS DATALENGTH, columns.precision AS DATAPRECISION, columns.scale AS DATASCALE, " +
                 "columns.is_nullable AS NULLABLE, types.name AS DATATYPE, CAST(ep.value  AS NVARCHAR(128)) AS COLCOMMENT, (CASE WHEN e.text LIKE '((%)' AND e.text NOT LIKE '%)%''%' THEN SUBSTRING(e.text, 3, LEN(e.text) - 4) WHEN e.text LIKE '(%' THEN SUBSTRING(e.text, 2, LEN(e.text) - 2) ELSE e.text END) AS DATADEFAULT, " +
                 "(CASE WHEN (SELECT ic.column_id FROM sys.indexes idx INNER JOIN sys.index_columns ic ON idx.object_id = ic.object_id AND idx.index_id = ic.index_id WHERE idx.is_primary_key = 1 AND columns.column_id = ic.column_id AND columns.object_id = ic.object_id)  IS NOT NULL THEN '1' ELSE '0' END) AS COLKEY " +
-                "from sys.tables tables " +
-                "JOIN sys.columns columns ON tables.object_id = columns.object_id " +
+                "from sys.objects objects " +
+                "JOIN sys.columns columns ON objects.object_id = columns.object_id " +
                 "LEFT JOIN sys.types types ON columns.user_type_id = types.user_type_id " +
                 "LEFT JOIN syscomments e ON columns.default_object_id= e.id " +
                 "LEFT JOIN sys.extended_properties ep ON ep.major_id = columns.object_id AND ep.minor_id = columns.column_id AND ep.name = 'MS_Description' " +
-                "where tables.name = '" + tableName + "' " +
+                "where objects.name = '" + objectName + "' " +
+                "AND objects.type IN ('U', 'V') " +
                 "order by columns.column_id ";
     }
 
     @Override
     public String columns(DbQueryProperty dbQueryProperty, String tableName) {
+        String objectName = DatabaseUtil.escapeSingleQuotes(tableName);
+        String schemaName = DatabaseUtil.escapeSingleQuotes(
+                StringUtils.defaultIfBlank(dbQueryProperty.getSid(), "dbo"));
         return "select columns.name AS colName, columns.column_id AS COLPOSITION, columns.max_length AS DATALENGTH, columns.precision AS DATAPRECISION, columns.scale AS DATASCALE, " +
                 "columns.is_nullable AS NULLABLE, types.name AS DATATYPE, CAST(ep.value  AS NVARCHAR(128)) AS COLCOMMENT, (CASE WHEN e.text LIKE '((%)' AND e.text NOT LIKE '%)%''%' THEN SUBSTRING(e.text, 3, LEN(e.text) - 4) WHEN e.text LIKE '(%' THEN SUBSTRING(e.text, 2, LEN(e.text) - 2) ELSE e.text END) AS DATADEFAULT, " +
                 "(CASE WHEN (SELECT ic.column_id FROM sys.indexes idx INNER JOIN sys.index_columns ic ON idx.object_id = ic.object_id AND idx.index_id = ic.index_id WHERE idx.is_primary_key = 1 AND columns.column_id = ic.column_id AND columns.object_id = ic.object_id)  IS NOT NULL THEN '1' ELSE '0' END) AS COLKEY " +
-                "from sys.tables tables " +
-                "JOIN sys.columns columns ON tables.object_id = columns.object_id " +
+                "from sys.objects objects " +
+                "JOIN sys.columns columns ON objects.object_id = columns.object_id " +
                 "LEFT JOIN sys.types types ON columns.user_type_id = types.user_type_id " +
                 "LEFT JOIN syscomments e ON columns.default_object_id= e.id " +
                 "LEFT JOIN sys.extended_properties ep ON ep.major_id = columns.object_id AND ep.minor_id = columns.column_id AND ep.name = 'MS_Description' " +
-                "where tables.name = '" + tableName + "' " +
-                "AND SCHEMA_NAME(tables.schema_id) = '" + dbQueryProperty.getSid() + "' " +
+                "where objects.name = '" + objectName + "' " +
+                "AND objects.type IN ('U', 'V') " +
+                "AND SCHEMA_NAME(objects.schema_id) = '" + schemaName + "' " +
                 "order by columns.column_id ";
     }
 
@@ -110,29 +236,51 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
     }
 
     @Override
+    public String getDbColumns(DbQueryProperty dbQueryProperty) {
+        String schemaName = StringUtils.defaultIfBlank(dbQueryProperty.getSid(), "dbo");
+        return "select tables.name AS TABLENAME, columns.name AS COLNAME, columns.column_id AS COLPOSITION, " +
+                "columns.max_length AS DATALENGTH, columns.precision AS DATAPRECISION, columns.scale AS DATASCALE, " +
+                "columns.is_nullable AS NULLABLE, types.name AS DATATYPE, CAST(ep.value AS NVARCHAR(128)) AS COLCOMMENT, " +
+                "(CASE WHEN e.text LIKE '((%)' AND e.text NOT LIKE '%)%''%' THEN SUBSTRING(e.text, 3, LEN(e.text) - 4) " +
+                "WHEN e.text LIKE '(%' THEN SUBSTRING(e.text, 2, LEN(e.text) - 2) ELSE e.text END) AS DATADEFAULT, " +
+                "(CASE WHEN (SELECT ic.column_id FROM sys.indexes idx INNER JOIN sys.index_columns ic " +
+                "ON idx.object_id = ic.object_id AND idx.index_id = ic.index_id " +
+                "WHERE idx.is_primary_key = 1 AND columns.column_id = ic.column_id AND columns.object_id = ic.object_id) " +
+                "IS NOT NULL THEN '1' ELSE '0' END) AS COLKEY " +
+                "from sys.tables tables " +
+                "JOIN sys.columns columns ON tables.object_id = columns.object_id " +
+                "LEFT JOIN sys.types types ON columns.user_type_id = types.user_type_id " +
+                "LEFT JOIN syscomments e ON columns.default_object_id = e.id " +
+                "LEFT JOIN sys.extended_properties ep ON ep.major_id = columns.object_id AND ep.minor_id = columns.column_id AND ep.name = 'MS_Description' " +
+                "where SCHEMA_NAME(tables.schema_id) = '" + schemaName + "' " +
+                "order by tables.name, columns.column_id ";
+    }
+
+    @Override
     public List<String> someInternalSqlGenerator(DbQueryProperty dbQueryProperty, String tableName, String tableComment, List<DbColumn> dbColumnList) {
         List<String> sqlList = new ArrayList<>();
+        String fullTableName = getTableName(dbQueryProperty, tableName);
 
 
         List<String> primaryKeys = new ArrayList<>();
         {
             StringBuilder sql = new StringBuilder();
-            // Generate CREATE TABLE statement
-            sql.append("CREATE TABLE ").append(tableName).append(" (\n");
+            // 生成CREATE TABLE语句
+            sql.append("CREATE TABLE ").append(fullTableName).append(" (\n");
 
             for (DbColumn column : dbColumnList) {
                 String columnType = column.getDataType().toUpperCase();
-                sql.append("  ").append(column.getColName()).append(" ");
+                sql.append("  ").append(quoteIdentifier(column.getColName())).append(" ");
 
-                // Convert data types to types supported by SQL Server
+                // 转换数据类型为SQL Server支持的类型
                 switch (columnType) {
                     case "VARCHAR":
-                    case "VARCHAR2": // SQL Server does not support VARCHAR2, mapping to VARCHAR
+                    case "VARCHAR2": // SQL Server不支持VARCHAR2，映射为VARCHAR
                         sql.append("VARCHAR");
                         if (StringUtils.isNotEmpty(column.getDataLength())) {
                             sql.append("(").append(column.getDataLength()).append(")");
                         } else {
-                            sql.append("(MAX)"); // VARCHAR in SQL Server supports maximum length by default
+                            sql.append("(MAX)"); // SQL Server中的VARCHAR默认支持最大长度
                         }
                         break;
                     case "CHAR":
@@ -152,7 +300,7 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
                         sql.append("BIGINT");
                         break;
                     case "TINYINT":
-                        sql.append("TINYINT");
+                        sql.append("SMALLINT");
                         break;
                     case "DECIMAL":
                         sql.append("DECIMAL");
@@ -168,7 +316,7 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
                         sql.append("FLOAT");
                         break;
                     case "DOUBLE":
-                        sql.append("FLOAT"); // There is no DOUBLE in SQL Server, use FLOAT
+                        sql.append("FLOAT"); // SQL Server中没有DOUBLE，使用FLOAT
                         break;
                     case "DATE":
                         sql.append("DATE");
@@ -180,25 +328,19 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
                         sql.append("TIME");
                         break;
                     default:
-                        sql.append(columnType); // Handle unknown types by default
+                        sql.append(columnType); // 默认处理未知类型
                         break;
                 }
 
-                // Check if required
+                // 检查是否必填
                 if (!column.getNullable()) {
                     sql.append(" NOT NULL");
                 }
 
-                // Default value handling
-                if (StringUtils.isNotEmpty(column.getDataDefault())) {
-                    if (columnType.equals("VARCHAR") || columnType.equals("CHAR") || columnType.equals("TEXT")) {
-                        sql.append(" DEFAULT '").append(column.getDataDefault()).append("'");
-                    } else {
-                        sql.append(" DEFAULT ").append(column.getDataDefault());
-                    }
-                }
+                // 默认值处理
+                appendSqlServerDefaultClause(sql, columnType, column.getDataDefault());
 
-                // Add the field to the primary key list, if it is a primary key
+                // 加入字段到主键列表，如果是主键
                 if (column.getColKey()) {
                     primaryKeys.add(column.getColName());
                 }
@@ -206,17 +348,17 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
                 sql.append(",\n");
             }
 
-            // Remove final comma and newline
+            // 移除最后的逗号和换行
             sql.setLength(sql.length() - 2);
             sql.append("\n");
 
-            // Add primary key constraints
+            // 添加主键约束
             if (!primaryKeys.isEmpty()) {
                 sql.append(", PRIMARY KEY (");
                 for (String pk : primaryKeys) {
-                    sql.append(pk).append(", ");
+                    sql.append(quoteIdentifier(pk)).append(", ");
                 }
-                sql.setLength(sql.length() - 2); // Remove final comma and space
+                sql.setLength(sql.length() - 2); // 移除最后的逗号和空格
                 sql.append(")");
             }
 
@@ -225,23 +367,28 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
         }
 
 
-        // Add table comments (SQL Server does not directly support table comments, but you can use extended attributes, etc.)
+        // 添加表备注（SQL Server不直接支持表备注，但可以使用扩展属性等方式）
         if (StringUtils.isNotEmpty(tableComment)) {
             StringBuilder sql = new StringBuilder();
             sql.append("EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'")
-                    .append(DatabaseUtil.escapeSingleQuotes(tableComment)).append("', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N'")
-                    .append(tableName).append("'\n");
+                    .append(DatabaseUtil.escapeSingleQuotes(tableComment))
+                    .append("', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N'")
+                    .append(tableName)
+                    .append("'\n");
             sqlList.add(sql.toString());
         }
 
-        // Add field notes
+        // 添加字段备注
         for (DbColumn column : dbColumnList) {
             if (StringUtils.isNotEmpty(column.getColComment())) {
                 StringBuilder sql = new StringBuilder();
                 sql.append("EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'")
-                        .append(DatabaseUtil.escapeSingleQuotes(column.getColComment())).append("', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N'")
-                        .append(tableName).append("', @level2type = N'COLUMN', @level2name = N'")
-                        .append(column.getColName()).append("'\n");
+                        .append(DatabaseUtil.escapeSingleQuotes(column.getColComment()))
+                        .append("', @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N'")
+                        .append(tableName)
+                        .append("', @level2type = N'COLUMN', @level2name = N'")
+                        .append(column.getColName())
+                        .append("'\n");
                 sqlList.add(sql.toString());
             }
         }
@@ -265,7 +412,7 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
             sql.append("  ").append(this.escapeReservedKeyword(colName)).append(" ");
 
             String columnTypeResolved = "";
-            // Mapping the data types supported by Doris
+            // 映射 Doris 支持的数据类型
             switch (columnType.toUpperCase()) {
                 case "VARCHAR":
                 case "NVARCHAR":
@@ -296,8 +443,8 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
                     columnTypeResolved = "SMALLINT";
                     break;
                 case "TINYINT":
-                    sql.append("TINYINT");
-                    columnTypeResolved = "TINYINT";
+                    sql.append("SMALLINT");
+                    columnTypeResolved = "SMALLINT";
                     break;
                 case "INT":
                     sql.append("INT");
@@ -328,7 +475,7 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
                     columnTypeResolved = "DATETIME";
                     break;
                 default:
-                    sql.append("VARCHAR(255)"); // fallback processing
+                    sql.append("VARCHAR(255)"); // fallback 处理
                     columnTypeResolved = "VARCHAR";
                     break;
             }
@@ -341,7 +488,7 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
             String defaultClause = buildDorisDefaultClause(columnTypeResolved, column.getDataDefault());
             sql.append(defaultClause);
 
-            // Comment
+            // 注释
             if (StringUtils.isNotEmpty(column.getColComment())) {
                 sql.append(" COMMENT '").append(DatabaseUtil.escapeSingleQuotes(column.getColComment())).append("'");
             }
@@ -353,11 +500,11 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
             sql.append(",\n");
         }
 
-        // Remove the last comma
+        // 去掉最后一个逗号
         sql.setLength(sql.length() - 2);
         sql.append("\n)");
 
-        // Doris must specify the KEY type
+        // Doris 必须指定 KEY 类型
         if (!primaryKeys.isEmpty()) {
             sql.append("\nUNIQUE KEY (");
             for (String pk : primaryKeys) {
@@ -366,33 +513,33 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
             sql.setLength(sql.length() - 2);
             sql.append(")");
         } else {
-            // If there is no primary key, use the first column as DUPLICATE KEY
+            // 无主键则用第一列作 DUPLICATE KEY
             sql.append("\nDUPLICATE KEY (`").append(dbColumnList.get(0).getColName()).append("`)");
         }
 
-        //Determine whether to add a partition
+        //判断是否添加分区
         if (StringUtils.isNotBlank(partitionRule)) {
             sql.append("\n").append(partitionRule);
         }
 
-        // Bucketing strategy (required)
+        // 分桶策略（必需）
         if (StringUtils.isBlank(bucketRule)) {
             sql.append("\nDISTRIBUTED BY HASH(`").append(dbColumnList.get(0).getColName()).append("`) BUCKETS AUTO");
         } else {
             sql.append("\n").append(bucketRule);
         }
 
-        // Table properties (including table comments)
+        // 表属性（含表注释）
         sql.append("\nPROPERTIES (\n");
         sql.append("  \"replication_num\" = \"" + replica + "\"");
         sql.append("\n)");
         sqlList.add(sql.toString());
-        //Table annotation
+        //表注释
         sqlList.add("ALTER TABLE " + tableName + " MODIFY COMMENT '" + tableComment + "'");
         return sqlList;
     }
 
-    // Define a set containing common DORIS reserved keywords (all converted to uppercase for easier comparison)
+    // 定义一个包含常见DORIS保留关键字的集合（全部转换为大写便于比较）
     private static final String[] DORIS_RESERVED_WORDS = {
             "ACCESSIBLE", "ADD", "ALL", "ALTER", "ANALYZE", "AND", "AS", "ASC", "ASENSITIVE",
             "BEFORE", "BETWEEN", "BIGINT", "BINARY", "BLOB", "BOTH", "BY", "CALL", "CASCADE",
@@ -421,11 +568,11 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
     };
 
     /**
-     * Construct a legal DEFAULT clause for Doris (only legal literals are allowed to prevent table creation failure)
+     * 构造 Doris 合法的 DEFAULT 子句（仅允许合法字面量，防止建表失败）
      *
-     * @param dataType field type, such as VARCHAR, INT, DECIMAL(10,2), etc.
-     * @param defaultValue default value, such as 'abc', 0, 1.23, etc.
-     * @return If legal, return the DEFAULT xxx clause, otherwise return an empty string
+     * @param dataType     字段类型，如 VARCHAR、INT、DECIMAL(10,2) 等
+     * @param defaultValue 默认值，如 'abc'、0、1.23 等
+     * @return 若合法则返回 DEFAULT xxx 子句，否则返回空字符串
      */
     public static String buildDorisDefaultClause(String dataType, String defaultValue) {
         if (StringUtils.isBlank(defaultValue) || StringUtils.isBlank(dataType)) {
@@ -438,7 +585,7 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
         boolean isNumeric = def.matches("^-?\\d+(\\.\\d+)?$");
         boolean isQuoted = def.matches("^'.*'$");
 
-        // Default values cannot be added to numeric types other than the following
+        // 非下面的数值类型无法添加默认值
         if (type.matches(".*(TINYINT|SMALLINT|INT|BIGINT|LARGEINT|FLOAT|DOUBLE|DECIMAL|FLOAT|CHAR|VARCHAR|DATE|DATETIME|BOOLEAN).*")) {
             if (!isQuoted && isNumeric) {
                 return " DEFAULT '" + def + "'";
@@ -446,7 +593,7 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
                 return " DEFAULT " + def;
             }
         }
-        return ""; // Other illegal situations are filtered out
+        return ""; // 其他不合法情况过滤掉
     }
 
     public static String escapeReservedKeyword(String colName) {
@@ -464,20 +611,20 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
     public static String generateColumnSQLDORIS(String columnType, String columnLength, String columnScale, int maxLength, int maxScale) {
         StringBuilder sql = new StringBuilder(columnType);
 
-        // Handle length only if it is a type that requires length and number of decimal places
+        // 仅当是需要长度和小数位数的类型时，才处理长度
         if (columnType.equalsIgnoreCase("DECIMAL") || columnType.equalsIgnoreCase("FLOAT")) {
             if (StringUtils.isNotEmpty(columnLength)) {
                 int length = Integer.parseInt(columnLength);
-                // Limit the length to no more than the maximum length
+                // 限制长度不超过最大长度
                 if (length > maxLength) {
                     length = maxLength;
                 }
                 sql.append("(").append(length);
 
-                // If the column type is DECIMAL and the number of decimal places is provided, append the decimal places
+                // 如果列类型是 DECIMAL 并且提供了小数位数，则附加小数位
                 if (columnType.equalsIgnoreCase("DECIMAL") && StringUtils.isNotEmpty(columnScale)) {
                     int scale = Integer.parseInt(columnScale);
-                    // Limit the number of decimal places to the maximum
+                    // 限制小数位数不超过最大值
                     if (scale > maxScale) {
                         scale = maxScale;
                     }
@@ -505,18 +652,70 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
 
     @Override
     public String tables(DbQueryProperty dbQueryProperty) {
+        return tables(dbQueryProperty, false, false);
+    }
+
+    @Override
+    public String tables(DbQueryProperty dbQueryProperty, boolean includeView) {
+        return tables(dbQueryProperty, includeView, false);
+    }
+
+    @Override
+    public String tables(DbQueryProperty dbQueryProperty, boolean includeView, boolean includeColumnCount) {
+        // 关闭统计时不访问字段目录，保持原表列表查询的开销。
+        String columnCountSql = includeColumnCount
+                ? ", (SELECT COUNT(*) FROM sys.columns cols WHERE cols.object_id = tables.object_id) AS " +
+                        "COLUMNCOUNT"
+                : "";
+        String columnCountSql2 = includeColumnCount
+                ? ", (SELECT COUNT(*) FROM sys.columns cols WHERE cols.object_id = objects.object_id) AS " +
+                        "COLUMNCOUNT"
+                : "";
+        if (!includeView) {
+            String schemaName = DatabaseUtil.escapeSingleQuotes(
+                    StringUtils.defaultIfBlank(dbQueryProperty.getSid(), "dbo"));
+            return "select tables.name AS TABLENAME, CAST(ep.value AS NVARCHAR(128)) AS TABLECOMMENT" +
+                    columnCountSql +
+                    " from sys.tables tables LEFT JOIN sys.extended_properties ep ON ep.major_id = " +
+                    "tables.object_id AND " +
+                    "ep.minor_id = 0 AND ep.name = 'MS_Description' where SCHEMA_NAME(tables.schema_id) = '" +
+                    schemaName +
+                    "'";
+        }
+
+        String schemaName = DatabaseUtil.escapeSingleQuotes(
+                StringUtils.defaultIfBlank(dbQueryProperty.getSid(), "dbo"));
+        return "SELECT objects.name AS TABLENAME, CAST(ep.value AS NVARCHAR(4000)) AS TABLECOMMENT" +
+                columnCountSql2 +
+                ", CASE WHEN objects.type = 'V' THEN 'VIEW' ELSE 'TABLE' END AS TABLETYPE FROM sys.objects " +
+                "objects JOIN " +
+                "sys.schemas schemas ON schemas.schema_id = objects.schema_id LEFT JOIN " +
+                "sys.extended_properties ep ON " +
+                "ep.major_id = objects.object_id AND ep.minor_id = 0 AND ep.name = 'MS_Description' WHERE " +
+                "objects.type IN " +
+                "('U', 'V') AND schemas.name = '" +
+                schemaName +
+                "' ORDER BY objects.name";
+    }
+
+    @Override
+    public String table(DbQueryProperty dbQueryProperty, String tableName) {
+        String schemaName = StringUtils.defaultIfBlank(dbQueryProperty.getSid(), "dbo");
         return "select tables.name AS TABLENAME, CAST(ep.value AS NVARCHAR(128)) AS TABLECOMMENT " +
-                "from sys.tables tables LEFT JOIN sys.extended_properties ep ON ep.major_id = tables.object_id AND ep.minor_id = 0";
+                "from sys.tables tables LEFT JOIN sys.extended_properties ep ON ep.major_id = tables.object_id AND ep.minor_id = 0 AND ep.name = 'MS_Description' " +
+                "where tables.name='" + tableName + "' " +
+                "AND SCHEMA_NAME(tables.schema_id) = '" + schemaName + "'"
+                ;
     }
 
     @Override
     public String buildQuerySqlFields(List<DbColumn> columns, String tableName, DbQueryProperty dbQueryProperty) {
-        // If no fields are passed in, * will be used by default to query all fields.
+        // 如果没有传入字段，则默认使用 * 查询所有字段
         if (columns == null || columns.isEmpty()) {
             return "SELECT * FROM " + tableName;
         }
 
-        // Get all field names based on the passed in DbColumn list, separated by commas
+        // 根据传入的 DbColumn 列表获取所有字段名，并用逗号分隔
         String fields = columns.stream()
                 .map(DbColumn::getColName)
                 .collect(Collectors.joining(", "));
@@ -525,44 +724,6 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
         return "SELECT " + fields + " FROM " + getTableName(dbQueryProperty, tableName);
     }
 
-
-    @Override
-    public String count(String sql) {
-        try {
-            net.sf.jsqlparser.statement.Statement statement = CCJSqlParserUtil.parse(sql, parser -> parser.withSquareBracketQuotation(true));
-            if (statement instanceof Select) {
-                Select select = (Select) statement;
-                SelectBody body = select.getSelectBody();
-                if (body instanceof PlainSelect) {
-                    PlainSelect query = (PlainSelect) body;
-                    if (query.getOrderByElements() != null && query.getTop() == null
-                            && query.getOffset() == null && query.getFetch() == null
-                            && query.getForXmlPath() == null) {
-                        // Preserve JDBC parameter positions when ORDER BY contains a placeholder.
-                        if (query.getOrderByElements().stream().anyMatch(order -> order.toString().contains("?"))) {
-                            Top top = new Top();
-                            top.setExpression(new LongValue(100));
-                            top.setPercentage(true);
-                            query.setTop(top);
-                        } else {
-                            query.setOrderByElements(null);
-                        }
-                        return super.count(select.toString());
-                    }
-                } else if (body instanceof SetOperationList) {
-                    SetOperationList query = (SetOperationList) body;
-                    if (query.getOrderByElements() != null && query.getOffset() == null && query.getFetch() == null
-                            && query.getOrderByElements().stream().noneMatch(order -> order.toString().contains("?"))) {
-                        query.setOrderByElements(null);
-                        return super.count(select.toString());
-                    }
-                }
-            }
-        } catch (JSQLParserException ignored) {
-            // Preserve the existing path for SQL outside the parser's supported syntax.
-        }
-        return super.count(sql);
-    }
 
     private static String getOrderByPart(String sql) {
         String loweredString = sql.toLowerCase();
@@ -600,7 +761,7 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
         sql.append("WITH selectTemp AS (SELECT ").append(distinctStr).append("TOP 100 PERCENT ")
                 .append(" ROW_NUMBER() OVER (").append(orderby).append(") as __row_number__, ").append(pagingBuilder)
                 .append(") SELECT * FROM selectTemp WHERE __row_number__ BETWEEN ")
-                //FIX#299: Reason: limit 10 (offset, size) in mysql starts from the 10th (excluding 10); and the BETWEEN used here includes both sides, so it is changed to offset+1
+                //FIX#299：原因：mysql中limit 10(offset,size) 是从第10开始（不包含10）,；而这里用的BETWEEN是两边都包含，所以改为offset+1
                 .append(offset + 1)
                 .append(" AND ")
                 .append(offset + count).append(" ORDER BY __row_number__");
@@ -622,27 +783,26 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
         int level = dbNameVO == null ? 1 : dbNameVO.getLevel() + 1;
 
         if (level == 1) {
-            // First time: list all databases
+            // 第一次：列出所有数据库
             return "SELECT name AS DBNAME, 2 AS TOTALLEVELS " +
                     "FROM sys.databases " +
                     "WHERE name NOT IN ('master','tempdb','model','msdb') " +
                     "ORDER BY name";
         } else if (level == 2) {
-            // The second time: List all schemas under a database
+            // 第二次：列出某数据库下的所有 schema
             String dbName = dbNameVO.getDbName();
             if (dbName == null || dbName.trim().isEmpty()) {
-                throw new IllegalArgumentException(MessageUtils.messageWithFallback(
-                        "sys.error.database.sqlserver.parent.required",
-                        "SQLServer level=2 requires a parent dbName"));
+                throw new IllegalArgumentException("SQLServer level=2 需要上级 dbName");
             }
-            return "SELECT name AS DBNAME,  2 AS TOTALLEVELS " +
-                    "FROM [" + dbName + "].sys.schemas " +
-                    "WHERE principal_id <> 1 " +
-                    "ORDER BY name";
+            // 隐藏固定角色的内置模式，保留由自定义角色持有的业务模式。
+            return "SELECT s.name AS DBNAME,  2 AS TOTALLEVELS " +
+                    "FROM [" + dbName + "].sys.schemas s " +
+                    "JOIN [" + dbName + "].sys.database_principals p ON s.principal_id = p.principal_id " +
+                    "WHERE s.name NOT IN ('sys','INFORMATION_SCHEMA') AND p.is_fixed_role = 0 " +
+                    "ORDER BY s.name";
         }
 
-        throw new UnsupportedOperationException(MessageUtils.messageWithFallback(
-                "sys.error.database.sqlserver.level.unsupported", "SQLServer supports only levels 1~2"));
+        throw new UnsupportedOperationException("SQLServer 仅支持 1~2 层级");
     }
 
     @Override
@@ -658,9 +818,85 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
     }
 
     @Override
+    public String getInsertOrUpdateSql(DbQueryProperty writerProperty, String tableName, List<String> selectedColumns, List<String> column) {
+        tableName = getTableName(writerProperty, tableName);
+        List<String> valueHolders = new ArrayList<>(column.size());
+        for (int i = 0; i < column.size(); i++) {
+            valueHolders.add("?");
+        }
+        List<String> quotedColumns = new ArrayList<>(column.size());
+        for (String col : column) {
+            quotedColumns.add(quoteIdentifier(col));
+        }
+        String writeDataSqlTemplate = new StringBuilder()
+                .append(onMergeIntoSQLServerDoString(selectedColumns, column))
+                .append("INSERT (")
+                .append(StringUtils.join(quotedColumns, ","))
+                .append(") VALUES(")
+                .append(StringUtils.join(valueHolders, ","))
+                .append(");")
+                .toString();
+        return String.format(writeDataSqlTemplate, tableName);
+    }
+
+    private String onMergeIntoSQLServerDoString(List<String> selectedColumns, List<String> column) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("MERGE INTO %s A ");
+
+        StringBuilder columnValueStr = new StringBuilder();
+        StringBuilder columnStr = new StringBuilder();
+        StringBuilder updateSetStr = new StringBuilder();
+        for (int i = 0; i < column.size(); i++) {
+            if (i != 0) {
+                columnValueStr.append(",");
+                columnStr.append(",");
+            }
+            columnValueStr.append("?");
+            columnStr.append(quoteIdentifier(column.get(i)));
+        }
+
+        Boolean first = true;
+        for (int i = 0; i < column.size(); i++) {
+            if (selectedColumns.contains(column.get(i))) {
+                continue;
+            }
+            if (!first) {
+                updateSetStr.append(",");
+            }
+            String quoted = quoteIdentifier(column.get(i));
+            updateSetStr.append(quoted).append(" = TMP.").append(quoted);
+            if (first) {
+                first = false;
+            }
+        }
+
+        sb.append(" USING ( VALUES (").append(columnValueStr).append(" ) ) AS TMP( ").append(columnStr).append(")");
+
+        sb.append(" ON ");
+        for (int i = 0; i < selectedColumns.size(); i++) {
+            String selectedCol = selectedColumns.get(i);
+            String quoted = quoteIdentifier(selectedCol);
+            if (i != 0) {
+                sb.append(" AND ");
+            }
+            sb.append(" A.").append(quoted);
+            sb.append(" = ");
+            sb.append(" TMP.").append(quoted);
+        }
+
+        sb.append(" WHEN MATCHED THEN UPDATE SET ");
+        sb.append(updateSetStr);
+        sb.append(" WHEN NOT MATCHED THEN ");
+        return sb.toString();
+    }
+
+    @Override
     public RowMapper<DbColumn> columnMapper() {
         return (ResultSet rs, int rowNum) -> {
             DbColumn entity = new DbColumn();
+            if (DatabaseUtil.hasColumn(rs, "TABLENAME")) {
+                entity.setTableName(rs.getString("TABLENAME"));
+            }
             entity.setColName(rs.getString("COLNAME"));
             entity.setDataType(rs.getString("DATATYPE"));
             entity.setDataLength(rs.getString("DATALENGTH"));
@@ -681,6 +917,11 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
             DbTable entity = new DbTable();
             entity.setTableName(rs.getString("TABLENAME"));
             entity.setTableComment(rs.getString("TABLECOMMENT"));
+            // 未开启统计时结果集没有该列；SQL NULL 不能映射成零。
+            if (DatabaseUtil.hasColumn(rs, "COLUMNCOUNT")) {
+                int columnCount = rs.getInt("COLUMNCOUNT");
+                entity.setColumnCount(rs.wasNull() ? null : columnCount);
+            }
             return entity;
         };
     }
@@ -711,7 +952,7 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
             conn = DriverManager.getConnection(trainToJdbcUrl(dbQueryProperty), dbQueryProperty.getUsername(),
                     dbQueryProperty.getPassword());
 
-            // Method 2: Execute a test query (two-factor authentication)
+            // 方法2：执行测试查询（双重验证）
             try (Statement stmt = conn.createStatement();
                  ResultSet rs = stmt.executeQuery("SELECT 1")) {
                 if (rs.next()) {
@@ -720,13 +961,13 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
             }
         } catch (SQLException e) {
             log.error(e.getMessage());
-            throw new DataQueryException("db.error.connection.retry", "Database connection failed, please try again later");
+            throw new DataQueryException("数据库连接失败,稍后重试");
         } finally {
             if (conn != null) {
                 try {
                     conn.close();
                 } catch (SQLException e) {
-                    throw new DataQueryException("db.error.close.connection", "Failed to close database connection");
+                    throw new DataQueryException("关闭数据库连接出错");
                 }
             }
         }
@@ -789,7 +1030,7 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
                     sql.append("BIGINT");
                     break;
                 case "TINYINT":
-                    sql.append("TINYINT");
+                    sql.append("SMALLINT");
                     break;
                 case "DECIMAL":
                     sql.append("DECIMAL");
@@ -827,7 +1068,7 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
 
         if (StringUtils.isNotEmpty(column.getDataDefault())) {
             String defaultSql = "ALTER TABLE " + fullTableName + " ADD CONSTRAINT DF_" + tableName + "_" + column.getColName()
-                    + " DEFAULT " + column.getDataDefault() + " FOR " + column.getColName();
+                    + " DEFAULT " + sqlServerDefaultExpression(column.getDataType(), column.getDataDefault()) + " FOR " + column.getColName();
             sqlList.add(defaultSql);
         }
 
@@ -881,7 +1122,7 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
                     sql.append("BIGINT");
                     break;
                 case "TINYINT":
-                    sql.append("TINYINT");
+                    sql.append("SMALLINT");
                     break;
                 case "DECIMAL":
                     sql.append("DECIMAL");
@@ -915,7 +1156,7 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
             }
 
             if (StringUtils.isNotEmpty(column.getDataDefault())) {
-                sql.append(" DEFAULT ").append(column.getDataDefault());
+                appendSqlServerDefaultClause(sql, columnType, column.getDataDefault());
             }
 
             sqlList.add(sql.toString());
@@ -957,7 +1198,7 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
                     sql.append("BIGINT");
                     break;
                 case "TINYINT":
-                    sql.append("TINYINT");
+                    sql.append("SMALLINT");
                     break;
                 case "DECIMAL":
                     sql.append("DECIMAL");
@@ -991,7 +1232,7 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
             }
 
             if (StringUtils.isNotEmpty(column.getDataDefault())) {
-                sql.append(" DEFAULT ").append(column.getDataDefault());
+                appendSqlServerDefaultClause(sql, columnType, column.getDataDefault());
             }
 
             sqlList.add(sql.toString());
@@ -1007,5 +1248,63 @@ public class SQLServer2008Dialect extends AbstractDbDialect {
         }
 
         return sqlList;
+    }
+
+    protected void appendSqlServerDefaultClause(StringBuilder sql, String dataType, String defaultValue) {
+        if (StringUtils.isBlank(defaultValue)) {
+            return;
+        }
+        sql.append(" DEFAULT ").append(sqlServerDefaultExpression(dataType, defaultValue));
+    }
+
+    protected String sqlServerDefaultExpression(String dataType, String defaultValue) {
+        String def = normalizeDefaultValue(defaultValue);
+        if (StringUtils.isBlank(def)
+                || isQuotedDefault(def)
+                || isSqlServerFunctionDefault(def)
+                || isNumericDefault(def)) {
+            return def;
+        }
+        String type = dataType == null ? "" : dataType.trim().toUpperCase();
+        if (isSqlServerStringOrTemporalType(type)) {
+            return "'" + DatabaseUtil.escapeSingleQuotes(def) + "'";
+        }
+        return def;
+    }
+
+    private String normalizeDefaultValue(String defaultValue) {
+        String def = defaultValue == null ? "" : defaultValue.trim();
+        while (def.length() >= 2 && def.startsWith("(") && def.endsWith(")")) {
+            def = def.substring(1, def.length() - 1).trim();
+        }
+        return def;
+    }
+
+    private boolean isQuotedDefault(String defaultValue) {
+        return defaultValue.length() >= 2 && defaultValue.startsWith("'") && defaultValue.endsWith("'");
+    }
+
+    private boolean isNumericDefault(String defaultValue) {
+        return defaultValue.matches("^-?\\d+(\\.\\d+)?$");
+    }
+
+    private boolean isSqlServerFunctionDefault(String defaultValue) {
+        String def = defaultValue.trim().toUpperCase();
+        return "CURRENT_TIMESTAMP".equals(def)
+                || "GETDATE()".equals(def)
+                || "SYSDATETIME()".equals(def)
+                || "NEWID()".equals(def)
+                || "USER_NAME()".equals(def)
+                || "CONVERT(DATE, GETDATE())".equals(def)
+                || "CONVERT(TIME, GETDATE())".equals(def)
+                || "NULL".equals(def)
+                || isDefaultFunctionExpression(def);
+    }
+
+    private boolean isSqlServerStringOrTemporalType(String dataType) {
+        return dataType.contains("CHAR")
+                || dataType.contains("TEXT")
+                || dataType.contains("DATE")
+                || dataType.contains("TIME");
     }
 }

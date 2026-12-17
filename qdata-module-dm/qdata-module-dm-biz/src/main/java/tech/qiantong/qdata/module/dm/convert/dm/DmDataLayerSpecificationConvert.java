@@ -24,7 +24,6 @@
 
 package tech.qiantong.qdata.module.dm.convert.dm;
 
-import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
 import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataLayerSpecificationPageReqVO;
@@ -32,8 +31,10 @@ import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataLayerSpecifica
 import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataLayerSpecificationSaveReqVO;
 import tech.qiantong.qdata.module.dm.dal.dataobject.dm.DmDataLayerSpecificationDO;
 
+import java.util.List;
+
 /**
- * Data Warehouse Layer Specification Convert
+ * 数仓分层-规范管理 Convert
  *
  * @author FXB
  * @date 2026-03-24
@@ -43,29 +44,29 @@ public interface DmDataLayerSpecificationConvert {
     DmDataLayerSpecificationConvert INSTANCE = Mappers.getMapper(DmDataLayerSpecificationConvert.class);
 
     /**
-     * Convert PageReqVO to DO
-     * @param dmDataLayerSpecificationPageReqVO Request params
+     * PageReqVO 转换为 DO
+     * @param dmDataLayerSpecificationPageReqVO 请求参数
      * @return DmDataLayerSpecificationDO
      */
      DmDataLayerSpecificationDO convertToDO(DmDataLayerSpecificationPageReqVO dmDataLayerSpecificationPageReqVO);
 
     /**
-     * Convert SaveReqVO to DO
-     * @param dmDataLayerSpecificationSaveReqVO Save request params
+     * SaveReqVO 转换为 DO
+     * @param dmDataLayerSpecificationSaveReqVO 保存请求参数
      * @return DmDataLayerSpecificationDO
      */
      DmDataLayerSpecificationDO convertToDO(DmDataLayerSpecificationSaveReqVO dmDataLayerSpecificationSaveReqVO);
 
     /**
-     * Convert DO to RespVO
-     * @param dmDataLayerSpecificationDO Entity object
+     * DO 转换为 RespVO
+     * @param dmDataLayerSpecificationDO 实体对象
      * @return DmDataLayerSpecificationRespVO
      */
      DmDataLayerSpecificationRespVO convertToRespVO(DmDataLayerSpecificationDO dmDataLayerSpecificationDO);
 
     /**
-     * Convert DO List to RespVO List
-     * @param dmDataLayerSpecificationDOList Entity object list
+     * DOList 转换为 RespVOList
+     * @param dmDataLayerSpecificationDOList 实体对象列表
      * @return List<DmDataLayerSpecificationRespVO>
      */
      List<DmDataLayerSpecificationRespVO> convertToRespVOList(List<DmDataLayerSpecificationDO> dmDataLayerSpecificationDOList);

@@ -34,7 +34,7 @@ import tech.qiantong.qdata.common.core.page.PageParam;
  * @author FXB
  * @date 2025-06-25
  */
-@Schema(description = "Data Integration SQL Template Request VO")
+@Schema(description = "数据集成SQL模版 Request VO")
 @Data
 public class DppEtlSqlTempPageReqVO extends PageParam {
 

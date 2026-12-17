@@ -23,6 +23,7 @@
  */
 
 import { Histogram, Opportunity } from "@element-plus/icons-vue";
+
 import { i18n } from "@/plugins/vueI18n";
 
 export const CHAT_TYPES = [

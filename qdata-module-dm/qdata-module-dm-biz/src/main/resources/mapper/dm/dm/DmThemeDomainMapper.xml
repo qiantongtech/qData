@@ -56,12 +56,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <include refid="selectDmThemeDomainVo"/>
         <where>
             <if test="code != null  and code != ''"> and CODE = #{code}</if>
-            <if test="name != null  and name != ''"> and NAME like concat('%', #{name}, '%')</if>
-            <if test="engName != null  and engName != ''"> and ENG_NAME like concat('%', #{engName}, '%')</if>
+            <if test="name != null  and name != ''"> and NAME like concat(concat('%', #{name}), '%')</if>
+            <if test="engName != null  and engName != ''"> and ENG_NAME like concat(concat('%', #{engName}), '%')</if>
             <if test="parentId != null "> and PARENT_ID = #{parentId}</if>
             <if test="ownerUserId != null "> and OWNER_USER_ID = #{ownerUserId}</if>
             <if test="dataLayerId != null "> and DATA_LAYER_ID = #{dataLayerId}</if>
-            <if test="description != null  and description != ''"> and DESCRIPTION like concat('%', #{description}, '%')</if>
+            <if test="description != null  and description != ''"> and DESCRIPTION like concat(concat('%', #{description}), '%')</if>
             <if test="createTime != null "> and CREATE_TIME = #{createTime}</if>
         </where>
     </select>

@@ -25,7 +25,7 @@
 /* Layout */
 import Layout from '@/layout/index.vue';
 
-// Business classification module public routing
+// 业务分类模块公共路由
 export default [
     {
         path: '/dm/businessCategory/detail',
@@ -37,9 +37,8 @@ export default [
                 component: () => import('@/views/dm/businessCategory/detail/index.vue'),
                 name: 'BusinessLayerDetail',
                 meta: {
-                    title: 'Business Category Details',
-                    activeMenu: '/dm/businessCategory',
-                    lang: 'public.businessCategoryDetail'
+                    title: '业务分类详情',
+                    activeMenu: '/dm/businessCategory'
                 }
             },
         ]

@@ -50,32 +50,6 @@ export function getDppEtlTaskInstance(id) {
   })
 }
 
-// Added data integration task instance
-export function addDppEtlTaskInstance(data) {
-  return request({
-    url: '/dpp/etlTaskInstance',
-    method: 'post',
-    data: data
-  })
-}
-
-// Modify data integration task instance
-export function updateDppEtlTaskInstance(data) {
-  return request({
-    url: '/dpp/etlTaskInstance',
-    method: 'put',
-    data: data
-  })
-}
-
-// Delete a data integration task instance
-export function delDppEtlTaskInstance(id) {
-  return request({
-    url: '/dpp/etlTaskInstance/' + id,
-    method: 'delete'
-  })
-}
-
 // Query the list of data integration task instances
 export function listDppEtlTreeList(query) {
   return request({
@@ -93,3 +67,11 @@ export function subNodeList(query) {
   })
 }
 
+// 获取作业实例的平铺汇总日志
+export function getJobLogByTaskInstanceId(query) {
+  return request({
+    url: '/dpp/etlTaskInstance/getJobLogByTaskInstanceId',
+    method: 'get',
+    params: query
+  })
+}

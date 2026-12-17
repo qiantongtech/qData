@@ -29,14 +29,14 @@ import lombok.*;
 import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 /**
- * Data Domain DO - DM_DATA_DOMAIN
+ * 数据域管理 DO 对象 DM_DATA_DOMAIN
  *
  * @author FXB
  * @date 2026-03-24
  */
 @Data
 @TableName(value = "DM_DATA_DOMAIN")
-// Used for auto-increment primary keys in Oracle, PostgreSQL, Kingbase, DB2, H2 databases. Can be omitted for MySQL and similar databases.
+// 用于 Oracle、PostgreSQL、Kingbase、DB2、H2 数据库的主键自增。如果是 MySQL 等数据库，可不写。
 // @KeySequence("DM_DATA_DOMAIN_seq")
 @Builder
 @NoArgsConstructor
@@ -53,57 +53,56 @@ public class DmDataDomainDO extends BaseEntity {
     private Long id;
 
     /**
-     * Name
+     * 名称
      */
     private String name;
 
     /**
-     * English Abbreviation
+     * 英文缩写
      */
     private String engName;
 
     /**
-     * Owner User ID
+     * 负责人ID
      */
     private Long ownerUserId;
 
     /**
-     * Description
+     * 描述
      */
     private String description;
 
     /**
-     * Valid Flag
+     * 是否有效
      */
     private Boolean validFlag;
 
     /**
-     * Delete Flag
+     * 删除标志
      */
     @TableLogic
     private Boolean delFlag;
 
     /**
-     * Owner Name
+     * 负责人名称
      */
     @TableField(exist = false)
     private String ownerUserName;
 
     /**
-     * Owner Contact
+     * 负责人联系方式
      */
     @TableField(exist = false)
     private String ownerUserPhoneNumber;
-
     /**
-     * Business Category ID
+     * 业务分类id
      */
     @TableField(exist = false)
     private Long businessCategoryId;
 
 
     /**
-     * Count
+     * 统计数量
      */
     @TableField(exist = false)
     private Long num;

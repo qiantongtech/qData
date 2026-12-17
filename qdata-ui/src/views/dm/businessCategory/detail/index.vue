@@ -24,7 +24,7 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <DetailInfo
+    <qt-detail-header
       :show="showSearch"
       :data="businessLayerDetail"
       :header="{
@@ -32,8 +32,8 @@
         nameKey: 'name',
         statusKey: 'validFlag',
         statusOptions: [
-          { label: td('dm.businessCategory.enableText', 'Enable'), value: 'true', color: '#13ce66' },
-          { label: td('dm.businessCategory.disableText', 'Disable'), value: 'false', color: '#ff4949' },
+          { label: '启用', value: 'true', color: '#13ce66' },
+          { label: '禁用', value: 'false', color: '#ff4949' },
         ],
       }"
       :items="detailItems"
@@ -41,10 +41,10 @@
 
     <div class="pagecont-bottom">
       <el-tabs v-model="activeName">
-        <el-tab-pane :label="td('dm.businessCategory.relatedDataDomain', 'Related Data Domain')" name="1">
+        <el-tab-pane label="关联数据域" name="1">
           <asset :businessLayerDetail="businessLayerDetail"></asset>
         </el-tab-pane>
-        <el-tab-pane :label="td('dm.businessCategory.detailInfo', 'Detail Information')" name="2">
+        <el-tab-pane label="详细信息" name="2">
           <info :businessLayerDetail="businessLayerDetail"></info>
         </el-tab-pane>
       </el-tabs>
@@ -53,7 +53,6 @@
 </template>
 
 <script setup name="BusinessLayerDetail">
-import useDefaultLang from "@/composables/useDefaultLang"
 import { getBusinessCategory } from "@/api/dm/businessCategory/businessCategory";
 import { useRoute } from "vue-router";
 import asset from "./asset.vue";
@@ -64,11 +63,8 @@ import {
   toRefs,
   watch,
   computed,
-  getCurrentInstance,
 } from "vue";
 
-const { td } = useDefaultLang();
-const { proxy } = getCurrentInstance();
 const route = useRoute();
 
 const showSearch = ref(true);
@@ -80,20 +76,19 @@ const data = reactive({
 const { businessLayerDetail } = toRefs(data);
 
 const detailItems = computed(() => [
-  { label: td('dm.businessCategory.upperCategory', 'Parent Business Category'), key: "parentName" },
-  { label: td('dm.businessCategory.englishAbbr', 'English Abbreviation'), key: "engName" },
-  { label: td('dm.businessCategory.ownerId', 'Responsible Person'), key: "ownerName" },
+  { label: "上级业务名称", key: "parentName" },
+  { label: "英文简写", key: "engName" },
+  { label: "负责人", key: "ownerName" },
   {
-    label: td('common.texts.description', 'Description'),
+    label: "描述",
     key: "description",
     span: 24,
     ellipsisClass: "ellipsis-2",
     className: "mt2 mb2",
   },
-  { label: td('common.texts.createdBy', 'Created By'), key: "createBy" },
-  { label: td('common.texts.createdTime', 'Created Time'), key: "createTime" },
-  { label: td('common.texts.updatedTime', 'Updated Time'), key: "updateTime" },
-  { label: td('common.texts.remark', 'Remark'), key: "remark", span: 24 },
+  { label: "创建人", key: "createBy" },
+  { label: "创建时间", key: "createTime" },
+  { label: "更新时间", key: "updateTime" },
 ]);
 
 function getDetail(id) {
@@ -103,8 +98,10 @@ function getDetail(id) {
 }
 
 watch(
-  [() => route.name, () => route.query.id],
+  () => [route.name, route.query.id],
   ([routeName, newId]) => {
+    // The page is cached by keep-alive. Ignore query ids from other pages,
+    // otherwise a logical-table id is requested as a business-category id.
     if (routeName === "BusinessLayerDetail" && newId) {
       getDetail(newId);
     }

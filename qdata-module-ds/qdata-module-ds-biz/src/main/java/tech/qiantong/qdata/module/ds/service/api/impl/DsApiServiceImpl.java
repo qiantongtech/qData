@@ -38,7 +38,6 @@ import lombok.extern.slf4j.Slf4j;
 import net.sf.jsqlparser.JSQLParserException;
 import net.sf.jsqlparser.expression.*;
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
-import net.sf.jsqlparser.parser.SimpleNode;
 import net.sf.jsqlparser.schema.Column;
 import net.sf.jsqlparser.schema.Table;
 import net.sf.jsqlparser.statement.Statement;
@@ -690,38 +689,36 @@ public class DsApiServiceImpl extends ServiceImpl<DsApiMapper, DsApiDO> implemen
                         plainSelect.getSelectItems().stream().forEach(selectItem -> {
                             selectItem.accept(new SelectItemVisitorAdapter() {
                                 @Override
-                                public void visit(SelectExpressionItem item) {
+                                public void visit(SelectItem item) {
                                     Map<String, String> map = new HashMap<>();
                                     String columnName;
-                                    SimpleNode node = item.getExpression().getASTNode();
-                                    Object value = null;
-                                    if (node != null) {
-                                        value = node.jjtGetValue();
-                                    }
-                                    if (value == null) {
-                                        Alias alias = item.getAlias();
-                                        if (alias != null) {
-                                            columnName = alias.getName();
-                                        } else {
-                                            columnName = String.valueOf(value);
-                                            columnName = columnName.replace("'", "");
-                                            columnName = columnName.replace("\"", "");
-                                            columnName = columnName.replace("`", "");
+                                    Expression expr = item.getExpression();
+
+                                    if (expr instanceof AllColumns || expr instanceof AllTableColumns) {
+                                        List<DbColumn> columns = dbQuery.getTableColumns("", tableName);
+                                        for (DbColumn column : columns) {
+                                            Map<String, String> m = new HashMap<>();
+                                            m.put("tableName", tableName);
+                                            m.put("columnName", column.getColName());
+                                            cols.add(m);
                                         }
-                                    } else if (value instanceof Column) {
-                                        Column column = (Column) value;
+                                        return;
+                                    }
+
+                                    if (expr instanceof Column) {
+                                        Column column = (Column) expr;
                                         columnName = column.getColumnName();
                                         if (item.getAlias() != null) {
                                             map.put("columnAliasName", item.getAlias().getName());
                                         }
-                                    } else if (value instanceof Function) {
-                                        columnName = value.toString();
+                                    } else if (expr instanceof Function) {
+                                        columnName = expr.toString();
+                                    } else if (expr != null) {
+                                        columnName = expr.toString();
+                                    } else if (item.getAlias() != null) {
+                                        columnName = item.getAlias().getName();
                                     } else {
-                                        // Add support for select 'aaa' from table.
-                                        columnName = String.valueOf(value);
-                                        columnName = columnName.replace("'", "");
-                                        columnName = columnName.replace("\"", "");
-                                        columnName = columnName.replace("`", "");
+                                        columnName = "";
                                     }
                                     columnName = columnName.replace("'", "");
                                     columnName = columnName.replace("\"", "");
@@ -729,17 +726,6 @@ public class DsApiServiceImpl extends ServiceImpl<DsApiMapper, DsApiDO> implemen
                                     map.put("tableName", tableName);
                                     map.put("columnName", columnName);
                                     cols.add(map);
-                                }
-
-                                @Override
-                                public void visit(AllColumns allColumns) {
-                                    List<DbColumn> columns = dbQuery.getTableColumns("", tableName);
-                                    for (DbColumn column : columns) {
-                                        Map<String, String> map = new HashMap<>();
-                                        map.put("tableName", tableName);
-                                        map.put("columnName", column.getColName());
-                                        cols.add(map);
-                                    }
                                 }
                             });
                         });
@@ -804,12 +790,49 @@ public class DsApiServiceImpl extends ServiceImpl<DsApiMapper, DsApiDO> implemen
                         plainSelect.getSelectItems().forEach(selectItem -> {
                             selectItem.accept(new SelectItemVisitorAdapter() {
                                 @Override
-                                public void visit(SelectExpressionItem item) {
+                                public void visit(SelectItem item) {
                                     Map<String, String> m = new HashMap<>();
                                     String columnName;
                                     String tableName = "";
 
                                     Expression expr = item.getExpression();
+
+                                    // 处理 SELECT * 或 SELECT t.*
+                                    if (expr instanceof AllColumns) {
+                                        for (Map.Entry<String, String> entry : aliasToTableMap.entrySet()) {
+                                            String fullTableName = entry.getValue();
+                                            String[] parts = fullTableName.split("\\.");
+                                            String dbName = parts.length > 1 ? parts[0] : null;
+                                            String tName = parts.length > 1 ? parts[1] : parts[0];
+                                            List<DbColumn> columns = dbQuery.getTableColumns(dbName, tName);
+                                            for (DbColumn column : columns) {
+                                                Map<String, String> map = new HashMap<>();
+                                                map.put("tableName", fullTableName);
+                                                map.put("columnName", column.getColName());
+                                                cols.add(map);
+                                            }
+                                        }
+                                        return;
+                                    }
+
+                                    if (expr instanceof AllTableColumns) {
+                                        String alias = ((AllTableColumns) expr).getTable().getName();
+                                        if (!aliasToTableMap.containsKey(alias))
+                                            return;
+                                        String fullTableName = aliasToTableMap.get(alias);
+                                        String[] parts = fullTableName.split("\\.");
+                                        String dbName = parts.length > 1 ? parts[0] : null;
+                                        String tName = parts.length > 1 ? parts[1] : parts[0];
+                                        List<DbColumn> columns = dbQuery.getTableColumns(dbName, tName);
+                                        for (DbColumn column : columns) {
+                                            Map<String, String> map = new HashMap<>();
+                                            map.put("tableName", fullTableName);
+                                            map.put("columnName", column.getColName());
+                                            cols.add(map);
+                                        }
+                                        return;
+                                    }
+
                                     if (expr instanceof Column) {
                                         Column column = (Column) expr;
                                         columnName = column.getColumnName();
@@ -826,64 +849,23 @@ public class DsApiServiceImpl extends ServiceImpl<DsApiMapper, DsApiDO> implemen
                                             // Use unknown when the owning table cannot be determined for multi-table or no-FROM queries.
                                             tableName = "unknown";
                                         }
-
-                                        if (item.getAlias() != null) {
-                                            m.put("columnAliasName", item.getAlias().getName());
-                                        }
                                     } else if (expr instanceof Function) {
                                         columnName = expr.toString();
-                                        tableName = columnName;
-                                    } else if (expr instanceof SubSelect) {
-                                        columnName = item.getAlias() != null ? item.getAlias().getName() : "subSelect";
-                                        tableName = columnName;
-                                        m.put("sub", "1");
-                                    } else {
+//                                        tableName = columnName;
+                                    } else if (expr != null) {
                                         columnName = expr.toString().replaceAll("[\"'`]", "");
+                                    } else {
+                                        columnName = "";
+                                    }
+
+                                    if (item.getAlias() != null) {
+                                        m.put("columnAliasName", item.getAlias().getName());
                                     }
 
                                     columnName = columnName.replaceAll("[\"'`]", "");
                                     m.put("tableName", tableName);
                                     m.put("columnName", columnName);
                                     cols.add(m);
-                                }
-
-                                @Override
-                                public void visit(AllTableColumns allTableColumns) {
-                                    String alias = allTableColumns.getTable().getName();
-                                    if (!aliasToTableMap.containsKey(alias))
-                                        return;
-
-                                    String fullTableName = aliasToTableMap.get(alias);
-                                    String[] parts = fullTableName.split("\\.");
-                                    String dbName = parts.length > 1 ? parts[0] : null;
-                                    String tableName = parts.length > 1 ? parts[1] : parts[0];
-
-                                    List<DbColumn> columns = dbQuery.getTableColumns(dbName, tableName);
-                                    for (DbColumn column : columns) {
-                                        Map<String, String> map = new HashMap<>();
-                                        map.put("tableName", fullTableName);
-                                        map.put("columnName", column.getColName());
-                                        cols.add(map);
-                                    }
-                                }
-
-                                @Override
-                                public void visit(AllColumns allColumns) {
-                                    for (Map.Entry<String, String> entry : aliasToTableMap.entrySet()) {
-                                        String alias = entry.getKey();
-                                        String fullTableName = entry.getValue();
-                                        String[] parts = fullTableName.split("\\.");
-                                        String dbName = parts.length > 1 ? parts[0] : null;
-                                        String tableName = parts.length > 1 ? parts[1] : parts[0];
-
-                                        List<DbColumn> columns = dbQuery.getTableColumns(dbName, tableName);
-                                        for (DbColumn column : columns) {
-                                            Map<String, String> map = new HashMap<>();
-                                            map.put("tableName", fullTableName);
-                                            map.put("columnName", column.getColName());
-                                            cols.add(map);
-                                        }
-                                    }
                                 }
                             });
                         });
@@ -910,8 +892,8 @@ public class DsApiServiceImpl extends ServiceImpl<DsApiMapper, DsApiDO> implemen
      * @param cols
      * @param vars
      */
-    void subSelectWhere(SubSelect select, List<Map<String, String>> cols, List<String> vars) {
-        select.getSelectBody().accept(new SelectVisitorAdapter() {
+    void subSelectWhere(ParenthesedSelect select, List<Map<String, String>> cols, List<String> vars) {
+        select.getSelect().getSelectBody().accept(new SelectVisitorAdapter() {
             @Override
             public void visit(PlainSelect plainSelect) {
                 // Store the table name.
@@ -930,8 +912,8 @@ public class DsApiServiceImpl extends ServiceImpl<DsApiMapper, DsApiDO> implemen
                 if (plainSelect.getJoins() != null && plainSelect.getJoins().size() > 0) {
                     for (Join join : plainSelect.getJoins()) {
                         FromItem fromItem = join.getRightItem();
-                        if (fromItem instanceof SubSelect) {
-                            SubSelect subSelect = (SubSelect) fromItem;
+                        if (fromItem instanceof ParenthesedSelect) {
+                            ParenthesedSelect subSelect = (ParenthesedSelect) fromItem;
                             subSelectWhere(subSelect, cols, vars);
                             continue;
                         }

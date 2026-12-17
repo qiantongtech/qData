@@ -1,0 +1,189 @@
+/*
+ * This file is part of qData.
+ *
+ * Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * Use, reproduction, modification, and distribution of this file are
+ * subject to the terms of the LICENSE file in the project root directory.
+ *
+ * For both commercial and non-commercial use, you must comply with the
+ * requirements in LICENSE to retain the qData logo, copyright notices,
+ * license notices, and attribution information. Any removal, concealment,
+ * obscuring, replacement, or modification of such marks or notices requires
+ * a separate commercial license obtained in advance from
+ * Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * When reproducing, modifying, or distributing this file or derivative
+ * source code, you must retain this file header notice in its entirety.
+ *
+ * This notice is a summary of the license terms. The LICENSE file governs
+ * the specific rights and obligations.
+ *
+ * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+ */
+
+/*
+ * 标准列表页内容少时填满主内容区，内容多时随内容自然增高。
+ * 仅覆盖路由主页面中的完整 QtWrap，弹窗、抽屉和紧凑表格沿用原布局。
+ */
+$qt-list-cards: (
+  '.app-main-inner > .app-container > .qt-wrap > .qt-wrap--content.full',
+  '.app-main-inner > .app-container > .el-container > .el-main > .qt-wrap > .qt-wrap--content.full',
+  '.app-main-inner > .app-container > .el-tabs > .el-tabs__content > .el-tab-pane > .qt-wrap > .qt-wrap--content.full',
+  // 模型版本对比页：接入同一 flex 撑满链，使"全部字段"卡片贴合主内容区底部
+  '.app-main-inner > .app-container.stagingIndex'
+);
+
+.main-container:has(#{$qt-list-cards}) {
+  display: flex;
+  flex-direction: column;
+
+  // 非固定导航参与高度分配；固定导航继续使用 AppMain 已有的顶部间距。
+  > :not(.app-main) {
+    flex-shrink: 0;
+  }
+
+  > .app-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0 !important;
+  }
+
+  > .app-main > .app-main-inner {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    min-height: 0;
+    height: auto;
+  }
+
+  .app-main-inner > .app-container {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    margin-block: 15px;
+
+    > .guide-tip {
+      flex-shrink: 0;
+    }
+
+    > .el-container {
+      flex: 1 0 auto;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    > .el-container > .el-main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    > .el-container > :is(.el-aside, .resize-bar) {
+      align-self: stretch;
+      min-height: 0;
+      height: auto;
+      max-height: 100%;
+    }
+
+    > .el-container > .el-aside > .left-tree {
+      min-height: 0;
+      height: 100%;
+      overflow-y: auto;
+    }
+
+    > .el-tabs,
+    > .el-tabs > .el-tabs__content,
+    > .el-tabs > .el-tabs__content > .el-tab-pane {
+      display: flex;
+      flex: 1 0 auto;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    > .el-tabs > .el-tabs__content {
+      overflow: visible;
+    }
+  }
+
+  // 只接续标准列表的布局链，避免影响页面中的弹窗或嵌套表单表格。
+  :is(
+    .app-main-inner > .app-container > .qt-wrap,
+    .app-main-inner > .app-container > .el-container > .el-main > .qt-wrap,
+    .app-main-inner > .app-container > .el-tabs > .el-tabs__content > .el-tab-pane > .qt-wrap
+  ):has(> .qt-wrap--content.full) {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+
+    > .qt-wrap--search {
+      flex-shrink: 0;
+    }
+
+    > .qt-wrap--content.full {
+      display: flex;
+      flex: 1 0 auto;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+
+      > .qt-wrap--actions {
+        flex-shrink: 0;
+      }
+
+      > .qt-wrap--main,
+      > .qt-wrap--main > .qt-table,
+      > .qt-wrap--main > .qt-table > .qt-table--main {
+        display: flex;
+        flex: 1 0 auto;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+      }
+
+      > .qt-wrap--main > .qt-table > .qt-table--main > .el-table,
+      > .qt-wrap--main > .qt-table > .qt-table--main > .el-table > .el-table__inner-wrapper {
+        flex: 0 0 auto;
+        min-height: 0;
+        height: auto !important;
+        max-height: none !important;
+      }
+
+      > .qt-wrap--main > .qt-table > .qt-table--main > .el-table > .el-table__inner-wrapper > .el-table__body-wrapper {
+        flex: 0 0 auto;
+        min-height: 0;
+      }
+
+      // 覆盖列表页旧的 height / max-height 参数，纵向内容交由页面滚动。
+      > .qt-wrap--main > .qt-table > .qt-table--main .el-table__body-wrapper > .el-scrollbar,
+      > .qt-wrap--main > .qt-table > .qt-table--main .el-table__body-wrapper > .el-scrollbar > .el-scrollbar__wrap {
+        height: auto !important;
+        max-height: none !important;
+      }
+
+      > .qt-wrap--main > .qt-table > :is(.pagination-container, .qt-table--pagination):not(.hidden) {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: flex-end;
+        min-height: 48px;
+        height: auto;
+        margin: 0;
+        padding: var(--qt-space-4) 0 0 !important;
+
+        > .el-pagination {
+          position: static;
+          max-width: 100%;
+        }
+      }
+    }
+  }
+}

@@ -24,10 +24,10 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <GuideTip tip-id="dp/dpModel.list" />
+    <qt-guide-tip tip-id="dp/dpModel.list" />
 
     <el-container>
-      <DeptTree
+      <qt-tree
         ref="DeptTreeRef"
         type="model"
         :deptOptions="deptOptions"
@@ -74,7 +74,7 @@
                     :key="dict.value"
                     :command="dict.value"
                   >
-                    <svg-icon :iconClass="getIconClass(dict.value)" />
+                    <qt-svg-icon :iconClass="getIconClass(dict.value)" />
                     <div class="dropdown-info">
                       <div class="dropdown-label">{{ dict.label }}</div>
                       <div class="dropdown-remark">{{ dict.remark }}</div>
@@ -91,7 +91,7 @@
               v-hasPermi="['dp:model:edit']"
               @mousedown="(e) => e.preventDefault()"
             >
-              <svg-icon
+              <qt-svg-icon
                 iconClass="wh"
                 style="font-size: 14px; margin-right: 6px"
                 :class="{
@@ -114,10 +114,8 @@
 
           <qt-table v-bind="tableStore" ref="tableRef">
             <template #status="{ row }">
-              <el-switch
+              <el-switch style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949;"
                 v-model="row.status"
-                active-color="#13ce66"
-                inactive-color="#ff4949"
                 active-value="1"
                 inactive-value="0"
                 @change="(e) => handleStatusChange(row.id, row, e)"
@@ -136,8 +134,7 @@
                 @click="handleUpdate(row)"
                 :disabled="row.status == 1"
                 v-hasPermi="['dp:model:edit']"
-                >{{ td('common.button.update') }}</el-button
-              >
+              >{{ td('common.button.update') }}</el-button>
               <el-button
                 link
                 type="danger"
@@ -146,16 +143,14 @@
                 :disabled="row.status == 1"
                 @click="handleDelete(row)"
                 v-hasPermi="['dp:model:remove']"
-                >{{ td('common.button.delete') }}</el-button
-              >
+              >{{ td('common.button.delete') }}</el-button>
               <el-button
                 link
                 type="primary"
                 icon="view"
                 @click="handleDetail(row)"
                 v-hasPermi="['dp:model:edit']"
-                >{{ td('common.button.details') }}</el-button
-              >
+              >{{ td('common.button.details') }}</el-button>
             </template>
           </qt-table>
         </qt-wrap>
@@ -173,12 +168,17 @@
       <template #header="{ close, titleId, titleClass }">
         <span role="heading" aria-level="2" class="el-dialog__title">
           {{ title }}
-          <el-icon size="20" style="color: #909399; font-size: 16px">
+          <el-icon size="20" style="color: var(--qt-text-secondary); font-size: 16px">
             <InfoFilled />
           </el-icon>
         </span>
       </template>
-      <el-form ref="dpModelRef" :model="form" label-width="80px" :label-position="labelPosition">
+      <el-form
+        ref="dpModelRef"
+        :model="form"
+        label-width="80px"
+        :label-position="labelPosition"
+      >
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('dp.model.detail.chineseName')" prop="modelComment" :label-position="labelPosition">
@@ -205,14 +205,14 @@
           </el-col>
           <el-col :span="12">
             <el-form-item :label="td('common.texts.status')" prop="status" :label-position="labelPosition">
-              <dict-tag :options="dp_model_status" :value="form.status" />
+              <qt-dict-tag :options="dp_model_status" :value="form.status" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('dp.model.detail.createType')" prop="createType" :label-position="labelPosition">
-              <dict-tag
+              <qt-dict-tag
                 :options="dp_model_create_type"
                 :value="form.createType"
               />
@@ -245,7 +245,7 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button size="mini" @click="cancel">{{ td('common.button.close') }}</el-button>
+          <el-button size="default" @click="cancel">{{ td('common.button.close') }}</el-button>
         </div>
       </template>
     </el-dialog>
@@ -271,11 +271,12 @@
     />
   </div>
 </template>
+
 <script setup name="DpModel">
 import useDefaultLang from "@/composables/useDefaultLang"
 import { deptUserTree } from "@/api/system/system/user.js";
 import { deptTreeSelectNoPermi } from "@/api/system/system/user.js";
-import DeptTree from "@/components/DeptTree/index1.vue";
+import QtTree from "@/components/QtTree/index1.vue";
 import MyFormDialog from "@/views/dp/model/components/add.vue";
 import MaterializationDialog from "@/views/dp/model/detail/materialization.vue";
 import { useProjectStore } from "@/store/project/project";
@@ -296,6 +297,7 @@ import {
 import { treeDataLayer } from "@/api/dm/dataLayer/dataLayer.js";
 import { getToken } from "@/utils/auth.js";
 import { formatHierarchyDisplayName } from "../../../utils/dm/utils";
+
 import { ref, reactive, getCurrentInstance } from "vue";
 
 const { td } = useDefaultLang();
@@ -618,7 +620,7 @@ function reset() {
 
 /** Search button operation */
 function handleQuery() {
-  tableRef.value && tableRef.value.getList();
+  tableRef.value?.resetQuery();
 }
 
 /** Reset button operations */
@@ -792,7 +794,7 @@ getDeptTree();
   }
 
   .arrow-icon {
-    transition: transform 0.3s;
+    transition: transform var(--qt-motion-duration);
     &.is-reverse {
       transform: rotate(180deg);
     }
@@ -803,7 +805,7 @@ getDeptTree();
     height: 12px;
     background: currentColor;
     opacity: 0.3;
-    margin: 0 4px 0 12px;
+    margin: 0 var(--qt-space-1) 0 var(--qt-space-3);
   }
 
   .el-button:hover,
@@ -821,19 +823,19 @@ getDeptTree();
   min-width: 140px !important;
 
   .el-dropdown-menu {
-    padding: 4px 0 !important;
+    padding: var(--qt-space-1) 0 !important;
   }
 
   .el-dropdown-menu__item {
-    padding: 10px 16px !important;
-    font-size: 14px !important;
+    padding: 10px var(--qt-space-4) !important;
+    font-size: var(--qt-font-size-base) !important;
     line-height: 1.5 !important;
     display: flex !important;
     align-items: flex-start !important;
     justify-content: flex-start !important;
 
     .svg-icon {
-      margin-right: 12px !important;
+      margin-right: var(--qt-space-3) !important;
       font-size: 18px !important;
       margin-top: 2px;
     }
@@ -846,8 +848,8 @@ getDeptTree();
     }
 
     .dropdown-label {
-      color: #333;
-      font-size: 14px;
+      color: var(--qt-text-primary);
+      font-size: var(--qt-font-size-base);
     }
 
     .dropdown-remark {

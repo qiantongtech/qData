@@ -24,11 +24,14 @@
 
 import axios from 'axios'
 import { ElNotification, ElMessageBox, ElMessage, ElLoading } from 'element-plus'
+
 import { getToken } from '@/utils/auth'
 import errorCode from '@/utils/errorCode'
 import { tansParams, blobValidate } from '@/utils/anivia.js'
 import cache from '@/plugins/cache'
+
 import { saveAs } from 'file-saver'
+
 import useUserStore from '@/store/system/user'
 import { i18n } from '@/plugins/vueI18n'
 import { getStoredLang } from '@/store/system/locale'
@@ -239,7 +242,6 @@ export function download2(url, params, filename, config) {
     downloadLoadingInstance.close();
   });
 }
-
 
 export default service
 

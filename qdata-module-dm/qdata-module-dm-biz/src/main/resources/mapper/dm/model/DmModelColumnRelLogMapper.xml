@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  This file is part of qData.
+
+  Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+
+  Use, reproduction, modification, and distribution of this file are
+  subject to the terms of the LICENSE file in the project root directory.
+
+  For both commercial and non-commercial use, you must comply with the
+  requirements in LICENSE to retain the qData logo, copyright notices,
+  license notices, and attribution information. Any removal, concealment,
+  obscuring, replacement, or modification of such marks or notices requires
+  a separate commercial license obtained in advance from
+  Jiangsu Qiantong Technology Co., Ltd.
+
+  When reproducing, modifying, or distributing this file or derivative
+  source code, you must retain this file header notice in its entirety.
+
+  This notice is a summary of the license terms. The LICENSE file governs
+  the specific rights and obligations.
+
+  Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+-->
+
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tech.qiantong.qdata.module.dm.dal.mapper.model.DmModelColumnRelLogMapper">
+
+    <resultMap type="DmModelColumnRelLogDO" id="DmModelColumnRelLogResult">
+        <result property="id"    column="ID"    />
+        <result property="modelId"    column="MODEL_ID"    />
+        <result property="modelVersion"    column="MODEL_VERSION"    />
+        <result property="columnId"    column="COLUMN_ID"    />
+        <result property="columnVersion"    column="COLUMN_VERSION"    />
+        <result property="validFlag"    column="VALID_FLAG"    />
+        <result property="delFlag"    column="DEL_FLAG"    />
+        <result property="createBy"    column="CREATE_BY"    />
+        <result property="creatorId"    column="CREATOR_ID"    />
+        <result property="createTime"    column="CREATE_TIME"    />
+        <result property="updateBy"    column="UPDATE_BY"    />
+        <result property="updaterId"    column="UPDATER_ID"    />
+        <result property="updateTime"    column="UPDATE_TIME"    />
+        <result property="description"    column="DESCRIPTION"    />
+        <result property="remark"    column="REMARK"    />
+    </resultMap>
+
+    <sql id="selectDmModelColumnRelLogVo">
+        select ID, MODEL_ID, MODEL_VERSION, COLUMN_ID, COLUMN_VERSION, VALID_FLAG, DEL_FLAG, CREATE_BY, CREATOR_ID, CREATE_TIME, UPDATE_BY, UPDATER_ID, UPDATE_TIME, DESCRIPTION, REMARK from DM_MODEL_COLUMN_REL_LOG
+    </sql>
+
+    <select id="selectDmModelColumnRelLogList" parameterType="DmModelColumnRelLogDO" resultMap="DmModelColumnRelLogResult">
+        <include refid="selectDmModelColumnRelLogVo"/>
+        <where>
+            <if test="modelId != null "> and MODEL_ID = #{modelId}</if>
+            <if test="modelVersion != null "> and MODEL_VERSION = #{modelVersion}</if>
+            <if test="columnId != null  and columnId != ''"> and COLUMN_ID = #{columnId}</if>
+            <if test="columnVersion != null "> and COLUMN_VERSION = #{columnVersion}</if>
+            <if test="createTime != null "> and CREATE_TIME = #{createTime}</if>
+            <if test="description != null  and description != ''"> and DESCRIPTION = #{description}</if>
+        </where>
+    </select>
+
+    <select id="selectDmModelColumnRelLogById" parameterType="Long" resultMap="DmModelColumnRelLogResult">
+        <include refid="selectDmModelColumnRelLogVo"/>
+        where ID = #{id}
+    </select>
+
+    <insert id="insertDmModelColumnRelLog" parameterType="DmModelColumnRelLogDO">
+        insert into DM_MODEL_COLUMN_REL_LOG
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">ID,</if>
+            <if test="modelId != null">MODEL_ID,</if>
+            <if test="modelVersion != null">MODEL_VERSION,</if>
+            <if test="columnId != null">COLUMN_ID,</if>
+            <if test="columnVersion != null">COLUMN_VERSION,</if>
+            <if test="validFlag != null">VALID_FLAG,</if>
+            <if test="delFlag != null">DEL_FLAG,</if>
+            <if test="createBy != null">CREATE_BY,</if>
+            <if test="creatorId != null">CREATOR_ID,</if>
+            <if test="createTime != null">CREATE_TIME,</if>
+            <if test="updateBy != null">UPDATE_BY,</if>
+            <if test="updaterId != null">UPDATER_ID,</if>
+            <if test="updateTime != null">UPDATE_TIME,</if>
+            <if test="description != null">DESCRIPTION,</if>
+            <if test="remark != null">REMARK,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="modelId != null">#{modelId},</if>
+            <if test="modelVersion != null">#{modelVersion},</if>
+            <if test="columnId != null">#{columnId},</if>
+            <if test="columnVersion != null">#{columnVersion},</if>
+            <if test="validFlag != null">#{validFlag},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="creatorId != null">#{creatorId},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updaterId != null">#{updaterId},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="description != null">#{description},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateDmModelColumnRelLog" parameterType="DmModelColumnRelLogDO">
+        update DM_MODEL_COLUMN_REL_LOG
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="modelId != null">MODEL_ID = #{modelId},</if>
+            <if test="modelVersion != null">MODEL_VERSION = #{modelVersion},</if>
+            <if test="columnId != null">COLUMN_ID = #{columnId},</if>
+            <if test="columnVersion != null">COLUMN_VERSION = #{columnVersion},</if>
+            <if test="validFlag != null">VALID_FLAG = #{validFlag},</if>
+            <if test="delFlag != null">DEL_FLAG = #{delFlag},</if>
+            <if test="createBy != null">CREATE_BY = #{createBy},</if>
+            <if test="creatorId != null">CREATOR_ID = #{creatorId},</if>
+            <if test="createTime != null">CREATE_TIME = #{createTime},</if>
+            <if test="updateBy != null">UPDATE_BY = #{updateBy},</if>
+            <if test="updaterId != null">UPDATER_ID = #{updaterId},</if>
+            <if test="updateTime != null">UPDATE_TIME = #{updateTime},</if>
+            <if test="description != null">DESCRIPTION = #{description},</if>
+            <if test="remark != null">REMARK = #{remark},</if>
+        </trim>
+        where ID = #{id}
+    </update>
+
+    <delete id="deleteDmModelColumnRelLogById" parameterType="Long">
+        delete from DM_MODEL_COLUMN_REL_LOG where ID = #{id}
+    </delete>
+
+    <delete id="deleteDmModelColumnRelLogByIds" parameterType="String">
+        delete from DM_MODEL_COLUMN_REL_LOG where ID in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

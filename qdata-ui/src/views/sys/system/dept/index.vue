@@ -24,79 +24,133 @@
 
 <template>
    <div class="app-container" ref="app-container">
-      <div class="pagecont-top" v-show="showSearch">
-         <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true">
-            <el-form-item :label="td('sys.system.dept.deptName')" prop="deptName" :label-position="labelPosition">
-               <el-input v-model="queryParams.deptName" :placeholder="td('sys.system.dept.deptNamePlaceholder')" clearable class="el-form-input-width"
-                  @keyup.enter="handleQuery" />
-            </el-form-item>
-            <el-form-item :label="td('common.texts.status')" prop="status">
-               <el-select v-model="queryParams.status" :placeholder="td('sys.system.dept.deptStatus')" clearable class="el-form-input-width">
-                  <el-option v-for="dict in sys_normal_disable" :key="dict.value" :label="dict.label"
-                     :value="dict.value" />
-               </el-select>
-            </el-form-item>
-            <el-form-item>
-               <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-                  <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-               </el-button>
-               <el-button @click="resetQuery" @mousedown="e => e.preventDefault()">
-                  <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-               </el-button>
-            </el-form-item>
-         </el-form>
-      </div>
-      <div class="pagecont-bottom">
-         <div class="justify-between mb15">
-            <el-row :gutter="10" class="btn-style">
-               <el-col :span="1.5">
-                  <el-button type="primary" plain icon="Plus" @click="handleAdd"
-                     v-hasPermi="['system:dept:add']">{{ td('common.button.add') }}</el-button>
-               </el-col>
-               <el-col :span="1.5">
-                  <el-button type="info" plain icon="Sort" @click="toggleExpandAll">{{ td('common.button.un_fold') }}</el-button>
-               </el-col>
-            </el-row>
-            <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
-         </div>
+      <qt-wrap
+        :columns="tableColumns"
+        :table-ref="listTableRef"
+        v-model:show-search="showSearch"
+        :config="{ actions: { table: { columns: false } } }"
+      >
+        <template #search>
+          <qt-search-bar
+            :params="queryParams"
+            ref="queryRef"
+            :config="{ form: { class: 'btn-style' } }"
+            @query="handleQuery"
+            @reset="resetQuery"
+          >
+            <template #fields>
+              <el-form-item :label="td('sys.system.dept.deptName')" prop="deptName" :label-position="labelPosition">
+                 <el-input
+                   v-model="queryParams.deptName"
+                   :placeholder="td('sys.system.dept.deptNamePlaceholder')"
+                   clearable
+                   class="el-form-input-width"
+                   @keyup.enter="handleQuery"
+                 />
+              </el-form-item>
+              <el-form-item :label="td('common.texts.status')" prop="status">
+                 <el-select
+                   v-model="queryParams.status"
+                   :placeholder="td('sys.system.dept.deptStatus')"
+                   clearable
+                   class="el-form-input-width"
+                 >
+                    <el-option
+                      v-for="dict in sys_normal_disable"
+                      :key="dict.value"
+                      :label="dict.label"
+                      :value="dict.value"
+                    />
+                 </el-select>
+              </el-form-item>
+            </template>
+          </qt-search-bar>
+        </template>
+        <template #actions-data>
+          <el-button
+            type="primary"
+            plain
+            icon="Plus"
+            @click="handleAdd"
+            v-hasPermi="['system:dept:add']"
+          >{{ td('common.button.add') }}</el-button>
+          <el-button
+            type="info"
+            plain
+            icon="Sort"
+            @click="toggleExpandAll"
+          >{{ td('common.button.un_fold') }}</el-button>
+        </template>
+        <qt-table
+          :columns="tableColumns"
+          ref="listTableRef"
+          v-if="refreshTable"
+          height="60vh"
+          :data="deptList"
+          row-key="deptId"
+          :default-expand-all="isExpandAll"
+          :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
+          :refresh="getList"
+          :loading="loading"
+        >
+          <template #actions="scope">
+             <el-button
+               link
+               type="primary"
+               icon="Edit"
+               @click="handleUpdate(scope.row)"
+               v-hasPermi="['system:dept:edit']"
+             >{{ td('common.button.update') }}</el-button>
+             <el-button
+               link
+               type="primary"
+               icon="Plus"
+               @click="handleAdd(scope.row)"
+               v-hasPermi="['system:dept:add']"
+             >{{ td('common.button.add') }}</el-button>
+             <el-button
+               v-if="scope.row.parentId != 0"
+               link
+               type="danger"
+               icon="Delete"
+               @click="handleDelete(scope.row)"
+               v-hasPermi="['system:dept:remove']"
+             >{{ td('common.button.delete') }}</el-button>
+          </template>
 
-         <el-table v-if="refreshTable" height="60vh" v-loading="loading" :data="deptList" row-key="deptId"
-            :default-expand-all="isExpandAll" :tree-props="{ children: 'children', hasChildren: 'hasChildren' }">
-            <el-table-column prop="deptName" :label="td('sys.system.dept.deptName')" :show-overflow-tooltip="true"></el-table-column>
-            <el-table-column prop="orderNum" :label="td('sys.system.dept.sort')"></el-table-column>
-            <el-table-column prop="status" :label="td('common.texts.status')">
-               <template #default="scope">
-                  <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('common.texts.createdTime')" align="center" prop="createTime" width="160">
-               <template #default="scope">
-                  <span>{{ parseTime(scope.row.createTime) }}</span>
-               </template>
-            </el-table-column>
-            <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width" fixed="right" width="240">
-               <template #default="scope">
-                  <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)"
-                     v-hasPermi="['system:dept:edit']">{{ td('common.button.update') }}</el-button>
-                  <el-button link type="primary" icon="Plus" @click="handleAdd(scope.row)"
-                     v-hasPermi="['system:dept:add']">{{ td('common.button.add') }}</el-button>
-                  <el-button v-if="scope.row.parentId != 0" link type="danger" icon="Delete"
-                     @click="handleDelete(scope.row)" v-hasPermi="['system:dept:remove']">{{ td('common.button.delete') }}</el-button>
-               </template>
-            </el-table-column>
-         </el-table>
-      </div>
+          <template #dictStatus="{ row }">
+            <qt-dict-tag :options="sys_normal_disable" :value="row.status" />
+          </template>
+        </qt-table>
+      </qt-wrap>
 
       <!-- Add or modify department dialog box -->
-      <el-dialog :title="title" v-model="open" width="800px" :append-to="$refs['app-container']" draggable
-         destroy-on-close>
-         <el-form ref="deptRef" :model="form" :rules="rules" label-width="80px" :label-position="labelPosition">
+      <el-dialog
+        :title="title"
+        v-model="open"
+        width="800px"
+        :append-to="$refs['app-container']"
+        draggable
+        destroy-on-close
+      >
+         <el-form
+           ref="deptRef"
+           :model="form"
+           :rules="rules"
+           label-width="80px"
+           :label-position="labelPosition"
+         >
             <el-row :gutter="20">
                <el-col :span="24" v-if="form.parentId !== 0">
                   <el-form-item :label="td('sys.system.dept.parentDept')" prop="parentId" :label-position="labelPosition">
-                     <el-tree-select v-model="form.parentId" :data="deptOptions"
-                        :props="{ value: 'deptId', label: 'deptName', children: 'children' }" value-key="deptId"
-                        :placeholder="td('sys.system.dept.selectParentDept')" check-strictly />
+                     <el-tree-select
+                       v-model="form.parentId"
+                       :data="deptOptions"
+                       :props="{ value: 'deptId', label: 'deptName', children: 'children' }"
+                       value-key="deptId"
+                       :placeholder="td('sys.system.dept.selectParentDept')"
+                       check-strictly
+                     />
                   </el-form-item>
                </el-col>
                <el-col :span="12">
@@ -106,7 +160,12 @@
                </el-col>
                <el-col :span="12">
                   <el-form-item :label="td('sys.system.dept.showSort')" prop="orderNum" :label-position="labelPosition">
-                     <el-input-number style="width:100%" v-model="form.orderNum" controls-position="right" :min="0" />
+                     <el-input-number
+                       style="width:100%"
+                       v-model="form.orderNum"
+                       controls-position="right"
+                       :min="0"
+                     />
                   </el-form-item>
                </el-col>
                <el-col :span="12">
@@ -147,6 +206,8 @@
 <script setup name="Dept">
 import useDefaultLang from "@/composables/useDefaultLang";
 import { listDept, getDept, delDept, addDept, updateDept, listDeptExcludeChild } from "@/api/system/system/dept.js";
+
+const listTableRef = ref(null);
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
@@ -288,7 +349,7 @@ function submitForm() {
 
 /** Delete button action */
 function handleDelete(row) {
-   proxy.$modal.confirm(td('sys.system.dept.confirmDelete', { name: row.deptName })).then(function () {
+   proxy.$modal.confirm(td('sys.system.dept.confirmDelete', '', { name: row.deptName })).then(function () {
       return delDept(row.deptId);
    }).then(() => {
       getList();
@@ -297,4 +358,39 @@ function handleDelete(row) {
 }
 
 getList();
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableColumns = computed(() => reactive([
+  {
+    prop: "deptName",
+    label: unref(td)('sys.system.dept.deptName'),
+    showOverflowTooltip: true,
+  },
+  {
+    prop: "orderNum",
+    label: unref(td)('sys.system.dept.sort'),
+  },
+  {
+    columnKey: "status",
+    label: unref(td)('common.texts.status'),
+    slot: "dictStatus",
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 160,
+    date: "{y}-{m}-{d} {h}:{i}:{s}",
+    minWidth: 160,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 </script>

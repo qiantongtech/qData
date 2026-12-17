@@ -23,229 +23,50 @@
 -->
 
 <template>
-  <div class="pagecont-top" v-show="showSearch">
-    <el-form
-      class="btn-style"
-      :model="queryParams"
-      ref="queryRef"
-      v-show="showSearch"
-      :inline="true"
+  <qt-wrap :columns="tableStore.columns" :tableRef="tableRef" :config="{ searchShadow: searchShadow }">
+    <template #search>
+      <qt-search-bar
+        v-bind="searchStore"
+        :params="tableStore.params"
+        @query="handleQuery"
+        @reset="resetQuery"
+      />
+    </template>
+    
+    <template #actions-data>
+      <el-button type="primary" plain icon="Plus" @click="handleAdd">新增</el-button>
+      <el-button type="danger" plain icon="Delete" :disabled="multiple" @click="handleDelete">批量删除</el-button>
+    </template>
 
-    >
-      <el-form-item
-        :label="td('dpp.setting.projectUserRel.roleName')"
-        prop="roleName"
-      >
-        <el-input
-          v-model="queryParams.roleName"
-          :placeholder="td('dpp.setting.projectUserRel.inputRoleName')"
-          clearable
-          class="el-form-input-width"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="td('dpp.setting.projectUserRel.roleKey')"
-        prop="roleKey"
-      >
-        <el-input
-          v-model="queryParams.roleKey"
-          :placeholder="td('dpp.setting.projectUserRel.inputRoleKey')"
-          clearable
-          class="el-form-input-width"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item :label="td('common.texts.status')" prop="status">
-        <el-select
-          v-model="queryParams.status"
-          :placeholder="td('dpp.setting.projectUserRel.roleStatus')"
-          clearable
-          class="el-form-input-width"
-        >
-          <el-option
-            v-for="dict in sys_normal_disable"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item :label="td('common.texts.createdTime')">
-        <el-date-picker
-          class="el-form-input-width"
-          v-model="dateRange"
-          value-format="YYYY-MM-DD"
-          type="daterange"
-          range-separator="-"
-          :start-placeholder="td('common.form.startDatePlaceholder')"
-          :end-placeholder="td('common.form.endDatePlaceholder')"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item>
-        <!-- <el-button type="primary" icon="Search" @click="handleQuery">Search</el-button> -->
-        <el-button
-          plain
-          type="primary"
-          @click="handleQuery"
-          @mousedown="(e) => e.preventDefault()"
-        >
-          <i class="iconfont-mini icon-a-zu22377 mr5"></i
-          >{{ td("common.button.query") }}
-        </el-button>
-        <el-button icon="Refresh" @click="resetQuery">{{
-          td("common.button.reset")
-        }}</el-button>
-      </el-form-item>
-    </el-form>
-  </div>
-  <div class="pagecont-bottom">
-    <div class="justify-between mb15">
-      <el-row :gutter="15" class="btn-style">
-        <el-col :span="1.5">
-          <el-button
-            type="primary"
-            plain
-            icon="Plus"
-            @click="handleAdd"
-            v-hasPermi="['att:project:role:add']"
-            >{{ td("common.button.add") }}</el-button
-          >
-        </el-col>
-
-        <el-col :span="1.5">
-          <el-button
-            type="danger"
-            plain
-            icon="Delete"
-            :disabled="multiple || hasEnabledSelectedRole"
-            @click="handleDelete"
-            v-hasPermi="['att:project:role:remove']"
-            >{{ td("common.button.delete") }}</el-button
-          >
-        </el-col>
-      </el-row>
-      <right-toolbar
-        v-model:showSearch="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </div>
-
-    <!-- tabular data -->
-    <el-table
-      stripe
-      v-loading="loading"
-      :data="roleList"
-      @selection-change="handleSelectionChange"
-    >
-      <el-table-column type="selection" width="55" align="center" />
-      <el-table-column
-        :label="td('common.texts.number')"
-        width="60"
-        prop="roleId"
-        align="center"
-      />
-      <el-table-column
-        :label="td('dpp.setting.projectUserRel.roleName')"
-        prop="roleName"
-        align="center"
-        :show-overflow-tooltip="{ effect: 'light' }"
-      />
-      <el-table-column
-        :label="td('dpp.setting.projectUserRel.roleRemark')"
-        prop="remark"
-        align="center"
-        :show-overflow-tooltip="{ effect: 'light' }"
-        width="250"
-      />
-      <el-table-column
-        :label="td('dpp.setting.projectUserRel.roleKey')"
-        prop="roleKey"
-        align="center"
-        :show-overflow-tooltip="{ effect: 'light' }"
-      />
-      <el-table-column
-        :label="td('dpp.setting.projectUserRel.roleSort')"
-        prop="roleSort"
-        align="center"
-      />
-      <el-table-column
-        :label="td('common.texts.createdBy')"
-        align="center"
-        prop="createBy"
-      >
-        <template #default="scope">
-          {{ scope.row.createBy || "-" }}
-        </template>
-      </el-table-column>
-      <el-table-column
-        :label="td('common.texts.createdTime')"
-        align="center"
-        prop="createTime"
-        width="160"
-      >
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.createTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column :label="td('common.texts.status')" align="center">
-        <template #default="scope">
-          <el-switch
-            v-model="scope.row.status"
-            active-value="0"
-            inactive-value="1"
-            @change="handleStatusChange(scope.row)"
-          ></el-switch>
-        </template>
-      </el-table-column>
-      <el-table-column
-        :label="td('common.texts.operation')"
-        align="center"
-        class-name="small-padding fixed-width"
-        fixed="right"
-        width="240"
-      >
-        <template #default="scope">
-          <el-button
-            link
-            type="primary"
-            icon="Edit"
-            @click="handleUpdate(scope.row)"
-            v-hasPermi="['att:project:role:edit']"
-            v-if="scope.row.roleId !== 1 || scope.row.builtInOrNot"
-            >{{ td("common.button.update") }}</el-button
-          >
-          <el-button
-            link
-            type="danger"
-            icon="Delete"
-            :disabled="scope.row.status === '0'"
-            @click="handleDelete(scope.row)"
-            v-hasPermi="['att:project:role:remove']"
-            v-if="
-              (scope.row.roleId !== 1 && scope.row.roleId !== 3) ||
-              scope.row.builtInOrNot
-            "
-            >{{ td("common.button.delete") }}</el-button
-          >
-        </template>
-      </el-table-column>
-      <template #empty>
-        <div class="emptyBg">
-          <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
-          <p>{{ td('common.noData') }}</p>
-        </div>
+    <qt-table v-bind="tableStore" ref="tableRef">
+      <template #status="{ row }">
+        <el-switch
+          v-model="row.status"
+          active-value="0"
+          inactive-value="1"
+          @change="handleStatusChange(row)"
+        ></el-switch>
       </template>
-    </el-table>
-
-    <pagination
-      v-show="total > 0"
-      :total="total"
-      v-model:page="queryParams.pageNum"
-      v-model:limit="queryParams.pageSize"
-      @pagination="getList"
-    />
-  </div>
+      <template #action="{ row }">
+        <el-button
+          link
+          type="primary"
+          icon="Edit"
+          @click="handleUpdate(row)"
+          v-if="row.roleId !== 1 || row.builtInOrNot"
+          >修改</el-button
+        >
+        <el-button
+          link
+          type="danger"
+          icon="Delete"
+          @click="handleDelete(row)"
+          v-if="(row.roleId !== 1 && row.roleId !== 3) || row.builtInOrNot"
+          >删除</el-button
+        >
+      </template>
+    </qt-table>
+  </qt-wrap>
 
   <!-- Add or modify role configuration dialog box -->
   <el-dialog
@@ -256,48 +77,36 @@
     draggable
     destroy-on-close
   >
-    <el-form ref="roleRef" :model="form" :rules="rules" label-width="100px" :label-position="labelPosition">
+    <el-form ref="roleRef" :model="form" :rules="rules" label-width="100px">
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item
-            :label="td('dpp.setting.projectUserRel.roleName')"
-            prop="roleName"
-           :label-position="labelPosition">
-            <el-input
-              v-model="form.roleName"
-              :placeholder="td('dpp.setting.projectUserRel.inputRoleName')"
-            />
+          <el-form-item label="角色名称" prop="roleName">
+            <el-input v-model="form.roleName" placeholder="请输入角色名称" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item prop="roleKey" :label-position="labelPosition">
+          <el-form-item prop="roleKey">
             <template #label>
               <span>
                 <el-tooltip
-                  :content="td('dpp.setting.projectUserRel.roleKeyHint')"
+                  content="控制器中定义的权限字符，如：@PreAuthorize(`@ss.hasRole('admin')`)"
                   placement="top"
                 >
                   <!-- <el-icon style="color: #909399;"><InfoFilled /></el-icon> -->
-                  <el-icon style="color: #909399">
-                    <InfoFilled />
-                  </el-icon>
+                  <!--                  <el-icon style="color: #909399">-->
+                  <!--                    <InfoFilled />-->
+                  <!--                  </el-icon>-->
                 </el-tooltip>
-                {{ td("dpp.setting.projectUserRel.roleKey") }}
+                权限字符
               </span>
             </template>
-            <el-input
-              v-model="form.roleKey"
-              :placeholder="td('dpp.setting.projectUserRel.inputRoleKey')"
-            />
+            <el-input v-model="form.roleKey" placeholder="请输入权限字符" />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item
-            :label="td('dpp.setting.projectUserRel.roleSort')"
-            prop="roleSort"
-           :label-position="labelPosition">
+          <el-form-item label="角色顺序" prop="roleSort">
             <el-input-number
               style="width: 100%"
               v-model="form.roleSort"
@@ -307,7 +116,7 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="td('common.texts.status')" :label-position="labelPosition">
+          <el-form-item label="状态">
             <el-radio-group v-model="form.status">
               <el-radio
                 v-for="dict in sys_normal_disable"
@@ -319,23 +128,21 @@
           </el-form-item>
         </el-col>
       </el-row>
-      <el-form-item :label="td('dpp.setting.projectUserRel.menuPermission')" :label-position="labelPosition">
+      <el-form-item label="菜单权限">
         <el-checkbox
           v-model="menuExpand"
           @change="handleCheckedTreeExpand($event, 'menu')"
-          >{{ td("common.button.un_fold") }}</el-checkbox
+          >展开/折叠</el-checkbox
         >
         <el-checkbox
           v-model="menuNodeAll"
           @change="handleCheckedTreeNodeAll($event, 'menu')"
-          >{{ td("common.button.selectAll") }}/{{
-            td("common.button.unselectAll")
-          }}</el-checkbox
+          >全选/全不选</el-checkbox
         >
         <el-checkbox
           v-model="form.menuCheckStrictly"
           @change="handleCheckedTreeConnect($event, 'menu')"
-          >{{ td("common.button.linkParentChild") }}</el-checkbox
+          >父子联动</el-checkbox
         >
         <el-tree
           class="tree-border"
@@ -345,29 +152,29 @@
           node-key="id"
           :default-expanded-keys="expandedKeys"
           :check-strictly="!form.menuCheckStrictly"
-          :empty-text="td('common.button.loading')"
+          empty-text="加载中，请稍候"
           :props="{ label: 'label', children: 'children' }"
         ></el-tree>
       </el-form-item>
-      <el-form-item :label="td('dpp.setting.projectUserRel.roleRemark')" :label-position="labelPosition">
+      <el-form-item label="权限描述">
         <el-input
           v-model="form.remark"
           type="textarea"
+          maxlength="256个字符"
+          show-word-limit
           placeholder="请输入权限描述"
         ></el-input>
       </el-form-item>
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="cancel">{{ td("common.button.cancel") }}</el-button>
+        <el-button @click="cancel">取 消</el-button>
         <el-button
           type="primary"
-          :loading="submitLoading"
-          :disabled="submitLoading"
+          :loading="submitFormLoading"
           @click="submitForm"
-        >{{
-          td("common.button.confirm")
-        }}</el-button>
+          >确 定</el-button
+        >
       </div>
     </template>
   </el-dialog>
@@ -379,14 +186,14 @@
     width="500px"
     append-to-body
   >
-    <el-form :model="form" label-width="80px" :label-position="labelPosition">
-      <el-form-item :label="td('dpp.setting.projectUserRel.roleName')" :label-position="labelPosition">
+    <el-form :model="form" label-width="80px">
+      <el-form-item label="角色名称">
         <el-input v-model="form.roleName" :disabled="true" />
       </el-form-item>
-      <el-form-item :label="td('dpp.setting.projectUserRel.roleKey')" :label-position="labelPosition">
+      <el-form-item label="权限字符">
         <el-input v-model="form.roleKey" :disabled="true" />
       </el-form-item>
-      <el-form-item :label="td('dpp.setting.projectUserRel.dataScope')" :label-position="labelPosition">
+      <el-form-item label="权限范围">
         <el-select v-model="form.dataScope" @change="dataScopeSelectChange">
           <el-option
             v-for="item in dataScopeOptions"
@@ -396,26 +203,21 @@
           ></el-option>
         </el-select>
       </el-form-item>
-      <el-form-item
-        :label="td('dpp.setting.projectUserRel.dataPermission')"
-        v-show="form.dataScope == 2"
-       :label-position="labelPosition">
+      <el-form-item label="数据权限" v-show="form.dataScope == 2">
         <el-checkbox
           v-model="deptExpand"
           @change="handleCheckedTreeExpand($event, 'dept')"
-          >{{ td("common.button.un_fold") }}</el-checkbox
+          >展开/折叠</el-checkbox
         >
         <el-checkbox
           v-model="deptNodeAll"
           @change="handleCheckedTreeNodeAll($event, 'dept')"
-          >{{ td("common.button.selectAll") }}/{{
-            td("common.button.unselectAll")
-          }}</el-checkbox
+          >全选/全不选</el-checkbox
         >
         <el-checkbox
           v-model="form.deptCheckStrictly"
           @change="handleCheckedTreeConnect($event, 'dept')"
-          >{{ td("common.button.linkParentChild") }}</el-checkbox
+          >父子联动</el-checkbox
         >
         <el-tree
           class="tree-border"
@@ -426,7 +228,7 @@
           node-key="id"
           :expanded-keys="expandedKeys"
           :check-strictly="!form.deptCheckStrictly"
-          :empty-text="td('common.button.loading')"
+          empty-text="加载中，请稍候"
           :props="{ label: 'label', children: 'children' }"
         ></el-tree>
       </el-form-item>
@@ -435,15 +237,11 @@
       <div class="dialog-footer">
         <el-button
           type="primary"
-          :loading="dataScopeSubmitLoading"
-          :disabled="dataScopeSubmitLoading"
+          :loading="submitDataScopeLoading"
           @click="submitDataScope"
-        >{{
-          td("common.button.confirm")
-        }}</el-button>
-        <el-button @click="cancelDataScope">{{
-          td("common.button.cancel")
-        }}</el-button>
+          >确 定</el-button
+        >
+        <el-button @click="cancelDataScope">取 消</el-button>
       </div>
     </template>
   </el-dialog>
@@ -459,33 +257,119 @@ import {
   listRole,
   updateRole,
   deptTreeSelect,
-  allocatedUserList,
 } from "@/api/att/projectUserRel/attProjectUserRel.js";
 import {
   roleMenuTreeselectDpp,
   treeselectDpp as menuTreeselect,
 } from "@/api/system/system/menu.js";
 import useUserStore from "@/store/system/user";
-import useDefaultLang from "@/composables/useDefaultLang";
+import { batchDelete, singleDeleteTexts } from "@/utils/batchDelete";
 
-const { td } = useDefaultLang();
+const props = defineProps({
+  searchShadow: {
+    type: Boolean,
+    default: true
+  }
+});
+
 const router = useRouter();
 const { proxy } = getCurrentInstance();
 const { sys_normal_disable } = proxy.useDict("sys_normal_disable");
 const userStore = useUserStore();
-const roleList = ref([]);
+const tableRef = ref(null);
+const tableStore = reactive({
+  config: {
+    sort: true,
+    table: {
+      stripe: true,
+      rowKey: "roleId",
+        searchShadow: true ,
+      defaultSort: { prop: "createTime", order: "descending" },
+      onSelectionChange: handleSelectionChange,
+    },
+  },
+  columns: [
+    { type: "selection", width: 55, align: "center" },
+    { label: "编号", width: 60, prop: "roleId", align: "center", sortable: true },
+    { label: "角色名称", prop: "roleName", align: "left", showOverflowTooltip: { effect: "light" } },
+    { label: "权限描述", prop: "remark", align: "left", showOverflowTooltip: { effect: "light" }, width: 250 },
+    { label: "权限字符", prop: "roleKey", align: "center", showOverflowTooltip: { effect: "light" } },
+    { label: "显示顺序", prop: "roleSort", align: "center", sortable: true },
+    { label: "状态", prop: "status", align: "center", slot: "status" },
+    { label: "创建人", align: "center", prop: "createBy" },
+    { label: "创建时间", align: "center", prop: "createTime", width: 160, sortable: true, sortableKey: "createTime", date: true },
+    { label: "操作", align: "center", class: "small-padding fixed-width", fixed: "right", width: 240, slot: "action" },
+  ],
+  func: listWrapper,
+  params: {
+    projectId: null,
+    roleName: undefined,
+    roleKey: undefined,
+    status: undefined,
+  },
+});
+
+function listWrapper(params) {
+  const p = { ...params };
+  if (p.createTime && p.createTime.length === 2) {
+    p.beginTime = p.createTime[0];
+    p.endTime = p.createTime[1];
+  }
+  delete p.createTime;
+  
+  return listRole(p).then((res) => {
+    return {
+      data: res
+    };
+  });
+}
+
+const searchStore = reactive({
+  items: [
+    {
+      label: "角色名称",
+      prop: "roleName",
+      component: {
+        is: "input",
+        placeholder: "请输入角色名称",
+      },
+    },
+    {
+      label: "权限字符",
+      prop: "roleKey",
+      component: {
+        is: "input",
+        placeholder: "请输入权限字符",
+      },
+    },
+    {
+      label: "状态",
+      prop: "status",
+      component: {
+        is: "select",
+        placeholder: "角色状态",
+        options: sys_normal_disable,
+      },
+    },
+    {
+      label: "创建时间",
+      prop: "createTime",
+      component: {
+        is: "date-picker",
+        type: "daterange",
+        valueFormat: "YYYY-MM-DD",
+        startPlaceholder: "开始日期",
+        endPlaceholder: "结束日期",
+      },
+    },
+  ],
+});
+
 const open = ref(false);
-const loading = ref(true);
-const submitLoading = ref(false);
-const dataScopeSubmitLoading = ref(false);
-const showSearch = ref(true);
 const ids = ref([]);
 const single = ref(true);
 const multiple = ref(true);
-const hasEnabledSelectedRole = ref(false);
-const total = ref(0);
 const title = ref("");
-const dateRange = ref([]);
 const menuOptions = ref([]);
 const menuExpand = ref(false);
 const menuNodeAll = ref(false);
@@ -496,160 +380,90 @@ const openDataScope = ref(false);
 const menuRef = ref(null);
 const deptRef = ref(null);
 const expandedKeys = ref([]);
-const warningRequestOptions = { hideErrorMessage: true };
-
-function showRequestWarning(error) {
-  if (error === "cancel" || error === "close") return;
-  const message = error?.message || error;
-  if (message) {
-    proxy.$modal.msgWarning(message);
-  }
-}
-
+const submitFormLoading = ref(false);
+const submitDataScopeLoading = ref(false);
 /** Data range options*/
-const dataScopeOptions = computed(() => [
-  { value: "1", label: td("dpp.setting.projectUserRel.allDataScope") },
-  { value: "2", label: td("dpp.setting.projectUserRel.customDataScope") },
-  { value: "3", label: td("dpp.setting.projectUserRel.deptDataScope") },
-  { value: "4", label: td("dpp.setting.projectUserRel.deptAndBelowDataScope") },
-  { value: "5", label: td("dpp.setting.projectUserRel.onlySelfDataScope") },
+const dataScopeOptions = ref([
+  { value: "1", label: "全部数据权限" },
+  { value: "2", label: "自定数据权限" },
+  { value: "3", label: "本部门数据权限" },
+  { value: "4", label: "本部门及以下数据权限" },
+  { value: "5", label: "仅本人数据权限" },
 ]);
 
 const data = reactive({
   form: {},
-  queryParams: {
-    pageNum: 1,
-    pageSize: 10,
-    projectId: null,
-    roleName: undefined,
-    roleKey: undefined,
-    status: undefined,
-  },
   rules: {
     roleName: [
-      {
-        required: true,
-        message: td("dpp.setting.projectUserRel.roleNameRequired"),
-        trigger: "blur",
-      },
+      { required: true, message: "角色名称不能为空", trigger: "blur" },
     ],
     roleKey: [
+      { required: true, message: "权限字符不能为空", trigger: "blur" },
       {
-        required: true,
-        message: td("dpp.setting.projectUserRel.roleKeyRequired"),
-        trigger: "blur",
-      },
-      {
-        pattern: /^[a-zA-Z0-9_:]+$/,
-        message: td("dpp.setting.projectUserRel.roleKeyInvalid", "权限字符仅支持字母、数字、下划线和冒号"),
-        trigger: "blur",
-      },
-    ],
-    roleSort: [
-      {
-        required: true,
-        message: td("dpp.setting.projectUserRel.roleSortRequired"),
-        trigger: "blur",
-      },
-      {
-        validator: (_rule, value, callback) => {
-          if (!Number.isInteger(Number(value)) || Number(value) < 0) {
-            callback(new Error(td("dpp.setting.projectUserRel.roleSortInvalid", "显示顺序不合法，请输入非负整数")));
-          } else {
-            callback();
+        validator: (rule, value, callback) => {
+          const val = String(value).trim();
+          // 检测首尾空格
+          if (value !== val) {
+            return callback(
+              new Error("权限字符首部或尾部不能包含空格，请清理。")
+            );
           }
+          callback();
         },
         trigger: "blur",
       },
     ],
+    roleSort: [
+      { required: true, message: "角色顺序不能为空", trigger: "blur" },
+    ],
   },
 });
 
-const { queryParams, form, rules } = toRefs(data);
+const { form, rules } = toRefs(data);
 // Monitor projectId changes in userStore
 watch(
   () => userStore.projectId,
   (newValue, oldValue) => {
     if (newValue !== oldValue) {
-      queryParams.value.projectId = newValue;
-      getList();
+      tableStore.params.projectId = newValue;
+      handleQuery();
     }
   },
   { immediate: true }
 );
+
 /** Query role list */
 function getList() {
-  loading.value = true;
-  if (queryParams.value.projectId) {
-    listRole(proxy.addDateRange(queryParams.value, dateRange.value), warningRequestOptions).then(
-      (response) => {
-        roleList.value = response?.rows || [];
-        total.value = response?.total || 0;
-      }
-    )
-      .catch(showRequestWarning)
-      .finally(() => {
-        loading.value = false;
-      });
-  } else {
-    loading.value = false;
-  }
+  tableRef.value && tableRef.value.getList();
 }
+
+// 暴露 getList 给 qt-wrap 的刷新按钮使用
+defineExpose({
+  getList
+});
 
 /** Search button action */
 function handleQuery() {
-  queryParams.value.pageNum = 1;
-  getList();
+  tableRef.value && tableRef.value.getList();
 }
 
 /** reset button action */
 function resetQuery() {
-  dateRange.value = [];
-  proxy.resetForm("queryRef");
+  tableStore.params.createTime = [];
   handleQuery();
 }
 
 /** Delete button action */
-async function handleDelete(row = {}) {
-  const selectedRoleIds = row.roleId ? [row.roleId] : [...ids.value];
-  let assignedResults = [];
-  try {
-    assignedResults = await Promise.all(
-      selectedRoleIds.map((roleId) =>
-        allocatedUserList({ roleId, pageNum: 1, pageSize: 1 }, warningRequestOptions)
-      )
-    );
-  } catch (error) {
-    showRequestWarning(error);
-    return;
-  }
-  const assignedRoleIds = selectedRoleIds.filter(
-    (_roleId, index) => Number(assignedResults[index]?.total || 0) > 0
-  );
-
-  if (assignedRoleIds.length > 0) {
-    const assignedRoleNames = roleList.value
-      .filter((role) => assignedRoleIds.includes(role.roleId))
-      .map((role) => role.roleName);
-    proxy.$modal.msgWarning(
-      td("dpp.setting.projectUserRel.roleInUseCannotDelete", '', { name: assignedRoleNames.join(", ") || assignedRoleIds.join(", ") })
-    );
-    return;
-  }
-
-  const roleIds = row.roleId || ids.value;
-  proxy.$modal
-    .confirm(
-      td("dpp.setting.projectUserRel.confirmDeleteRole", '是否确认删除角色编号为"{id}"的数据项？', { id: roleIds })
-    )
-    .then(function () {
-      return delRole(roleIds, warningRequestOptions);
-    })
-    .then(() => {
-      getList();
-      proxy.$modal.msgSuccess(td("common.message.deleteSuccess"));
-    })
-    .catch(showRequestWarning);
+// 确认文案与结果提示统一走 @/utils/batchDelete
+function handleDelete(row) {
+  const isSingle = !!row?.roleId;
+  return batchDelete({
+    rows: isSingle ? [{ id: row.roleId }] : ids.value.map((id) => ({ id })),
+    remove: (list) => delRole(list.join(",")),
+    onSuccess: () => getList(),
+    // 单条删除时改用系统统一提示文案
+    texts: isSingle ? singleDeleteTexts("角色", row.roleId) : undefined,
+  });
 }
 
 /** Export button action */
@@ -657,7 +471,7 @@ function handleExport() {
   proxy.download(
     "system/role/export",
     {
-      ...queryParams.value,
+      ...tableStore.params,
     },
     `role_${new Date().getTime()}.xlsx`
   );
@@ -668,35 +482,20 @@ function handleSelectionChange(selection) {
   ids.value = selection.map((item) => item.roleId);
   single.value = selection.length != 1;
   multiple.value = !selection.length;
-  hasEnabledSelectedRole.value = selection.some((item) => item.status === "0");
 }
 
 /** Character status modification */
 function handleStatusChange(row) {
-  let text =
-    row.status === "0"
-      ? td("dpp.setting.projectUserRel.enable", "启用")
-      : td("dpp.setting.projectUserRel.disable", "停用");
+  let text = row.status === "0" ? "启用" : "停用";
   proxy.$modal
-    .confirm(
-      td("dpp.setting.projectUserRel.confirmStatusChange", "确认要") +
-        '"' +
-        text +
-        '"' +
-        row.roleName +
-        '"' +
-        td("dpp.setting.projectUserRel.role", "角色吗?")
-    )
+    .confirm('确认要"' + text + '""' + row.roleName + '"角色吗?')
     .then(function () {
-      return changeRoleStatus(row.roleId, row.status, warningRequestOptions);
+      return changeRoleStatus(row.roleId, row.status);
     })
     .then(() => {
-      proxy.$modal.msgSuccess(
-        text + td("dpp.setting.projectUserRel.success", "成功")
-      );
+      proxy.$modal.msgSuccess(text + "成功");
     })
-    .catch(function (error) {
-      showRequestWarning(error);
+    .catch(function () {
       row.status = row.status === "0" ? "1" : "0";
     });
 }
@@ -717,18 +516,15 @@ function handleCommand(command, row) {
 
 /** Assign users */
 function handleAuthUser(row) {
-  router.push("/system/role-auth/user/" + row.roleId);
+  router.push({ name: "AuthUser", params: { roleId: row.roleId } });
 }
 
 /** Query menu tree structure */
 function getMenuTreeselect() {
-  menuTreeselect(warningRequestOptions)
-    .then((response) => {
-      const menus = response?.data || [];
-      menuOptions.value = menus;
-      expandedKeys.value = menus.map((item) => item.id);
-    })
-    .catch(showRequestWarning);
+  menuTreeselect().then((response) => {
+    menuOptions.value = response.data;
+    expandedKeys.value = response.data.map((item) => item.id);
+  });
 }
 
 /** All department node data */
@@ -771,59 +567,47 @@ function handleAdd() {
   reset();
   getMenuTreeselect();
   open.value = true;
-  title.value = td("dpp.setting.projectUserRel.addRole", "新增角色");
+  title.value = "新增角色";
 }
 
 /** Modify role */
 function handleUpdate(row) {
   reset();
   const roleId = row.roleId || ids.value;
-  const roleMenu = getRoleMenuTreeselect(roleId).catch(() => null);
-  getRole(roleId, warningRequestOptions)
-    .then((response) => {
-      if (!response?.data) return;
-      form.value = response.data;
-      form.value.roleSort = Number(form.value.roleSort);
-      open.value = true;
-      nextTick(() => {
-        roleMenu.then((res) => {
-          if (!res) return;
-          let checkedKeys = res.checkedKeys;
-          checkedKeys.forEach((v) => {
-            nextTick(() => {
-              menuRef.value.setChecked(v, true, false);
-            });
+  const roleMenu = getRoleMenuTreeselect(roleId);
+  getRole(roleId).then((response) => {
+    form.value = response.data;
+    form.value.roleSort = Number(form.value.roleSort);
+    open.value = true;
+    nextTick(() => {
+      roleMenu.then((res) => {
+        let checkedKeys = res.checkedKeys;
+        checkedKeys.forEach((v) => {
+          nextTick(() => {
+            menuRef.value.setChecked(v, true, false);
           });
         });
       });
-      title.value = td("dpp.setting.projectUserRel.editRole", "修改角色");
-    })
-    .catch(showRequestWarning);
+    });
+    title.value = "修改角色";
+  });
 }
 
 /** Query the menu tree structure based on role ID */
 function getRoleMenuTreeselect(roleId) {
-  return roleMenuTreeselectDpp(roleId, warningRequestOptions).then((response) => {
-    const menus = response?.menus || [];
-    menuOptions.value = menus;
-    expandedKeys.value = menus.map((item) => item.id);
+  return roleMenuTreeselectDpp(roleId).then((response) => {
+    menuOptions.value = response.menus;
+    expandedKeys.value = response.menus.map((item) => item.id);
     console.log(expandedKeys.value, "expandedKeys");
-    return { ...response, menus };
-  }).catch((error) => {
-    showRequestWarning(error);
-    throw error;
+    return response;
   });
 }
 
 /** Query department tree structure based on role ID */
 function getDeptTree(roleId) {
-  return deptTreeSelect(roleId, warningRequestOptions).then((response) => {
-    const depts = response?.depts || [];
-    deptOptions.value = depts;
-    return { ...response, depts };
-  }).catch((error) => {
-    showRequestWarning(error);
-    throw error;
+  return deptTreeSelect(roleId).then((response) => {
+    deptOptions.value = response.depts;
+    return response;
   });
 }
 
@@ -872,35 +656,32 @@ function getMenuAllCheckedKeys() {
 
 /** submit button */
 function submitForm() {
-  if (submitLoading.value) return;
   proxy.$refs["roleRef"].validate((valid) => {
     if (valid) {
-      submitLoading.value = true;
+      submitFormLoading.value = true; // Set loading to true
       if (form.value.roleId != undefined) {
         form.value.projectId = userStore.projectId;
         form.value.menuIds = getMenuAllCheckedKeys();
-        updateRole(form.value, warningRequestOptions)
+        updateRole(form.value)
           .then((response) => {
-            proxy.$modal.msgSuccess(td("common.message.editSuccess"));
+            proxy.$modal.msgSuccess("修改成功");
             open.value = false;
             getList();
           })
-          .catch(showRequestWarning)
           .finally(() => {
-            submitLoading.value = false;
+            submitFormLoading.value = false; // Set loading to false
           });
       } else {
         form.value.menuIds = getMenuAllCheckedKeys();
         form.value.projectId = userStore.projectId;
-        addRole(form.value, warningRequestOptions)
+        addRole(form.value)
           .then((response) => {
-            proxy.$modal.msgSuccess(td("common.message.addSuccess"));
+            proxy.$modal.msgSuccess("新增成功");
             open.value = false;
             getList();
           })
-          .catch(showRequestWarning)
           .finally(() => {
-            submitLoading.value = false;
+            submitFormLoading.value = false; // Set loading to false
           });
       }
     }
@@ -923,45 +704,36 @@ function dataScopeSelectChange(value) {
 /** Assign data permission actions */
 function handleDataScope(row) {
   reset();
-  const deptTreeSelect = getDeptTree(row.roleId).catch(() => null);
-  getRole(row.roleId, warningRequestOptions)
-    .then((response) => {
-      if (!response?.data) return;
-      form.value = response.data;
-      openDataScope.value = true;
-      nextTick(() => {
-        deptTreeSelect.then((res) => {
-          if (!res) return;
-          nextTick(() => {
-            if (deptRef.value) {
-              deptRef.value.setCheckedKeys(res.checkedKeys);
-            }
-          });
+  const deptTreeSelect = getDeptTree(row.roleId);
+  getRole(row.roleId).then((response) => {
+    form.value = response.data;
+    openDataScope.value = true;
+    nextTick(() => {
+      deptTreeSelect.then((res) => {
+        nextTick(() => {
+          if (deptRef.value) {
+            deptRef.value.setCheckedKeys(res.checkedKeys);
+          }
         });
       });
-      title.value = td(
-        "dpp.setting.projectUserRel.assignDataScope",
-        "分配数据权限"
-      );
-    })
-    .catch(showRequestWarning);
+    });
+    title.value = "分配数据权限";
+  });
 }
 
 /** Submit button (data permissions) */
 function submitDataScope() {
-  if (dataScopeSubmitLoading.value) return;
   if (form.value.roleId != undefined) {
-    dataScopeSubmitLoading.value = true;
+    submitDataScopeLoading.value = true; // Set loading to true
     form.value.deptIds = getDeptAllCheckedKeys();
-    dataScope(form.value, warningRequestOptions)
+    dataScope(form.value)
       .then((response) => {
-        proxy.$modal.msgSuccess(td("common.message.editSuccess"));
+        proxy.$modal.msgSuccess("修改成功");
         openDataScope.value = false;
         getList();
       })
-      .catch(showRequestWarning)
       .finally(() => {
-        dataScopeSubmitLoading.value = false;
+        submitDataScopeLoading.value = false; // Set loading to false
       });
   }
 }

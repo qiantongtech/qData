@@ -32,35 +32,35 @@ import java.util.List;
 @Data
 public class DatasourceCreaTeTableReqDTO {
 
-    /** Datasource Type */
+    /** 数据源类型 */
     private String datasourceType;
 
-    /** Datasource Config (JSON String) */
+    /** 数据源配置(json字符串) */
     private String datasourceConfig;
 
     /** IP */
     private String ip;
 
-    /** Port */
+    /** 端口号 */
     private Long port;
 
     /**
-     * Database Name
+     * 库名
      */
     private String dbname;
 
     /**
-     * Table Name
+     * 表名
      */
     private String tableName;
 
     /**
-     * Table Comment
+     * 表注释
      */
     private String tableComment;
 
     /**
-     * Table Columns
+     * 表字段
      */
     private List<DbColumn> columnsList;
 }

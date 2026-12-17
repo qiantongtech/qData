@@ -74,7 +74,6 @@ export function rollBack(id) {
   })
 }
 
-
 // Modify records
 export function getDaAssetList(query) {
   return request({

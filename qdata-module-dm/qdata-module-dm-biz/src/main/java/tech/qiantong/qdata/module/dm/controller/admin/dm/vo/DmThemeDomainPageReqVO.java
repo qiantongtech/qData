@@ -29,7 +29,7 @@ import lombok.Data;
 import tech.qiantong.qdata.common.core.page.PageParam;
 
 /**
- * Theme Domain Request VO - DM_THEME_DOMAIN
+ * 主题域管理 Request VO 对象 DM_THEME_DOMAIN
  *
  * @author FXB
  * @date 2026-03-24
@@ -41,8 +41,14 @@ public class DmThemeDomainPageReqVO extends PageParam {
     private static final long serialVersionUID = 1L;
         @Schema(description = "ID", example = "")
         private Long id;
-    @Schema(description = "层级编码", example = "")
+@Schema(description = "主题域业务编码", example = "")
     private String code;
+
+    @Schema(description = "所属数据板块 ID")
+    private Long dataSectionId;
+
+    @Schema(description = "主题域名称、编码或英文缩写关键词")
+    private String keyword;
 
     @Schema(description = "名称", example = "")
     private String name;
@@ -62,7 +68,6 @@ public class DmThemeDomainPageReqVO extends PageParam {
     @Schema(description = "描述", example = "")
     private String description;
 
-
-
-
+    @Schema(description = "是否有效;0：无效，1：有效", example = "")
+    private Boolean validFlag;
 }

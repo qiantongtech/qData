@@ -27,79 +27,82 @@
         <el-row :gutter="15" class="btn-style">
             <el-col :span="1.5">
                 <el-button type="primary" plain @click="handleAdd" @mousedown="(e) => e.preventDefault()">
-                    <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
+                    <i class="iconfont-mini icon-xinzeng mr5"></i>新增
                 </el-button>
             </el-col>
         </el-row>
     </div>
 
-    <!-- table part -->
+    <!-- 表格部分 -->
     <el-table stripe height="300px" v-loading="loading" :data="dpCodeMapList">
-        <el-table-column :label="td('dpp.integration.originalValue', 'Original Value')" :show-overflow-tooltip="{ effect: 'light' }" align="left" prop="originalValue">
+        <el-table-column label="原始值" :show-overflow-tooltip="{ effect: 'light' }" align="left" prop="originalValue">
             <template #default="scope">
                 {{ scope.row.originalValue || '-' }}
             </template>
         </el-table-column>
-        <el-table-column :label="td('dpp.integration.dictName', 'Dictionary Name')" :show-overflow-tooltip="{ effect: 'light' }" align="left" prop="dictName">
+        <el-table-column label="字典名" :show-overflow-tooltip="{ effect: 'light' }" align="left" prop="dictName">
             <template #default="scope">
                 {{ scope.row.dictName || '-' }}
             </template>
         </el-table-column>
-        <el-table-column :label="td('dpp.integration.dictValue', 'Dictionary Value')" :show-overflow-tooltip="{ effect: 'light' }" align="left" prop="dictValue">
+        <el-table-column label="字典值" :show-overflow-tooltip="{ effect: 'light' }" align="left" prop="dictValue">
             <template #default="scope">
                 {{ scope.row.dictValue || '-' }}
             </template>
         </el-table-column>
-        <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width" fixed="right">
+        <el-table-column label="操作" align="center" class-name="small-padding fixed-width" fixed="right">
             <template #default="scope">
                 <!-- Pass the row index when modifying, for subsequent local editing -->
-                <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row, scope.$index)">{{ td('common.button.update') }}</el-button>
-                <el-button link type="danger" icon="Delete" @click="handleDelete(scope.$index)">{{ td('common.button.delete') }}</el-button>
+                <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row, scope.$index)">修改</el-button>
+                <el-button link type="danger" icon="Delete" @click="handleDelete(scope.$index)">删除</el-button>
             </template>
         </el-table-column>
-        <template #empty>
-            <div class="emptyBg">
-                <p>{{ td('common.message.noData', 'No data') }}</p>
-            </div>
-        </template>
+<!--        <template #empty>-->
+<!--            <div class="emptyBg">-->
+<!--                <p>无数据</p>-->
+<!--            </div>-->
+<!--        </template>-->
+      <template #empty>
+        <div class="emptyBg">
+          <img src="@/assets/common/images/empty-state/empty-nodata.png" alt="" />
+          <p>暂无记录</p>
+        </div>
+      </template>
     </el-table>
 
     <!-- Add/modify dialog box -->
     <el-dialog :title="title" v-model="open" :append-to="$refs['app-container']" draggable destroy-on-close>
-        <el-form ref="dpCodeMapRef" :model="form" :rules="rules" label-width="80px" :label-position="labelPosition">
+        <el-form ref="dpCodeMapRef" :model="form" :rules="rules" label-width="80px">
             <el-row :gutter="20">
                 <el-col :span="12">
-                    <el-form-item :label="td('dpp.integration.originalValue', 'Original Value')" prop="originalValue" :label-position="labelPosition">
-                        <el-input v-model="form.originalValue" :placeholder="td('dpp.integration.originalValuePlaceholder', 'Please enter original value')" />
+                    <el-form-item label="原始值" prop="originalValue">
+                        <el-input v-model="form.originalValue" placeholder="请输入原始值" />
                     </el-form-item>
                 </el-col>
                 <el-col :span="12">
-                    <el-form-item :label="td('dpp.integration.dictName', 'Dictionary Name')" prop="dictName" :label-position="labelPosition">
-                        <el-input v-model="form.dictName" :placeholder="td('dpp.integration.dictNamePlaceholder', 'Please enter dictionary name')" />
+                    <el-form-item label="字典名" prop="dictName">
+                        <el-input v-model="form.dictName" placeholder="请输入字典名" />
                     </el-form-item>
                 </el-col>
             </el-row>
             <el-row :gutter="20">
                 <el-col :span="12">
-                    <el-form-item :label="td('dpp.integration.dictValue', 'Dictionary Value')" prop="dictValue" :label-position="labelPosition">
-                        <el-input v-model="form.dictValue" :placeholder="td('dpp.integration.dictValuePlaceholder', 'Code value')" />
+                    <el-form-item label="字典值" prop="dictValue">
+                        <el-input v-model="form.dictValue" placeholder="代码值" />
                     </el-form-item>
                 </el-col>
             </el-row>
         </el-form>
         <template #footer>
             <div class="dialog-footer">
-                <el-button size="mini" @click="cancel">{{ td('common.button.cancel') }}</el-button>
-                <el-button type="primary" size="mini" @click="submitForm">{{ td('common.button.confirm') }}</el-button>
+                <el-button @click="cancel">取 消</el-button>
+                <el-button type="primary" @click="submitForm">确 定</el-button>
             </div>
         </template>
     </el-dialog>
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
-
-const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
 const props = defineProps({
     row: { type: Object, default: () => ({}) },
@@ -120,6 +123,7 @@ watch(
     { deep: true }
 );
 
+
 // Other state variables
 const loading = ref(false);
 const total = ref(dpCodeMapList.value.length);
@@ -134,9 +138,9 @@ const data = reactive({
         dictValue: null,
     },
     rules: {
-        originalValue: [{ required: true, message: td('dpp.integration.originalValueRequired', 'Original value is required'), trigger: 'change' }],
-        dictName: [{ required: true, message: td('dpp.integration.dictNameRequired', 'Code name is required'), trigger: 'change' }],
-        dictValue: [{ required: true, message: td('dpp.integration.dictValueRequired', 'Dictionary value is required'), trigger: 'change' }]
+        originalValue: [{ required: true, message: '原始值不能为空', trigger: 'change' }],
+        dictName: [{ required: true, message: '代码名不能为空', trigger: 'change' }],
+        dictValue: [{ required: true, message: '字典值不能为空', trigger: 'change' }]
     }
 });
 
@@ -153,7 +157,7 @@ function reset() {
 function handleAdd() {
     reset();
     open.value = true;
-    title.value = td('common.button.add');
+    title.value = '新增';
 }
 
 /** Modify button actions */
@@ -162,16 +166,16 @@ function handleUpdate(row, index) {
     form.value = { ...row, index };
     oldOriginalValue.value = row.originalValue;
     open.value = true;
-    title.value = td('common.button.update');
+    title.value = '修改';
 }
 
 /** Delete button action */
 function handleDelete(index) {
-    proxy.$modal.confirm(td('dpp.integration.confirmDeleteData', 'Are you sure to delete this data?'))
+    proxy.$modal.confirm('是否确认删除该数据项？')
         .then(() => {
             dpCodeMapList.value.splice(index, 1);
             total.value = dpCodeMapList.value.length;
-            proxy.$modal.msgSuccess(td('common.message.deleteSuccess'));
+            proxy.$modal.msgSuccess('删除成功');
             emit('dpCodeMapList', dpCodeMapList.value);
         })
         .catch(() => { });
@@ -184,17 +188,17 @@ function submitForm() {
             // Check if originalValue already exists
             const isDuplicate = dpCodeMapList.value.some(item => item.originalValue === form.value.originalValue);
             if (!(oldOriginalValue.value !== null && oldOriginalValue.value === form.value.originalValue) && isDuplicate) {
-                proxy.$modal.msgWarning(td('dpp.integration.originalValueDuplicate', 'Original value already exists, cannot add'));
+                proxy.$modal.msgWarning('原始值已存在，不能新增');
                 return; // Prevent execution from continuing
             }
 
             // If it is a modification operation
             if (form.value.index !== null && form.value.index !== undefined) {
                 dpCodeMapList.value.splice(form.value.index, 1, { ...form.value });
-                proxy.$modal.msgSuccess(td('common.message.editSuccess'));
+                proxy.$modal.msgSuccess('修改成功');
             } else {
                 dpCodeMapList.value.push({ ...form.value });
-                proxy.$modal.msgSuccess(td('common.message.addSuccess'));
+                proxy.$modal.msgSuccess('新增成功');
             }
             emit('dpCodeMapList', dpCodeMapList.value);
 

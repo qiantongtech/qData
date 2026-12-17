@@ -47,7 +47,7 @@ public class DppEtlTaskInstanceLogDetailRespVO {
     @Schema(description = "任务实例状态名称", example = "失败")
     private String statusName;
 
-    @Schema(description = "当前状态：running、success、failed、idle", example = "failed")
+    @Schema(description = "当前状态：waiting、running、success、failed、stopped、idle", example = "failed")
     private String currentStatus;
 
     @Schema(description = "开始时间", example = "2026-07-08 09:28:28")
@@ -61,10 +61,24 @@ public class DppEtlTaskInstanceLogDetailRespVO {
     @Schema(description = "运行时长", example = "2分18秒")
     private String duration;
 
+    @Schema(description = "失败原因，从现有运行日志中提取", example = "NullPointerException")
+    private String errorReason;
+
+    @Schema(description = "失败阶段", example = "节点执行")
+    private String failedStage;
+
+    @Schema(description = "失败节点实例ID", example = "178252803754529")
+    private Long failedNodeInstanceId;
+
+    @Schema(description = "失败节点名称", example = "数据抽取")
+    private String failedNodeName;
+
+    @Schema(description = "完整错误详情，保留异常堆栈")
+    private String errorDetail;
+
     @Schema(description = "格式化日志列表")
     private List<DppEtlTaskInstanceLogLineRespVO> logList;
 
     @Schema(description = "日志")
     private String log;
 }
-

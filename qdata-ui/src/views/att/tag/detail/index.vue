@@ -24,7 +24,7 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <DetailInfo
+    <qt-detail-header
       :show="showSearch"
       :data="AttTagDetail"
       :header="{
@@ -53,7 +53,9 @@
 <script setup name="Tag">
 import useDefaultLang from "@/composables/useDefaultLang";
 import { getAttTag } from "@/api/att/tag/tag.js";
+
 import { useRoute } from "vue-router";
+
 import asset from "@/views/att/tag/detail/asset.vue";
 import info from "@/views/att/tag/detail/info.vue";
 

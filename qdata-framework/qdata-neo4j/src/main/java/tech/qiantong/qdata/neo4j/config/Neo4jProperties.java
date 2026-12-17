@@ -25,20 +25,12 @@
 package tech.qiantong.qdata.neo4j.config;
 
 import lombok.Data;
-import org.neo4j.driver.internal.value.MapValue;
-import org.neo4j.driver.Values;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.core.convert.converter.Converter;
 import org.springframework.stereotype.Component;
-
-import java.util.Map;
 
 /**
  * <P>
- * Purpose:
+ * 用途:
  * </p>
  *
  * @author: FXB

@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  This file is part of qData.
+
+  Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+
+  Use, reproduction, modification, and distribution of this file are
+  subject to the terms of the LICENSE file in the project root directory.
+
+  For both commercial and non-commercial use, you must comply with the
+  requirements in LICENSE to retain the qData logo, copyright notices,
+  license notices, and attribution information. Any removal, concealment,
+  obscuring, replacement, or modification of such marks or notices requires
+  a separate commercial license obtained in advance from
+  Jiangsu Qiantong Technology Co., Ltd.
+
+  When reproducing, modifying, or distributing this file or derivative
+  source code, you must retain this file header notice in its entirety.
+
+  This notice is a summary of the license terms. The LICENSE file governs
+  the specific rights and obligations.
+
+  Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+-->
+
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tech.qiantong.qdata.module.dpp.dal.mapper.etl.DppQualityLogMapper">
+
+    <select id="selectDailyAggByQualityIdWithRange" resultType="java.util.Map">
+        <choose>
+            <!-- MySQL 实现 -->
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                    SELECT DATE_FORMAT(DATE_ADD(DATE(#{startTime}), INTERVAL nums.n DAY), '%Y-%m-%d') AS day,
+                           COALESCE(SUM(e.TOTAL), 0) AS total,
+                           COALESCE(SUM(e.PROBLEM_TOTAL), 0) AS problemTotal
+                    FROM (
+                      SELECT a.n + b.n*10 + c.n*100 + d.n*1000 AS n
+                      FROM (SELECT 0 n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+                            UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) a
+                      CROSS JOIN (SELECT 0 n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+                            UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) b
+                      CROSS JOIN (SELECT 0 n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+                            UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) c
+                      CROSS JOIN (SELECT 0 n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+                            UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) d
+                    ) nums
+                    JOIN (SELECT GREATEST(DATEDIFF(DATE(#{endTime}), DATE(#{startTime})), 0) AS diff) lim
+                      ON lim.diff >= nums.n
+                    LEFT JOIN DPP_QUALITY_LOG q
+                      ON q.QUALITY_ID = #{qualityId}
+                     AND q.START_TIME >= DATE(#{startTime})
+                     AND DATE_ADD(DATE(#{endTime}), INTERVAL 1 DAY) > q.START_TIME
+                     AND DATE(q.START_TIME) = DATE_ADD(DATE(#{startTime}), INTERVAL nums.n DAY)
+                    LEFT JOIN DPP_EVALUATE_LOG e
+                      ON e.TASK_LOG_ID = CAST(q.ID AS CHAR)
+                    GROUP BY day
+                    ORDER BY day
+            </when>
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                WITH date_range AS (
+                    SELECT TO_DATE(#{startTime}, 'YYYY-MM-DD') + LEVEL - 1 AS day
+                    FROM dual
+                    CONNECT BY TO_DATE(#{endTime}, 'YYYY-MM-DD') - TO_DATE(#{startTime}, 'YYYY-MM-DD') + 1 >= LEVEL
+                )
+                SELECT
+                    TO_CHAR(dr.day, 'YYYY-MM-DD') AS day,
+                    NVL(SUM(e.TOTAL), 0) AS total,
+                    NVL(SUM(e.PROBLEM_TOTAL), 0) AS problemTotal
+                FROM date_range dr
+                LEFT JOIN DPP_QUALITY_LOG q
+                       ON TO_CHAR(q.START_TIME, 'YYYY-MM-DD') = TO_CHAR(dr.day, 'YYYY-MM-DD')
+                      AND q.QUALITY_ID = #{qualityId}
+                LEFT JOIN DPP_EVALUATE_LOG e
+                       ON e.TASK_LOG_ID = TO_CHAR(q.ID)
+                GROUP BY TO_CHAR(dr.day, 'YYYY-MM-DD')
+                ORDER BY day
+            </when>
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+				WITH date_range AS (
+					SELECT day::date
+					FROM generate_series(
+						TO_DATE(#{startTime}, 'YYYY-MM-DD'),
+						TO_DATE(#{endTime}, 'YYYY-MM-DD'),
+						'1 day'::interval
+					) AS day
+				)
+				SELECT
+					TO_CHAR(dr.day, 'YYYY-MM-DD') AS day,
+					NVL(SUM(e.TOTAL), 0) AS total,
+					NVL(SUM(e.PROBLEM_TOTAL), 0) AS "problemTotal"
+				FROM date_range dr
+				LEFT JOIN DPP_QUALITY_LOG q
+					   ON TO_CHAR(q.START_TIME, 'YYYY-MM-DD') = TO_CHAR(dr.day, 'YYYY-MM-DD')
+					  AND q.QUALITY_ID = #{qualityId}
+				LEFT JOIN DPP_EVALUATE_LOG e
+					   ON e.TASK_LOG_ID = q.ID::text -- 注意：如果ID是数值，需匹配类型
+				GROUP BY TO_CHAR(dr.day, 'YYYY-MM-DD')
+				ORDER BY day
+            </when>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'gbase8s'">
+                <![CDATA[
+                SELECT
+                    MDY(MONTH(dr.day), DAY(dr.day), YEAR(dr.day)) AS day,
+                    NVL(SUM(e.TOTAL), 0) AS total,
+                    NVL(SUM(e.PROBLEM_TOTAL), 0) AS problemTotal
+                FROM (
+                    SELECT
+                        TODAY - (a.n + b.n * 10 + c.n * 100) AS day
+                    FROM
+                    (SELECT 0 n FROM systables WHERE tabid=1) UNION ALL SELECT 1 FROM systables WHERE tabid=1 UNION ALL SELECT 2 FROM systables WHERE tabid=1 UNION ALL SELECT 3 FROM systables WHERE tabid=1 UNION ALL SELECT 4 FROM systables WHERE tabid=1 UNION ALL SELECT 5 FROM systables WHERE tabid=1 UNION ALL SELECT 6 FROM systables WHERE tabid=1 UNION ALL SELECT 7 FROM systables WHERE tabid=1 UNION ALL SELECT 8 FROM systables WHERE tabid=1 UNION ALL SELECT 9 FROM systables WHERE tabid=1) a
+                    CROSS JOIN
+                    (SELECT 0 n FROM systables WHERE tabid=1) UNION ALL SELECT 1 FROM systables WHERE tabid=1 UNION ALL SELECT 2 FROM systables WHERE tabid=1 UNION ALL SELECT 3 FROM systables WHERE tabid=1 UNION ALL SELECT 4 FROM systables WHERE tabid=1 UNION ALL SELECT 5 FROM systables WHERE tabid=1 UNION ALL SELECT 6 FROM systables WHERE tabid=1 UNION ALL SELECT 7 FROM systables WHERE tabid=1 UNION ALL SELECT 8 FROM systables WHERE tabid=1 UNION ALL SELECT 9 FROM systables WHERE tabid=1) b
+                    CROSS JOIN
+                    (SELECT 0 n FROM systables WHERE tabid=1) UNION ALL SELECT 1 FROM systables WHERE tabid=1 UNION ALL SELECT 2 FROM systables WHERE tabid=1 UNION ALL SELECT 3 FROM systables WHERE tabid=1) c
+                    WHERE TODAY - (a.n + b.n * 10 + c.n * 100) >= TO_DATE(#{startTime})
+                      AND TODAY - (a.n + b.n * 10 + c.n * 100) <= TO_DATE(#{endTime})
+                ) dr
+                LEFT JOIN DPP_QUALITY_LOG q
+                       ON MDY(MONTH(q.START_TIME), DAY(q.START_TIME), YEAR(q.START_TIME)) = MDY(MONTH(dr.day), DAY(dr.day), YEAR(dr.day))
+                      AND q.QUALITY_ID = #{qualityId}
+                LEFT JOIN DPP_EVALUATE_LOG e
+                       ON e.TASK_LOG_ID = CAST(q.ID AS VARCHAR(20))
+                GROUP BY MDY(MONTH(dr.day), DAY(dr.day), YEAR(dr.day))
+                ORDER BY day
+                ]]>
+            </when>
+
+        </choose>
+    </select>
+</mapper>

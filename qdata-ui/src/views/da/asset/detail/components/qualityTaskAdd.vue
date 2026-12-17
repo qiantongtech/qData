@@ -23,7 +23,7 @@
 -->
 
 <template>
-  <!-- Asset quality pop-up window -->
+  <!-- 资产质量的弹窗 -->
   <el-dialog
     v-model="visible"
     :title="title"
@@ -36,67 +36,34 @@
       <!--                <div class="infotop">-->
       <!--                    <div class="main">-->
       <div v-loading="loadingList">
-        <el-form
-          ref="formRef"
-          :model="form"
-          label-width="100px"
-          :disabled="route.query.info"
-          :label-position="labelPosition"
-        >
-          <el-form-item
-            :label="td('da.qualityTask.responsiblePerson')"
-            prop="contactId"
-            :rules="[
-              {
-                required: true,
-                message: td('da.qualityTask.responsiblePersonRequired'),
-                trigger: 'change',
-              },
-            ]"
-          >
-            <el-tree-select
-              v-model="form.contactId"
-              :data="userList"
-              :props="{
-                value: 'userId',
-                label: 'nickName',
-                children: 'children',
-              }"
-              filterable
-              check-strictly
-              :placeholder="td('da.qualityTask.responsiblePersonPlaceholder')"
-              style="width: 100%"
-            />
-          </el-form-item>
-        </el-form>
         <!-- <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true"
-                                 @submit.prevent :label-position="labelPosition">
-                                <el-form-item label="Rule name" prop="name" :label-position="labelPosition">
+                                label-width="75px" @submit.prevent>
+                                <el-form-item label="规则名称" prop="name">
                                     <el-input class="el-form-input-width" v-model="queryParams.name"
-                                        placeholder="Please enter the rule name" clearable @keyup.enter="handleQuery" />
+                                        placeholder="请输入规则名称" clearable @keyup.enter="handleQuery" />
                                 </el-form-item>
-                                <el-form-item label="Quality Dimension" prop="dimensionType" :label-position="labelPosition">
-                                    <el-select v-model="queryParams.dimensionType" placeholder="Please select quality dimension"
+                                <el-form-item label="质量维度" prop="dimensionType">
+                                    <el-select v-model="queryParams.dimensionType" placeholder="请选择质量维度"
                                         style="width: 210px;">
                                         <el-option v-for="dict in att_rule_audit_q_dimension" :key="dict.value"
                                             :label="dict.label" :value="dict.value"></el-option>
                                     </el-select>
                                 </el-form-item>
 
-                                <el-form-item :label="td('common.texts.status')" prop="publishStatus" :label-position="labelPosition">
-                                    <el-select v-model="queryParams.publishStatus" :placeholder="t('common.form.statusPlaceholder')" clearable
+                                <el-form-item label="状态" prop="publishStatus">
+                                    <el-select v-model="queryParams.publishStatus" placeholder="请选择状态" clearable
                                         class="el-form-input-width">
-                                        <el-option label="online" value="online" />
-                                        <el-option label="offline" value="offline" />
+                                        <el-option label="上线" value="online" />
+                                        <el-option label="下线" value="offline" />
                                     </el-select>
                                 </el-form-item>
-                                <el-form-item :label-position="labelPosition">
+                                <el-form-item>
                                     <el-button plain type="primary" @click="handleQuery"
                                         @mousedown="(e) => e.preventDefault()">
-                                        <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ t('common.button.query') }}
+                                        <i class="iconfont-mini icon-a-zu22377 mr5"></i>查询
                                     </el-button>
                                     <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
-                                        <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ t('common.button.reset') }}
+                                        <i class="iconfont-mini icon-a-zu22378 mr5"></i>重置
                                     </el-button>
                                 </el-form-item>
                             </el-form> -->
@@ -108,12 +75,12 @@
                 icon="Plus"
                 @click="openRuleSelector(undefined)"
                 v-if="!route.query.info"
-                >{{ td('common.button.add') }}</el-button
+                >新增</el-button
               >
             </el-col>
             <el-col :span="1.5">
               <el-tooltip
-                :content="td('dpp.asset.detail.quality.getRuleTip')"
+                content="会自动获取资产关联的数据元中的稽查规则"
                 placement="top"
               >
                 <el-button
@@ -121,10 +88,10 @@
                   @click="selectInspectionRule(undefined)"
                   v-if="!route.query.info"
                 >
-                  <el-icon style="margin-right: 4px">
+                  <el-icon style="margin-right: var(--qt-space-1)">
                     <Refresh />
                   </el-icon>
-                  {{ td('dpp.asset.detail.quality.getRule') }}
+                  获取稽查规则
                 </el-button>
               </el-tooltip>
             </el-col>
@@ -132,13 +99,13 @@
         </div>
 
         <el-table stripe height="550px" :data="dppQualityTaskEvaluateSaveReqVO">
-          <el-table-column :label="td('common.texts.number')" type="index" align="left">
+          <el-table-column label="编号" type="index" align="left">
             <template #default="scope">
               {{ scope.row.id || "-" }}
             </template>
           </el-table-column>
           <el-table-column
-            :label="td('dpp.asset.detail.quality.evaluationName')"
+            label="评测名称"
             align="left"
             prop="name"
             :show-overflow-tooltip="{ effect: 'light' }"
@@ -148,7 +115,7 @@
             </template>
           </el-table-column>
           <el-table-column
-            :label="td('dpp.asset.detail.quality.evaluationField')"
+            label="评测字段"
             align="left"
             prop="evaColumn"
             :show-overflow-tooltip="{ effect: 'light' }"
@@ -158,7 +125,7 @@
             </template>
           </el-table-column>
           <el-table-column
-            :label="td('dpp.asset.detail.quality.inspectionRule')"
+            label="稽查规则"
             align="left"
             width="200"
             prop="ruleName"
@@ -169,7 +136,7 @@
             </template>
           </el-table-column>
           <el-table-column
-            :label="td('dpp.asset.detail.quality.ruleDescription')"
+            label="规则描述"
             align="left"
             prop="ruleDescription"
             :show-overflow-tooltip="{ effect: 'light' }"
@@ -179,27 +146,27 @@
             </template>
           </el-table-column>
           <el-table-column
-            :label="td('dpp.asset.detail.quality.qualityDimension')"
+            label="质量维度"
             align="left"
             prop="dimensionType"
             width="100"
             :show-overflow-tooltip="{ effect: 'light' }"
           >
             <template #default="scope">
-              <dict-tag
+              <qt-dict-tag
                 :options="att_rule_audit_q_dimension"
                 :value="scope.row.dimensionType"
               />
             </template>
           </el-table-column>
 
-          <el-table-column :label="td('common.texts.status')" align="left" prop="status" width="80">
+          <el-table-column label="状态" align="left" prop="status" width="80">
             <template #default="scope">
-              {{ scope.row.status == "1" ? td('dpp.asset.detail.quality.online') : td('dpp.asset.detail.quality.offline') }}
+              {{ scope.row.status == "1" ? "上线" : "下线" }}
             </template>
           </el-table-column>
           <el-table-column
-            :label="td('common.texts.operation')"
+            label="操作"
             align="center"
             class-name="small-padding fixed-width"
             fixed="right"
@@ -212,24 +179,30 @@
                 type="primary"
                 icon="view"
                 @click="openRuleDialog(scope.row, scope.$index + 1, true)"
-                >{{ td('dpp.asset.detail.quality.view') }}</el-button
+                >查看</el-button
               >
               <el-button
                 link
                 type="primary"
                 icon="Edit"
                 @click="openRuleDialog(scope.row, scope.$index + 1)"
-                >{{ td('common.button.update') }}</el-button
+                >修改</el-button
               >
               <el-button
                 link
                 type="danger"
                 icon="Delete"
                 @click="handleRuleDelete(scope.$index + 1)"
-                >{{ td('common.button.delete') }}</el-button
+                >删除</el-button
               >
             </template>
           </el-table-column>
+          <template #empty>
+            <div class="emptyBg">
+              <img src="@/assets/common/images/empty-state/empty-nodata.png" alt="" />
+              <p>暂无记录</p>
+            </div>
+          </template>
         </el-table>
         <!--                        </div>-->
         <!--                    </div>-->
@@ -245,20 +218,19 @@
       :tableName="formData?.tableName"
     />
     <template #footer>
-      <el-button @click="handleClose">{{ td('common.button.cancel') }}</el-button>
+      <el-button @click="handleClose">取消</el-button>
       <el-button
         type="primary"
         @click="submitForm"
         :loading="loadingOptions.loading"
       >
-        {{ td('common.button.confirm') }}
+        确定
       </el-button>
     </template>
   </el-dialog>
 </template>
 
 <script setup name="qualityTask">
-import useDefaultLang from "@/composables/useDefaultLang"
 import { ref, reactive, toRefs, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import RuleSelectorDialog from "@/views/da/quality/qualityTask/components/ruleBase.vue";
@@ -274,8 +246,6 @@ const loading = ref(false);
 const showSearch = ref(true);
 import moment from "moment";
 import { getColumnByAssetId } from "@/api/dpp/task/index.js";
-
-const { td } = useDefaultLang();
 let id = route.query.id || "";
 const router = useRouter();
 const {
@@ -299,7 +269,7 @@ function convertAssetToTask(asset) {
   ];
 }
 
-let loadingInstance = ref(null); // Global loading instance
+let loadingInstance = ref(null); // 全局 loading 实例
 let originList = ref([]);
 function getIconByValue(value) {
   const node = treeData.find(
@@ -341,12 +311,12 @@ let deptOptions = ref([]);
 let userList = ref([]);
 let openCron = ref(false);
 const expression = ref("");
-/** Scheduling cycle button operation */
+/** 调度周期按钮操作 */
 function handleShowCron() {
   expression.value = form.value.cycle;
   openCron.value = true;
 }
-/** Return value after confirmation */
+/** 确定后回传值 */
 async function crontabFill(value) {
   form.value.cycle = value;
   await nextTick();
@@ -357,7 +327,7 @@ function getDeptTree() {
     deptOptions.value = proxy.handleTree(response.data, "id", "parentId");
     deptOptions.value = [
       {
-        name: td('dpp.asset.detail.quality.qualityCategory'),
+        name: "数据质量类目",
         value: "",
         id: 0,
         children: deptOptions.value,
@@ -412,7 +382,7 @@ function open(data, row) {
     "YYYYMMDDHHmmss"
   )}`;
   getDeptTree();
-  title.value = row?.id ? td('dpp.asset.detail.quality.editTask') : td('dpp.asset.detail.quality.addTask');
+  title.value = row?.id ? "修改资产质量任务" : "新增资产质量任务";
   console.log("🚀 ~ open ~ row?.nam:", row);
   formData.value = data;
   visible.value = true;
@@ -435,7 +405,7 @@ function renameRuleToRuleConfig(data, obj) {
         try {
           parsedRule = JSON.parse(item.rule || "{}");
         } catch (e) {
-          console.warn(`Failed to parse rule JSON: ${item.rule}`, e);
+          console.warn(`rule JSON 解析失败: ${item.rule}`, e);
         }
 
         const evaColumnStr = col.columnName;
@@ -478,19 +448,19 @@ async function selectInspectionRule() {
 
           let addedCount = 0;
           obj.forEach((newRule) => {
-            // Rule unique identifier
+            // 规则唯一标识
             const key = `${newRule.tableName}_${newRule.evaColumn}_${newRule.ruleName}`;
 
-            // Find if the same rule already exists
+            // 查找是否已存在相同规则
             const existIndex = originList.value.findIndex(
               (r) => `${r.tableName}_${r.evaColumn}_${r.ruleName}` === key
             );
 
             if (existIndex > -1) {
-              // Cover
+              // 覆盖
               originList.value.splice(existIndex, 1, newRule);
             } else {
-              // Append
+              // 追加
               originList.value.push(newRule);
               addedCount++;
             }
@@ -500,15 +470,15 @@ async function selectInspectionRule() {
 
           if (addedCount > 0) {
             ElMessage.success(
-              `${td('dpp.asset.detail.quality.rulesAppended', { count: addedCount, table: item.tableName })}`
+              `已追加 ${addedCount} 条规则，来自表 ${item.tableName}`
             );
           } else {
-            ElMessage.info(`${td('dpp.asset.detail.quality.noNewRules', { table: item.tableName })}`);
+            ElMessage.info(`表 ${item.tableName} 没有新规则追加`);
           }
         }
       } catch (err) {
         console.warn(
-          `Failed to fetch rules: datasourceId=${item.datasourceId}, tableName=${item.tableName}`,
+          `获取规则失败: datasourceId=${item.datasourceId}, tableName=${item.tableName}`,
           err
         );
       }
@@ -544,7 +514,7 @@ function RuleSelectorconfirm(obj, mode) {
   });
 
   if (isDuplicate) {
-    proxy.$message.warning(td('dpp.asset.detail.quality.nameDuplicate'));
+    proxy.$message.warning("评测名称不能重复！");
     return;
   }
 
@@ -564,7 +534,7 @@ async function submitForm() {
   try {
     await formRef.value?.validate();
   } catch (err) {
-    ElMessage.warning(td('dpp.asset.detail.quality.formValidationFailed'));
+    ElMessage.warning("表单校验未通过，请检查必填项！");
     loadingInstance.value = false;
     return;
   }
@@ -575,7 +545,7 @@ async function submitForm() {
         name:
           item.name && item.name.trim()
             ? item.name
-            : `${td('dpp.asset.detail.quality.qualityAsset')}${moment().format("YYYYMMDDHHmmss")}`,
+            : `资产质量${moment().format("YYYYMMDDHHmmss")}`,
       })
     );
 
@@ -593,12 +563,12 @@ async function submitForm() {
             dppQualityTaskEvaluateSaveReqVO.value,
         });
 
-    // response handling
+    // 响应处理
     if (res.code == "200") {
       handleClose();
       emit("submit-success");
     } else {
-      ElMessage.error(res.msg || td('dpp.asset.detail.quality.submitFailed'));
+      ElMessage.warning(res.msg || "提交失败！");
     }
   } catch (err) {
   } finally {
@@ -619,23 +589,21 @@ function getDppQualityTaskinfo(data) {
 
   try {
     const {
-      dppQualityTaskObjSaveReqVO, //object
-      dppQualityTaskEvaluateRespVOS, // rules
+      dppQualityTaskObjSaveReqVO, //对象
+      dppQualityTaskEvaluateRespVOS, // 规则
       ...obj
     } = data;
     originList.value = dppQualityTaskEvaluateRespVOS;
     dppQualityTaskEvaluateSaveReqVO.value = dppQualityTaskEvaluateRespVOS;
     code(dppQualityTaskObjSaveReqVO);
     Object.assign(form.value, obj);
-    const contactId = Number(form.value.contactId);
-    form.value.contactId = contactId > 0 ? contactId : '';
+    form.value.contactId = Number(form.value.contactId);
   } finally {
     loadingInstance.value = false;
   }
 }
 const handleClose = () => {
   formData.value == {};
-  form.value.contactId = '';
   dppQualityTaskEvaluateSaveReqVO.value = [];
   dppQualityTaskObjSaveReqVO.value = [];
   originList.value = [];

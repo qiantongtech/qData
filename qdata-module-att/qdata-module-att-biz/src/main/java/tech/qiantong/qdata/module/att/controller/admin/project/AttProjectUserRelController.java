@@ -187,6 +187,13 @@ public class AttProjectUserRelController extends BaseController {
         return CommonResult.toAjax(attProjectUserRelService.updateUserListAndRoleList(attProjectUserRel));
     }
 
+    @Operation(summary = "校验移除成员后项目是否无成员")
+    @PreAuthorize("@ss.hasPermi('att:projectUserRel:remove')")
+    @GetMapping("/deleteCheck/{ids}")
+    public CommonResult<Boolean> deleteCheck(@PathVariable Long[] ids) {
+        return CommonResult.success(attProjectUserRelService.willRemoveAllMembers(Arrays.asList(ids)));
+    }
+
     @Operation(summary = "删除项目与用户关联关系")
     @PreAuthorize("@ss.hasPermi('att:projectUserRel:remove')")
     @Log(title = "log.op.title.att.project.user.rel", businessType = BusinessType.DELETE)

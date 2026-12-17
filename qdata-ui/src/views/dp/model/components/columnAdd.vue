@@ -23,14 +23,20 @@
 -->
 
 <template>
-  <el-dialog v-model="localVisible" :title="title" draggable destroy-on-close>
+  <el-dialog
+    v-model="localVisible"
+    :title="title"
+    draggable
+    destroy-on-close
+  >
     <el-form
       ref="dpModelRefs"
       :model="form"
       :rules="rules"
       label-width="100px"
       @submit.prevent
-     :label-position="labelPosition">
+      :label-position="labelPosition"
+    >
       <el-row :gutter="20">
         <el-col :span="24">
           <el-form-item :label="td('dp.modelForm.relatedStandard')" prop="dataElemId" :label-position="labelPosition">
@@ -70,7 +76,7 @@
           <el-form-item :label="td('dp.modelForm.dataType')" prop="columnType" :label-position="labelPosition">
             <el-select v-model="form.columnType" :placeholder="td('dp.modelForm.dataTypePlaceholder')">
               <el-option
-                v-for="dict in column_type"
+                v-for="dict in columnTypeOptions"
                 :key="dict.value"
                 :label="dict.label"
                 :value="dict.value"
@@ -96,7 +102,8 @@
                     },
                   ]
             "
-           :label-position="labelPosition">
+            :label-position="labelPosition"
+          >
             <el-input-number
               :step="1"
               step-strictly
@@ -161,8 +168,7 @@
                 v-for="dict in dp_model_column_pk_flag"
                 :key="dict.value"
                 :value="dict.value"
-                >{{ dict.label }}</el-radio
-              >
+              >{{ dict.label }}</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-col>
@@ -176,8 +182,7 @@
                 v-for="dict in dp_model_column_nullable_flag"
                 :key="dict.value"
                 :value="dict.value"
-                >{{ dict.label }}</el-radio
-              >
+              >{{ dict.label }}</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-col>
@@ -195,13 +200,14 @@
 
 <script setup>
 import useDefaultLang from "@/composables/useDefaultLang"
+
 import { defineProps, defineEmits, ref, computed, watch } from "vue";
 
 import { getDpDataElemList } from "@/api/dp/dataElem/dataElem";
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
-const { column_type, dp_model_column_pk_flag, dp_model_column_nullable_flag } =
+const { column_type: columnTypeOptions, dp_model_column_pk_flag, dp_model_column_nullable_flag } =
   proxy.useDict(
     "column_type",
     "dp_model_column_pk_flag",
@@ -263,9 +269,9 @@ const datetimeTypes = ['TIMESTAMP', 'DATETIME'];
 
 const handleDefaultValueInput = (val) => {
   if (intTypes.includes(form.value.columnType)) {
-    form.value.defaultValue = val.replace(/[^\d-]/g, '').replace(/(?!^\-)-/g, '');
+    form.value.defaultValue = val.replace(/[^\d-]/g, '').replace(/(?!^-)-/g, '');
   } else if (decimalTypes.includes(form.value.columnType)) {
-    form.value.defaultValue = val.replace(/[^\d.\-]/g, '').replace(/(\..*)\./g, '$1').replace(/(?!^\-)-/g, '');
+    form.value.defaultValue = val.replace(/[^\d.-]/g, '').replace(/(\..*)\./g, '$1').replace(/(?!^-)-/g, '');
   } else if (dateTypes.includes(form.value.columnType)) {
     form.value.defaultValue = val.replace(/[^\d-]/g, '');
   } else if (datetimeTypes.includes(form.value.columnType)) {

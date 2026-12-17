@@ -42,7 +42,7 @@
         icon="Plus"
         @click="handleAdd()"
         v-hasPermi="[`${permBase}:add`]"
-        >{{ t('common.button.add') }}</el-button
+        >新增</el-button
       >
       <el-button
         type="danger"
@@ -52,7 +52,7 @@
         v-hasPermi="[`${permBase}:remove`]"
         @click="handleDeleteSelected"
       >
-        {{ t('common.button.delete') }}
+        删除
       </el-button>
       <el-button
         class="toggle-expand-all"
@@ -62,7 +62,7 @@
       >
         <svg-icon v-if="defaultExpandAll" icon-class="toggle" />
         <svg-icon v-else icon-class="expand" />
-        <span>{{ defaultExpandAll ? t('common.button.collapse') : t('common.button.expand') }}</span>
+        <span>{{ defaultExpandAll ? "折叠" : "展开" }}</span>
       </el-button>
     </template>
     <qt-table v-bind="tableStore" :key="tableKey" ref="tableRef">
@@ -81,7 +81,7 @@
           icon="Edit"
           @click="handleUpdate(row)"
           v-hasPermi="[`${permBase}:edit`]"
-          >{{ t('common.button.update') }}</el-button
+          >修改</el-button
         >
         <el-button
           link
@@ -89,7 +89,7 @@
           icon="Plus"
           @click="handleAdd(row)"
           v-hasPermi="[`${permBase}:add`]"
-          >{{ t('common.button.add') }}</el-button
+          >新增</el-button
         >
         <el-button
           link
@@ -98,7 +98,7 @@
           @click="handleDelete(row)"
           v-hasPermi="[`${permBase}:remove`]"
           :disabled="row.validFlag"
-          >{{ t('common.button.delete') }}</el-button
+          >删除</el-button
         >
       </template>
     </qt-table>
@@ -106,19 +106,13 @@
 
   <CatEditDialog
     ref="catEditDialogRef"
+    :hide-remark="hideRemark"
     @cancel="onDialogCancel"
     @submit="onDialogSubmit"
   />
 </template>
 
 <script setup>
-import { ref, reactive, toRefs, getCurrentInstance, computed } from "vue";
-import { useI18n } from 'vue-i18n'
-import CatEditDialog from "./catEditDialog.vue";
-
-const { t } = useI18n();
-const { proxy } = getCurrentInstance();
-
 const props = defineProps({
   listFunc: { type: Function, required: true },
   getFunc: { type: Function, required: true },
@@ -126,13 +120,18 @@ const props = defineProps({
   addFunc: { type: Function, required: true },
   updateFunc: { type: Function, required: true },
   batchDelCheckFunc: { type: Function, required: false },
-  nameLabel: { type: String, default: "名称" },
-  titleBase: { type: String, default: "管理" },
+  nameLabel: { type: String, default: "类目名称" },
+  titleBase: { type: String, default: "类目" },
   permBase: { type: String, required: true },
+  compactTime: { type: Boolean, default: false },
+  hideRemark: { type: Boolean, default: false },
 });
 
-const effectiveNameLabel = computed(() => props.nameLabel || t('components.catPage.nameLabel'));
-const effectiveTitleBase = computed(() => props.titleBase || t('components.catPage.titleBase'));
+import { ref, reactive, toRefs, getCurrentInstance } from "vue";
+import SvgIcon from "@/components/QtSvgIcon/index.vue";
+import CatEditDialog from "./catEditDialog.vue";
+
+const { proxy } = getCurrentInstance();
 const catEditDialogRef = ref();
 const appContainerRef = ref();
 const isExpandAll = ref(false);
@@ -166,36 +165,61 @@ const tableStore = reactive({
         return true;
       },
     },
-    { label: effectiveNameLabel, prop: "name", width: 200, align: "left" },
     {
-      label: t('common.texts.description'),
+      label: `${props.nameLabel}`,
+      prop: "name",
+      align: "left",
+      ...(props.compactTime ? { minWidth: 280 } : { width: 200 }),
+    },
+    {
+      label: "描述",
       prop: "description",
       align: "left",
-      width: 240,
+      ...(props.compactTime ? { minWidth: 360 } : { width: 240 }),
       showOverflowTooltip: { effect: "light" },
     },
-    { label: t('common.texts.status'), prop: "validFlag", slot: "validFlag", align: "center" },
     {
-      label: t('components.catPage.sortOrder'),
+      label: "状态",
+      prop: "validFlag",
+      slot: "validFlag",
+      align: "center",
+      ...(props.compactTime ? { width: 100 } : {}),
+    },
+    {
+      label: "排序",
       prop: "sortOrder",
       sortable: true,
       sortableKey: "sortOrder",
+      ...(props.compactTime ? { width: 90 } : {}),
     },
     {
-      label: t('common.texts.remark'),
+      label: "备注",
       prop: "remark",
       width: 200,
+      hide: props.hideRemark,
       showOverflowTooltip: { effect: "light" },
     },
-    { label: t('common.texts.createdBy'), prop: "createBy" },
     {
-      label: t('common.texts.createdTime'),
+      label: "创建人",
+      prop: "createBy",
+      ...(props.compactTime ? { width: 120 } : {}),
+    },
+    {
+      label: "创建时间",
       prop: "createTime",
+      ...(props.compactTime
+        ? { width: 172, align: "left", className: "cat-page__create-time" }
+        : {}),
       sortable: true,
       sortableKey: "create_time",
       date: true,
     },
-    { label: t('common.texts.operation'), width: 240, slot: "action", align: "center" },
+    {
+      label: "操作",
+      width: props.compactTime ? 220 : 240,
+      slot: "action",
+      align: "center",
+    },
   ],
   func: props.listFunc,
   params: {},
@@ -206,9 +230,9 @@ const tableStore = reactive({
 
 const searchStore = reactive({
   items: [
-    { label: effectiveNameLabel, prop: "name", component: { is: "input" } },
+    { label: props.nameLabel, prop: "name", component: { is: "input" } },
     {
-      label: t('components.catPage.parentCat'),
+      label: "上级类目",
       prop: "code",
       component: {
         is: "tree-select",
@@ -238,10 +262,10 @@ function handleQueryClick() {
 }
 
 function handleStatusChange(row) {
-  const text = row.validFlag === true ? t('components.catPage.enable') : t('components.catPage.disable');
+  const text = row.validFlag === true ? "启用" : "禁用";
   proxy.$modal
     .confirm(
-      t('components.catPage.confirmEnableDisable', { text, name: row.name, titleBase: effectiveTitleBase })
+      '确认要"' + text + '","' + row.name + '"' + props.titleBase + "吗？"
     )
     .then(function () {
       props
@@ -251,7 +275,7 @@ function handleStatusChange(row) {
           validFlag: row.validFlag,
         })
         .then(() => {
-          proxy.$modal.msgSuccess(t('components.catPage.operationSuccess', { text }));
+          proxy.$modal.msgSuccess(text + "成功");
           handleQueryClick();
         })
         .catch(() => {
@@ -265,7 +289,7 @@ function handleStatusChange(row) {
 
 function buildTreeOptions(source) {
   treeOptions.value = [];
-  const root = { id: 0, name: t('common.texts.topNode'), children: [] };
+  const root = { id: 0, name: "顶级节点", children: [] };
   root.children = proxy.handleTree(source, "id", "parentId");
   treeOptions.value.push(root);
 }
@@ -275,8 +299,8 @@ function handleAdd(row) {
     buildTreeOptions(response.data);
     const parentId = row && row.id ? row.id : 0;
     catEditDialogRef.value.open({
-      title: t('components.catPage.addTitle', { titleBase: effectiveTitleBase }),
-      nameLabel: effectiveNameLabel,
+      title: `添加${props.titleBase}`,
+      nameLabel: props.nameLabel,
       treeOptions: treeOptions.value,
       form: { parentId },
       rules: rules.value,
@@ -298,8 +322,8 @@ async function handleUpdate(row) {
   buildTreeOptions(filtered);
   props.getFunc(row.id).then((res) => {
     catEditDialogRef.value.open({
-      title: t('components.catPage.modifyTitle', { titleBase: effectiveTitleBase }),
-      nameLabel: effectiveNameLabel,
+      title: `修改${props.titleBase}`,
+      nameLabel: props.nameLabel,
       treeOptions: treeOptions.value,
       form: res.data,
       rules: rules.value,
@@ -312,7 +336,7 @@ function onDialogSubmit(payload) {
     props
       .updateFunc(payload)
       .then(() => {
-        proxy.$modal.msgSuccess(t('common.message.editSuccess'));
+        proxy.$modal.msgSuccess("修改成功");
         handleQueryClick();
       })
       .catch(() => {});
@@ -320,7 +344,7 @@ function onDialogSubmit(payload) {
     props
       .addFunc(payload)
       .then(() => {
-        proxy.$modal.msgSuccess(t('common.message.addSuccess'));
+        proxy.$modal.msgSuccess("新增成功");
         handleQueryClick();
       })
       .catch(() => {});
@@ -332,18 +356,19 @@ function onDialogCancel() {}
 function handleDelete(row) {
   const id = row.id;
   proxy.$modal
-    .confirm(t('components.catPage.deleteConfirm', { titleBase: effectiveTitleBase, id }))
+    .confirm("是否确认删除" + props.titleBase + '编号为"' + id + '"的数据项？')
     .then(function () {
       return props.delFunc(id);
     })
     .then(() => {
       handleQueryClick();
-      proxy.$modal.msgSuccess(t('common.message.deleteSuccess'));
+      proxy.$modal.msgSuccess("删除成功");
     })
     .catch(() => {});
 }
 let loading = ref(false);
 function handleDeleteSelected() {
+
   if (!selection.rows.length) return;
   const ids = selection.rows.map((item) => item.id);
   if (props.batchDelCheckFunc) {
@@ -358,21 +383,22 @@ function handleDeleteSelected() {
           canDeleteIds = [],
           canDeleteCount = 0,
         } = res?.data || {};
+
         return ElMessageBox.confirm(
-          t('components.catPage.batchDeleteConfirm', { canDeleteCount, cannotDeleteCount }),
-          t('common.message.systemPrompt'),
+          `可删除${canDeleteCount}个，不可删除${cannotDeleteCount}个，是否删除可删部分`,
+          "系统提示",
           {
-            confirmButtonText: t('common.button.confirm'),
-            cancelButtonText: t('common.button.cancel'),
+            confirmButtonText: "确定",
+            cancelButtonText: "取消",
             type: "warning",
           }
         ).then(() => {
           if (canDeleteCount === 0) {
-            ElMessage.success(t('components.catPage.executeSuccess'));
+            ElMessage.success("执行成功");
             return;
           } else {
             return props.delFunc(canDeleteIds).then(() => {
-              ElMessage.success(t('common.message.deleteSuccess'));
+              ElMessage.success("删除成功");
               tableRef.value.getList();
             });
           }
@@ -380,14 +406,26 @@ function handleDeleteSelected() {
       })
       .finally(() => {});
   } else {
+    const invalidIds = [];
+// 循环判断
+    selection.rows.forEach(item => {
+      // 当 validFlag 为 false 时，记录 id
+      if (item.validFlag === false) {
+        invalidIds.push(item.id);
+      }
+    });
+    if (!invalidIds.length) {
+      ElMessage.info("请选择已禁用的类目");
+      return;
+    }
     ElMessageBox.confirm(
-      t('components.catPage.batchDeleteAllConfirm', { count: selection.rows.length }),
-      t('common.message.systemPrompt'),
-      { confirmButtonText: t('common.button.confirm'), cancelButtonText: t('common.button.cancel'), type: "warning" }
+      `可删除${invalidIds.length}个，不可删除${ids.length-invalidIds.length}个，是否删除可删部分`,
+      "系统提示",
+      { confirmButtonText: "确定", cancelButtonText: "取消", type: "warning" }
     )
-      .then(() => props.delFunc(ids))
+      .then(() => props.delFunc(invalidIds))
       .then(() => {
-        ElMessage.success(t('common.message.deleteSuccess'));
+        ElMessage.success("删除成功");
         tableRef.value.getList();
       });
   }
@@ -399,12 +437,12 @@ const data = reactive({
     name: [
       {
         required: true,
-        message: t('components.catEditDialog.nameRequired', { nameLabel: effectiveNameLabel }),
+        message: `${props.nameLabel}不能为空`,
         trigger: "blur",
       },
     ],
     parentId: [
-      { required: true, message: t('components.catEditDialog.parentIdRequired'), trigger: "blur" },
+      { required: true, message: "上级类目不能为空", trigger: "blur" },
     ],
   },
 });
@@ -418,3 +456,9 @@ defineExpose({
 props.listFunc().then((response) => buildTreeOptions(response.data));
 </script>
 
+<style lang="scss" scoped>
+:deep(.cat-page__create-time .cell) {
+  white-space: nowrap;
+  word-break: keep-all;
+}
+</style>

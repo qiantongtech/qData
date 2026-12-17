@@ -32,6 +32,7 @@ import tech.qiantong.qdata.common.utils.StringUtils;
 import tech.qiantong.qdata.module.da.controller.admin.assetColumn.vo.DaAssetColumnPageReqVO;
 import tech.qiantong.qdata.module.da.dal.dataobject.assetColumn.DaAssetColumnDO;
 import tech.qiantong.qdata.mybatis.core.mapper.BaseMapperX;
+import tech.qiantong.qdata.mybatis.core.query.LambdaQueryWrapperX;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -52,12 +53,27 @@ public interface DaAssetColumnMapper extends BaseMapperX<DaAssetColumnDO> {
         Set<String> allowedColumns = new HashSet<>(Arrays.asList("id", "create_time", "update_time"));
         MPJLambdaWrapper<DaAssetColumnDO> lambdaQueryWrapper = new MPJLambdaWrapper();
         lambdaQueryWrapper.selectAll(DaAssetColumnDO.class)
-                .select("t2.SENSITIVE_LEVEl as sensitiveLevelName")
+                .select("t2.SENSITIVE_LEVEL AS sensitiveLevelName", "rel.DATA_CATEGORY_ID AS dataCategoryId", "cat.NAME AS dataCategoryName")
+                .leftJoin("DG_DESENSITIZE_ASSETCOLUMN rel ON rel.ASSETCOLUMN_ID = t.ID AND rel.DEL_FLAG = '0'")
+                .leftJoin("DG_DATA_CATEGORY cat ON cat.ID = rel.DATA_CATEGORY_ID AND cat.DEL_FLAG = '0'")
                 .leftJoin("DA_SENSITIVE_LEVEL t2 on t.SENSITIVE_LEVEL_ID = t2.ID AND t2.DEL_FLAG = '0'")
                 .eq(StringUtils.isNotBlank(reqVO.getAssetId()),DaAssetColumnDO::getAssetId, reqVO.getAssetId())
                 .orderByStr(StringUtils.isNotBlank(reqVO.getOrderByColumn()), StringUtils.equals("asc", reqVO.getIsAsc()), StringUtils.isNotBlank(reqVO.getOrderByColumn()) ? Arrays.asList(reqVO.getOrderByColumn().split(",")) : null);
         // Build dynamic query conditions
         return selectJoinPage(reqVO, DaAssetColumnDO.class, lambdaQueryWrapper);
+    }
+
+    default PageResult<DaAssetColumnDO> selectPageByTermId(DaAssetColumnPageReqVO request) {
+        LambdaQueryWrapperX<DaAssetColumnDO> columns = new LambdaQueryWrapperX<>();
+        columns.apply("ID IN (SELECT COLUMN_ID FROM DA_TERM_COLUMN_REL WHERE TERM_ID = {0} AND DEL_FLAG = '0')",
+                request.getTermId());
+        Set<String> sortable = new HashSet<>(Arrays.asList("id", "create_time", "update_time"));
+        String orderBy = StringUtils.defaultIfBlank(request.getOrderByColumn(), "id");
+        if (!Arrays.asList(orderBy.split(",")).contains("id")) {
+            orderBy += ",id";
+        }
+        columns.orderBy(orderBy, request.getIsAsc(), sortable);
+        return selectPage(request, columns);
     }
 
     int updateDaAssetColumn(DaAssetColumnDO daAssetColumnDO);

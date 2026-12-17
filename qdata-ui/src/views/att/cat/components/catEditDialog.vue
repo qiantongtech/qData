@@ -1,4 +1,4 @@
-<!--
+﻿<!--
   This file is part of qData.
 
   Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
@@ -25,9 +25,11 @@
 <template>
   <el-dialog
     v-model="visible"
+    class="dialog"
     :title="title"
     width="800px"
     draggable
+    :append-to="props.appendTo || $refs['app-container']"
     destroy-on-close
   >
     <el-form
@@ -36,39 +38,40 @@
       :rules="currentRules"
       label-width="150px"
       @submit.prevent
-     :label-position="labelPosition">
+    >
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="td('att.common.parentCat')" prop="parentId" :label-position="labelPosition">
+          <el-form-item label="上级类目" prop="parentId">
             <el-tree-select
               filterable
               v-model="form.parentId"
               :data="treeOptions"
               :props="{ value: 'id', label: 'name', children: 'children' }"
               value-key="id"
-              :placeholder="td('att.common.parentCatPlaceholder')"
+              placeholder="请选择上级"
               check-strictly
             />
           </el-form-item>
         </el-col>
         <el-col :span="24">
-          <el-form-item :label="effectiveNameLabel" prop="name" :label-position="labelPosition">
+          <el-form-item :label="effectiveNameLabel" prop="name">
             <el-input
               v-model="form.name"
               :placeholder="effectiveNamePlaceholder"
+              maxlength="50个字符"
             />
           </el-form-item>
         </el-col>
       </el-row>
       <el-col :span="24" v-if="!hideStatusAndSort">
-        <el-form-item :label="td('common.texts.status')" prop="validFlag" :label-position="labelPosition">
-          <el-radio v-model="form.validFlag" :label="true">{{ td('att.common.enable') }}</el-radio>
-          <el-radio v-model="form.validFlag" :label="false">{{ td('att.common.disable') }}</el-radio>
+        <el-form-item label="状态" prop="validFlag">
+          <el-radio v-model="form.validFlag" :label="true">启用</el-radio>
+          <el-radio v-model="form.validFlag" :label="false">禁用</el-radio>
         </el-form-item>
       </el-col>
       <el-row :gutter="20" v-if="!hideStatusAndSort">
         <el-col :span="24">
-          <el-form-item :label="td('att.common.sortOrder')" prop="sortOrder" :label-position="labelPosition">
+          <el-form-item label="排序" prop="sortOrder">
             <el-input-number
               style="width: 100%"
               v-model="form.sortOrder"
@@ -80,27 +83,13 @@
       </el-row>
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="td('common.texts.description')" prop="description" :label-position="labelPosition">
+          <el-form-item label="描述" prop="description">
             <el-input
               type="textarea"
-              maxlength="500"
+              maxlength="256个字符"
               show-word-limit
-              :placeholder="td('common.form.descriptionPlaceholder')"
+              placeholder="请输入描述"
               v-model="form.description"
-              :min-height="192"
-            />
-          </el-form-item>
-        </el-col>
-      </el-row>
-      <el-row :gutter="20">
-        <el-col :span="24">
-          <el-form-item :label="td('common.texts.remark')" prop="remark" :label-position="labelPosition">
-            <el-input
-              type="textarea"
-              maxlength="500"
-              show-word-limit
-              :placeholder="td('common.form.remarkPlaceholder')"
-              v-model="form.remark"
               :min-height="192"
             />
           </el-form-item>
@@ -109,67 +98,76 @@
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="onCancel">{{ td('common.button.cancel') }}</el-button>
-        <el-button type="primary" @click="onSubmit" :loading="loading">{{ td('common.button.confirm') }}</el-button>
+        <el-button @click="onCancel">取 消</el-button>
+        <el-button type="primary" @click="onSubmit" :loading="loading"
+          >确 定</el-button
+        >
       </div>
     </template>
   </el-dialog>
 </template>
 
 <script setup>
-import { useI18n } from 'vue-i18n'
-
 /**
- * CatEditDialog component usage guide
+ * CatEditDialog 组件使用说明
  *
- * This component handles category (Category) edit and add operations.
- * Instead of passing data via props, it is called through the exposed open method.
+ * 该组件用于类目（Category）的编辑和新增操作。
+ * 不再使用 props 传递数据，而是通过 expose 出的 open 方法进行调用。
  *
- * Usage:
- * 1. Import and place the component in the parent:
+ * 使用方法：
+ * 1. 在父组件中引入并放置组件：
  *    <CatEditDialog ref="catEditDialogRef" @submit="handleDialogSubmit" />
  *
- * 2. Define ref in script:
+ * 2. 在 script 中定义 ref：
  *    const catEditDialogRef = ref();
  *
- * 3. Call open method to show the dialog:
+ * 3. 调用 open 方法打开弹窗：
  *    catEditDialogRef.value.open({
- *      title: "Add Category",          // Dialog title
- *      nameLabel: "Category Name",     // Label for the name field
- *      treeOptions: [...],             // Parent category tree data
- *      form: { ... },                  // Initial form data (pass current row data for edit, or defaults for add)
- *      rules: { ... }                  // (Optional) Validation rules, uses defaults if not provided
+ *      title: "新增类目",          // 弹窗标题
+ *      nameLabel: "类目名称",      // 名称字段的 label
+ *      treeOptions: [...],        // 上级类目树形数据
+ *      form: { ... },             // 表单初始数据（如果是修改，传入当前行数据；如果是新增，传入默认值或部分预设值）
+ *      rules: { ... }             // (可选) 表单校验规则，如果不传则使用默认规则
  *    });
  *
- * 4. Listen to @submit event for results:
+ * 4. 监听 @submit 事件获取结果：
  *    const handleDialogSubmit = (formData) => {
- *      // Call API to save formData
- *      // No need to manually close the dialog after saving — it auto-closes on successful validation
- *      // Note: current implementation auto-closes and emits submit after validation passes
+ *      // 调用接口保存 formData
+ *      // 保存成功后无需手动关闭弹窗，弹窗会在点击确定且校验通过后自动关闭（或者根据业务需求调整）
+ *      // 注意：目前的实现是校验通过后自动关闭弹窗并 emit submit。
  *    };
  */
 
-import { ref, computed, nextTick } from "vue";
-import { ElMessageBox } from "element-plus";
-import useDefaultLang from "@/composables/useDefaultLang";
-
-const { td } = useDefaultLang();
-const { t } = useI18n();
+import { ref, computed, nextTick, toRefs } from "vue";
+const { proxy } = getCurrentInstance();
 const emit = defineEmits(["submit", "cancel"]);
+const props = defineProps({
+  appendTo: {
+    type: [String, Object],
+    default: "",
+  },
+  hideRemark: {
+    type: Boolean,
+    default: false,
+  },
+});
 
 const visible = ref(false);
 const loading = ref(false);
 const formRef = ref();
 
-// Component internal state
+// 组件内部状态
 const title = ref("");
-const nameLabel = ref(td('att.common.categoryName'));
+const nameLabel = ref("类目名称");
 const treeOptions = ref([]);
 const customRules = ref(null);
 const dialogType = ref("");
+// 被使用的任务数量
+const taskCount = ref();
+// 旧上级
 const oldParentId = ref();
-
-// Default form data
+const oldName = ref("");
+// 默认表单数据
 const defaultForm = {
   parentId: undefined,
   name: "",
@@ -182,79 +180,86 @@ const defaultForm = {
 const form = ref({ ...defaultForm });
 
 const effectiveNameLabel = computed(() => nameLabel.value);
-const effectiveNamePlaceholder = computed(() => td('att.common.namePlaceholder'));
+const effectiveNamePlaceholder = computed(() => `请输入${nameLabel.value}`);
 const hideStatusAndSort = computed(() => dialogType.value === "dataCategory");
 
-// Default validation rules
-const defaultRules = {
-  name: [{ required: true, message: td('common.form.nameRequired'), trigger: "blur" }],
-  parentId: [{ required: true, message: td('att.common.parentCatRequired'), trigger: "blur" }],
-  code: [{ required: true, message: td('att.common.codeRequired'), trigger: "blur" }],
+const validateNameContent = (_rule, value, callback) => {
+  if (!value) {
+    callback();
+    return;
+  }
+  if (!/[A-Za-z0-9\u4e00-\u9fa5]/.test(value)) {
+    callback(new Error(`${nameLabel.value}不能为纯符号`));
+    return;
+  }
+  callback();
 };
 
-// Compute final rules to use, preferring passed-in customRules
+const getNameRules = (baseRules = []) => [
+  ...baseRules,
+  { validator: validateNameContent, trigger: "blur" },
+  {
+    max: 50,
+    message: `${nameLabel.value}长度不能超过50个字符`,
+    trigger: "blur",
+  },
+];
+
+// 默认校验规则
+const defaultRules = {
+  name: [{ required: true, message: "名称不能为空", trigger: "blur" }],
+  parentId: [{ required: true, message: "上级类目不能为空", trigger: "blur" }],
+};
+
+// 计算最终使用的规则，优先使用传入的 customRules
 const currentRules = computed(() => {
   const rules = customRules.value
-    ? Object.fromEntries(Object.entries(customRules.value).map(([key, value]) => [key, [...value]]))
-    : JSON.parse(JSON.stringify(defaultRules));
-  if (rules.name && rules.name[0]) {
-    rules.name[0].message = td('att.common.nameRequired', { name: nameLabel.value });
+    ? { ...customRules.value }
+    : Object.fromEntries(
+        Object.entries(defaultRules).map(([key, value]) => [key, [...value]])
+      );
+  if (customRules.value) {
+    rules.name = getNameRules(rules.name || []);
+    return rules;
   }
-  rules.name = [
-    ...(rules.name || []),
-    {
-      validator: (_rule, value, callback) => {
-        const name = String(value || "");
-        if (/\s/.test(name)) return callback(new Error('类目名称不能包含空白字符'));
-        if (!/[A-Za-z0-9\u4e00-\u9fa5]/.test(name)) return callback(new Error('类目名称不能仅由符号组成'));
-        callback();
-      },
-      trigger: "blur",
-    },
-    { max: 50, message: '类目名称长度不能超过50个字符', trigger: "blur" },
-  ];
-  rules.sortOrder = [
-    {
-      validator: (_rule, value, callback) => {
-        if (!Number.isInteger(Number(value)) || Number(value) < 0) {
-          callback(new Error('排序值不合法，请输入非负整数'));
-        } else {
-          callback();
-        }
-      },
-      trigger: "blur",
-    },
-  ];
+  // 动态更新默认规则中的 message
+  if (rules.name && rules.name[0]) {
+    rules.name[0].message = `${nameLabel.value}不能为空`;
+  }
+  rules.name = getNameRules(rules.name || []);
   return rules;
 });
 
 /**
- * Open dialog method
- * @param {Object} options Configuration options
+ * 打开弹窗的方法
+ * @param {Object} options 配置项
  */
 const open = (options = {}) => {
-  title.value = options.title || td('att.common.edit');
-  nameLabel.value = options.nameLabel || td('att.common.categoryName');
+  title.value = options.title || "编辑";
+  nameLabel.value = options.nameLabel || "类目名称";
   treeOptions.value = options.treeOptions || [];
   customRules.value = options.rules || null;
   dialogType.value = options.type || "";
+  taskCount.value = options.taskCount || "";
 
-  // Initialize form data
-  // If form is provided, merge into defaultForm (deep copy to avoid reference issues)
-  // Note: this assumes options.form contains the data to populate
+  // 初始化表单数据
+  // 如果传入了 form，则合并到 defaultForm 中（深拷贝避免引用问题）
+  // 注意：这里假设 options.form 包含了需要回显的数据
   if (options.form) {
     form.value = JSON.parse(
       JSON.stringify({ ...defaultForm, ...options.form })
     );
+    //保存打开弹窗时原始父ID
     oldParentId.value = form.value.parentId;
+    // 缓存原始类目名称
+    oldName.value = form.value.name;
   } else {
     form.value = JSON.parse(JSON.stringify(defaultForm));
-    oldParentId.value = form.value.parentId;
   }
 
   visible.value = true;
 
-  // Reset validation state
+  // 重置校验状态
   nextTick(() => {
     formRef.value?.clearValidate();
   });
@@ -266,21 +271,62 @@ const onCancel = () => {
 };
 
 const onSubmit = () => {
-  const submit = () => formRef.value?.validate((valid) => {
-    if (valid) {
-      loading.value = true;
-      emit("submit", JSON.parse(JSON.stringify(form.value)));
-    }
-  });
-  if (form.value.id && form.value.parentId !== oldParentId.value) {
-    ElMessageBox.confirm(
-      '修改上级类目会影响该类目下任务的归属路径，请确认。',
-      '系统提示',
-      { type: 'warning' }
-    ).then(submit).catch(() => {});
+  // 判断：表单存在主键id = 编辑；无id = 新增
+  const isEdit = !!form.value.id;
+
+  // 新增：直接校验提交，不弹提示
+  if (!isEdit) {
+    formRef.value?.validate((valid) => {
+      if (valid) {
+        loading.value = true;
+        emit("submit", JSON.parse(JSON.stringify(form.value)));
+      }
+    });
     return;
   }
-  submit();
+
+  // 编辑场景：有任务才弹确认框
+  const count = Number(taskCount.value || 0);
+  // 判断名称是否修改
+  const nameChanged = form.value.name !== oldName.value;
+  if (count > 0 && nameChanged) {
+    proxy.$modal
+      .confirm(
+        `该类目已被${taskCount.value}个任务使用，修改名称后任务归属显示将同步变化。`
+      )
+      .then(() => {
+        formRef.value?.validate((valid) => {
+          if (valid) {
+            loading.value = true;
+            emit("submit", JSON.parse(JSON.stringify(form.value)));
+          }
+        });
+      })
+      .catch(() => {});
+  } else {
+    // oldParentId 是编辑时原始数据的 parentId
+    if (form.value.parentId !== oldParentId.value) {
+      proxy.$modal
+        .confirm("修改上级类目会影响该类目下任务的归属路径，请确认。")
+        .then(() => {
+          formRef.value.validate((valid) => {
+            if (valid) {
+              loading.value = true;
+              emit("submit", JSON.parse(JSON.stringify(form.value)));
+            }
+          });
+        })
+        .catch(() => {});
+    } else {
+      // 父级未修改，不弹窗直接校验提交
+      formRef.value.validate((valid) => {
+        if (valid) {
+          loading.value = true;
+          emit("submit", JSON.parse(JSON.stringify(form.value)));
+        }
+      });
+    }
+  }
 };
 
 const close = () => {
@@ -292,7 +338,7 @@ const stopLoading = () => {
   loading.value = false;
 };
 
-// Expose open method to parent component
+// 暴露 open 方法给父组件
 defineExpose({
   open,
   close,

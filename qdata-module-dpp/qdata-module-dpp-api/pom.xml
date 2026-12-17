@@ -36,7 +36,7 @@
     <artifactId>qdata-module-dpp-api</artifactId>
 
     <description>
-        qdata-module-dpp-api system module
+        qdata-module-dpp-api系统模块
     </description>
 
     <dependencies>
@@ -44,6 +44,11 @@
         <dependency>
             <groupId>tech.qiantong</groupId>
             <artifactId>qdata-common</artifactId>
+            <version>${qdata.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>tech.qiantong</groupId>
+            <artifactId>qdata-neo4j</artifactId>
         </dependency>
     </dependencies>
 

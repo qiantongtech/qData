@@ -22,7 +22,6 @@
  * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
  */
 
-
 import request from '@/utils/request.js'
 
 // Query the list of associations between tags and terms

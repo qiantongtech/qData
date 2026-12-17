@@ -24,20 +24,17 @@
 
 package tech.qiantong.qdata.module.dpp.service.etl;
 
-import com.alibaba.fastjson2.JSONObject;
-import com.baomidou.mybatisplus.extension.service.IService;
-import tech.qiantong.qdata.common.core.page.PageResult;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEvaluateLogPageReqVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEvaluateLogRespVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEvaluateLogSaveReqVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEvaluateLogStatisticsVO;
-import tech.qiantong.qdata.module.dpp.controller.admin.qa.vo.CheckErrorDataReqDTO;
-import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEvaluateLogDO;
-
-import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Collection;
+
+import com.alibaba.fastjson2.JSONObject;
+import com.baomidou.mybatisplus.extension.service.IService;
+import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.*;
+import tech.qiantong.qdata.module.dpp.controller.admin.qa.vo.CheckErrorDataReqDTO;
+import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEvaluateLogDO;
 /**
  * Evaluation Rule Result Service Interface
  *
@@ -120,4 +117,7 @@ public interface IDppEvaluateLogService extends IService<DppEvaluateLogDO> {
     JSONObject pageErrorData(CheckErrorDataReqDTO checkErrorDataReqDTO);
 
     boolean updateErrorData(CheckErrorDataReqDTO checkErrorDataReqDTO);
+
+    List<Map<String, Object>> getEvaluateTrend7d();
+
 }

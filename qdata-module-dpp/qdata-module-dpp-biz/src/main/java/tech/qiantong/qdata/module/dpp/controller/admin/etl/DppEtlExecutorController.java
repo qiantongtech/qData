@@ -50,7 +50,7 @@ import javax.annotation.Resource;
  * @author: FXB
  * @create: 2025-03-27 14:39
  **/
-@Tag(name = "Schedule Execution")
+@Tag(name = "调度执行")
 @RestController
 @RequestMapping("/dpp/etlExecutors")
 public class DppEtlExecutorController {

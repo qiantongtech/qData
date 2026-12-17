@@ -26,11 +26,9 @@ package tech.qiantong.qdata.module.dpp.controller.admin.etl;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
-import javax.validation.Valid;
 import java.io.*;
-import java.util.Arrays;
+import java.nio.charset.StandardCharsets;
 
-import cn.hutool.core.date.DateUtil;
 
 import java.util.List;
 
@@ -40,21 +38,14 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
-import tech.qiantong.qdata.common.core.domain.AjaxResult;
-import tech.qiantong.qdata.common.core.page.PageParam;
-import tech.qiantong.qdata.common.annotation.Log;
 import tech.qiantong.qdata.common.core.controller.BaseController;
 import tech.qiantong.qdata.common.core.domain.CommonResult;
 import tech.qiantong.qdata.common.core.page.PageResult;
-import tech.qiantong.qdata.common.enums.BusinessType;
-import tech.qiantong.qdata.common.utils.MessageUtils;
+import tech.qiantong.qdata.common.exception.ServiceException;
 import tech.qiantong.qdata.common.utils.object.BeanUtils;
-import tech.qiantong.qdata.common.utils.poi.ExcelUtil;
-import tech.qiantong.qdata.module.dpp.api.etl.dto.DppEtlTaskInstanceLogStatusRespDTO;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.*;
-import tech.qiantong.qdata.module.dpp.convert.etl.DppEtlTaskInstanceConvert;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskInstanceDO;
+import tech.qiantong.qdata.module.dpp.service.etl.IDppEtlNodeInstanceService;
 import tech.qiantong.qdata.module.dpp.service.etl.IDppEtlTaskInstanceService;
 
 /**
@@ -63,7 +54,7 @@ import tech.qiantong.qdata.module.dpp.service.etl.IDppEtlTaskInstanceService;
  * @author qdata
  * @date 2025-02-13
  */
-@Tag(name = "Data Integration Task Instance")
+@Tag(name = "数据集成任务实例")
 @RestController
 @RequestMapping("/dpp/etlTaskInstance")
 @Validated
@@ -71,39 +62,51 @@ public class DppEtlTaskInstanceController extends BaseController {
     @Resource
     private IDppEtlTaskInstanceService dppEtlTaskInstanceService;
 
+    @Resource
+    private IDppEtlNodeInstanceService dppEtlNodeInstanceService;
+
+    /** 按任务实例编号暂停对应的 SeaTunnel 作业。 */
+    @Operation(summary = "暂停实时整库同步任务实例")
+    @PostMapping("/pauseDBSyncTask/{id}")
+    public CommonResult<Void> pauseDBSyncTask(@PathVariable("id") Long id) {
+        if (!Boolean.TRUE.equals(dppEtlTaskInstanceService.pauseDBSyncTask(id))) {
+            return CommonResult.error(500, "暂停任务失败");
+        }
+        return CommonResult.success(null);
+    }
+
+    /** 按任务实例编号恢复原 SeaTunnel 作业及其状态。 */
+    @Operation(summary = "恢复实时整库同步任务实例")
+    @PostMapping("/resumeDBSyncTask/{id}")
+    public CommonResult<Void> resumeDBSyncTask(@PathVariable("id") Long id) {
+        if (!Boolean.TRUE.equals(dppEtlTaskInstanceService.resumeDBSyncTask(id))) {
+            return CommonResult.error(500, "恢复任务失败");
+        }
+        return CommonResult.success(null);
+    }
+
+    @Operation(summary = "停止任务实例")
+    @PostMapping("/stopDBSyncTask/{id}")
+    public CommonResult<Void> stopDBSyncTask(@PathVariable("id") Long id) {
+        if (!Boolean.TRUE.equals(dppEtlTaskInstanceService.stopDBSyncTask(id))) {
+            return CommonResult.error(500, "停止任务失败");
+        }
+        return CommonResult.success(null);
+    }
+
+
     @Operation(summary = "查询数据集成任务实例列表")
 //    @PreAuthorize("@ss.hasPermi('dpp:etlTaskInstance:list')")
     @GetMapping("/list")
     public CommonResult<PageResult<DppEtlTaskInstanceRespVO>> list(DppEtlTaskInstancePageReqVO dppEtlTaskInstance) {
         if (StringUtils.isBlank(dppEtlTaskInstance.getTaskType())) {
-            dppEtlTaskInstance.setTaskType("1");// Default offline data integration
+            dppEtlTaskInstance.setTaskType("1");//Default offline data integration
         }
         PageResult<DppEtlTaskInstanceDO> page = dppEtlTaskInstanceService.getDppEtlTaskInstancePage(dppEtlTaskInstance);
         return CommonResult.success(BeanUtils.toBean(page, DppEtlTaskInstanceRespVO.class));
     }
 
-    @Operation(summary = "导出数据集成任务实例列表")
-//    @PreAuthorize("@ss.hasPermi('dpp:etlTaskInstance:export')")
-    @Log(title = "log.op.title.dpp.task.instance", businessType = BusinessType.EXPORT)
-    @PostMapping("/export")
-    public void export(HttpServletResponse response, DppEtlTaskInstancePageReqVO exportReqVO) {
-        exportReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
-        List<DppEtlTaskInstanceDO> list = (List<DppEtlTaskInstanceDO>) dppEtlTaskInstanceService.getDppEtlTaskInstancePage(exportReqVO).getRows();
-        ExcelUtil<DppEtlTaskInstanceRespVO> util = new ExcelUtil<>(DppEtlTaskInstanceRespVO.class);
-        util.exportExcel(response, DppEtlTaskInstanceConvert.INSTANCE.convertToRespVOList(list), "Application Management Data");
-    }
 
-    @Operation(summary = "导入数据集成任务实例列表")
-//    @PreAuthorize("@ss.hasPermi('dpp:etlTaskInstance:import')")
-    @Log(title = "log.op.title.dpp.task.instance", businessType = BusinessType.IMPORT)
-    @PostMapping("/importData")
-    public AjaxResult importData(MultipartFile file, boolean updateSupport) throws Exception {
-        ExcelUtil<DppEtlTaskInstanceRespVO> util = new ExcelUtil<>(DppEtlTaskInstanceRespVO.class);
-        List<DppEtlTaskInstanceRespVO> importExcelList = util.importExcel(file.getInputStream());
-        String operName = getUsername();
-        String message = dppEtlTaskInstanceService.importDppEtlTaskInstance(importExcelList, updateSupport, operName);
-        return success(message);
-    }
 
     @Operation(summary = "获取数据集成任务实例详细信息")
 //    @PreAuthorize("@ss.hasPermi('dpp:etlTaskInstance:query')")
@@ -113,35 +116,9 @@ public class DppEtlTaskInstanceController extends BaseController {
         return CommonResult.success(BeanUtils.toBean(dppEtlTaskInstanceDO, DppEtlTaskInstanceRespVO.class));
     }
 
-    @Operation(summary = "新增数据集成任务实例")
-//    @PreAuthorize("@ss.hasPermi('dpp:etlTaskInstance:add')")
-    @Log(title = "log.op.title.dpp.task.instance", businessType = BusinessType.INSERT)
-    @PostMapping
-    public CommonResult<Long> add(@Valid @RequestBody DppEtlTaskInstanceSaveReqVO dppEtlTaskInstance) {
-        dppEtlTaskInstance.setCreatorId(getUserId());
-        dppEtlTaskInstance.setCreateBy(getNickName());
-        dppEtlTaskInstance.setCreateTime(DateUtil.date());
-        return CommonResult.toAjax(dppEtlTaskInstanceService.createDppEtlTaskInstance(dppEtlTaskInstance));
-    }
 
-    @Operation(summary = "修改数据集成任务实例")
-//    @PreAuthorize("@ss.hasPermi('dpp:etlTaskInstance:edit')")
-    @Log(title = "log.op.title.dpp.task.instance", businessType = BusinessType.UPDATE)
-    @PutMapping
-    public CommonResult<Integer> edit(@Valid @RequestBody DppEtlTaskInstanceSaveReqVO dppEtlTaskInstance) {
-        dppEtlTaskInstance.setUpdatorId(getUserId());
-        dppEtlTaskInstance.setUpdateBy(getNickName());
-        dppEtlTaskInstance.setUpdateTime(DateUtil.date());
-        return CommonResult.toAjax(dppEtlTaskInstanceService.updateDppEtlTaskInstance(dppEtlTaskInstance));
-    }
 
-    @Operation(summary = "删除数据集成任务实例")
-//    @PreAuthorize("@ss.hasPermi('dpp:etlTaskInstance:remove')")
-    @Log(title = "log.op.title.dpp.task.instance", businessType = BusinessType.DELETE)
-    @DeleteMapping("/{ids}")
-    public CommonResult<Integer> remove(@PathVariable Long[] ids) {
-        return CommonResult.toAjax(dppEtlTaskInstanceService.removeDppEtlTaskInstance(Arrays.asList(ids)));
-    }
+
 
     @Operation(summary = "获取数据集成任务实例列表")
     @GetMapping("/treeList")
@@ -157,34 +134,67 @@ public class DppEtlTaskInstanceController extends BaseController {
 
     @Operation(summary = "获取正在运行的实例")
     @GetMapping("/getRunTaskInstance")
-    public CommonResult<Long> getRunTaskInstance(@RequestParam Long taskId) {
-        return CommonResult.success(dppEtlTaskInstanceService.getRunTaskInstance(taskId));
+    public CommonResult<DppEtlRunTaskInstanceRespVO> getRunTaskInstance(@RequestParam Long taskId, @RequestParam(required = false) String startTime) {
+        DppEtlTaskInstanceDO instance = dppEtlTaskInstanceService.getRunTaskInstance(taskId, startTime);
+        if (instance == null) {
+            return CommonResult.success(null);
+        }
+        return CommonResult.success(new DppEtlRunTaskInstanceRespVO(instance.getId(), instance.getStatus()));
     }
 
-    @Operation(summary = "通过实例id获取日志")
+    @Operation(summary = "通过实例id获取格式化日志详情")
     @GetMapping("/getLogByTaskInstanceId")
     public CommonResult<DppEtlTaskInstanceLogDetailRespVO> getLogByTaskInstanceId(@RequestParam Long taskInstanceId) {
         return CommonResult.success(dppEtlTaskInstanceService.getLogDetailByTaskInstanceId(taskInstanceId));
     }
 
+    @Operation(summary = "通过作业实例id获取平铺汇总日志")
+    @GetMapping("/getJobLogByTaskInstanceId")
+    public CommonResult<DppEtlTaskInstanceLogDetailRespVO> getJobLogByTaskInstanceId(@RequestParam Long taskInstanceId) {
+        return CommonResult.success(dppEtlTaskInstanceService.getJobLogDetailByTaskInstanceId(taskInstanceId));
+    }
+
+
     @RequestMapping(value = "/downloadLog", method = RequestMethod.POST)
     @Operation(summary = "下载日志文件")
     public void downloadLog(HttpServletResponse response, Long taskInstanceId, String name) {
         try {
-            // Get file path
-            DppEtlTaskInstanceLogStatusRespDTO dto = dppEtlTaskInstanceService.getLogByTaskInstanceId(taskInstanceId);
-            // If file exists
-            // Set response content type to file download
+            String log = dppEtlTaskInstanceService.getLogByTaskInstanceId(taskInstanceId);
             response.setContentType("application/octet-stream");
-            // Set download filename
             response.setHeader("Content-Disposition", "attachment;filename=" + name + ".log");
 
-            // Create file input stream
-            try (InputStream in = new ByteArrayInputStream(dto.getLog().getBytes("UTF-8"));
+            // 将日志文本按 UTF-8 写入下载文件。
+            try (OutputStream out = response.getOutputStream()) {
+                out.write(log.getBytes(StandardCharsets.UTF_8));
+            }
+        } catch (ServiceException e) {
+            // 尚未写入文件时，统一异常处理会返回业务提示，供通用下载组件直接展示。
+            throw e;
+        } catch (Exception e) {
+            logger.error(e.getMessage(), e);
+            try {
+                response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                response.setContentType("text/plain;charset=UTF-8");
+                response.getWriter().write("日志暂时无法下载，请稍后重试。");
+            } catch (IOException ioException) {
+                logger.error("写入错误信息失败", ioException);
+            }
+        }
+    }
+
+    @RequestMapping(value = "/downloadJobLog", method = RequestMethod.POST)
+    @Operation(summary = "下载作业平铺汇总日志")
+    public void downloadJobLog(HttpServletResponse response, Long taskInstanceId, String name) {
+        try {
+            DppEtlTaskInstanceLogDetailRespVO detail =
+                    dppEtlTaskInstanceService.getJobLogDetailByTaskInstanceId(taskInstanceId);
+            response.setContentType("application/octet-stream");
+            String downloadName = StringUtils.isBlank(name) ? detail.getTaskName() : name;
+            response.setHeader("Content-Disposition", "attachment;filename=" + downloadName + ".log");
+            try (InputStream in = new ByteArrayInputStream(detail.getLog().getBytes("UTF-8"));
                  OutputStream out = response.getOutputStream()) {
                 byte[] buffer = new byte[1024];
                 int length;
-                // Write file content to output stream
                 while ((length = in.read(buffer)) != -1) {
                     out.write(buffer, 0, length);
                 }
@@ -193,10 +203,9 @@ public class DppEtlTaskInstanceController extends BaseController {
             logger.error(e.getMessage(), e);
             try {
                 response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                response.getWriter().write(MessageUtils.messageWithFallback(
-                        "dpp.error.file.download.fail", "File download failed: {0}", e.getMessage()));
+                response.getWriter().write("文件下载失败：" + e.getMessage());
             } catch (IOException ioException) {
-                logger.error("Failed to write error information", ioException);
+                logger.error("写入错误信息失败", ioException);
             }
         }
     }
@@ -207,15 +216,22 @@ public class DppEtlTaskInstanceController extends BaseController {
         return CommonResult.success(dppEtlTaskInstanceService.getTaskInfo(id));
     }
 
-    @Operation(summary = "Get data integration task instance statistics")
+    @Operation(summary = "获取数据集成任务实例统计")
     @GetMapping("/statistics")
     public CommonResult<DppEtlTaskInstanceStatisticsRespVO> statistics(
             @RequestParam(required = false) Long projectId,
             @RequestParam(required = false) String projectCode,
             @RequestParam(required = false) Long taskId,
-            @RequestParam(required = false, defaultValue = "1") String taskType) {
-        return CommonResult.success(
-                dppEtlTaskInstanceService.getStatistics(projectId, projectCode, taskId, taskType));
+            @RequestParam(required = false, defaultValue = "1") String taskType,
+            @RequestParam(required = false) String processType) {
+        return CommonResult.success(dppEtlTaskInstanceService.getStatistics(projectId, projectCode, taskId, taskType, processType));
+    }
+
+
+    @Operation(summary = "通过任务实例 ID 获取日志详情")
+    @PostMapping("/getLog/{id}")
+    public CommonResult<DppEtlTaskInstanceLogDetailRespVO> getLog(@PathVariable("id") Long taskInstanceId) {
+        return CommonResult.success(dppEtlTaskInstanceService.getTaskInstanceLog(taskInstanceId));
     }
 
 }

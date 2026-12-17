@@ -484,6 +484,7 @@ export default {
             no: 'いいえ'
         },
         tableDialogApi: {
+            serialNumber: '番号',
             paramName: 'パラメータ名',
             description: '説明',
             dataType: 'データ型',

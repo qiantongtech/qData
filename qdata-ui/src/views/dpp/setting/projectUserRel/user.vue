@@ -23,232 +23,65 @@
 -->
 
 <template>
-  <div class="pagecont-top" v-show="showSearch">
-    <el-form
-      class="btn-style"
-      :model="queryParams"
-      ref="queryRef"
-      :inline="true"
-      v-show="showSearch"
-      @submit.prevent
-    >
-      <el-form-item
-        :label="td('dpp.setting.projectUserRel.userName')"
-        prop="nickName"
+  <qt-wrap
+    :columns="tableStore.columns"
+    :tableRef="tableRef"
+    :config="{ searchShadow: searchShadow }"
+  >
+    <template #search>
+      <qt-search-bar
+        v-bind="searchStore"
+        :params="tableStore.params"
+        @query="handleQuery"
+        @reset="resetQuery"
+      />
+    </template>
+    <template #actions-data>
+      <el-button
+        type="primary"
+        plain
+        icon="Plus"
+        @click="handleAdd"
+        v-hasPermi="['att:projectUserRel:add']"
       >
-        <el-input
-          class="el-form-input-width"
-          v-model="queryParams.nickName"
-          :placeholder="td('dpp.setting.projectUserRel.inputUserName')"
-          clearable
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="td('dpp.setting.projectUserRel.phoneNumber')"
-        prop="phoneNumber"
+        新增
+      </el-button>
+      <el-button
+        type="danger"
+        plain
+        icon="Delete"
+        :disabled="multiple"
+        @click="handleDelete"
+        v-hasPermi="['att:projectUserRel:remove']"
       >
-        <el-input
-          v-model="queryParams.phoneNumber"
-          :placeholder="td('dpp.setting.projectUserRel.inputPhoneNumber')"
-          clearable
-          class="el-form-input-width"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item :label="td('common.texts.createdTime')">
-        <el-date-picker
-          @change="handleDateChange"
-          class="el-form-input-width"
-          v-model="createTime"
-          value-format="YYYY-MM-DD"
-          type="daterange"
-          range-separator="-"
-          :start-placeholder="td('common.form.startDatePlaceholder')"
-          :end-placeholder="td('common.form.endDatePlaceholder')"
-        ></el-date-picker>
-      </el-form-item>
+        移除
+      </el-button>
+    </template>
 
-      <el-form-item :label-position="labelPosition">
-        <el-button
-          plain
-          type="primary"
-          @click="handleQuery"
-          @mousedown="(e) => e.preventDefault()"
-        >
-          <i class="iconfont-mini icon-a-zu22377 mr5"></i
-          >{{ td("common.button.query") }}
-        </el-button>
-        <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
-          <i class="iconfont-mini icon-a-zu22378 mr5"></i
-          >{{ td("common.button.reset") }}
-        </el-button>
-      </el-form-item>
-    </el-form>
-  </div>
-
-  <div class="pagecont-bottom">
-    <div class="justify-between mb15">
-      <el-row :gutter="15" class="btn-style">
-        <el-col :span="1.5">
-          <el-button
-            type="primary"
-            plain
-            @click="handleAdd"
-            v-hasPermi="['att:projectUserRel:add']"
-            @mousedown="(e) => e.preventDefault()"
-          >
-            <i class="iconfont-mini icon-xinzeng mr5"></i
-            >{{ td("common.button.add") }}
-          </el-button>
-        </el-col>
-        <el-col :span="1.5">
-          <el-button
-            type="danger"
-            plain
-            :disabled="multiple"
-            @click="handleDelete"
-            v-hasPermi="['att:projectUserRel:remove']"
-            @mousedown="(e) => e.preventDefault()"
-          >
-            <i class="iconfont-mini icon-shanchu-huise mr5"></i
-            >{{ td("dpp.setting.projectUserRel.remove") }}
-          </el-button>
-        </el-col>
-      </el-row>
-      <div class="justify-end top-right-btn">
-        <right-toolbar
-          v-model:showSearch="showSearch"
-          @queryTable="getList"
-        ></right-toolbar>
-      </div>
-    </div>
-    <el-table
-      stripe
-      v-loading="loading"
-      :data="AttProjectUserRelList"
-      @selection-change="handleSelectionChange"
-      :default-sort="defaultSort"
-      @sort-change="handleSortChange"
-    >
-      <el-table-column type="selection" width="55" align="center" />
-      <!--       <el-table-column v-if="getColumnVisibility(0)" label="ID" align="center" prop="id" />-->
-      <el-table-column
-        :label="td('dpp.setting.projectUserRel.userId')"
-        width="80"
-        align="center"
-        prop="userId"
-      >
-        <template #default="scope">
-          {{ scope.row.userId || "-" }}
-        </template>
-      </el-table-column>
-      <el-table-column
-        :label="td('dpp.setting.projectUserRel.userName')"
-        align="center"
-        prop="nickName"
-      >
-        <template #default="scope">
-          {{ scope.row.nickName || "-" }}
-        </template>
-      </el-table-column>
-      <el-table-column
-        :label="td('dpp.setting.projectUserRel.role')"
-        align="center"
-        prop="roleStr"
-        :show-overflow-tooltip="{ effect: 'light' }"
-      >
-        <template #default="scope">
-          {{ scope.row.roleStr || "-" }}
-        </template>
-      </el-table-column>
-      <el-table-column
-        :label="td('dpp.setting.projectUserRel.dept')"
-        align="center"
-        prop="deptName"
-      >
-        <template #default="scope">
-          {{ scope.row.deptName || "-" }}
-        </template>
-      </el-table-column>
-      <el-table-column
-        :label="td('dpp.setting.projectUserRel.phoneNumber')"
-        align="center"
-        prop="phoneNumber"
-      >
-        <template #default="scope">
-          {{ scope.row.phoneNumber || "-" }}
-        </template>
-      </el-table-column>
-      <el-table-column
-        :label="td('common.texts.createdBy')"
-        align="center"
-        prop="createBy"
-      >
-        <template #default="scope">
-          {{ scope.row.createBy || "-" }}
-        </template>
-      </el-table-column>
-      <el-table-column
-        v-if="getColumnVisibility(14)"
-        :label="td('common.texts.createdTime')"
-        align="center"
-        prop="create_time"
-        width="150"
-        sortable="custom"
-        column-key="create_time"
-        :sort-orders="['descending', 'ascending']"
-      >
-        <template #default="scope">
-          <span>{{
-            parseTime(scope.row.createTime, "{y}-{m}-{d} {h}:{i}") || "-"
-          }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column
-        :label="td('common.texts.operation')"
-        align="center"
-        class-name="small-padding fixed-width"
-        fixed="right"
-        width="240"
-      >
-        <template #default="scope">
-          <el-button
-            link
-            type="primary"
-            icon="Edit"
-            @click="handleUpdate(scope.row)"
-            v-hasPermi="['att:projectUserRel:edit']"
-            >{{ td("common.button.update") }}</el-button
-          >
-          <el-button
-            link
-            type="danger"
-            icon="Delete"
-            :disabled="isDeleteDisabled(scope.row)"
-            @click="handleDelete(scope.row)"
-            v-hasPermi="['att:projectUserRel:remove']"
-            >{{ td("common.button.delete") }}</el-button
-          >
-        </template>
-      </el-table-column>
-
-      <template #empty>
-        <div class="emptyBg">
-          <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
-          <p>{{ td("common.noData") }}</p>
-        </div>
+    <qt-table v-bind="tableStore" ref="tableRef">
+      <template #userId="{ row }">
+        {{ row.userId || "-" }}
       </template>
-    </el-table>
-
-    <pagination
-      v-show="total > 0"
-      :total="total"
-      v-model:page="queryParams.pageNum"
-      v-model:limit="queryParams.pageSize"
-      @pagination="getList"
-    />
-  </div>
+      <template #action="{ row }">
+        <el-button
+          link
+          type="primary"
+          icon="Edit"
+          @click="handleUpdate(row)"
+          v-hasPermi="['att:projectUserRel:edit']"
+          >修改</el-button
+        >
+        <el-button
+          link
+          type="danger"
+          icon="Delete"
+          @click="handleDelete(row)"
+          v-hasPermi="['att:projectUserRel:remove']"
+          >移除</el-button
+        >
+      </template>
+    </qt-table>
+  </qt-wrap>
 
   <!-- Add or modify project-user association dialog box -->
   <el-dialog
@@ -271,60 +104,40 @@
       :rules="rules"
       label-width="80px"
       @submit.prevent
-     :label-position="labelPosition">
+    >
       <el-row :gutter="20">
         <el-col :span="24" v-if="form.id == null">
-          <div class="hint-div">
-            <el-icon color="#2A7BFD" size="16px">
-              <InfoFilled />
-            </el-icon>
-            <span>
-              {{ td("dpp.setting.projectUserRel.addUserHint")
-              }}<a href="/system/user" style="color: #2a7bfd">{{
-                td("dpp.setting.projectUserRel.userManagement")
-              }}</a
-              >{{ td("dpp.setting.projectUserRel.addUserHintEnd") }}
-            </span>
-          </div>
+          <QtGuideTipPanel
+            type="hint"
+            class="mb15"
+            title="如需添加新用户，请先点击‘<a href='/sys/user'>用户管理</a>’进行添加</span>。"
+          />
         </el-col>
         <el-col :span="24" v-if="form.id == null">
-          <el-form-item
-            :label="td('dpp.setting.projectUserRel.systemUser')"
-            prop="userNameList"
-           :label-position="labelPosition">
+          <el-form-item label="系统用户" prop="userNameList">
             <el-input
               style="width: 76%"
               v-model="form.userNameList"
-              :placeholder="td('dpp.setting.projectUserRel.selectUser')"
+              placeholder="请选择用户"
               disabled
             >
             </el-input>
             <el-button
-              style="margin-left: 12px"
+              style="margin-left: var(--qt-space-3)"
               type="primary"
               @click="getListUser"
-              >{{ td("dpp.setting.projectUserRel.selectUser") }}</el-button
+              >选择用户</el-button
             >
           </el-form-item>
         </el-col>
         <el-col :span="24" v-if="form.id != null">
-          <el-form-item
-            :label="td('dpp.setting.projectUserRel.systemUser')"
-            prop="nickName"
-           :label-position="labelPosition">
-            <el-input
-              v-model="form.nickName"
-              :placeholder="td('dpp.setting.projectUserRel.selectUser')"
-              disabled
-            >
+          <el-form-item label="系统用户" prop="nickName">
+            <el-input v-model="form.nickName" placeholder="请选择用户" disabled>
             </el-input>
           </el-form-item>
         </el-col>
         <el-col :span="24">
-          <el-form-item
-            :label="td('dpp.setting.projectUserRel.userRole')"
-            prop="roleIdList"
-           :label-position="labelPosition">
+          <el-form-item label="用户角色" prop="roleIdList">
             <el-checkbox-group
               v-model="form.roleIdList"
               class="checkbox-vertical"
@@ -358,24 +171,16 @@
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <el-button size="mini" @click="cancel">{{
-          td("common.button.cancel")
-        }}</el-button>
-        <el-button
-          type="primary"
-          size="mini"
-          :loading="submitLoading"
-          :disabled="submitLoading"
-          @click="submitForm"
-        >{{
-          td("common.button.confirm")
-        }}</el-button>
+        <el-button @click="cancel">取 消</el-button>
+        <el-button type="primary" @click="submitForm"
+          >确 定</el-button
+        >
       </div>
     </template>
   </el-dialog>
 
   <el-dialog
-    :title="td('dpp.setting.projectUserRel.userSelect')"
+    title="用户选择"
     v-model="openTwo"
     width="1000px"
     class="user-select-tatble"
@@ -383,7 +188,7 @@
   >
     <template>
       <span role="heading" aria-level="2" class="el-dialog__title">
-        {{ td("dpp.setting.projectUserRel.userSelect") }}
+        用户选择
       </span>
     </template>
     <!--User data-->
@@ -392,27 +197,21 @@
       :model="queryParamsUser"
       ref="queryRef"
       :inline="true"
-
-     >
-      <el-form-item
-        :label="td('dpp.setting.projectUserRel.loginAccount')"
-        prop="userName"
-       >
+      label-width="68px"
+    >
+      <el-form-item label="登录账号" prop="userName">
         <el-input
           v-model="queryParamsUser.userName"
-          :placeholder="td('dpp.setting.projectUserRel.inputLoginAccount')"
+          placeholder="请输入登录账号"
           clearable
           class="el-form-input-width"
           @keyup.enter="handleQueryUser"
         />
       </el-form-item>
-      <el-form-item
-        :label="td('dpp.setting.projectUserRel.phoneNumber')"
-        prop="phonenumber"
-       >
+      <el-form-item label="手机号码" prop="phonenumber">
         <el-input
           v-model="queryParamsUser.phonenumber"
-          :placeholder="td('dpp.setting.projectUserRel.inputPhoneNumber')"
+          placeholder="请输入手机号码"
           clearable
           class="el-form-input-width"
           @keyup.enter="handleQueryUser"
@@ -425,15 +224,13 @@
           @click="handleQueryUser"
           @mousedown="(e) => e.preventDefault()"
         >
-          <i class="iconfont-mini icon-a-zu22377 mr5"></i
-          >{{ td("common.button.query") }}
+          <i class="iconfont-mini icon-a-zu22377 mr5"></i>查询
         </el-button>
         <el-button
           @click="resetQueryUser"
           @mousedown="(e) => e.preventDefault()"
         >
-          <i class="iconfont-mini icon-a-zu22378 mr5"></i
-          >{{ td("common.button.reset") }}
+          <i class="iconfont-mini icon-a-zu22378 mr5"></i>重置
         </el-button>
       </el-form-item>
     </el-form>
@@ -443,31 +240,33 @@
       v-loading="loadingUser"
       :data="userList"
       @selection-change="handleSelectionChangeUser"
+      @sort-change="handleSortChangeUser"
     >
       <el-table-column type="selection" width="70" align="center" />
       <el-table-column
-        :label="td('dpp.setting.projectUserRel.userId')"
-        width="80"
+        label="编号"
+        width="100"
         align="center"
         key="userId"
         prop="userId"
+        sortable="custom"
       />
       <el-table-column
-        :label="td('dpp.setting.projectUserRel.loginAccount')"
+        label="登录账号"
         align="center"
         key="userName"
         prop="userName"
         :show-overflow-tooltip="{ effect: 'light' }"
       />
       <el-table-column
-        :label="td('dpp.setting.projectUserRel.userName')"
+        label="用户姓名"
         align="center"
         key="nickName"
         prop="nickName"
         :show-overflow-tooltip="{ effect: 'light' }"
       />
       <el-table-column
-        :label="td('dpp.setting.projectUserRel.dept')"
+        label="部门"
         width="180"
         align="center"
         key="deptName"
@@ -475,14 +274,14 @@
         :show-overflow-tooltip="{ effect: 'light' }"
       />
       <el-table-column
-        :label="td('dpp.setting.projectUserRel.phoneNumber')"
+        label="手机号码"
         width="180"
         align="center"
         key="phonenumber"
         prop="phonenumber"
       />
       <el-table-column
-        :label="td('common.texts.createdBy')"
+        label="创建人"
         :show-overflow-tooltip="true"
         align="left"
         prop="createBy"
@@ -492,15 +291,15 @@
         </template>
       </el-table-column>
       <el-table-column
-        :label="td('common.texts.createdTime')"
+        label="创建时间"
         align="center"
         prop="createTime"
         width="150"
       >
         <template #default="scope">
-          <span>{{
-            parseTime(scope.row.createTime, "{y}-{m}-{d} {h}:{i}") || "-"
-          }}</span>
+          <span>
+            {{scope.row.createTime}}
+          </span>
         </template>
       </el-table-column>
     </el-table>
@@ -513,17 +312,10 @@
     />
     <template #footer>
       <div class="dialog-footer">
-        <el-button size="mini" @click="openTwo = false">{{
-          td("common.button.cancel")
-        }}</el-button>
-        <el-button
-          type="primary"
-          size="mini"
-          :disabled="!idsUser.length"
-          @click="submitFormUser"
-        >{{
-          td("common.button.confirm")
-        }}</el-button>
+        <el-button @click="openTwo = false">取 消</el-button>
+        <el-button type="primary" @click="submitFormUser"
+          >确 定</el-button
+        >
       </div>
     </template>
   </el-dialog>
@@ -535,6 +327,7 @@ import {
   listAttProjectUserRel,
   getAttProjectUserRel,
   delAttProjectUserRel,
+  checkAttProjectUserRelDelete,
   addAttProjectUserRel,
   updateAttProjectUserRel,
   editUserListAndRoleList,
@@ -546,61 +339,35 @@ import { getToken } from "@/utils/auth.js";
 import useUserStore from "@/store/system/user";
 import { addUserAndProject, noProjectUser } from "@/api/att/project/project.js";
 import { ref } from "vue";
-import useDefaultLang from "@/composables/useDefaultLang";
-const { td } = useDefaultLang();
+
+const props = defineProps({
+  searchShadow: {
+    type: Boolean,
+    default: true,
+  },
+});
+
 const { proxy } = getCurrentInstance();
 const { sys_normal_disable, sys_user_sex } = proxy.useDict(
   "sys_normal_disable",
   "sys_user_sex"
 );
-const AttProjectUserRelList = ref([]);
-const size = (ref < "default") | "large" | ("small" > "default");
-const value1 = ref("");
-const value2 = ref("");
-const activeName = ref("first");
-// Show hidden information
-const columns = ref([
-  { key: 0, label: td('dpp.setting.projectUserRel.id'), visible: true },
-  { key: 2, label: td('dpp.setting.projectUserRel.userId'), visible: true },
-  { key: 7, label: td('dpp.setting.projectUserRel.createTime'), visible: true },
-]);
 const userList = ref([]);
-const getColumnVisibility = (key) => {
-  const column = columns.value.find((col) => col.key === key);
-  // If the corresponding column configuration is not found, it will be displayed by default.
-  if (!column) return true;
-  // If the corresponding column configuration is found, the display is controlled based on the visible attribute.
-  return column.visible;
-};
 const userStore = useUserStore();
 const open = ref(false);
 const openTwo = ref(false);
 const openDetail = ref(false);
-const loading = ref(true);
 const loadingUser = ref(true);
-const submitLoading = ref(false);
-const showSearch = ref(true);
 const ids = ref([]);
+const userIds = ref([]);
 const idsUser = ref([]);
 const userName = ref([]);
-const selectedRows = ref([]);
 const single = ref(true);
 const multiple = ref(true);
-const total = ref(0);
 const totalUser = ref(0);
 const title = ref("");
-const defaultSort = ref({ prop: "createTime", order: "desc" });
 const router = useRouter();
 const roleList = ref([]);
-const warningRequestOptions = { hideErrorMessage: true };
-
-function showRequestWarning(error) {
-  if (error === "cancel" || error === "close") return;
-  const message = error?.message || error;
-  if (message) {
-    proxy.$modal.msgWarning(message);
-  }
-}
 /*** User import parameters */
 const upload = reactive({
   // Whether to display the pop-up layer (user import)
@@ -616,21 +383,11 @@ const upload = reactive({
   // Upload address
   url: import.meta.env.VITE_APP_BASE_API + "/att/AttProjectUserRel/importData",
 });
-const createTime = ref(null);
 const data = reactive({
   form: {
     userIdList: [],
     userNameList: [],
     roleIdList: [],
-  },
-  queryParams: {
-    pageNum: 1,
-    pageSize: 10,
-    projectId: null,
-    userId: null,
-    createTime: null,
-    endTime: null,
-    startTime: null,
   },
   queryParamsUser: {
     pageNum: 1,
@@ -643,24 +400,131 @@ const data = reactive({
   },
   rules: {
     userNameList: [
-      {
-        required: true,
-        message: td("dpp.setting.projectUserRel.userRequired", "请选择用户"),
-        trigger: "change",
-      },
+      { required: true, message: "请选择用户", trigger: "change" },
     ],
     roleIdList: [
-      {
-        required: true,
-        message: td("dpp.setting.projectUserRel.roleRequired", "请选择角色"),
-        trigger: "change",
-      },
+      { required: true, message: "请选择用户角色", trigger: "change" },
     ],
   },
 });
 
-const { queryParams, queryParamsUser, form, rules } = toRefs(data);
+const { queryParamsUser, form, rules } = toRefs(data);
 let addUserAdnProject = ref(false);
+
+const tableRef = ref(null);
+const tableStore = reactive({
+  config: {
+    sort: true,
+    search: true,
+    table: {
+      stripe: true,
+      rowKey: "id",
+      defaultSort: { prop: "create_time", order: "descending" },
+      onSelectionChange: handleSelectionChange,
+    },
+  },
+  columns: [
+    { type: "selection", width: 55, align: "center" },
+    {
+      label: "编号",
+      width: 80,
+      prop: "id",
+      align: "center",
+      sortable: true,
+      sortableKey: "id",
+      slot: "userId",
+    },
+    { label: "用户姓名", prop: "nickName", align: "center" },
+    {
+      label: "角色",
+      prop: "roleStr",
+      align: "center",
+      showOverflowTooltip: { effect: "light" },
+    },
+    { label: "部门", prop: "deptName", align: "center" },
+    { label: "手机号", prop: "phoneNumber", align: "center" },
+    { label: "创建人", prop: "createBy", align: "center" },
+    {
+      label: "创建时间",
+      prop: "createTime",
+      align: "center",
+      width: 160,
+      sortable: true,
+      sortableKey: "create_time",
+      date: true,
+    },
+    {
+      label: "操作",
+      align: "center",
+      class: "small-padding fixed-width",
+      fixed: "right",
+      width: 240,
+      slot: "action",
+    },
+  ],
+  func: listWrapper,
+  params: {
+    projectId: null,
+    nickName: undefined,
+    phoneNumber: undefined,
+  },
+});
+
+function listWrapper(params) {
+  const p = { ...params };
+  if (p.createTime && p.createTime.length === 2) {
+    p.beginTime = p.createTime[0];
+    p.endTime = p.createTime[1];
+  }
+  delete p.createTime;
+
+  if (!p.projectId) {
+    return Promise.resolve({ data: { rows: [], total: 0 } });
+  }
+
+  addUserAndProject(p.projectId).then((response) => {
+    addUserAdnProject.value = response.data;
+  });
+
+  return listAttProjectUserRel(p).then((res) => {
+    return {
+      data: res.data,
+    };
+  });
+}
+
+const searchStore = reactive({
+  items: [
+    {
+      label: "用户姓名",
+      prop: "nickName",
+      component: {
+        is: "input",
+        placeholder: "请输入用户姓名",
+      },
+    },
+    {
+      label: "手机号码",
+      prop: "phoneNumber",
+      component: {
+        is: "input",
+        placeholder: "请输入手机号码",
+      },
+    },
+    {
+      label: "创建时间",
+      prop: "createTime",
+      component: {
+        is: "date-picker",
+        type: "daterange",
+        valueFormat: "YYYY-MM-DD",
+        startPlaceholder: "开始日期",
+        endPlaceholder: "结束日期",
+      },
+    },
+  ],
+});
+
 // Monitor projectId changes in userStore
 watch(
   () => userStore.projectId,
@@ -668,62 +532,42 @@ watch(
     if (newValue !== oldValue) {
       console.log(userStore.projectCode, "userStore.projectCode");
 
-      queryParams.value.projectId = newValue;
+      tableStore.params.projectId = newValue;
       queryParamsUser.value.projectId = newValue;
-      getList();
+      handleQuery();
     }
   },
   { immediate: true }
 );
-function handleDateChange(value) {
-  queryParams.value.startTime = value[0];
-  queryParams.value.endTime = value[1];
-}
+
 /** Query the list of relationships between projects and users */
 function getList() {
-  loading.value = true;
-  if (queryParams.value.projectId) {
-    listAttProjectUserRel(queryParams.value, warningRequestOptions)
-      .then((response) => {
-        AttProjectUserRelList.value = response?.data?.rows || [];
-        total.value = response?.data?.total || 0;
-      })
-      .catch(showRequestWarning)
-      .finally(() => {
-        loading.value = false;
-      });
-    addUserAndProject(queryParams.value.projectId, warningRequestOptions)
-      .then((response) => {
-        addUserAdnProject.value = response?.data || false;
-      })
-      .catch(showRequestWarning);
-  } else {
-    loading.value = false;
-  }
+  tableRef.value && tableRef.value.getList();
 }
+
+// 暴露 getList 给 qt-wrap 的刷新按钮使用
+defineExpose({
+  getList,
+});
 
 function getListUser() {
   loadingUser.value = true;
-  noProjectUser(queryParamsUser.value, warningRequestOptions)
-    .then((response) => {
-      userList.value = response?.rows || [];
-      openTwo.value = true;
-      totalUser.value = response?.total || 0;
-      console.log(userList.value, "userList");
+  noProjectUser(queryParamsUser.value).then((response) => {
+    userList.value = response.rows;
+    openTwo.value = true;
+    totalUser.value = response.total;
+    loadingUser.value = false;
+    console.log(userList.value, "userList");
 
-      // After the table is loaded, set the previously selected user
-      nextTick(() => {
-        userList.value.forEach((user) => {
-          if (form.value.userIdList.includes(user.userId)) {
-            proxy.$refs.userTableRef.toggleRowSelection(user, true);
-          }
-        });
+    // After the table is loaded, set the previously selected user
+    nextTick(() => {
+      userList.value.forEach((user) => {
+        if (form.value.userIdList.includes(user.userId)) {
+          proxy.$refs.userTableRef.toggleRowSelection(user, true);
+        }
       });
-    })
-    .catch(showRequestWarning)
-    .finally(() => {
-      loadingUser.value = false;
     });
+  });
 }
 /** Search button action */
 function handleQueryUser() {
@@ -755,13 +599,11 @@ function handleSelectionChangeUser(selection) {
   userName.value = selection.map((item) => item.nickName);
 }
 function getRoleList() {
-  if (queryParams.value.projectId) {
-    listRole(queryParams.value, warningRequestOptions)
-      .then((response) => {
-        roleList.value = response?.rows || [];
-        console.log(roleList.value, "roleList");
-      })
-      .catch(showRequestWarning);
+  if (tableStore.params.projectId) {
+    listRole({ projectId: tableStore.params.projectId }).then((response) => {
+      roleList.value = response.rows;
+      console.log(roleList.value, "roleList");
+    });
   }
 }
 // Cancel button
@@ -796,39 +638,28 @@ function reset() {
 
 /** Search button action */
 function handleQuery() {
-  queryParams.value.pageNum = 1;
-  getList();
+  tableRef.value && tableRef.value.getList();
 }
 
 /** reset button action */
 function resetQuery() {
-  createTime.value = null;
-  queryParams.value = {
-    pageNum: 1,
-    pageSize: 10,
-    projectId: userStore.projectId,
-    userId: null,
-    createTime: null,
-    endTime: null,
-    startTime: null,
-  };
-  // proxy.resetForm('queryRef');
+  tableStore.params.createTime = [];
   handleQuery();
 }
 
 // Multiple selection box selected data
 function handleSelectionChange(selection) {
-  selectedRows.value = selection;
   ids.value = selection.map((item) => item.id);
+  userIds.value = selection.map((item) => item.userId);
   single.value = selection.length != 1;
   multiple.value = !selection.length;
 }
 
 /** Sorting trigger events */
-function handleSortChange(column, prop, order) {
-  queryParams.value.orderByColumn = column.prop;
-  queryParams.value.isAsc = column.order;
-  getList();
+function handleSortChangeUser(column, prop, order) {
+  queryParamsUser.value.orderByColumn = column.columnKey || column.prop;
+  queryParamsUser.value.isAsc = column.order;
+  getListUser();
 }
 
 /** Add button operation */
@@ -836,7 +667,7 @@ function handleAdd() {
   getRoleList();
   reset();
   open.value = true;
-  title.value = td("dpp.setting.projectUserRel.addMember", "新增项目成员");
+  title.value = "新增项目成员";
 }
 
 /** Modify button actions */
@@ -844,143 +675,105 @@ function handleUpdate(row) {
   reset();
   const _id = row.id || ids.value;
   getRoleList();
-  getRoleUser(_id, warningRequestOptions)
-    .then((response) => {
-      if (!response?.data) return;
-      form.value = response.data;
-      console.log(form.value, "form");
-      open.value = true;
-      title.value = td("dpp.setting.projectUserRel.editMember", "修改项目成员");
-    })
-    .catch(showRequestWarning);
+  getRoleUser(_id).then((response) => {
+    form.value = response.data;
+    console.log(form.value, "form");
+    open.value = true;
+    title.value = "修改项目成员";
+  });
 }
 
 /** Detail button operation */
 function handleDetail(row) {
   reset();
   const _id = row.id || ids.value;
-  getAttProjectUserRel(_id, warningRequestOptions)
-    .then((response) => {
-      if (!response?.data) return;
-      form.value = response.data;
-      openDetail.value = true;
-      title.value = td(
-        "dpp.setting.projectUserRel.memberDetail",
-        "项目与用户关联关系详情"
-      );
-    })
-    .catch(showRequestWarning);
+  getAttProjectUserRel(_id).then((response) => {
+    form.value = response.data;
+    openDetail.value = true;
+    title.value = "项目与用户关联关系详情";
+  });
 }
 
 /** submit button */
 function submitForm() {
-  if (submitLoading.value) return;
   proxy.$refs["AttProjectUserRelRef"].validate((valid) => {
     if (valid) {
       if (form.value.id != null) {
-        submitLoading.value = true;
         proxy.$modal
-          .confirm('修改角色后，该成员可能无法继续维护部分任务，请确认。')
-          .then(() => editUserListAndRoleList(form.value, warningRequestOptions))
+          .confirm("修改角色后，该成员可能无法继续维护部分任务，请确认。")
           .then(() => {
-              proxy.$modal.msgSuccess(td("common.message.editSuccess"));
-              open.value = false;
-              getList();
+            // 加箭头函数，只有点确认才执行
+            editUserListAndRoleList(form.value)
+              .then((response) => {
+                proxy.$modal.msgSuccess("修改成功");
+                open.value = false;
+                getList();
+              })
+              .catch((error) => {});
           })
-          .catch(showRequestWarning)
-          .finally(() => {
-            submitLoading.value = false;
-          });
+          .catch((error) => {});
       } else {
         // Add additional verification when adding
         if (!form.value.userIdList || form.value.userIdList.length === 0) {
-          proxy.$modal.msgWarning(
-            td(
-              "dpp.setting.projectUserRel.noUserSelected",
-              "未选择用户，请选择用户后重试"
-            )
-          );
+          proxy.$modal.msgWarning("未选择用户，请选择用户后重试");
           return;
         }
-        submitLoading.value = true;
         form.value.projectId = userStore.projectId;
-        addUserListAndRoleList(form.value, warningRequestOptions)
+        addUserListAndRoleList(form.value)
           .then((response) => {
-            proxy.$modal.msgSuccess(td("common.message.addSuccess"));
+            proxy.$modal.msgSuccess("新增成功");
             open.value = false;
             getList();
           })
-          .catch(showRequestWarning)
-          .finally(() => {
-            submitLoading.value = false;
-          });
+          .catch((error) => {});
       }
     }
   });
 }
 
 /** Delete button action */
-function handleDelete(row) {
-  const _ids = row?.id || ids.value;
-  const selectedRows = row?.id
-    ? [row]
-    : AttProjectUserRelList.value.filter((item) => ids.value.includes(item.id));
-  const selectedUserIds = selectedRows.map((item) => item.userId);
-  if (isDeleteDisabled(selectedRows)) {
-    showDeleteDisabledMessage(selectedRows);
+async function handleDelete(row = {}) {
+  const _ids = row.id || ids.value;
+  const selectedIds = Array.isArray(_ids) ? [..._ids] : [_ids];
+  if (selectedIds.length === 0) {
+    proxy.$modal.msgWarning("请选择要移除的成员");
     return;
   }
-  const removingSelf = selectedUserIds.includes(userStore.id);
-  const confirmText = removingSelf
-    ? '确认移除自己的项目权限吗？操作后可能无法继续管理项目。'
-    : selectedRows.length > 1
-      ? `本次将移除${selectedRows.length}名成员，请确认。`
-      : td("dpp.setting.projectUserRel.confirmDelete", '是否确认移除编号为"{id}"的数据项？', { id: selectedUserIds[0] });
+  const _userId =
+    row.userId || userIds.value;
+  // 根据条件区分弹窗文案
+  let confirmText = "";
+  if (_ids.length > 0 && Array.isArray(_ids)) {
+    confirmText =
+      "本次将移除" +
+      _ids.length +
+      "名成员，请确认。";
+  } else if (userStore.id == row.creatorId) {
+    confirmText = "确认移除该成员的项目权限吗？操作后可能无法继续管理项目。";
+  } else {
+    confirmText = '是否确认移除编号为"' + _userId + '"的数据项？';
+  }
+  try {
+    const response = await checkAttProjectUserRelDelete(selectedIds);
+    if (response.data === true) {
+      confirmText = selectedIds.length === 1
+        ? "这是项目中最后一个成员，确认删除？"
+        : "本次操作将移除项目全部剩余成员，确认删除？";
+    }
+  } catch {
+    proxy.$modal.msgWarning("成员删除校验失败，请刷新后重试");
+    return;
+  }
   proxy.$modal
     .confirm(confirmText)
     .then(function () {
-      return delAttProjectUserRel(_ids, warningRequestOptions);
+      return delAttProjectUserRel(selectedIds);
     })
     .then(() => {
       getList();
-      proxy.$modal.msgSuccess(td("common.message.deleteSuccess"));
+      proxy.$modal.msgSuccess("移除成功");
     })
-    .catch(showRequestWarning);
-}
-
-function isCurrentUser(row) {
-  return String(row?.userId) === String(userStore.id);
-}
-
-function getMemberTotal() {
-  return total.value || AttProjectUserRelList.value.length;
-}
-
-function isDeleteDisabled(rows) {
-  const deleteRows = Array.isArray(rows) ? rows : rows ? [rows] : [];
-  if (!deleteRows.length) return true;
-  if (deleteRows.some(isCurrentUser)) return true;
-  return getMemberTotal() - deleteRows.length < 1;
-}
-
-function showDeleteDisabledMessage(rows) {
-  const deleteRows = Array.isArray(rows) ? rows : rows ? [rows] : [];
-  if (!deleteRows.length) {
-    proxy.$modal.msgWarning(td("common.message.selectRecord", "请选择要删除的数据"));
-    return;
-  }
-  if (deleteRows.some(isCurrentUser)) {
-    proxy.$modal.msgWarning(
-      td("dpp.setting.projectUserRel.cannotDeleteSelf", "自己不能删除自己")
-    );
-    return;
-  }
-  proxy.$modal.msgWarning(
-    td(
-      "dpp.setting.projectUserRel.keepOneMember",
-      "项目至少保留一个成员，不能全部移除"
-    )
-  );
+    .catch(() => {});
 }
 
 /** Export button action */
@@ -988,7 +781,7 @@ function handleExport() {
   proxy.download(
     "att/AttProjectUserRel/export",
     {
-      ...queryParams.value,
+      ...tableStore.params,
     },
     `AttProjectUserRel_${new Date().getTime()}.xlsx`
   );
@@ -997,7 +790,7 @@ function handleExport() {
 /** ---------------- Import related operations ------------------**/
 /** Import button actions */
 function handleImport() {
-  upload.title = td('dpp.setting.projectUserRel.memberImport');
+  upload.title = "项目与用户关联关系导入";
   upload.open = true;
 }
 
@@ -1025,11 +818,11 @@ const handleFileSuccess = (response, file, fileList) => {
   upload.open = false;
   upload.isUploading = false;
   proxy.$refs["uploadRef"].handleRemove(file);
-  proxy.$alertd(
+  proxy.$alert(
     "<div style='overflow: auto;overflow-x: hidden;max-height: 70vh;padding: 10px 20px 0;'>" +
       response.msg +
       "</div>",
-    td('dpp.setting.projectUserRel.importResult'),
+    "导入结果",
     { dangerouslyUseHTMLString: true }
   );
   getList();
@@ -1056,23 +849,6 @@ function routeTo(link, row) {
 }
 </script>
 <style lang="scss" scoped>
-.hint-div {
-  margin: 0px 0px 20px 12px;
-  /* border-top: 1px solid rgba(204, 204, 204, 0.5); */
-  border-right: 1px solid rgba(204, 204, 204, 0.5);
-  border-bottom: 1px solid #e5f1f8;
-  border-left: 1px solid #e5f1f8;
-  border-radius: 8px;
-  background-color: #ecf5ff;
-  padding: 10px;
-  box-shadow: -1px 1px 2px #e5f1f8;
-  display: flex;
-  align-items: center;
-
-  span {
-    margin-left: 5px;
-  }
-}
 </style>
 <style scoped lang="scss">
 .app-container {
@@ -1080,13 +856,38 @@ function routeTo(link, row) {
     min-height: calc(100vh - 240px);
   }
 }
+
+.member-role-hint-alert {
+  width: calc(100% + 80px);
+  margin: 0 -40px 18px;
+  border: 1px solid rgba(42, 123, 253, 0.16);
+  background-color: #eef5ff;
+  box-shadow: 0 0 12px rgba(42, 123, 253, 0.16);
+  color: #2a7bfd;
+
+  :deep(.el-alert__icon) {
+    color: #2a7bfd;
+  }
+
+  :deep(.el-alert__content) {
+    width: 100%;
+  }
+}
+
+.member-role-hint-text {
+  color: #1f2937;
+}
+
+.member-role-hint-link {
+  color: #2a7bfd;
+}
 </style>
 <style lang="scss">
 .warn-dialog-23012 {
   .el-dialog__body {
     overflow: auto;
     height: 500px !important;
-    padding: 20px 40px !important;
+    padding: var(--qt-space-5) 40px !important;
   }
 }
 
@@ -1100,7 +901,7 @@ function routeTo(link, row) {
   display: flex;
   flex-direction: column;
   /* Vertical */
-  margin-top: 8px;
+  margin-top: var(--qt-space-2);
 }
 
 .checkbox-vertical .el-checkbox {

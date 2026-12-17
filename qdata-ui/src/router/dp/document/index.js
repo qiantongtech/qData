@@ -59,7 +59,6 @@ export default [
         component: Layout,
         children: [
 
-
             {
                 path: '',
                 component: () => import('@/views/dp/document/detail/index.vue'),

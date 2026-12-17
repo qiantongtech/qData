@@ -24,14 +24,19 @@
 
 package tech.qiantong.qdata.module.dpp.controller.admin.etl.vo;
 
+import java.util.Date;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import tech.qiantong.qdata.common.annotation.Excel;
-import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Size;
 import java.util.Date;
 import java.util.List;
+
+import tech.qiantong.qdata.common.annotation.Excel;
+import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 /**
  * Evaluate Rule Result Create/Update Request VO DPP_EVALUATE_LOG
@@ -39,7 +44,7 @@ import java.util.List;
  * @author qdata
  * @date 2025-07-21
  */
-@Schema(description = "Evaluate Rule Result Response VO")
+@Schema(description = "评测规则结果 Response VO")
 @Data
 public class DppEvaluateLogSaveReqVO extends BaseEntity {
 
@@ -48,53 +53,53 @@ public class DppEvaluateLogSaveReqVO extends BaseEntity {
     @Schema(description = "ID")
     private Long id;
 
-    @Schema(description = "Table Name", example = "")
-    @Size(max = 256, message = "Table Name length cannot exceed 256 characters")
+    @Schema(description = "表名称", example = "")
+    @Size(max = 256, message = "表名称长度不能超过256个字符")
     private String tableName;
 
-    @Schema(description = "Column Name", example = "")
-    @Size(max = 256, message = "Column Name length cannot exceed 256 characters")
+    @Schema(description = "字段名", example = "")
+    @Size(max = 256, message = "字段名长度不能超过256个字符")
     private String columnName;
 
-    @Schema(description = "Audit Rule Code", example = "")
-    @Size(max = 256, message = "Audit Rule Code length cannot exceed 256 characters")
+    @Schema(description = "稽查规则编号", example = "")
+    @Size(max = 256, message = "稽查规则编号长度不能超过256个字符")
     private String ruleCode;
 
-    @Schema(description = "Audit Rule Name", example = "")
-    @Size(max = 256, message = "Audit Rule Name length cannot exceed 256 characters")
+    @Schema(description = "稽查规则名称", example = "")
+    @Size(max = 256, message = "稽查规则名称长度不能超过256个字符")
     private String ruleName;
 
-    @Schema(description = "Quality Dimension", example = "")
-    @Size(max = 256, message = "Quality Dimension length cannot exceed 256 characters")
+    @Schema(description = "质量维度", example = "")
+    @Size(max = 256, message = "质量维度长度不能超过256个字符")
     private String dimensionType;
 
-    @Schema(description = "Rule Description", example = "")
-    @Size(max = 256, message = "Rule Description length cannot exceed 256 characters")
+    @Schema(description = "规则描述", example = "")
+    @Size(max = 256, message = "规则描述长度不能超过256个字符")
     private String ruleDescription;
 
-    @Schema(description = "Data Quality Record ID", example = "")
-    @Size(max = 256, message = "Data Quality Record ID length cannot exceed 256 characters")
+    @Schema(description = "数据质量记录id", example = "")
+    @Size(max = 256, message = "数据质量记录id长度不能超过256个字符")
     private String taskLogId;
 
-    @Schema(description = "Evaluate ID", example = "")
-    @Size(max = 256, message = "Evaluate ID length cannot exceed 256 characters")
+    @Schema(description = "评测id", example = "")
+    @Size(max = 256, message = "评测id长度不能超过256个字符")
     private String evaluateId;
 
-    @Schema(description = "Total", example = "")
+    @Schema(description = "总数", example = "")
     private Long total;
 
-    @Schema(description = "Problem Total", example = "")
+    @Schema(description = "问题总数", example = "")
     private Long problemTotal;
 
-    @Schema(description = "Check Time", example = "")
+    @Schema(description = "核查时间", example = "")
     private Date checkDate;
 
-    @Schema(description = "Remark", example = "")
-    @Size(max = 256, message = "Remark length cannot exceed 256 characters")
+    @Schema(description = "备注", example = "")
+    @Size(max = 256, message = "备注长度不能超过256个字符")
     private String remark;
 
-    @Excel(name = "Rule Custom Config, JSON Format")
-    @Schema(description = "Rule Custom Config, JSON Format", example = "")
+    @Excel(name = "不同规则的自定义,JSON形式")
+    @Schema(description = "不同规则的自定义,JSON形式", example = "")
     private String rule;
 
 

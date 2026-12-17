@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  This file is part of qData.
+
+  Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+
+  Use, reproduction, modification, and distribution of this file are
+  subject to the terms of the LICENSE file in the project root directory.
+
+  For both commercial and non-commercial use, you must comply with the
+  requirements in LICENSE to retain the qData logo, copyright notices,
+  license notices, and attribution information. Any removal, concealment,
+  obscuring, replacement, or modification of such marks or notices requires
+  a separate commercial license obtained in advance from
+  Jiangsu Qiantong Technology Co., Ltd.
+
+  When reproducing, modifying, or distributing this file or derivative
+  source code, you must retain this file header notice in its entirety.
+
+  This notice is a summary of the license terms. The LICENSE file governs
+  the specific rights and obligations.
+
+  Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+-->
+
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tech.qiantong.qdata.module.dm.dal.mapper.entity.DmEntityProcessRelLogMapper">
+
+    <resultMap type="DmEntityProcessRelLogDO" id="DmEntityProcessRelLogResult">
+        <result property="id"    column="ID"    />
+        <result property="entityId"    column="ENTITY_ID"    />
+        <result property="beforeEntityId"    column="BEFORE_ENTITY_ID"    />
+        <result property="version"    column="VERSION"    />
+        <result property="sortOrder"    column="SORT_ORDER"    />
+        <result property="validFlag"    column="VALID_FLAG"    />
+        <result property="delFlag"    column="DEL_FLAG"    />
+        <result property="updateTime"    column="UPDATE_TIME"    />
+        <result property="updaterId"    column="UPDATER_ID"    />
+        <result property="updateBy"    column="UPDATE_BY"    />
+        <result property="createTime"    column="CREATE_TIME"    />
+        <result property="creatorId"    column="CREATOR_ID"    />
+        <result property="createBy"    column="CREATE_BY"    />
+        <result property="remark"    column="REMARK"    />
+        <result property="description"    column="DESCRIPTION"    />
+    </resultMap>
+
+    <sql id="selectDmEntityProcessRelLogVo">
+        select ID, ENTITY_ID, BEFORE_ENTITY_ID, VERSION, SORT_ORDER, VALID_FLAG, DEL_FLAG, UPDATE_TIME, UPDATER_ID, UPDATE_BY, CREATE_TIME, CREATOR_ID, CREATE_BY, REMARK, DESCRIPTION from DM_ENTITY_PROCESS_REL_LOG
+    </sql>
+
+    <select id="selectDmEntityProcessRelLogList" parameterType="DmEntityProcessRelLogDO" resultMap="DmEntityProcessRelLogResult">
+        <include refid="selectDmEntityProcessRelLogVo"/>
+        <where>
+            <if test="entityId != null "> and ENTITY_ID = #{entityId}</if>
+            <if test="beforeEntityId != null "> and BEFORE_ENTITY_ID = #{beforeEntityId}</if>
+            <if test="version != null "> and VERSION = #{version}</if>
+            <if test="sortOrder != null "> and SORT_ORDER = #{sortOrder}</if>
+            <if test="createTime != null "> and CREATE_TIME = #{createTime}</if>
+            <if test="description != null  and description != ''"> and DESCRIPTION = #{description}</if>
+        </where>
+    </select>
+
+    <select id="selectDmEntityProcessRelLogById" parameterType="Long" resultMap="DmEntityProcessRelLogResult">
+        <include refid="selectDmEntityProcessRelLogVo"/>
+        where ID = #{id}
+    </select>
+
+    <insert id="insertDmEntityProcessRelLog" parameterType="DmEntityProcessRelLogDO">
+        insert into DM_ENTITY_PROCESS_REL_LOG
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">ID,</if>
+            <if test="entityId != null">ENTITY_ID,</if>
+            <if test="beforeEntityId != null">BEFORE_ENTITY_ID,</if>
+            <if test="version != null">VERSION,</if>
+            <if test="sortOrder != null">SORT_ORDER,</if>
+            <if test="validFlag != null">VALID_FLAG,</if>
+            <if test="delFlag != null">DEL_FLAG,</if>
+            <if test="updateTime != null">UPDATE_TIME,</if>
+            <if test="updaterId != null">UPDATER_ID,</if>
+            <if test="updateBy != null">UPDATE_BY,</if>
+            <if test="createTime != null">CREATE_TIME,</if>
+            <if test="creatorId != null">CREATOR_ID,</if>
+            <if test="createBy != null">CREATE_BY,</if>
+            <if test="remark != null">REMARK,</if>
+            <if test="description != null">DESCRIPTION,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="entityId != null">#{entityId},</if>
+            <if test="beforeEntityId != null">#{beforeEntityId},</if>
+            <if test="version != null">#{version},</if>
+            <if test="sortOrder != null">#{sortOrder},</if>
+            <if test="validFlag != null">#{validFlag},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="updaterId != null">#{updaterId},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="creatorId != null">#{creatorId},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="description != null">#{description},</if>
+         </trim>
+    </insert>
+
+    <update id="updateDmEntityProcessRelLog" parameterType="DmEntityProcessRelLogDO">
+        update DM_ENTITY_PROCESS_REL_LOG
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="entityId != null">ENTITY_ID = #{entityId},</if>
+            <if test="beforeEntityId != null">BEFORE_ENTITY_ID = #{beforeEntityId},</if>
+            <if test="version != null">VERSION = #{version},</if>
+            <if test="sortOrder != null">SORT_ORDER = #{sortOrder},</if>
+            <if test="validFlag != null">VALID_FLAG = #{validFlag},</if>
+            <if test="delFlag != null">DEL_FLAG = #{delFlag},</if>
+            <if test="updateTime != null">UPDATE_TIME = #{updateTime},</if>
+            <if test="updaterId != null">UPDATER_ID = #{updaterId},</if>
+            <if test="updateBy != null">UPDATE_BY = #{updateBy},</if>
+            <if test="createTime != null">CREATE_TIME = #{createTime},</if>
+            <if test="creatorId != null">CREATOR_ID = #{creatorId},</if>
+            <if test="createBy != null">CREATE_BY = #{createBy},</if>
+            <if test="remark != null">REMARK = #{remark},</if>
+            <if test="description != null">DESCRIPTION = #{description},</if>
+        </trim>
+        where ID = #{id}
+    </update>
+
+    <delete id="deleteDmEntityProcessRelLogById" parameterType="Long">
+        delete from DM_ENTITY_PROCESS_REL_LOG where ID = #{id}
+    </delete>
+
+    <delete id="deleteDmEntityProcessRelLogByIds" parameterType="String">
+        delete from DM_ENTITY_PROCESS_REL_LOG where ID in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

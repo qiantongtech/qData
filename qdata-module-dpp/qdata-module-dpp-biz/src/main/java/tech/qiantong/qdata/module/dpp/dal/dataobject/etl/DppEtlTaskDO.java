@@ -33,6 +33,7 @@ import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
+import javax.validation.constraints.Size;
 import java.util.Date;
 
 /**
@@ -53,103 +54,174 @@ public class DppEtlTaskDO extends BaseEntity {
     @TableField(exist = false)
     private static final long serialVersionUID = 1L;
 
-    /** ID */
+    /**
+     * ID
+     */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** Category ID */
+    /**
+     * Category ID
+     */
     private Long catId;
 
-    /** Category code */
+    /**
+     * Category code
+     */
     private String catCode;
 
     @TableField(exist = false)
     private String catName;
 
-    /** Datasource type */
+    /**
+     * Datasource type
+     */
     @TableField(exist = false)
     private String datasourceType;
 
-    /** 1: Offline task 2: Real-time task 3: Data development task 4: Job task */
+    /**
+     * 1: Offline task 2: Real-time task 3: Data development task 4: Job task 5：整库同步
+     */
     private String type;
 
-    /** Task name */
+    /**
+     * Task name
+     */
     private String name;
 
-    /** Task code */
+    /**
+     * Task code
+     */
     private String code;
 
-    /** Task version */
+    /**
+     * ext任务编码
+     */
+    @TableField(exist = false)
+    private String extCode;
+
+    /**
+     * Task version
+     */
     private Long version;
 
-    /** Project ID */
+    /**
+     * Project ID
+     */
     private Long projectId;
 
-    /** Project code */
+    /**
+     * Project code
+     */
     private String projectCode;
 
-    /** Person in charge */
+    /**
+     * Person in charge
+     */
     private String personCharge;
 
-    /** Person in charge name */
+    /**
+     * Person in charge name
+     */
     @TableField(exist = false)
     private String personChargeName;
 
-    /** Contact number */
+    /**
+     * Contact number
+     */
     private String contactNumber;
 
-    /** Node location info */
+
+    /**
+     * Node location info
+     */
     private String locations;
 
-    @Schema(description = "Task execution strategy", example = "")
+    @Schema(description = "任务的执行策略", example = "")
     private String executionType;
 
-    /** Description */
+    /**
+     * Description
+     */
     private String description;
 
-    /** Timeout */
+    /**
+     * Timeout
+     */
     private Long timeout;
 
-    /** Extraction count */
+    /**
+     * Extraction count
+     */
     private Long extractionCount;
 
-    /** Write count */
+    /**
+     * Write count
+     */
     private Long writeCount;
 
-    /** Task status */
+    /**
+     * Task status
+     * -1:草稿，0:未上线，1:已上线
+     */
     private String status;
 
-    /** DolphinScheduler ID */
+    /**
+     * DolphinScheduler ID
+     */
     private Long dsId;
 
-    /** Quartz scheduled task ID stored on the task for direct lookup of the corresponding Quartz job. */
-    private Long quartzId;
-
-    /** Scheduler */
-    private String scheduler;
-
-    /** Executor */
-    private String actuator;
-
-    /** Whether the record is active */
+    /**
+     * Whether the record is active
+     */
     private Boolean validFlag;
 
-    /** Delete flag */
+    /**
+     * Delete flag
+     */
     @TableLogic
     private Boolean delFlag;
 
-    /** Cron expression */
+    /**
+     * Cron expression
+     */
     @TableField(exist = false)
     private String cronExpression;
 
-    /** Scheduler state */
+    /**
+     * Scheduler state
+     */
     @TableField(exist = false)
     private String schedulerState;
 
-    /** Last execute time */
+    /**
+     * Last execute time
+     */
     @TableField(exist = false)
     private Date lastExecuteTime;
 
-    @Schema(description = "Draft task configuration information", example = "")
+    @TableField(exist = false)
+    private String lastExecuteStatus;
+
+    @Schema(description = "草稿任务配置信息", example = "")
     private String draftJson;
+
+    @Schema(description = "执行方式 1:Cron表单式 2:手动执行", example = "")
+    private String runMode;
+
+    /** 整库同步任务的输入数据源名称 */
+    @TableField(exist = false)
+    private String originDb;
+
+    /** 整库同步任务的输出数据源名称 */
+    @TableField(exist = false)
+    private String targetDb;
+
+    /** 整库同步任务的输入数据源类型 */
+    @TableField(exist = false)
+    private String originType;
+
+    /** 整库同步任务的输出数据源类型 */
+    @TableField(exist = false)
+    private String targetType;
 }

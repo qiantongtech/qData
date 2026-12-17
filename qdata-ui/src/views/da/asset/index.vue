@@ -24,16 +24,55 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <GuideTip tip-id="da/daAsset.list" />
-
+    <qt-guide-tip tip-id="da/daAsset.list" />
     <el-container>
-      <DeptTree
+      <qt-tree
         ref="DeptTreeRef"
-        type="asset"
         :deptOptions="deptOptions"
-        :placeholder="td('da.asset.deptTreePlaceholder')"
+        :placeholder="'请输入数据板块/主题域/数据分层'"
         @node-click="handleNodeClick"
-      />
+      >
+        <template #icon="{ node, data }">
+          <span class="source-tree-icon">
+            <!-- 数仓分层-贴源层（ODS）下“系统 → 数据连接 → 库”使用专用图标 -->
+            <template v-if="isOdsStyleNode(node)">
+              <img
+                v-if="data.otherData?.dbType"
+                class="source-tree-icon__image"
+                :src="getDatasourceIcon(data.otherData?.dbType)"
+                alt=""
+              />
+              <img
+                v-else-if="!node.isLeaf || data.type === '1'"
+                class="source-tree-icon__image"
+                :src="node.expanded ? folderOpenIcon : folderCloseIcon"
+                alt=""
+              />
+              <qt-svg-icon
+                v-else
+                icon-class="zbzc"
+                class="source-tree-icon__image source-tree-icon--database"
+              />
+            </template>
+            <!-- 其他分支使用系统默认图标 -->
+            <img
+              v-else
+              class="source-tree-icon__image"
+              :src="
+                !node.isLeaf || node.level === 1
+                  ? node.expanded
+                    ? folderOpenIcon
+                    : folderCloseIcon
+                  : fileIcon
+              "
+              alt=""
+            />
+          </span>
+        </template>
+        <template #label="{ node }">
+          <span class="treelabel">{{ node.label }}</span>
+        </template>
+      </qt-tree>
 
       <el-main>
         <div class="pagecont-top" v-show="showSearch">
@@ -42,14 +81,15 @@
             :model="queryParams"
             ref="queryRef"
             :inline="true"
+            label-width="75px"
             v-show="showSearch"
             @submit.prevent
           >
-            <el-form-item :label="td('da.asset.assetType')" prop="status">
+            <el-form-item v-if="type == 1" label="资产类型" prop="type">
               <el-select
                 style="width: 166px"
                 v-model="queryParams.type"
-                :placeholder="td('da.asset.assetTypePlaceholder')"
+                placeholder="请选择资产类型"
                 clearable
               >
                 <el-option
@@ -60,19 +100,20 @@
                 />
               </el-select>
             </el-form-item>
-            <el-form-item :label="td('da.asset.assetName')" prop="name" :label-position="labelPosition">
+            <el-form-item label="资产名称" prop="name">
               <el-input
+                style="width: 166px"
                 v-model="queryParams.name"
-                :placeholder="td('da.asset.assetNamePlaceholder')"
+                placeholder="请输入资产名称"
                 clearable
                 @keyup.enter="handleQuery"
               />
             </el-form-item>
-            <el-form-item :label="td('da.asset.publishStatus')" prop="status">
+            <el-form-item label="发布状态" prop="status">
               <el-select
                 style="width: 166px"
                 v-model="queryParams.status"
-                :placeholder="td('da.asset.publishStatusPlaceholder')"
+                placeholder="请选择发布状态"
                 clearable
               >
                 <el-option
@@ -84,32 +125,34 @@
               </el-select>
             </el-form-item>
             <div class="form-item-btn">
+              <el-button plain type="primary" @click="handleQuery">
+                <i class="iconfont-mini icon-a-zu22377 mr5"></i>查询
+              </el-button>
+              <el-button @click="resetQuery">
+                <i class="iconfont-mini icon-a-zu22378 mr5"></i>重置
+              </el-button>
               <el-button
-                plain
+                v-if="type != 1"
                 type="primary"
-                @click="handleQuery"
-                @mousedown="(e) => e.preventDefault()"
+                plain
+                icon="Plus"
+                v-hasPermi="['da:asset:add']"
+                @click="router.push({ name: 'daAssetAdd' })"
+                >注册数据库表</el-button
               >
-                <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-              </el-button>
-              <el-button
-                @click="resetQuery"
-                @mousedown="(e) => e.preventDefault()"
-              >
-                <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-              </el-button>
               <el-dropdown
+                v-else
                 @command="handleAdd"
                 v-hasPermi="['da:asset:add']"
                 class="create-dropdown"
                 placement="bottom-start"
+                trigger="click"
                 popper-class="create-table-dropdown-popper"
-                @mousedown="(e) => e.preventDefault()"
                 @visible-change="(val) => (dropdownVisible = val)"
               >
                 <el-button type="primary" plain>
                   <el-icon><Plus /></el-icon>
-                  <span>{{ td('da.asset.register') }}</span>
+                  <span>注册</span>
                   <div class="divider"></div>
                   <el-icon
                     class="arrow-icon el-icon--right"
@@ -125,7 +168,7 @@
                       :key="dict.value"
                       :command="dict.value"
                     >
-                      <svg-icon
+                      <qt-svg-icon
                         color="#3367FC"
                         :icon-class="
                           dict.value == '1'
@@ -154,38 +197,33 @@
                 <div class="item-title-left">
                   <img
                     class="title-icon"
-                    src="@/assets/images/da/assetTwo/icon-title.svg"
+                    src="@/assets/modules/da/icons/asset2/icon-title.svg"
                     alt=""
                   />
                   <el-link
                     type="primary"
                     :underline="false"
                     class="item-title-name ellipsis"
-                    @click="
-                      routeTo(
-                        '/da/asset/detail',
-                        item
-                      )
-                    "
+                    @click="routeTo('/da/asset/detail', item)"
                     >{{ item.name }}</el-link
                   >
-                  <div v-for="btn in titleBtns" :key="btn.id">
+                  <template v-for="btn in titleBtns" :key="btn.id">
                     <div
                       class="title-btn"
                       :class="{ act: item.type == btn.id }"
                       v-if="item.type == btn.id"
                     >
-                      <svg-icon :icon-class="btn.icon" />
+                      <qt-svg-icon :icon-class="btn.icon" />
                       <span>{{ btn.name }}</span>
                     </div>
-                  </div>
-                  <div class="title-tag" v-if="!unregistered(item)">{{ td('da.asset.unregistered') }}</div>
+                  </template>
+                  <div class="title-tag" v-if="!unregistered(item)">未注册</div>
                   <div
                     class="title-tag"
                     :class="{ success: item.status == 2 }"
                     v-else
                   >
-                    {{ item.status == 2 ? td('da.asset.published') : td('da.asset.unpublished') }}
+                    {{ item.status == 2 ? "已发布" : "未发布" }}
                   </div>
                 </div>
                 <div
@@ -194,46 +232,58 @@
                 >
                   <el-tooltip
                     effect="light"
-                    :content="td('da.asset.dataCountTooltip')"
+                    content="该表当前存储的数据记录总数"
                     placement="top"
                   >
                     <div class="li-tab">
-                      <img src="@/assets/images/da/assetTwo/icon-fen-two.svg" alt="" />
-                      <span>{{ item.dataCount }}{{ td('da.asset.rowUnit') }}</span>
+                      <img
+                        src="@/assets/modules/da/icons/asset2/fen (2).svg"
+                        alt=""
+                      />
+                      <span>{{ item.dataCount }}行</span>
                     </div>
                   </el-tooltip>
                   <div class="li-bar"></div>
                   <el-tooltip
                     effect="light"
-                    :content="td('da.asset.fieldCountTooltip')"
+                    content="该表包含的字段数量"
                     placement="top"
                   >
                     <div class="li-tab">
-                      <img src="@/assets/images/da/assetTwo/icon-fen-three.svg" alt="" />
-                      <span>{{ item.fieldCount }}{{ td('da.asset.columnUnit') }}</span>
+                      <img
+                        src="@/assets/modules/da/icons/asset2/fen (3).svg"
+                        alt=""
+                      />
+                      <span>{{ item.fieldCount }}列</span>
                     </div>
                   </el-tooltip>
                   <div class="li-bar"></div>
                   <el-tooltip
                     effect="light"
-                    :content="td('da.asset.qualityScoreTooltip')"
+                    content="数据质量综合得分"
                     placement="top"
                   >
                     <div class="li-tab">
-                      <img src="@/assets/images/da/assetTwo/icon-fen-four.svg" alt="" />
+                      <img
+                        src="@/assets/modules/da/icons/asset2/fen (4).svg"
+                        alt=""
+                      />
                       <span>
-                        <overflow-tooltip :text="'93.33' + td('da.asset.scoreUnit')" />
+                        <overflow-tooltip text="93.33分" />
                       </span>
                     </div>
                   </el-tooltip>
                   <div class="li-bar" v-if="item.datasourceType"></div>
                   <el-tooltip
                     effect="light"
-                    :content="td('da.asset.dataSourceTooltip')"
+                    content="该资产来自哪个系统或数据库"
                     placement="top"
                   >
                     <div class="li-tab" v-if="item.datasourceType">
-                      <img src="@/assets/images/da/assetTwo/icon-fen-one.svg" alt="" />
+                      <img
+                        src="@/assets/modules/da/icons/asset2/fen (1).svg"
+                        alt=""
+                      />
                       <span>
                         <overflow-tooltip
                           :text="item.datasourceName"
@@ -247,67 +297,89 @@
               <div class="item-con">
                 <div class="item-con-left">
                   <div class="flex-wrap">
-                    <!-- Table type -->
+                    <!-- 库表类型 -->
                     <template v-if="item.type == 1">
                       <div class="item-form item-form1">
-                        <div class="form-label">{{ td('da.asset.tableName') }}:</div>
+                        <div class="form-label">表名称:</div>
                         <div class="form-value" :title="item.tableName">
                           {{ item.tableName || "-" }}
                         </div>
                       </div>
                       <div class="item-form item-form-type">
-                        <div class="form-label">{{ td('da.asset.tableType') }}:</div>
+                        <div class="form-label">表类型:</div>
                         <div class="form-value">
-                          <dict-tag
+                          <qt-dict-tag
                             size="small"
-                            :options="table_type"
+                            :options="tableTypeDict"
                             :value="item.tableType"
                           />
                         </div>
                       </div>
                       <div class="item-form item-form-hierarchy">
-                        <div class="form-label">{{ td('da.asset.belongLevel') }}:</div>
-                        <div
-                          class="form-value"
-                          :title="
-                            formatHierarchyDisplayName(item, item.tableType)
-                          "
-                        >
-                          {{ formatHierarchyDisplayName(item, item.tableType) }}
+                        <div class="form-label">归属信息:</div>
+                        <div class="form-value flex-center text-ellipsis">
+                          <img
+                            :src="
+                              getAssetIconPath(
+                                item.themeDomainIcon,
+                                'data-section-default-icon-small.svg'
+                              )
+                            "
+                            alt=""
+                            width="16"
+                            class="mr5 ml5"
+                          />
+                          <span class="mr5">{{
+                            item.dataSectionName || "-"
+                          }}</span>
+                          <span class="mr5"> / </span>
+                          <span>{{ item.themeDomainName || "-" }}</span>
                         </div>
                       </div>
                       <div class="item-form item-form1">
-                        <div class="form-label">{{ td('da.asset.createdTime') }}:</div>
-                        <div class="form-value" :title="item.createTime">
-                          {{
-                            parseTime(item.createTime, "{y}-{m}-{d} {h}:{i}") ||
-                            "-"
-                          }}
+                        <div class="form-label">数据时效:</div>
+                        <div class="form-value">
+                          <qt-dict-tag
+                            size="small"
+                            :options="dm_model_data_timeliness"
+                            :value="item.dataTimeliness"
+                          />
                         </div>
                       </div>
                     </template>
-                    <!-- File type -->
+                    <!-- 文件类型 -->
                     <template v-else-if="item.type == 7">
                       <div class="item-form item-form1">
-                        <div class="form-label">{{ td('da.asset.fileName') }}:</div>
+                        <div class="form-label">文件名称:</div>
                         <div class="form-value" :title="item.name">
                           {{ item.name || "-" }}
                         </div>
                       </div>
                       <div class="item-form item-form1">
-                        <div class="form-label">{{ td('da.asset.dataDomain') }}:</div>
-                        <div class="form-value" :title="item.dataDomainName">
-                          {{ item.dataDomainName || "-" }}
+                        <div class="form-label">业务板块:</div>
+                        <div class="form-value flex-center text-ellipsis">
+                          <img
+                            :src="
+                              getAssetIconPath(
+                                item.dataSectionIcon,
+                                'data-section-default-icon-small.svg'
+                              )
+                            "
+                            alt=""
+                            width="16"
+                            class="mr5"
+                          />
+                          <span>{{ item.dataSectionName || "-" }}</span>
                         </div>
                       </div>
                       <div class="item-form item-form1">
-                        <div class="form-label">{{ td('da.asset.belongTopic') }}:</div>
-                        <div class="form-value" :title="themeNames(item)">
-                          {{ themeNames(item) }}
+                        <div class="form-label">主题域:</div>
+                        <div class="form-value" :title="item.themeDomainName">
+                          {{ item.themeDomainName || "-" }}
                         </div>
                       </div>
                       <div class="item-form item-form1">
-                        <div class="form-label">{{ td('da.asset.createdTime') }}:</div>
+                        <div class="form-label">创建时间:</div>
                         <div class="form-value" :title="item.createTime">
                           {{
                             parseTime(item.createTime, "{y}-{m}-{d} {h}:{i}") ||
@@ -316,28 +388,39 @@
                         </div>
                       </div>
                     </template>
-                    <!-- API type -->
+                    <!-- API类型 -->
                     <template v-else-if="item.type == 2">
                       <div class="item-form item-form1">
-                        <div class="form-label">{{ td('da.asset.appName') }}:</div>
+                        <div class="form-label">应用名称:</div>
                         <div class="form-value" :title="item.appName">
                           {{ item.appName || "-" }}
                         </div>
                       </div>
                       <div class="item-form item-form1">
-                        <div class="form-label">{{ td('da.asset.dataDomain') }}:</div>
+                        <div class="form-label">业务板块:</div>
+                        <div class="form-value flex-center text-ellipsis">
+                          <img
+                            :src="
+                              getIcon(
+                                item.dataSectionIcon,
+                                'data-section-default-icon-small.svg'
+                              )
+                            "
+                            alt=""
+                            width="16"
+                            class="mr5"
+                          />
+                          <span>{{ item.dataSectionName || "-" }}</span>
+                        </div>
+                      </div>
+                      <div class="item-form item-form1">
+                        <div class="form-label">主题域:</div>
                         <div class="form-value" :title="item.dataDomainName">
                           {{ item.dataDomainName || "-" }}
                         </div>
                       </div>
                       <div class="item-form item-form1">
-                        <div class="form-label">{{ td('da.asset.belongTopic') }}:</div>
-                        <div class="form-value" :title="themeNames(item)">
-                          {{ themeNames(item) }}
-                        </div>
-                      </div>
-                      <div class="item-form item-form1">
-                        <div class="form-label">{{ td('da.asset.createdTime') }}:</div>
+                        <div class="form-label">创建时间:</div>
                         <div class="form-value" :title="item.createTime">
                           {{
                             parseTime(item.createTime, "{y}-{m}-{d} {h}:{i}") ||
@@ -348,25 +431,19 @@
                     </template>
                   </div>
                   <div class="item-form item-form">
-                    <div class="form-label">{{ td('da.asset.assetDesc') }}:</div>
+                    <div class="form-label">资产描述:</div>
                     <div class="form-value textarea" :title="item.description">
                       {{ item.description || "-" }}
                     </div>
                   </div>
                   <div class="flex-wrap">
                     <div class="item-form">
-                      <div class="form-label">{{ td('da.asset.dataTag') }}:</div>
-                      <div class="form-value tag-container">
-                        <span v-if="!item.tagNames?.length">-</span>
-                        <template v-else>
-                          <el-tag
-                            v-for="tag in item.tagNames"
-                            :key="tag"
-                            class="mr10"
-                          >
-                            {{ tag }}
-                          </el-tag>
-                        </template>
+                      <div class="form-label">数据标签:</div>
+                      <div class="form-value">
+                        <qt-tag-group
+                          type="single"
+                          :items="item.tagNames || []"
+                        />
                       </div>
                     </div>
                     <div class="form-btns">
@@ -375,16 +452,22 @@
                         v-if="!unregistered(item)"
                         @click="handleUpdate(item, 'register')"
                       >
-                        <img src="@/assets/images/da/assetTwo/icon-action-button-two.svg" alt="" />
-                        <span>{{ td('da.asset.register') }}</span>
+                        <img
+                          src="@/assets/modules/da/icons/asset2/btn (2).svg"
+                          alt=""
+                        />
+                        <span>注册</span>
                       </div>
                       <div
                         class="form-btn"
                         v-if="unregistered(item)"
                         @click="handleView(item)"
                       >
-                        <img src="@/assets/images/da/assetTwo/icon-action-button-two.svg" alt="" />
-                        <span>{{ td('common.button.details') }}</span>
+                        <img
+                          src="@/assets/modules/da/icons/asset2/btn (2).svg"
+                          alt=""
+                        />
+                        <span>详情</span>
                       </div>
                       <!-- danger -->
                       <!--  -->
@@ -399,72 +482,72 @@
                       >
                         <img
                           v-if="item.status == 2"
-                          src="@/assets/images/da/assetTwo/icon-action-button-one.svg"
+                          src="@/assets/modules/da/icons/asset2/btn (1).svg"
                           alt=""
                         />
                         <img
                           v-else
-                          src="@/assets/images/da/assetTwo/icon-action-button-four.svg"
+                          src="@/assets/modules/da/icons/asset2/btn (4).svg"
                           alt=""
                         />
                         <span
-                          >{{ item.status == 2 ? td('da.asset.revokePublish') : td('da.asset.publish') }}
+                          >{{ item.status == 2 ? "撤销发布" : "发布至集市" }}
                         </span>
                       </div>
 
-                      <el-dropdown>
+                      <el-dropdown trigger="click">
                         <div class="form-btn">
-                          <img src="@/assets/images/da/assetTwo/icon-action-button-three.svg" alt="" />
-                          <span>{{ td('da.asset.more') }}</span>
+                          <img
+                            src="@/assets/modules/da/icons/asset2/btn (3).svg"
+                            alt=""
+                          />
+                          <span>更多</span>
                         </div>
                         <template #dropdown>
                           <el-dropdown-menu>
                             <el-dropdown-item
-                              v-if="unregistered(item) && item.type == 1"
+                              v-if="unregistered(item)"
+                              @click="handleUpdate(item)"
                             >
-                              <el-text
-                                type="primary"
-                                @click="handleUpdate(item)"
-                              >
-                                <el-icon> <Edit /> </el-icon>{{ td('common.button.update') }}
+                              <el-text type="primary">
+                                <el-icon> <Edit /> </el-icon>修改
                               </el-text>
                             </el-dropdown-item>
                             <el-dropdown-item
                               v-if="unregistered(item) && item.type != 1"
+                              @click="handleRefresh(item)"
                             >
-                              <el-text
-                                type="primary"
-                                @click="handleRefresh(item)"
-                              >
-                                <el-icon> <Refresh /> </el-icon>{{ td('da.asset.updateData') }}
+                              <el-text type="primary">
+                                <el-icon> <Refresh /> </el-icon>更新数据
                               </el-text>
                             </el-dropdown-item>
-                            <el-dropdown-item v-if="unregistered(item)">
-                              <el-text
-                                type="primary"
-                                @click="addAttTagData(item)"
-                              >
-                                <el-icon> <Pointer /> </el-icon>{{ td('da.asset.addTag') }}
+                            <el-dropdown-item
+                              v-if="unregistered(item)"
+                              @click="addAttTagData(item)"
+                            >
+                              <el-text type="primary">
+                                <el-icon> <Pointer /> </el-icon>打标
                               </el-text>
                             </el-dropdown-item>
                             <!-- <el-dropdown-item
                               v-if="unregistered(item) && type != 1"
+                              @click="handleApply(item)"
                             >
-                              <el-text
-                                type="primary"
-                                @click="handleApply(item)"
-                              >
-                                <el-icon> <EditPen /> </el-icon>{{ td('da.asset.apply') }}
+                              <el-text type="primary">
+                                <el-icon> <EditPen /> </el-icon>申请
                               </el-text>
                             </el-dropdown-item> -->
                             <el-dropdown-item
                               v-if="type != 1 || item.sourceType == 1"
+                              @click="
+                                item.status != 2 ? handleDelete(item) : null
+                              "
+                              :class="{
+                                'is-disabled': item.status == 2,
+                              }"
                             >
-                              <el-text
-                                type="danger"
-                                @click="handleDelete(item)"
-                              >
-                                <el-icon> <Delete /> </el-icon>{{ td('common.button.delete') }}
+                              <el-text type="danger">
+                                <el-icon> <Delete /> </el-icon>删除
                               </el-text>
                             </el-dropdown-item>
                           </el-dropdown-menu>
@@ -477,10 +560,13 @@
             </div>
           </div>
           <div class="empty" v-else>
-            <img src="@/assets/images/da/asset/empty.png" alt="" />
-            <span>{{ td('common.noSearchResult') }}</span>
+            <img
+              src="@/assets/common/images/empty-state/empty-nodata.png"
+              alt=""
+            />
+            <span>暂无记录</span>
           </div>
-          <pagination
+          <qt-pagination
             v-show="total > 0"
             :total="total"
             v-model:page="queryParams.pageNum"
@@ -490,116 +576,6 @@
         </div>
       </el-main>
     </el-container>
-    <!-- Data asset detail dialog -->
-    <el-dialog
-      :title="title"
-      v-model="openDetail"
-      width="800px"
-      :append-to="$refs['app-container']"
-      draggable
-    >
-      <template #header>
-        <span role="heading" aria-level="2" class="el-dialog__title">
-          {{ title }}
-        </span>
-      </template>
-      <el-form ref="daAssetRef" :model="form" label-width="80px" :label-position="labelPosition">
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.assetName')" prop="name">
-              <div>
-                {{ form.name }}
-              </div>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.catCode')" prop="catCode" :label-position="labelPosition">
-              <div>
-                {{ form.catCode }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.topicId')" prop="themeId" :label-position="labelPosition">
-              <div>
-                {{ form.themeId }}
-              </div>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.datasourceId')" prop="datasourceId" :label-position="labelPosition">
-              <div>
-                {{ form.datasourceId }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.tableName')" prop="tableName" :label-position="labelPosition">
-              <div>
-                {{ form.tableName }}
-              </div>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.tableDesc')" prop="tableComment" :label-position="labelPosition">
-              <div>
-                {{ form.tableComment }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.dataCount')" prop="dataCount" :label-position="labelPosition">
-              <div>
-                {{ form.dataCount }}
-              </div>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.fieldCount')" prop="fieldCount" :label-position="labelPosition">
-              <div>
-                {{ form.fieldCount }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.status')" prop="status" :label-position="labelPosition">
-              <div>
-                {{ form.status }}
-              </div>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.description')" prop="description" :label-position="labelPosition">
-              <div>
-                {{ form.description }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.remark')" prop="remark" :label-position="labelPosition">
-              <div>
-                {{ form.remark }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button size="mini" @click="cancel">{{ td('common.button.close') }}</el-button>
-        </div>
-      </template>
-    </el-dialog>
     <CreateEditModal
       :deptOptions="deptOptions"
       :visible="open"
@@ -610,9 +586,9 @@
       :isRegister="isRegister"
       type="0"
     />
-    <!-- User import dialog -->
+    <!-- 用户导入对话框 -->
     <el-dialog
-      :title="td('da.asset.addTagTitle')"
+      title="新增标签"
       class="tag-view"
       v-model="tagMultiple"
       width="600px"
@@ -621,10 +597,10 @@
       destroy-on-close
     >
       <el-col :span="24">
-        <el-form-item :label="td('da.asset.tagLabel')" :label-position="labelPosition">
+        <el-form-item label="标签">
           <el-select
             v-model="tagIds"
-            :placeholder="td('da.asset.tagPlaceholder')"
+            placeholder="请选择标签"
             filterable
             multiple
             collapse-tags
@@ -644,138 +620,39 @@
             style="margin-left: 14px"
             plain
             @click="tagOpened = true"
-            @mousedown="(e) => e.preventDefault()"
           >
-            <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('da.asset.addTagButton') }}
+            <i class="iconfont-mini icon-xinzeng mr5"></i>新增标签
           </el-button>
         </el-form-item>
       </el-col>
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="tagMultiple = false">{{ td('common.button.cancel') }}</el-button>
-          <el-button type="primary" :loading="submitTagLoading" @click="submitTag">{{ td('common.button.confirm') }}</el-button>
+          <el-button @click="tagMultiple = false">取 消</el-button>
+          <el-button
+            type="primary"
+            @click="submitTag"
+            :loading="tagSubmitLoading"
+            >确 定</el-button
+          >
         </div>
       </template>
     </el-dialog>
-    <!-- Apply data asset dialog -->
-    <el-dialog
-      :title="titleApply"
-      v-model="openApply"
-      width="800px"
-      :append-to="$refs['app-container']"
-      draggable
-    >
-      <el-form
-        ref="daAssetApplyRef"
-        :model="formApply"
-        :rules="rulesApply"
-        label-width="100px"
-       :label-position="labelPosition">
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.assetName')" :label-position="labelPosition">
-              <el-input v-model="formApply.name" disabled />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.englishName')" :label-position="labelPosition">
-              <el-input v-model="formApply.tableName" disabled />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.topicName')" :label-position="labelPosition">
-              <el-input v-model="formApply.themeName" disabled />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.datasource')" :label-position="labelPosition">
-              <el-input v-model="formApply.datasourceName" disabled />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.dbAddress')" :label-position="labelPosition">
-              <el-input v-model="formApply.datasourceIp" disabled />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.dbType')" :label-position="labelPosition">
-              <el-input v-model="formApply.datasourceType" disabled />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="24">
-            <el-form-item :label="td('da.asset.description')" :label-position="labelPosition">
-              <el-input
-                type="textarea"
-                maxlength="500"
-                show-word-limit
-                v-model="formApply.description"
-                :rows="3"
-                disabled
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.applyProject')" prop="projectCode" :label-position="labelPosition">
-              <el-select
-                v-model="formApply.projectCode"
-                @change="handleSelectProject"
-                :placeholder="td('da.asset.applyProjectPlaceholder')"
-              >
-                <el-option
-                  v-for="item in projectOptions"
-                  :key="item.code"
-                  :label="item.name"
-                  :value="item.code"
-                />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="td('da.asset.contactPhone')" prop="phone" :label-position="labelPosition">
-              <el-input
-                v-model="formApply.phone"
-                :placeholder="td('da.asset.contactPhonePlaceholder')"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="24">
-            <el-form-item :label="td('da.asset.applyReason')" prop="applyReason" :label-position="labelPosition">
-              <el-input
-                type="textarea"
-                maxlength="500"
-                show-word-limit
-                v-model="formApply.applyReason"
-                :rows="3"
-                :placeholder="td('da.asset.applyReasonPlaceholder')"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="openApply = false">{{ td('common.button.cancel') }}</el-button>
-          <el-button type="primary" :loading="submitApplyLoading" @click="submitApplyForm">{{ td('common.button.confirm') }}</el-button>
-        </div>
-      </template>
-    </el-dialog>
+
     <tagForm v-model="tagOpened" @confirm="getListTag" ref="addTagFormRef" />
+    <PublishPopup
+      :deptOptions="deptOptions"
+      :visible="openPublish"
+      :title="titlePublish"
+      @update:visible="openPublish = $event"
+      @confirm="handlePublishConfirm"
+      :data="form"
+      :isRegister="isRegister"
+      type="0"
+    />
   </div>
 </template>
 
 <script setup name="Asset">
-import useDefaultLang from "@/composables/useDefaultLang";
-const { td } = useDefaultLang();
 import {
   listDaAsset,
   getDaAsset,
@@ -786,32 +663,77 @@ import {
   startDaDiscoveryTask,
   getTreeData,
 } from "@/api/da/asset/asset";
-import CreateEditModal from "./add/index.vue";
-import tagForm from "./add/tagForm.vue";
-import OverflowTooltip from "@/components/OverflowTooltip";
+import { delAssetMart } from "@/api/da/assetMart/assetMart";
+import CreateEditModal from "@/views/da/asset/add/index.vue";
+import tagForm from "@/views/da/asset/add/tagForm.vue";
+import PublishPopup from "@/views/da/asset/add/popup.vue";
+import OverflowTooltip from "@/components/QtOverflowTooltip/index.vue";
 import { currentUser } from "@/api/att/project/project.js";
-import DeptTree from "@/components/DeptTree/index1.vue";
+import QtTree from "@/components/QtTree";
 import { getToken } from "@/utils/auth.js";
-import { addDaAssetApply } from "@/api/da/assetApply/assetApply";
 import useUserStore from "@/store/system/user";
-import { useProjectStore } from "@/store/project/project";
 import { getThemeList } from "@/api/att/theme/theme.js";
 import { listDict } from "@/api/att/tag/tag.js";
 import { addAttTagAssetRel } from "@/api/att/tag/tagAssetRel.js";
-import { formatHierarchyDisplayName } from "@/utils/dm/utils";
+import {
+  formatHierarchyDisplayName,
+  getTableTypeIconPath,
+  getAssetIconPath,
+  formatTableTypeDictWithIcon,
+} from "@/utils/dm/utils";
 import { usePageRefresh } from "@/composables/usePageRefresh";
+import { deptUserTree } from "@/api/system/system/user.js";
+import { listDsApi } from "@/api/ds/api/api.js";
+import { treeDataLayer } from "@/api/dm/dataLayer/dataLayer.js";
+import { getModelTree } from "@/api/dm/model/model";
+import { getDatasourceIcon } from "@/utils/datasource";
+import folderOpenIcon from "@/assets/common/icons/tree/folder-open.svg";
+import folderCloseIcon from "@/assets/common/icons/tree/folder-close.svg";
+import fileIcon from "@/assets/common/icons/tree/file.svg";
+import { batchDelete, singleDeleteTexts } from "@/utils/batchDelete";
 const { proxy } = getCurrentInstance();
-const submitTagLoading = ref(false);
-const submitApplyLoading = ref(false);
-const { da_assets_status, da_asset_type, table_type } = proxy.useDict(
+const {
+  da_assets_status,
+  da_asset_type,
+  dm_table_type,
+  da_asset_mart_type,
+  dm_model_data_timeliness,
+} = proxy.useDict(
   "da_assets_status",
   "da_asset_type",
-  "table_type"
+  "dm_table_type",
+  "da_asset_mart_type",
+  "dm_model_data_timeliness"
 );
+
+const tableTypeDict = computed(() =>
+  formatTableTypeDictWithIcon(dm_table_type.value || [])
+);
+
+const getIcon = (icon, defaultName = "summary-logic-table.svg") => {
+  if (icon) {
+    return import.meta.env.VITE_APP_BASE_API + icon;
+  }
+  return new URL(
+    `../../../assets/modules/dm/icons/model/${defaultName}`,
+    import.meta.url
+  ).href;
+};
+
+/** 判断节点是否位于数仓分层的贴源层（ODS）下 */
+const isOdsStyleNode = (node) => {
+  const path = [];
+  let curr = node;
+  while (curr && curr.level > 0) {
+    path.unshift(curr);
+    curr = curr.parent;
+  }
+  return path[0]?.data?.type === "DATA_LAYER" && path[1]?.data?.type === "ODS";
+};
 
 usePageRefresh("da_asset", () => {
   getList();
-  getAssetCat();
+  getDeptTree();
 });
 
 const unregistered = (item) => {
@@ -821,38 +743,43 @@ const tagMultiple = ref(false);
 const assetId = ref(null);
 const tagIds = ref([]);
 const daAssetList = ref([]);
+const tagSubmitLoading = ref(false);
+const refreshLoading = reactive({});
+const statusLoading = reactive({});
 const AttTagList = ref([]);
 const isRegister = ref(false);
 let tagOpened = ref(false);
 const titleBtns = [
   {
     id: 2,
-    name: td('da.asset.apiType'),
+    name: "API类型",
     icon: "da-api",
   },
   {
     id: 1,
-    name: td('da.asset.dbTable'),
+    name: "数据库表",
     icon: "da-database",
   },
   {
     id: 7,
-    name: td('da.asset.unstructuredData'),
+    name: "非结构化数据",
     icon: "da-document",
   },
 ];
-// Column visibility information
+
+const apiLoading = ref(false);
+// 列显隐信息
 const columns = ref([
-  { key: 0, label: td('da.asset.columnVisibility.id'), visible: true },
-  { key: 1, label: td('da.asset.columnVisibility.assetName'), visible: true },
-  { key: 2, label: td('da.asset.columnVisibility.assetDesc'), visible: true },
-  { key: 3, label: td('da.asset.columnVisibility.assetCat'), visible: true },
-  { key: 8, label: td('da.asset.columnVisibility.assetType'), visible: true },
-  { key: 4, label: td('da.asset.columnVisibility.topicName'), visible: true },
-  { key: 5, label: td('da.asset.columnVisibility.dataCount'), visible: true },
-  { key: 6, label: td('da.asset.columnVisibility.status'), visible: true },
-  { key: 7, label: td('da.asset.columnVisibility.createTime'), visible: true },
-  { key: 8, label: td('da.asset.columnVisibility.updateTime'), visible: true },
+  { key: 0, label: "编号", visible: true },
+  { key: 1, label: "资产名称", visible: true },
+  { key: 2, label: "资产描述", visible: true },
+  { key: 3, label: "资产类目", visible: true },
+  { key: 8, label: "资产类型", visible: true },
+  { key: 4, label: "主题名称", visible: true },
+  { key: 5, label: "数据量(条)", visible: true },
+  { key: 6, label: "状态", visible: true },
+  { key: 7, label: "创建时间", visible: true },
+  { key: 8, label: "更新时间", visible: true },
 ]);
 let themeList = ref([]);
 async function getAssetThemeList() {
@@ -862,30 +789,24 @@ async function getAssetThemeList() {
 
 const deptOptions = ref(undefined);
 const open = ref(false);
+const openPublish = ref(false);
 const openDetail = ref(false);
 const dropdownVisible = ref(false);
-const openApply = ref(false);
 const loading = ref(true);
 const showSearch = ref(true);
 const ids = ref([]);
 const total = ref(0);
 const title = ref("");
-const titleApply = ref("");
+const titlePublish = ref("");
 const projectOptions = ref([]);
 const defaultSort = ref({ prop: "create_time", order: "desc" });
 const router = useRouter();
 const userStore = useUserStore();
-const projectStore = useProjectStore();
 const route = useRoute();
 let type = route.query.type || null;
 
 const data = reactive({
   form: {},
-  formApply: {
-    projectCode: null,
-    phone: null,
-    applyReason: null,
-  },
   queryParams: {
     themeIdList: [],
     type: null,
@@ -907,56 +828,25 @@ const data = reactive({
     businessCategoryCode: null,
     dataDomainId: null,
     themeDomainCode: null,
+    dataSectionId: null,
+    themeDomainId: null,
+    tableType: null,
     params: {
       sourceType: [0, 1],
     },
   },
   rules: {
-    name: [{ required: true, message: td('da.asset.assetNameRequired'), trigger: "blur" }],
-    catCode: [{ required: true, message: td('da.asset.catCodeRequired'), trigger: "blur" }],
-    themeId: [{ required: true, message: td('da.asset.topicIdRequired'), trigger: "blur" }],
+    name: [{ required: true, message: "资产名称不能为空", trigger: "blur" }],
+    catCode: [{ required: true, message: "类目编码不能为空", trigger: "blur" }],
+    themeId: [{ required: true, message: "主题id不能为空", trigger: "blur" }],
     datasourceId: [
-      { required: true, message: td('da.asset.datasourceIdRequired'), trigger: "blur" },
+      { required: true, message: "数据连接id不能为空", trigger: "blur" },
     ],
-    tableName: [{ required: true, message: td('da.asset.tableNameRequired'), trigger: "blur" }],
-  },
-  rulesApply: {
-    projectCode: [
-      { required: true, message: td('da.asset.applyProjectRequired'), trigger: "change" },
-    ],
-    phone: [{ required: true, message: td('da.asset.contactPhoneRequired'), trigger: "blur" }],
+    tableName: [{ required: true, message: "表名称不能为空", trigger: "blur" }],
   },
 });
 
-const { queryParams, form, formApply, rules, rulesApply } = toRefs(data);
-
-function submitApplyForm() {
-  if (submitApplyLoading.value) return;
-  submitApplyLoading.value = true;
-  proxy.$refs["daAssetApplyRef"].validate((valid) => {
-    if (valid) {
-      formApply.value.id = null;
-      formApply.value.updateBy = null;
-      formApply.value.updaterId = null;
-      formApply.value.updateTime = null;
-      formApply.value.validFlag = null;
-      formApply.value.delFlag = null;
-      formApply.value.status = null;
-      const payload = { ...formApply.value };
-      delete payload.themeName;
-      addDaAssetApply(payload).then((response) => {
-        proxy.$modal.msgSuccess(td('da.asset.applySuccess'));
-        openApply.value = false;
-        getList();
-        submitApplyLoading.value = false;
-      }).catch(() => {
-        submitApplyLoading.value = false;
-      });
-    } else {
-      submitApplyLoading.value = false;
-    }
-  });
-}
+const { queryParams, form, rules } = toRefs(data);
 
 function addAttTagData(row) {
   assetId.value = row.id;
@@ -965,62 +855,29 @@ function addAttTagData(row) {
 }
 function handleRefresh(row) {
   const _id = row.id;
-  loading.value = true;
+  refreshLoading[row.id] = true;
   startDaDiscoveryTask({ id: _id })
     .then((res) => {
       if (res.code == 200) {
-        proxy.$modal.msgSuccess(td('da.asset.updateSuccess'));
+        proxy.$modal.msgSuccess("更新成功");
         getList();
       } else {
-        proxy.$modal.msgWarning(td('da.asset.updateFailed'));
+        proxy.$modal.msgWarning("更新失败，请联系管理员");
       }
     })
     .finally(() => {
-      loading.value = false;
+      refreshLoading[row.id] = false;
     });
-}
-
-function handleApply(row) {
-  const _id = row.id || ids.value;
-  getDaAsset(_id).then((response) => {
-    formApply.value = response.data;
-    openApply.value = true;
-    titleApply.value = td('da.asset.applyTitle');
-    formApply.value.phone = userStore.phonenumber;
-    formApply.value.assetId = _id;
-    formApply.value.assetName = response.data.name;
-    const relList = response.data?.daAssetThemeRelList || [];
-    if (relList.length) {
-      formApply.value.themeName = relList
-        .map((ele) => ele.themeName)
-        .join(", ");
-    } else if (response.data?.themeId && Array.isArray(themeList.value)) {
-      const theme = themeList.value.find((t) => t.id == response.data.themeId);
-      formApply.value.themeName = theme?.name || "";
-    } else {
-      formApply.value.themeName = "";
-    }
-  });
-  currentUser().then((response) => {
-    projectOptions.value = response.data;
-  });
-}
-
-function handleSelectProject(value) {
-  formApply.value.projectCode = value;
-  const project = projectOptions.value.find((item) => item.code === value);
-  formApply.value.projectId = project.id;
-  formApply.value.projectName = project.name;
 }
 
 function handleView(row) {
   if (!unregistered(row)) {
-    return proxy.$modal.msgWarning(td('da.asset.unregisteredTip'));
+    return proxy.$modal.msgWarning("该资产暂未注册，请注册后重试");
   }
   routeTo("/da/asset/detail", row);
 }
 
-/** Query data asset list */
+/** 查询数据资产列表 */
 function getList() {
   if (!queryParams.value?.orderByColumn) {
     queryParams.value.orderByColumn = defaultSort.value.prop;
@@ -1037,7 +894,7 @@ function getList() {
       loading.value = false;
     });
   } else {
-    listDaAsset(queryParams.value).then((response) => {
+    listDaAsset({ ...queryParams.value, assetMap: true }).then((response) => {
       daAssetList.value = response.data.rows;
       total.value = response.data.total;
       loading.value = false;
@@ -1046,14 +903,14 @@ function getList() {
   getListTag();
 }
 
-// Cancel button
+// 取消按钮
 function cancel() {
   open.value = false;
   openDetail.value = false;
   reset();
 }
 
-// Reset form
+// 表单重置
 function reset() {
   form.value = {
     id: null,
@@ -1080,13 +937,39 @@ function reset() {
   proxy.resetForm("daAssetRef");
 }
 
-/** Search button operation */
+/** 搜索按钮操作 */
 function handleQuery() {
   queryParams.value.pageNum = 1;
   getList();
 }
 const DeptTreeRef = ref(null);
-/** Reset button operation */
+const publishPopupRef = ref(null);
+const currentPublishRow = ref(null);
+
+/** 查询数仓分层树结构 */
+const dataLayerList = ref([]);
+function getDataLayerTree() {
+  treeDataLayer().then((res) => {
+    const tree = res.data || res.rows || [];
+    const processTree = (list) => {
+      return list.map((item) => {
+        const newItem = { ...item };
+        newItem.id = Number(item.id);
+        const abbreviation = item.engName || item.shortName;
+        newItem.displayName = abbreviation
+          ? `${item.name} / ${abbreviation}`
+          : item.name;
+        if (item.children && item.children.length) {
+          newItem.children = processTree(item.children);
+        }
+        return newItem;
+      });
+    };
+    dataLayerList.value = processTree(tree);
+  });
+}
+
+/** 重置按钮操作 */
 function resetQuery() {
   if (DeptTreeRef.value?.resetTree) {
     DeptTreeRef.value.resetTree();
@@ -1098,6 +981,9 @@ function resetQuery() {
   queryParams.value.businessCategoryCode = null;
   queryParams.value.dataDomainId = null;
   queryParams.value.themeDomainCode = null;
+  queryParams.value.dataSectionId = null;
+  queryParams.value.themeDomainId = null;
+  queryParams.value.tableType = null;
   queryParams.value.pageNum = 1;
   queryParams.value.type = null;
   reset();
@@ -1105,25 +991,24 @@ function resetQuery() {
   handleQuery();
 }
 
-/** Query department dropdown tree structure */
-function getAssetCat() {
-  console.log(`getAssetCat->`);
-  projectStore.getAssetDeptTree().then((data) => {
-    deptOptions.value = data;
+/** 查询部门下拉树结构 */
+function getDeptTree() {
+  getDataLayerTree();
+  getModelTree({ validFlag: true, includeSourceSystem: false }).then((res) => {
+    deptOptions.value = res.data || [];
   });
 }
-
-/** Add button operation */
+/** 新增按钮操作 */
 function handleAdd(command) {
   const dict = da_asset_type.value.find((item) => item.value == command);
-  if (dict && dict.label == td('dict.da_asset_type.1')) {
-    router.push("/da/asset/addAsset");
+  if (dict.value == "1" || dict.value == "7") {
+    router.push({ name: "daAssetAdd", query: { type: dict.value } });
     return;
   }
-  return proxy.$modal.msgWarning(td('da.asset.developing'));
+  return proxy.$modal.msgWarning("功能开发中");
 }
 
-/** Edit button operation */
+/** 修改按钮操作 */
 function handleUpdate(row, register) {
   if (register == "register") {
     isRegister.value = true;
@@ -1135,23 +1020,22 @@ function handleUpdate(row, register) {
   getDaAsset(_id).then((response) => {
     form.value = response.data;
     open.value = true;
-    title.value = td('da.asset.editTitle');
+    title.value = "修改数据资产";
   });
 }
 
-/** Delete button operation */
+/** 删除按钮操作 */
+// 批量删除: 前端校验"已发布(status=2)的资产不可删", 文案与提示统一走 @/utils/batchDelete
 function handleDelete(row) {
-  const _ids = row.id || ids.value;
-  proxy.$modal
-    .confirm(td('da.asset.confirmDelete', '', { id: _ids }))
-    .then(function () {
-      return delDaAsset(_ids);
-    })
-    .then(() => {
-      getList();
-      proxy.$modal.msgSuccess(td('da.asset.deleteSuccess'));
-    })
-    .catch(() => {});
+  const isSingle = !!row?.id;
+  return batchDelete({
+    rows: isSingle ? [{ id: row.id }] : ids.value.map((id) => ({ id })),
+    blocked: (item) => item.status == 2,
+    remove: (list) => delDaAsset(list),
+    onSuccess: () => getList(),
+    // 单条删除时改用系统统一提示文案
+    texts: isSingle ? singleDeleteTexts("数据资产", row.id) : undefined,
+  });
 }
 function handleNodeClick(data) {
   if (data.type === "0") {
@@ -1163,15 +1047,17 @@ function handleNodeClick(data) {
   queryParams.value.dataLayerId = null;
   queryParams.value.catCode = null;
   queryParams.value.id = null;
+  queryParams.value.dataSectionId = null;
+  queryParams.value.themeDomainId = null;
+  queryParams.value.tableType = null;
   if (data.type === "1") {
-    queryParams.value.businessCategoryCode = data.otherData?.code;
+    queryParams.value.dataSectionId = data.otherData?.dataSectionId;
   } else if (data.type === "2") {
-    queryParams.value.dataDomainId = data.id;
-    queryParams.value.businessCategoryCode = data.otherData?.code;
-  } else if (data.type === "3") {
-    queryParams.value.themeDomainCode = data.otherData?.code;
+    queryParams.value.themeDomainId = data.otherData?.themeDomainId;
   } else if (data.type === "5") {
     queryParams.value.dataLayerId = data.id;
+  } else if (data.otherData?.tableType) {
+    queryParams.value.tableType = data.otherData.tableType;
   }
   handleQuery();
 }
@@ -1195,35 +1081,35 @@ function routeTo(link, row) {
 }
 
 /**
- * Tag management
+ * 标签管理
  */
 function getListTag() {
   listDict().then((response) => {
     AttTagList.value = response.data.sort((a, b) => {
-      // Sort by creation time in descending order
+      // 按创建时间倒序排序
       return new Date(b.createTime) - new Date(a.createTime);
     });
   });
 }
 
 function submitTag() {
-  if (submitTagLoading.value) return;
-  submitTagLoading.value = true;
+  tagSubmitLoading.value = true;
   let map = {
     tagIds: tagIds.value,
     assetId: assetId.value,
   };
 
-  addAttTagAssetRel(map).then((res) => {
-    tagMultiple.value = false;
-    proxy.$modal.msgSuccess(td('da.asset.operationSuccess'));
-    getList();
-    submitTagLoading.value = false;
-  }).catch(() => {
-    submitTagLoading.value = false;
-  });
+  addAttTagAssetRel(map)
+    .then((res) => {
+      tagMultiple.value = false;
+      proxy.$modal.msgSuccess("操作成功");
+      getList();
+    })
+    .finally(() => {
+      tagSubmitLoading.value = false;
+    });
   // proxy.$modal
-  //   .confirm("Are you sure to tag this asset?")
+  //   .confirm("是否确定打标该资产？")
   //   .then(function () {
   //
   //   })
@@ -1241,31 +1127,45 @@ const themeNames = (item) => {
   }
   return "-";
 };
-/** Toggle enable status value */
+/** 启用禁用开关 */
 function handleStatusChange(row) {
-  const text = row.status === "2" ? td('da.asset.revokePublish') : td('da.asset.publish');
-  const status = row.status === "2" ? "1" : "2";
-  proxy.$modal
-      .confirm(td('da.asset.confirmStatusChange', '', {text, name: row.name}))
+  if (row.status === "2") {
+    proxy.$modal
+      .confirm('确认要"撤销发布","' + row.name + '"资产吗？')
       .then(function () {
-        updateDaAsset({id: row.id, status: status}).then((res) => {
-        if (res.code == 200) {
-          proxy.$modal.msgSuccess(td('da.asset.statusSuccess', '', { text: text }));
-          getList();
-        }
-      });
+        delAssetMart(row.id)
+          .then(() => {
+            proxy.$modal.msgSuccess("操作成功");
+            getList();
+          })
+          .catch(() => {});
+      })
+      .catch(() => {});
+  } else {
+    currentPublishRow.value = row;
+    reset();
+    getDaAsset(row.id).then((response) => {
+      form.value = response.data;
+      openPublish.value = true;
+      titlePublish.value = "发布至集市";
     });
+  }
+}
+
+/** 发布确认回调 */
+function handlePublishConfirm() {
+  getList();
 }
 queryParams.value.orderByColumn = defaultSort.value.prop;
 queryParams.value.isAsc = defaultSort.value.order;
 getList();
-getAssetCat();
+getDeptTree();
 getAssetThemeList();
 </script>
 <style scoped lang="scss">
 .create-dropdown {
-  margin-left: 12px;
-  margin-right: 12px;
+  margin-left: var(--qt-space-3);
+  margin-right: var(--qt-space-3);
   vertical-align: middle;
 
   &:focus-visible {
@@ -1280,7 +1180,7 @@ getAssetThemeList();
   }
 
   .arrow-icon {
-    transition: transform 0.3s;
+    transition: transform var(--qt-motion-duration);
     &.is-reverse {
       transform: rotate(180deg);
     }
@@ -1291,7 +1191,7 @@ getAssetThemeList();
     height: 12px;
     background: currentColor;
     opacity: 0.3;
-    margin: 0 4px 0 12px;
+    margin: 0 var(--qt-space-1) 0 var(--qt-space-3);
   }
 
   .el-button:hover,
@@ -1319,11 +1219,11 @@ getAssetThemeList();
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: var(--qt-space-1);
 }
 
 .fix-icon {
-  //width: 16px; /* Fixed icon width for alignment */
+  //width: 16px; /* 固定图标占位宽度，使图标文字对齐一致 */
   //text-align: center;
   margin-left: -10px;
 }
@@ -1332,7 +1232,7 @@ getAssetThemeList();
   .selectlist .el-tag.el-tag--info {
     background: #f3f8ff !important;
     border: 0px solid #6ba7ff !important;
-    color: #2666fb !important;
+    color: var(--qt-primary) !important;
   }
 }
 
@@ -1341,11 +1241,11 @@ getAssetThemeList();
 }
 
 .el-main {
-  padding: 2px 0px;
+  padding: 0px 0px;
   // box-shadow: 1px 1px 3px rgba(0, 0, 0, .2);
 }
 
-// Upload attachment style adjustment
+//上传附件样式调整
 ::v-deep {
   // .el-upload-list{
   //    display: flex;
@@ -1363,10 +1263,10 @@ getAssetThemeList();
 
   .pagination-container {
     height: 60px;
-    background: #ffffff;
-    border-radius: 2px;
+    background: var(--qt-surface-background);
+    border-radius: var(--qt-radius-small);
     margin: 15px 0 0;
-    padding: 14px 20px !important;
+    padding: 14px var(--qt-space-5) !important;
 
     :deep(.el-pagination) {
       right: 20px;
@@ -1377,62 +1277,75 @@ getAssetThemeList();
 .page-list {
   height: 69.6vh;
   height: auto;
-  /* Or remove this line */
+  /* 或者直接删掉这行 */
   max-height: none;
-  /* Ensure height not restricted */
+  /* 保证不被限制高度 */
   overflow: visible;
 
-  /* No internal scrollbar */
+  /* 不产生内部滚动条 */
   &::-webkit-scrollbar {
     width: 2px;
   }
 
   .page-item {
     padding: 18px 18px 14px;
-    background: #fff;
+    background: var(--qt-surface-background);
     margin-bottom: 14px;
-    border-radius: 2px;
+    border-radius: var(--qt-radius-small);
 
     .item-title {
       width: 100%;
       padding-bottom: 10px;
-      margin-bottom: 8px;
+      margin-bottom: var(--qt-space-2);
       border-bottom: 1px solid #eeeeee;
+      display: flex;
+      justify-content: space-between;
 
       .item-title-left {
-        width: 60%;
-        display: inline-flex;
+        flex: 1;
+        min-width: 0;
+        display: flex;
         align-items: center;
 
         .title-icon {
           width: 22px;
           height: 20px;
-          margin-right: 8px;
+          margin-right: var(--qt-space-2);
+          flex-shrink: 0;
         }
 
         .item-title-name {
           font-family: PingFang SC;
           font-size: 16px;
-          margin-right: 16px;
+          margin-right: var(--qt-space-4);
+          flex-shrink: 1;
+          min-width: 0;
+          display: flex;
+          align-items: center;
 
           :deep(.el-link__inner) {
             font-size: inherit;
             font-weight: inherit;
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 100%;
           }
         }
 
         .title-btn {
-          min-width: 58px;
-          padding: 0px 8px;
+          padding: 0px var(--qt-space-2);
           height: 24px;
           display: flex;
+          flex-shrink: 0;
           justify-content: center;
           align-items: center;
           background: #f4f4f5;
           border: 1px solid #d9d9d9;
           color: #9d9fa2;
-          margin-right: 8px;
-          border-radius: 2px;
+          margin-right: var(--qt-space-2);
+          border-radius: var(--qt-radius-small);
 
           svg {
             font-size: 13px;
@@ -1441,7 +1354,7 @@ getAssetThemeList();
           span {
             margin-left: 3px;
             font-family: PingFang SC;
-            font-weight: normal;
+            font-weight: var(--qt-font-weight-regular);
             font-size: 12px;
           }
 
@@ -1453,18 +1366,17 @@ getAssetThemeList();
         }
 
         .title-tag {
-          min-width: 52px;
-        //   width: 52px;
-          padding: 0 8px;
+          padding: 0 var(--qt-space-2);
           height: 24px;
           background: #ff9800;
-          color: #ffffff;
+          color: var(--qt-text-inverse);
           display: flex;
+          flex-shrink: 0;
           justify-content: center;
           align-items: center;
-          border-radius: 4px;
+          border-radius: var(--qt-radius-medium);
           font-family: PingFang SC;
-          font-weight: normal;
+          font-weight: var(--qt-font-weight-regular);
           font-size: 12px;
 
           &.success {
@@ -1474,10 +1386,11 @@ getAssetThemeList();
       }
 
       .item-title-right {
-        width: 40%;
-        display: inline-flex;
+        display: flex;
         align-items: center;
         justify-content: flex-end;
+        flex-shrink: 0;
+        margin-left: var(--qt-space-4);
 
         .li-tab {
           display: flex;
@@ -1487,12 +1400,12 @@ getAssetThemeList();
             width: 16px;
             height: 16px;
             margin-top: 2px;
-            margin-right: 4px;
+            margin-right: var(--qt-space-1);
           }
 
           span {
             font-family: PingFang SC;
-            font-weight: normal;
+            font-weight: var(--qt-font-weight-regular);
             font-size: 13px;
             color: #3d446e;
           }
@@ -1521,24 +1434,22 @@ getAssetThemeList();
           display: flex;
           font-family: PingFang SC;
           line-height: 28px;
-          gap: 10px;
 
           .form-label {
-            font-weight: 400;
-            font-size: 14px;
+            margin-right: 5px;
+            font-weight: var(--qt-font-weight-regular);
+            font-size: var(--qt-font-size-base);
             color: #717171;
-            white-space: nowrap;
           }
 
           .form-value {
-            flex:1;
-            font-size: 14px;
-            color: #333333;
+            width: calc(100% - 70px);
+            font-size: var(--qt-font-size-base);
+            color: var(--qt-text-primary);
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
-            font-family: Helvetica Neue, Helvetica, PingFang SC,
-              Hiragino Sans GB, Microsoft YaHei, Arial, sans-serif;
+            font-family: var(--qt-font-family);
             &.textarea {
               color: #999;
               font-size: 12px;
@@ -1575,31 +1486,6 @@ getAssetThemeList();
         display: flex;
         align-items: center;
         justify-content: space-between;
-
-        .item-form {
-          flex: 1;
-          min-width: 0;
-
-          .form-value {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-
-            &.tag-container {
-              display: inline-block;
-              max-width: 100%;
-              overflow: hidden;
-              text-overflow: ellipsis;
-              white-space: nowrap;
-              vertical-align: middle;
-            }
-          }
-        }
-
-        .form-btns {
-          flex-shrink: 0;
-          margin-left: 10px;
-        }
       }
 
       .form-btns {
@@ -1613,26 +1499,25 @@ getAssetThemeList();
           min-width: 64px;
           height: 24px;
           background: #e8f1ff;
-          border-radius: 2px;
-          display: inline-flex;
+          border-radius: var(--qt-radius-small);
+          display: flex;
           align-items: center;
           justify-content: center;
           color: #3d446e;
-          padding: 0 8px;
 
           &:last-child {
             margin-right: 0;
           }
 
           span {
-            margin-left: 4px;
+            margin-left: var(--qt-space-1);
             font-family: PingFang SC;
-            font-weight: normal;
+            font-weight: var(--qt-font-weight-regular);
             font-size: 12px;
           }
 
           &.warn {
-            min-width: 82px;
+            min-width: 102px;
             background: #e1f9fc;
             color: #039792;
           }
@@ -1654,8 +1539,8 @@ getAssetThemeList();
 
 .empty {
   min-height: calc(100vh - 250px);
-  background: #ffffff;
-  border-radius: 2px;
+  background: var(--qt-surface-background);
+  border-radius: var(--qt-radius-small);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1668,10 +1553,32 @@ getAssetThemeList();
 
   span {
     font-family: PingFang SC;
-    font-weight: 400;
-    font-size: 18px;
-    color: rgba(0, 0, 0, 0.65);
+    font-weight: var(--qt-font-weight-regular);
+    font-size: var(--qt-font-size-base);
+    color: var(--qt-text-secondary, #909399);
   }
+}
+
+.source-tree-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 6px;
+}
+
+.source-tree-icon__image {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  display: block;
+  object-fit: contain;
+}
+
+.source-tree-icon--database {
+  color: var(--qt-primary);
 }
 
 :deep(.tag-view) {
@@ -1690,19 +1597,19 @@ getAssetThemeList();
   min-width: 150px !important;
 
   .el-dropdown-menu {
-    padding: 4px 0 !important;
+    padding: var(--qt-space-1) 0 !important;
   }
 
   .el-dropdown-menu__item {
-    padding: 6px 16px !important;
-    font-size: 14px !important;
+    padding: 6px var(--qt-space-4) !important;
+    font-size: var(--qt-font-size-base) !important;
     line-height: 22px !important;
     display: flex !important;
     align-items: center !important;
     justify-content: flex-start !important;
 
     .svg-icon {
-      margin-right: 8px !important;
+      margin-right: var(--qt-space-2) !important;
       font-size: 16px !important;
     }
 
@@ -1725,6 +1632,8 @@ getAssetThemeList();
       .item-title-right {
         width: 100%;
         justify-content: flex-start;
+        margin-left: 0;
+        margin-top: var(--qt-space-2);
       }
     }
 
@@ -1740,5 +1649,11 @@ getAssetThemeList();
       flex-wrap: wrap;
     }
   }
+}
+
+:deep(.el-dropdown-menu__item.is-disabled) {
+  cursor: not-allowed;
+  pointer-events: none;
+  opacity: 0.5;
 }
 </style>

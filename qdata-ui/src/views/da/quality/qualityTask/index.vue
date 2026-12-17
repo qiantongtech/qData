@@ -25,188 +25,193 @@
 <template>
   <div class="app-container" ref="app-container">
 
-    <GuideTip tip-id="da/dataQuality/dataQualityTasks.list" />
+    <qt-guide-tip tip-id="da/dataQuality/dataQualityTasks.list" />
 
     <el-container style="90%">
-      <DeptTree :deptOptions="deptOptions" :leftWidth="leftWidth" :placeholder="td('da.qualityTask.deptTreePlaceholder')" ref="DeptTreeRef"
-        @node-click="handleNodeClick" />
+      <qt-tree
+        :deptOptions="deptOptions"
+        :leftWidth="leftWidth"
+        :placeholder="td('da.qualityTask.deptTreePlaceholder')"
+        ref="DeptTreeRef"
+        @node-click="handleNodeClick"
+      />
       <el-main>
-        <div class="pagecont-top" v-show="showSearch">
-          <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true"
-            v-show="showSearch" @submit.prevent>
-            <el-form-item :label="td('da.qualityTask.taskName')" prop="taskName">
-              <el-input class="el-form-input-width" v-model="queryParams.taskName" :placeholder="td('da.qualityTask.taskNamePlaceholder')" clearable
-                @keyup.enter="handleQuery" />
-            </el-form-item>
-            <el-form-item :label="td('da.qualityTask.taskStatus')" prop="status">
-              <el-select v-model="queryParams.status" :placeholder="td('da.qualityTask.taskStatusPlaceholder')" clearable class="el-form-input-width">
-                <el-option v-for="dict in da_discovery_task_status" :key="dict.value" :label="dict.label"
-                  :value="dict.value" />
-              </el-select>
-            </el-form-item>
-            <el-form-item>
-              <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-                <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-              </el-button>
-              <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
-                <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-              </el-button>
-            </el-form-item>
-          </el-form>
-        </div>
-        <div class="pagecont-bottom">
-          <div class="justify-between mb15">
-            <el-row :gutter="15" class="btn-style">
-              <el-col :span="1.5">
-                <el-button type="primary" plain @click="routeTo('/da/quality/qualityTask/add', { row: null, })"
-                  v-hasPermi="['da:qualityTask:add']" @mousedown="(e) => e.preventDefault()">
-                  <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
-                </el-button>
-              </el-col>
-            </el-row>
-            <div class="justify-end top-right-btn">
-              <right-toolbar v-model:showSearch="showSearch" @queryTable="getList" :columns="columns"></right-toolbar>
-            </div>
-          </div>
-          <el-table stripe v-loading="loading" :data="DppQualityTaskEvaluateList" :default-sort="defaultSort"
-            @sort-change="handleSortChange">
-            <el-table-column v-if="getColumnVisibility(1)" :label="td('da.qualityTask.columnVisibility.id')" align="center" prop="id" width="80" />
-            <el-table-column v-if="getColumnVisibility(2)" :label="td('da.qualityTask.columnVisibility.taskName')" align="left" prop="taskName"
-              :show-overflow-tooltip="{ effect: 'light' }" width="200">
-              <template #default="scope">
-                {{ scope.row.taskName || '-' }}
+        <qt-wrap
+          :table-ref="listTableRef"
+          :columns="columns"
+          v-model:show-search="showSearch"
+        >
+          <template #search>
+            <qt-search-bar
+              :params="queryParams"
+              ref="queryRef"
+              :config="{ form: { class: 'btn-style' } }"
+              @query="handleQuery"
+              @reset="resetQuery"
+            >
+              <template #fields>
+                <el-form-item :label="td('da.qualityTask.taskName')" prop="taskName">
+                  <el-input
+                    class="el-form-input-width"
+                    v-model="queryParams.taskName"
+                    :placeholder="td('da.qualityTask.taskNamePlaceholder')"
+                    clearable
+                    @keyup.enter="handleQuery"
+                  />
+                </el-form-item>
+                <el-form-item :label="td('da.qualityTask.taskStatus')" prop="status">
+                  <el-select
+                    v-model="queryParams.status"
+                    :placeholder="td('da.qualityTask.taskStatusPlaceholder')"
+                    clearable
+                    class="el-form-input-width"
+                  >
+                    <el-option
+                      v-for="dict in da_discovery_task_status"
+                      :key="dict.value"
+                      :label="dict.label"
+                      :value="dict.value"
+                    />
+                  </el-select>
+                </el-form-item>
               </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(3)" :label="td('da.qualityTask.columnVisibility.belongCat')" align="center" prop="catName"
-              :show-overflow-tooltip="{ effect: 'light' }" width="150">
-              <template #default="scope">
-                {{ scope.row.catName || '-' }}
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(4)" :label="td('da.qualityTask.columnVisibility.description')" width="200" align="left" prop="description"
-              :show-overflow-tooltip="{ effect: 'light' }">
-              <template #default="scope">
-                {{ scope.row.description || '-' }}
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(5)" :label="td('da.qualityTask.columnVisibility.inspectionTargetCount')" align="center" prop="taskObjNum" width="80"
-              :show-overflow-tooltip="{ effect: 'light' }">
-              <template #default="scope">
-                {{ scope.row.taskObjNum || '-' }}
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(6)" :label="td('da.qualityTask.columnVisibility.inspectionRuleCount')" align="center" prop="taskEvaluateNum"
-              width="160" :show-overflow-tooltip="{ effect: 'light' }">
-              <template #default="scope">
-                {{ scope.row.taskEvaluateNum || '-' }}
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(7)" :label="td('da.qualityTask.columnVisibility.executionStrategy')" align="center" prop="strategy">
-              <template #default="scope">
-                <dict-tag :options="dpp_etl_task_execution_type" :value="scope.row.strategy" />
-              </template>
-            </el-table-column>
+            </qt-search-bar>
+          </template>
+          <template #actions-data>
+            <el-button
+              type="primary"
+              plain
+              @click="routeTo('/dg/quality/qualityTask/add', { row: null, })"
+              v-hasPermi="['da:qualityTask:add']"
+              @mousedown="(e) => e.preventDefault()"
+            >
+              <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
+            </el-button>
+          </template>
+          <qt-table
+            :columns="columns"
+            ref="listTableRef"
+            stripe
+            :data="DppQualityTaskEvaluateList"
+            :default-sort="defaultSort"
+            @sort-change="handleSortChange"
+            :refresh="getList"
+            :loading="loading"
+            v-model:page="queryParams.pageNum"
+            v-model:limit="queryParams.pageSize"
+            :total="total"
+            @pagination="getList"
+          >
+            <template #status="scope">
+              <el-switch
+                v-model="scope.row.status"
+                active-value="0"
+                inactive-value="1"
+                @change="handleStatusChange(scope.row)"
+              >
+              </el-switch>
+            </template>
+            <template #actions="scope">
+            <!--  :disabled="scope.row.status == 1" -->
+            <el-button
+              link
+              type="primary"
+              icon="Edit"
+              @click="routeTo('/dg/quality/qualityTask/edit', {
+              ...scope.row,
+            })"
+              v-hasPermi="['da:qualityTask:edit']"
+              :disabled="scope.row.status != 1"
+            >
+              {{ td('da.qualityTask.config') }}</el-button>
+            <el-button
+              link
+              type="primary"
+              icon="view"
+              @click="
+              routeTo('/dg/quality/qualityTask/detail', {
+                ...scope.row,
+                info: true,
+              })
+              "
+              v-hasPermi="['da:qualityTask:info']"
+            >{{ td('common.button.details') }}</el-button>
 
-
-            <el-table-column v-if="getColumnVisibility(8)" :label="td('da.qualityTask.columnVisibility.schedulePeriod')" align="center" prop="cycle"
-              :show-overflow-tooltip="{ effect: 'light' }" width="240">
-              <template #default="scope">
-                {{ cronToZh(scope.row.cycle) || "-" }}
+            <el-popover placement="bottom" :width="150" trigger="click">
+              <template #reference>
+                <el-button link type="primary" icon="ArrowDown">{{ td('common.button.more') }}</el-button>
               </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(9)" :label="td('da.qualityTask.columnVisibility.lastExecutionTime')" align="center" prop="lastExecuteTime"
-              width="160" :show-overflow-tooltip="{ effect: 'light' }">
-              <template #default="scope">
-                {{ parseTime(scope.row.lastExecuteTime, '{y}-{m}-{d} {h}:{i}') || '-' }}
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(10)" width="120" :label="td('da.qualityTask.columnVisibility.createdBy')" align="center" prop="createBy"
-              :show-overflow-tooltip="{ effect: 'light' }">
-              <template #default="scope">
-                {{ scope.row.createBy || '-' }}
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(11)" :label="td('da.qualityTask.columnVisibility.createdTime')" align="center" prop="createTime" width="150"
-              sortable="custom" column-key="create_time" :sort-orders="['descending', 'ascending']">
-              <template #default="scope">
-                <span>{{
-                  parseTime(scope.row.createTime, "{y}-{m}-{d} {h}:{i}") || "-"
-                }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(12)" align="center" prop="status" width="150">
-              <template #header>
-                <div class="justify-center" style="display: flex; align-items: center; justify-content: center;">
-                  <span>{{ td('da.qualityTask.columnVisibility.status') }}</span>
-                  <el-tooltip effect="light" :content="td('da.qualityTask.statusTooltip')" placement="top">
-                    <el-icon class="tip-icon" style="margin-left: 4px;">
-                      <InfoFilled />
-                    </el-icon>
-                  </el-tooltip>
-                </div>
-              </template>
-
-              <template #default="scope">
-                <el-switch v-model="scope.row.status" active-value="0" inactive-value="1"
-                  @change="handleStatusChange(scope.row)">
-                </el-switch>
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(13)" :label="td('da.qualityTask.columnVisibility.remark')" width="200" align="left" prop="remark"
-              :show-overflow-tooltip="{ effect: 'light' }">
-              <template #default="scope">
-                {{ scope.row.remark || '-' }}
-              </template>
-            </el-table-column>
-
-            <el-table-column v-if="getColumnVisibility(14)" :label="td('common.texts.operation')" align="center"
-              class-name="small-padding fixed-width" fixed="right" width="240">
-              <template #default="scope">
-                <!--  :disabled="scope.row.status == 1" -->
-                <el-button link type="primary" icon="Edit" @click="routeTo('/da/quality/qualityTask/edit', {
-                  ...scope.row,
-                })" v-hasPermi="['da:qualityTask:edit']" :disabled="scope.row.status != 1">
-                  {{ td('da.qualityTask.config') }}</el-button>
-                <el-button link type="primary" icon="view" @click="
-                  routeTo('/da/quality/qualityTask/detail', {
-                    ...scope.row,
-                    info: true,
-                  })
-                  " v-hasPermi="['da:qualityTask:info']">{{ td('common.button.details') }}</el-button>
-
-                <el-popover placement="bottom" :width="150" trigger="click">
-                  <template #reference>
-                    <el-button link type="primary" icon="ArrowDown">{{ td('common.button.more') }}</el-button>
-                  </template>
-                  <div style="width: 100px" class="butgdlist">
-                    <el-button link type="primary" icon="VideoPlay" style="padding-left: 14px"
-                      :loading="executeOnceLoading" @click="handleExecuteOnce(scope.row)" v-hasPermi="['da:qualityTask:once']"
-                      :disabled="scope.row.status == 1">{{ td('da.qualityTask.executeOnce') }}</el-button>
-                    <el-button link type="primary" icon="Stopwatch" @click="handleDataView(scope.row)"
-                      v-hasPermi="['da:qualityTask:edit']">{{ td('da.qualityTask.executionLog') }}</el-button>
-                    <el-button link type="danger" icon="Delete" :disabled="scope.row.status != 1"
-                      @click="handleDelete(scope.row)" v-hasPermi="['da:qualityTask:remove']">{{ td('common.button.delete') }}</el-button>
-                    <el-button link icon="Operation" @click="handleJobLog(scope.row)" type="primary"
-                      :disabled="scope.row.status != 1" v-hasPermi="['da:qualityTask:schedule']">{{ td('da.qualityTask.schedulePeriodLabel') }}</el-button>
-                  </div>
-                </el-popover></template>
-            </el-table-column>
+              <div style="width: 100px" class="butgdlist">
+                <el-button
+                  link
+                  type="primary"
+                  icon="VideoPlay"
+                  style="padding-left: 14px"
+                  :loading="executeOnceLoading"
+                  @click="handleExecuteOnce(scope.row)"
+                  v-hasPermi="['da:qualityTask:once']"
+                  :disabled="scope.row.status == 1"
+                >{{ td('da.qualityTask.executeOnce') }}</el-button>
+                <el-button
+                  link
+                  type="primary"
+                  icon="Stopwatch"
+                  @click="handleDataView(scope.row)"
+                  v-hasPermi="['da:qualityTask:edit']"
+                >{{ td('da.qualityTask.executionLog') }}</el-button>
+                <el-button
+                  link
+                  icon="Operation"
+                  @click="handleJobLog(scope.row)"
+                  type="primary"
+                  :disabled="scope.row.status != 1"
+                  v-hasPermi="['da:qualityTask:schedule']"
+                >{{ td('da.qualityTask.schedulePeriodLabel') }}</el-button>
+                <el-button
+                    link
+                    type="danger"
+                    icon="Delete"
+                    :disabled="scope.row.status != 1"
+                    @click="handleDelete(scope.row)"
+                    v-hasPermi="['da:qualityTask:remove']"
+                >{{ td('da.qualityTask.deleteTask') }}</el-button>
+              </div>
+            </el-popover></template>
             <template #empty>
-              <div class="emptyBg">
-                <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
+              <div class="empty-bg">
+                <span class="empty-bg-image" aria-hidden="true"></span>
                 <p>{{td('common.noData')}}</p>
               </div>
             </template>
-          </el-table>
-          <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum"
-            v-model:limit="queryParams.pageSize" @pagination="getList" />
-        </div>
+
+            <template #dictStrategy="{ row }">
+              <qt-dict-tag :options="dpp_etl_task_execution_type" :value="row.strategy" />
+            </template>
+          </qt-table>
+        </qt-wrap>
       </el-main>
     </el-container>
-    <DataViewDialog :visible="DataView" :taskType="3" @update:visible="DataView = $event" :data="form" :title="td('da.qualityTask.executionLog')" />
-    <el-dialog :title="td('da.qualityTask.cronTitle')" v-model="openCron" :append-to="$refs['app-container']" destroy-on-close :appendTo="'#app'">
-      <crontab ref="crontabRef" @hide="openCron = false" @fill="crontabFill" :expression="expression">
-      </crontab>
+    <DataViewDialog
+      :visible="DataView"
+      :taskType="3"
+      @update:visible="DataView = $event"
+      :data="form"
+      :title="td('da.qualityTask.executionLog')"
+    />
+    <el-dialog
+      :title="td('da.qualityTask.cronTitle')"
+      v-model="openCron"
+      :append-to="$refs['app-container']"
+      destroy-on-close
+      :appendTo="'#app'"
+    >
+      <qt-cron-editor
+        ref="crontabRef"
+        @hide="openCron = false"
+        @fill="crontabFill"
+        :expression="expression"
+      >
+      </qt-cron-editor>
       <!--      <crontab-->
       <!--        ref="crontabRef"-->
       <!--        @hide="openCron = false"-->
@@ -226,15 +231,21 @@ import {
   createEtlTaskFront
 } from "@/api/dpp/task/index.js";
 import { cronToZh } from "@/utils/cronUtils";
-import Crontab from "@/components/Crontab/index.vue";
+import QtCronEditor from "@/components/QtCronEditor/index.vue";
 import DataViewDialog from "./components/instance.vue";
+
 import { useRoute, useRouter } from "vue-router";
+
 import useUserStore from "@/store/system/user";
-import DeptTree from "@/components/DeptTree";
+import QtTree from "@/components/QtTree";
 import { deptUserTree } from "@/api/system/system/user.js";
+
 import { ref } from "vue";
+
 import { listAttQualityCat } from "@/api/att/cat/qualityCat/qualityCat.js";
 import useDefaultLang from "@/composables/useDefaultLang";
+
+const listTableRef = ref(null);
 
 const userStore = useUserStore();
 const { td } = useDefaultLang();
@@ -249,13 +260,7 @@ import {
 
 const { proxy } = getCurrentInstance();
 const executeOnceLoading = ref(false);
-const { da_discovery_task_status, dpp_etl_task_execution_type, datasource_type, dpp_etl_task_process_type } =
-  proxy.useDict(
-    "da_discovery_task_status",
-    "dpp_etl_task_execution_type",
-    "datasource_type",
-    "dpp_etl_task_process_type"
-  );
+const { da_discovery_task_status, datasource_type, dpp_etl_task_process_type } = proxy.useDict("da_discovery_task_status", "datasource_type", "dpp_etl_task_process_type");
 const typaOptions = treeData.map((item) => {
   return {
     ...item,
@@ -404,28 +409,131 @@ function handleDataView(row) {
   DataView.value = true;
 }
 // Column visibility information
-const columns = ref([
-  { key: 1, label: td('da.qualityTask.columnVisibility.id'), visible: true },
-  { key: 2, label: td('da.qualityTask.columnVisibility.taskName'), visible: true },
-  { key: 3, label: td('da.qualityTask.columnVisibility.belongCat'), visible: true },
-  { key: 4, label: td('da.qualityTask.columnVisibility.description'), visible: true },
-  { key: 5, label: td('da.qualityTask.columnVisibility.inspectionTargetCount'), visible: true },
-  { key: 6, label: td('da.qualityTask.columnVisibility.inspectionRuleCount'), visible: true },
-  { key: 7, label: td('da.qualityTask.columnVisibility.executionStrategy'), visible: true },
-  { key: 8, label: td('da.qualityTask.columnVisibility.schedulePeriod'), visible: true },
-  { key: 9, label: td('da.qualityTask.columnVisibility.lastExecutionTime'), visible: true },
-  { key: 10, label: td('da.qualityTask.columnVisibility.createdBy'), visible: true },
-  { key: 11, label: td('da.qualityTask.columnVisibility.createdTime'), visible: true },
-  { key: 12, label: td('da.qualityTask.columnVisibility.status'), visible: true },
-  { key: 13, label: td('da.qualityTask.columnVisibility.remark'), visible: true },
-  { key: 14, label: td('common.texts.operation'), visible: true },
-]);
-
-const getColumnVisibility = (key) => {
-  const column = columns.value.find((col) => col.key === key);
-  if (!column) return true;
-  return column.visible;
-};
+const columns = computed(() => reactive([
+  {
+    label: unref(td)('da.qualityTask.columnVisibility.id'),
+    align: "center",
+    prop: "id",
+    width: 80,
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('da.qualityTask.columnVisibility.taskName'),
+    align: "left",
+    prop: "taskName",
+    showOverflowTooltip: { effect: 'light' },
+    width: 200,
+    formatter: formatTableCell,
+    minWidth: 200,
+  },
+  {
+    label: unref(td)('da.qualityTask.columnVisibility.belongCat'),
+    align: "center",
+    prop: "catName",
+    showOverflowTooltip: { effect: 'light' },
+    width: 150,
+    formatter: formatTableCell,
+    minWidth: 150,
+  },
+  {
+    label: unref(td)('da.qualityTask.columnVisibility.description'),
+    width: 200,
+    align: "left",
+    prop: "description",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+    minWidth: 200,
+  },
+  {
+    label: unref(td)('da.qualityTask.columnVisibility.inspectionTargetCount'),
+    align: "center",
+    prop: "taskObjNum",
+    width: 80,
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('da.qualityTask.columnVisibility.inspectionRuleCount'),
+    align: "center",
+    prop: "taskEvaluateNum",
+    width: 160,
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+    minWidth: 160,
+  },
+  {
+    label: unref(td)('da.qualityTask.columnVisibility.executionStrategy'),
+    align: "center",
+    columnKey: "strategy",
+    slot: "dictStrategy",
+  },
+  {
+    label: unref(td)('da.qualityTask.columnVisibility.schedulePeriod'),
+    align: "center",
+    showOverflowTooltip: { effect: 'light' },
+    width: 240,
+    columnKey: "cycle",
+    formatter: (row) => (unref(cronToZh)(row.cycle) || "-"),
+    minWidth: 240,
+  },
+  {
+    label: unref(td)('da.qualityTask.columnVisibility.lastExecutionTime'),
+    align: "center",
+    prop: "lastExecuteTime",
+    width: 160,
+    showOverflowTooltip: { effect: 'light' },
+    date: "{y}-{m}-{d} {h}:{i}",
+    minWidth: 160,
+  },
+  {
+    width: 120,
+    label: unref(td)('da.qualityTask.columnVisibility.createdBy'),
+    align: "center",
+    prop: "createBy",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+    minWidth: 120,
+  },
+  {
+    label: unref(td)('da.qualityTask.columnVisibility.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 150,
+    sortable: "custom",
+    columnKey: "create_time",
+    sortOrders: ['descending', 'ascending'],
+    date: "{y}-{m}-{d} {h}:{i}",
+    minWidth: 150,
+  },
+  {
+    align: "center",
+    width: 150,
+    columnKey: "status",
+    slot: "status",
+    label: unref(td)('da.qualityTask.columnVisibility.status'),
+    tip: { content: unref(td)('da.qualityTask.statusTooltip'), effect: "light", placement: "top" },
+    minWidth: 150,
+  },
+  {
+    label: unref(td)('da.qualityTask.columnVisibility.remark'),
+    width: 200,
+    align: "left",
+    prop: "remark",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+    minWidth: 200,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 
 const open = ref(false);
 const loading = ref(false);
@@ -449,8 +557,6 @@ const data = reactive({
 
 const { queryParams, form, rules } = toRefs(data);
 
-
-
 function getList() {
   loading.value = true;
   queryParams.value.projectCode = userStore.projectCode;
@@ -461,12 +567,10 @@ function getList() {
     loading.value = false;
   });
 
-
   // getDppQualityTask(23).then(r => {
   //   console.log(r, "999999999")
   // })
 }
-
 
 /** Search button operation */
 function handleQuery() {
@@ -527,15 +631,23 @@ onActivated(() => {
 getList();
 getDeptTree();
 
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
+
+// Keep dictionary refs in the page while using configured table columns.
+const { dpp_etl_task_execution_type } = getCurrentInstance().proxy.useDict("dpp_etl_task_execution_type");
 </script>
+
 <style scoped lang="scss">
-::v-deep {
-  .selectlist .el-tag.el-tag--info {
+
+  :deep(.selectlist .el-tag.el-tag--info) {
     background: #f3f8ff !important;
     border: 0px solid #6ba7ff !important;
-    color: #2666fb !important;
+    color: var(--qt-primary) !important;
   }
-}
 
 .app-container {
   margin: 13px 15px;

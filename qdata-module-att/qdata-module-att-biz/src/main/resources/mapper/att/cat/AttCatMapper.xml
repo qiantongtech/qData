@@ -36,4 +36,15 @@
         WHERE
             CODE = #{catCode} AND DEL_FLAG = 0
     </select>
+
+
+
+    <select id="getCatNameByTableNameAndCatCode" resultType="java.lang.String">
+        SELECT
+            name
+        FROM
+            ${tableName}
+        WHERE
+            CODE = #{catCode} AND DEL_FLAG = 0
+    </select>
 </mapper>

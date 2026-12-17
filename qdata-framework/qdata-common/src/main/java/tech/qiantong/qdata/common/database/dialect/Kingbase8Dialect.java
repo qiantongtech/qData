@@ -21,18 +21,17 @@
  *
  * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
  */
-
 package tech.qiantong.qdata.common.database.dialect;
 
-import com.alibaba.fastjson2.JSONObject;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.jdbc.core.RowMapper;
+import tech.qiantong.qdata.common.database.DbDialect;
 import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
 import tech.qiantong.qdata.common.database.core.DbColumn;
 import tech.qiantong.qdata.common.database.core.DbName;
 import tech.qiantong.qdata.common.database.core.DbTable;
-import tech.qiantong.qdata.common.database.utils.DatabaseUtil;
-import tech.qiantong.qdata.common.utils.MessageUtils;
+import tech.qiantong.qdata.common.database.utils.*;
+import tech.qiantong.qdata.common.enums.KingbaseColumnTypeEnum;
 
 import java.sql.Connection;
 import java.sql.ResultSet;
@@ -43,7 +42,7 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 
 /**
- * Kingbase8 database dialect
+ * Kingbase8 数据库方言
  *
  * @author QianTongDC
  * @date 2024-02-08
@@ -64,6 +63,123 @@ public class Kingbase8Dialect extends AbstractDbDialect {
 
 
     @Override
+    public String getPrimaryKeys(DbQueryProperty property) {
+        // 按联合主键数组中的位置排序，保留约束定义顺序。
+        return "SELECT t.relname AS TABLENAME, a.attname AS COLNAME " +
+                "FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid " +
+                "JOIN pg_namespace n ON n.oid = t.relnamespace " +
+                "JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = ANY(c.conkey) " +
+                "WHERE c.contype = 'p' AND n.nspname = COALESCE(NULLIF(:sid, ''), 'public') " +
+                "AND t.relname IN (:tableNames) " +
+                "ORDER BY t.relname, array_position(c.conkey, a.attnum)";
+    }
+
+    /**
+     * 返回当前数据库使用的 JDBC 驱动类名。
+     */
+    @Override
+    public String getDriver() {
+        return "com.kingbase8.Driver";
+    }
+
+    @Override
+    protected String fromStandardDefaultFunction(String defaultValue) {
+        if ("SYSDATE".equalsIgnoreCase(defaultValue)
+                || "SYSTIMESTAMP".equalsIgnoreCase(defaultValue)) {
+            return "CURRENT_TIMESTAMP";
+        }
+        if ("SYS_GUID".equalsIgnoreCase(defaultValue)) {
+            return "gen_random_uuid()";
+        }
+        return defaultValue;
+    }
+
+    private static final String DEFAULT_SCHEMA = "public";
+
+    private static void appendDefaultClause(StringBuilder sql, String dataType, String defaultValue) {
+        if (StringUtils.isBlank(defaultValue)) {
+            return;
+        }
+        sql.append(" DEFAULT ").append(defaultExpression(dataType, defaultValue));
+    }
+
+    private static String defaultExpression(String dataType, String defaultValue) {
+        String def = normalizeDefaultValue(defaultValue);
+        if (StringUtils.isBlank(def)
+                || isQuotedDefault(def)
+                || isNumericDefault(def)
+                || isKeywordOrFunctionDefault(def)) {
+            return def;
+        }
+        if (isStringOrTemporalType(dataType)) {
+            return "'" + DatabaseUtil.escapeSingleQuotes(def) + "'";
+        }
+        return def;
+    }
+
+    private static String normalizeDefaultValue(String defaultValue) {
+        String def = defaultValue == null ? "" : defaultValue.trim();
+        while (def.length() >= 2 && def.startsWith("(") && def.endsWith(")")) {
+            def = def.substring(1, def.length() - 1).trim();
+        }
+        return def;
+    }
+
+    private static boolean isQuotedDefault(String defaultValue) {
+        return defaultValue.length() >= 2 && defaultValue.startsWith("'") && defaultValue.endsWith("'");
+    }
+
+    private static boolean isNumericDefault(String defaultValue) {
+        return defaultValue.matches("^-?\\d+(\\.\\d+)?$");
+    }
+
+    private static boolean isKeywordOrFunctionDefault(String defaultValue) {
+        String def = defaultValue.trim().toUpperCase(Locale.ROOT);
+        return "CURRENT_TIMESTAMP".equals(def)
+                || "CURRENT_DATE".equals(def)
+                || "CURRENT_TIME".equals(def)
+                || "LOCALTIME".equals(def)
+                || "LOCALTIMESTAMP".equals(def)
+                || "NOW()".equals(def)
+                || "UUID()".equals(def)
+                || "NULL".equals(def)
+                || "TRUE".equals(def)
+                || "FALSE".equals(def)
+                || (def.endsWith(")") && def.contains("("));
+    }
+
+    private static boolean isStringOrTemporalType(String dataType) {
+        String type = dataType == null ? "" : dataType.trim().toUpperCase(Locale.ROOT);
+        return type.contains("CHAR")
+                || type.contains("TEXT")
+                || type.contains("CLOB")
+                || type.contains("STRING")
+                || type.contains("DATE")
+                || type.contains("TIME");
+    }
+
+    private static String resolveSchema(DbQueryProperty dbQueryProperty) {
+        if (dbQueryProperty == null || StringUtils.isBlank(dbQueryProperty.getSid())) {
+            return DEFAULT_SCHEMA;
+        }
+        String sid = dbQueryProperty.getSid().trim();
+        if (!sid.matches("[a-zA-Z_][a-zA-Z0-9_-]*")) {
+            return DEFAULT_SCHEMA;
+        }
+        return sid;
+    }
+
+    @Override
+    public DbColumn toStandardColumn(DbColumn column) {
+        String type = normalizeTypeName(column == null ? null : column.getDataType());
+        DbColumn standardColumn = toStandardColumn(column, KingbaseColumnTypeEnum.convertToDmType(column == null ? null : column.getDataType()));
+        if (StringUtils.equals(KingbaseColumnTypeEnum.BOOL.getType(), type)) {
+            standardColumn.setDataLength("5");
+        }
+        return standardColumn;
+    }
+
+    @Override
     public String columns(String dbName, String tableName) {
         return "SELECT a.attname AS COLNAME,  " +
                 " CASE " +
@@ -82,7 +198,7 @@ public class Kingbase8Dialect extends AbstractDbDialect {
                 "CASE WHEN t.typname IN ('numeric', 'decimal', 'float4', 'float8') THEN (a.atttypmod - 4) & 65535 ELSE NULL END AS DATASCALE, " +
                 "CASE WHEN con.contype = 'p' THEN TRUE ELSE FALSE END AS COLKEY, " +
                 "NOT a.attnotnull AS NULLABLE, a.attnum AS COLPOSITION, " +
-                "regexp_replace(pg_get_expr(d.adbin, d.adrelid), '(::[a-zA-Z0-9_]+)+$', '') AS DATADEFAULT" +
+                "regexp_replace(pg_get_expr(d.adbin, d.adrelid), '(::[a-zA-Z0-9_]+)+$', '') AS DATADEFAULT," +
                 "col_description(a.attrelid, a.attnum) AS COLCOMMENT " +
                 "FROM pg_attribute a " +
                 "JOIN pg_class c ON a.attrelid = c.oid " +
@@ -92,12 +208,13 @@ public class Kingbase8Dialect extends AbstractDbDialect {
                 "WHERE (SELECT current_database()) =  '" + dbName + "'  " +
                 "AND c.relname =  '" + tableName + "'  " +
                 "AND c.relnamespace = (SELECT oid FROM pg_namespace WHERE nspname =  '" + "public" + "' ) " +
-                "AND a.attnum > 0 " +  // Filter out system hidden columns
+                "AND a.attnum > 0 " +  // 过滤掉系统隐藏列
                 "ORDER BY a.attnum";
     }
 
     @Override
     public String columns(DbQueryProperty dbQueryProperty, String tableName) {
+        String schema = resolveSchema(dbQueryProperty);
         return "SELECT a.attname AS COLNAME," +
                 " CASE " +
                 "        WHEN t.typname = 'int2' THEN 'SMALLINT' " +
@@ -124,16 +241,17 @@ public class Kingbase8Dialect extends AbstractDbDialect {
                 "LEFT JOIN pg_attrdef d ON a.attrelid = d.adrelid AND a.attnum = d.adnum " +
                 "WHERE (SELECT current_database()) =  '" + dbQueryProperty.getDbName() + "'  " +
                 "AND c.relname =  '" + tableName + "'  " +
-                "AND c.relnamespace = (SELECT oid FROM pg_namespace WHERE nspname =  '" + dbQueryProperty.getSid() + "' ) " +
-                "AND a.attnum > 0 " +  // Filter out system hidden columns
+                "AND c.relnamespace = (SELECT oid FROM pg_namespace WHERE nspname =  '" + schema + "' ) " +
+                "AND a.attnum > 0 " +  // 过滤掉系统隐藏列
                 "ORDER BY a.attnum";
     }
 
 
     @Override
     public String getDbColumns(DbQueryProperty dbQueryProperty) {
+        String schema = resolveSchema(dbQueryProperty);
         return "SELECT " +
-                "c.relname AS TABLENAME, " +                       // ★ New
+                "c.relname AS TABLENAME, " +                       // ★ 新增
                 "a.attname AS COLNAME, " +
                 "CASE " +
                 "  WHEN t.typname = 'int2' THEN 'SMALLINT' " +
@@ -171,47 +289,69 @@ public class Kingbase8Dialect extends AbstractDbDialect {
                 "LEFT JOIN pg_attrdef d " +
                 "  ON a.attrelid = d.adrelid AND a.attnum = d.adnum " +
                 "WHERE c.relnamespace = ( " +
-                "  SELECT oid FROM pg_namespace WHERE nspname = '" + dbQueryProperty.getSid() + "' " +
+                "  SELECT oid FROM pg_namespace WHERE nspname = '" + schema + "' " +
                 ") " +
-                "AND a.attnum > 0 " +                               // Filter system column
+                "AND a.attnum > 0 " +                               // 过滤系统列
                 "ORDER BY c.relname, a.attnum";
     }
 
 
     @Override
     public String buildTableNameByDbType(DbQueryProperty dbQueryProperty, String tableName) {
-        if (StringUtils.isNotEmpty(dbQueryProperty.getSid())) {
-            return quoteNamespace(dbQueryProperty.getSid()) + "." + tableName;
-        }
-
-        return " public." + tableName;
+        return quoteNamespace(resolveSchema(dbQueryProperty)) + "." + tableName;
     }
 
 
     @Override
     public String generateCheckTableExistsSQL(DbQueryProperty dbQueryProperty, String tableName) {
+        String schema = resolveSchema(dbQueryProperty);
         return "SELECT COUNT(1) FROM pg_tables "
-                + "WHERE schemaname = '" + dbQueryProperty.getSid() + "' "
+                + "WHERE schemaname = '" + schema + "' "
                 + "  AND tablename = '" + tableName + "'";
     }
 
     @Override
     public List<String> someInternalSqlGenerator(DbQueryProperty dbQueryProperty, String tableName, String tableComment, List<DbColumn> dbColumnList) {
-        String dbName = dbQueryProperty.getDbName();
-        String sid = dbQueryProperty.getSid();
-
-        if (StringUtils.isNotEmpty(sid)) {
-            tableName = quoteNamespace(sid) + "." + tableName;
-        }
-
-        List<String> sqlList = generateKingbaseCreateSql(tableName, tableComment, dbColumnList);
+        List<String> sqlList = generateKingbaseCreateSql(getTableName(dbQueryProperty, tableName), tableComment, dbColumnList);
 
         return sqlList;
     }
 
     @Override
     public List<String> validateSpecification(String tableName, String tableComment, List<DbColumn> columns) {
-        return null;
+        List<String> errors = new ArrayList<>();
+
+        if (tableName == null || tableName.trim().isEmpty()) {
+            errors.add("表名不能为空");
+        } else {
+            String tn = tableName.trim();
+            if (!tn.matches("[a-zA-Z_][a-zA-Z0-9_]*")) {
+                errors.add("表名 " + tn + " 不符合 KingbaseES 规范（需字母或下划线开头，仅含字母/数字/下划线）");
+            }
+            if (tn.length() > 63) {
+                errors.add("表名长度不能超过63个字符");
+            }
+        }
+
+        if (tableComment == null || tableComment.trim().isEmpty()) {
+            errors.add("建议填写表注释");
+        }
+
+        if (columns == null || columns.isEmpty()) {
+            errors.add("表必须至少包含一个字段");
+        } else {
+            for (DbColumn c : columns) {
+                if (c.getColName() == null || c.getColName().trim().isEmpty()) {
+                    errors.add("存在空字段名");
+                } else if (!c.getColName().matches("[a-zA-Z_][a-zA-Z0-9_]*")) {
+                    errors.add("字段名 " + c.getColName() + " 不符合 KingbaseES 规范");
+                }
+                if (c.getDataType() == null || c.getDataType().trim().isEmpty()) {
+                    errors.add("字段 " + c.getColName() + " 的数据类型不能为空");
+                }
+            }
+        }
+        return errors.isEmpty() ? null : errors;
     }
 
     private List<String> generateKingbaseCreateSql(String tableName, String tableComment, List<DbColumn> columns) {
@@ -221,20 +361,14 @@ public class Kingbase8Dialect extends AbstractDbDialect {
         createSql.append("CREATE TABLE ").append(tableName).append(" (");
         List<String> pkList = new ArrayList<>();
         for (DbColumn col : columns) {
-            createSql.append("\n  ").append(col.getColName()).append(" ");
+            createSql.append("\n  ").append(quoteIdentifier(col.getColName())).append(" ");
             createSql.append(mapKingbaseColumnType(col));
 
             if (!col.getNullable()) {
                 createSql.append(" NOT NULL");
             }
             if (StringUtils.isNotEmpty(col.getDataDefault())) {
-                createSql.append(" DEFAULT ").append(col.getDataDefault());
-//                String columnType = col.getDataType();
-//                if (isStringTypeSwitchDEFAULT(columnType)) {
-//                    createSql.append(" DEFAULT '").append(DatabaseUtil.escapeSingleQuotes(col.getDataDefault())).append("'");
-//                } else {
-//                    createSql.append(" DEFAULT ").append(col.getDataDefault());
-//                }
+                appendDefaultClause(createSql, col.getDataType(), col.getDataDefault());
             }
             if (col.getColKey()) {
                 pkList.add(col.getColName());
@@ -247,7 +381,7 @@ public class Kingbase8Dialect extends AbstractDbDialect {
         if (!pkList.isEmpty()) {
             createSql.append(",\n  PRIMARY KEY(");
             for (String pk : pkList) {
-                createSql.append(pk).append(",");
+                createSql.append(quoteIdentifier(pk)).append(",");
             }
             createSql.deleteCharAt(createSql.length() - 1);
             createSql.append(")");
@@ -261,7 +395,7 @@ public class Kingbase8Dialect extends AbstractDbDialect {
         }
         for (DbColumn col : columns) {
             if (StringUtils.isNotEmpty(col.getColComment())) {
-                String colCmt = "COMMENT ON COLUMN " + tableName + "." + col.getColName()
+                String colCmt = "COMMENT ON COLUMN " + tableName + "." + quoteIdentifier(col.getColName())
                         + " IS '" + DatabaseUtil.escapeSingleQuotes(col.getColComment()) + "'";
                 sqlList.add(colCmt);
             }
@@ -284,7 +418,7 @@ public class Kingbase8Dialect extends AbstractDbDialect {
     }
 
     private static String mapKingbaseColumnType(DbColumn col) {
-        // Similar to Oracle
+        // 类似 Oracle
         String type = col.getDataType().toUpperCase(Locale.ROOT);
         Long length = DatabaseUtil.getStringToLong(col.getDataLength());
         Long scale = DatabaseUtil.getStringToLong(col.getDataScale());
@@ -320,7 +454,7 @@ public class Kingbase8Dialect extends AbstractDbDialect {
             case "NUMBER":
                 return "NUMBER(" + (length != null ? length : 10) + "," + (scale != null ? scale : 0) + ")";
             case "FLOAT":
-                return "FLOAT(" + (scale != null ? scale : 10) + ")";
+                return "REAL";
             case "REAL":
                 return "REAL";
             case "DOUBLE PRECISION":
@@ -360,6 +494,53 @@ public class Kingbase8Dialect extends AbstractDbDialect {
 
     @Override
     public String tables(DbQueryProperty dbQueryProperty) {
+        return tables(dbQueryProperty, false, false);
+    }
+
+    @Override
+    public String tables(DbQueryProperty dbQueryProperty, boolean includeView) {
+        return tables(dbQueryProperty, includeView, false);
+    }
+
+    @Override
+    public String tables(DbQueryProperty dbQueryProperty, boolean includeView, boolean includeColumnCount) {
+        // 关闭统计时不访问字段目录，保持原表列表查询的开销。
+        String columnCountSql = includeColumnCount
+                ? ", (SELECT COUNT(*) FROM pg_attribute attr WHERE attr.attrelid = c.oid AND attr.attnum > 0 " +
+                        "AND NOT attr.attisdropped) AS COLUMNCOUNT"
+                : "";
+        if (!includeView) {
+            String schema = resolveSchema(dbQueryProperty);
+            String database = DatabaseUtil.escapeSingleQuotes(dbQueryProperty.getDbName());
+            return "SELECT     c.relname AS TABLENAME,     d.description AS TABLECOMMENT" +
+                    columnCountSql +
+                    " FROM     pg_class c  LEFT JOIN     pg_description d ON c.oid = d.objoid AND d.objsubid = 0 " +
+                    "WHERE     " +
+                    "c.relkind = 'r'     AND c.relnamespace = (SELECT oid FROM pg_namespace WHERE nspname = '" +
+                    schema +
+                    "')     AND (SELECT current_database()) = '" +
+                    database +
+                    "' ORDER BY     c.relname;";
+        }
+
+        String schema = resolveSchema(dbQueryProperty);
+        String database = DatabaseUtil.escapeSingleQuotes(dbQueryProperty.getDbName());
+        return "SELECT c.relname AS TABLENAME, d.description AS TABLECOMMENT" +
+                columnCountSql +
+                ", CASE WHEN c.relkind = 'v' THEN 'VIEW' ELSE 'TABLE' END AS TABLETYPE FROM pg_class c JOIN " +
+                "pg_namespace n " +
+                "ON n.oid = c.relnamespace LEFT JOIN pg_description d ON c.oid = d.objoid AND d.objsubid = 0 " +
+                "WHERE " +
+                "c.relkind IN ('r', 'p', 'v') AND n.nspname = '" +
+                schema +
+                "' AND (SELECT current_database()) = '" +
+                database +
+                "' ORDER BY c.relname;";
+    }
+
+    @Override
+    public String table(DbQueryProperty dbQueryProperty,String tableName) {
+        String schema = resolveSchema(dbQueryProperty);
         return "SELECT " +
                 "    c.relname AS TABLENAME, " +
                 "    d.description AS TABLECOMMENT " +
@@ -369,26 +550,27 @@ public class Kingbase8Dialect extends AbstractDbDialect {
                 "    pg_description d ON c.oid = d.objoid AND d.objsubid = 0 " +
                 "WHERE " +
                 "    c.relkind = 'r' " +
-                "    AND c.relnamespace = (SELECT oid FROM pg_namespace WHERE nspname = '" + dbQueryProperty.getSid() + "') " +
+                "    AND c.relnamespace = (SELECT oid FROM pg_namespace WHERE nspname = '" + schema + "') " +
                 "    AND (SELECT current_database()) = '" + dbQueryProperty.getDbName() + "' " +
+                "    AND c.relname = '" + tableName + "' " +
                 "ORDER BY " +
                 "    c.relname;";
     }
 
     @Override
     public String buildQuerySqlFields(List<DbColumn> columns, String tableName, DbQueryProperty dbQueryProperty) {
-        // If no fields are passed in, * will be used by default to query all fields.
+        // 如果没有传入字段，则默认使用 * 查询所有字段
         if (columns == null || columns.isEmpty()) {
             return "SELECT * FROM " + tableName;
         }
 
-        // Get all field names based on the passed in DbColumn list, separated by commas
+        // 根据传入的 DbColumn 列表获取所有字段名，并用逗号分隔
         String fields = columns.stream()
                 .map(DbColumn::getColName)
                 .collect(Collectors.joining(", "));
 
-        // Construct the final SQL query statement
-        return "SELECT " + fields + " FROM " + quoteNamespace(dbQueryProperty.getSid()) + "." + tableName;
+        // 构造最终的 SQL 查询语句
+        return "SELECT " + fields + " FROM " + buildTableNameByDbType(dbQueryProperty, tableName);
     }
 
     @Override
@@ -413,15 +595,16 @@ public class Kingbase8Dialect extends AbstractDbDialect {
             return "SELECT datname AS DBNAME, 2 AS TOTALLEVELS " +
                     "FROM pg_database WHERE datistemplate = false ORDER BY DBNAME";
         } else if (level == 2) {
-            // The connection must be reestablished using dbName before executing:
+            // 兼容 PostgreSQL 与金仓系统保留前缀，避免 LIKE 中的下划线误匹配业务模式。
+            // 必须先用 dbName 重建连接，再执行：
             return "SELECT schema_name AS DBNAME, 2 AS TOTALLEVELS " +
                     "FROM information_schema.schemata " +
-                    "WHERE schema_name NOT LIKE 'pg_%' " +
+                    "WHERE LEFT(schema_name, 3) <> 'pg_' " +
+                    "AND LEFT(schema_name, 4) <> 'sys_' " +
                     "AND schema_name <> 'information_schema' " +
                     "ORDER BY DBNAME";
         }
-        throw new UnsupportedOperationException(MessageUtils.messageWithFallback(
-                "sys.error.database.kingbase.level.unsupported", "Only level=1/2 is supported"));
+        throw new UnsupportedOperationException("仅支持 level=1/2");
     }
 
     @Override
@@ -434,6 +617,37 @@ public class Kingbase8Dialect extends AbstractDbDialect {
                 .replace("{tableFieldValue}", tableFieldValue)
                 .replace("{setValue}", setValue);
         return sql;
+    }
+
+    @Override
+    public String getInsertOrUpdateSql(DbQueryProperty writerProperty, String tableName, List<String> selectedColumns, List<String> column) {
+        tableName = getTableName(writerProperty, tableName);
+        List<String> valueHolders = new ArrayList<>(column.size());
+        List<String> quotedColumns = new ArrayList<>(column.size());
+        for (String col : column) {
+            valueHolders.add("?");
+            quotedColumns.add(quoteIdentifier(col));
+        }
+
+        StringBuilder sql = new StringBuilder();
+        sql.append("INSERT INTO ").append(tableName).append(" (")
+                .append(StringUtils.join(quotedColumns, ","))
+                .append(") VALUES(")
+                .append(StringUtils.join(valueHolders, ","))
+                .append(") ON CONFLICT (")
+                .append(selectedColumns.stream().map(this::quoteIdentifier).collect(Collectors.joining(",")))
+                .append(") ");
+
+        List<String> updateColumns = column.stream()
+                .filter(col -> !selectedColumns.contains(col))
+                .map(col -> quoteIdentifier(col) + " = EXCLUDED." + quoteIdentifier(col))
+                .collect(Collectors.toList());
+        if (updateColumns.isEmpty()) {
+            sql.append("DO NOTHING");
+        } else {
+            sql.append("DO UPDATE SET ").append(StringUtils.join(updateColumns, ","));
+        }
+        return sql.toString();
     }
 
     @Override
@@ -466,91 +680,19 @@ public class Kingbase8Dialect extends AbstractDbDialect {
             DbTable entity = new DbTable();
             entity.setTableName(rs.getString("TABLENAME"));
             entity.setTableComment(rs.getString("TABLECOMMENT"));
+            // 未开启统计时结果集没有该列；SQL NULL 不能映射成零。
+            if (DatabaseUtil.hasColumn(rs, "COLUMNCOUNT")) {
+                int columnCount = rs.getInt("COLUMNCOUNT");
+                entity.setColumnCount(rs.wasNull() ? null : columnCount);
+            }
             return entity;
         };
     }
 
     @Override
-    public String getFlinkCDCSQL(DbQueryProperty property, String flinkTableName, String tableName, String tableFieldName) {
-        String sql = "CREATE TABLE ${flinkTableName} (${tableFieldName}) " +
-                "WITH ( 'connector' = 'kingbase-cdc'," +
-                "'hostname' = '${host}' ," +
-                "'port' = '${port}' ," +
-                "'username' = '${username}' ," +
-                "'password' = '${password}'," +
-                "'database-name' = '${dbName}' ," +
-                "'schema-name' = '${sid}' ," +
-                "'table-name' = '${tableName}' ," +
-                "'slot.name' = 'flink'," +
-                "'decoding.plugin.name' = 'decoderbufs'," +
-                "'scan.startup.mode' = 'initial' ," +
-                "'scan.incremental.snapshot.enabled' = 'true'," +
-                "'debezium.snapshot.mode'='initial'" +
-                ")";
-        sql = StringUtils
-                .replace(sql, "${flinkTableName}", flinkTableName)
-                .replace("${tableName}", tableName)
-                .replace("${host}", property.getHost())
-                .replace("${tableFieldName}", tableFieldName)
-                .replace("${port}", String.valueOf(property.getPort()))
-                .replace("${sid}", property.getSid())
-                .replace("${dbName}", property.getDbName())
-                .replace("${username}", property.getUsername())
-                .replace("${password}", property.getPassword());
-        return sql;
-    }
-
-    @Override
-    public String getFlinkSQL(DbQueryProperty property, String flinkTableName, String tableName, String tableFieldName) {
-        String sql = "CREATE TABLE ${flinkTableName} (${tableFieldName}) " +
-                "WITH ( 'connector' = 'jdbc'," +
-                "'url' = 'jdbc:kingbase8://${host}:${port}/${dbName}?stringtype=unspecified'," +
-                "'table-name' = '${tableName}'," +
-                "'username' = '${username}'," +
-                "'password' = '${password}')";
-
-        sql = StringUtils
-                .replace(sql, "${flinkTableName}", flinkTableName)
-                .replace("${tableName}", tableName)
-                .replace("${host}", property.getHost())
-                .replace("${tableFieldName}", tableFieldName)
-                .replace("${port}", String.valueOf(property.getPort()))
-                .replace("${dbName}", property.getDbName())
-                .replace("${username}", property.getUsername())
-                .replace("${password}", property.getPassword());
-        return sql;
-    }
-
-    @Override
     public String getTableName(DbQueryProperty property, String tableName) {
-        return quoteNamespace(property.getDbName()) + "." + quoteNamespace(property.getSid()) + "." + tableName;
+        return quoteIdentifier(resolveSchema(property)) + "." + quoteIdentifier(tableName);
     }
-
-    @Override
-    public String getFlinkSinkSQL(DbQueryProperty property, JSONObject config, String flinkTableName, String tableName, String tableFieldName) {
-        String sql = "CREATE TABLE ${flinkTableName} (${tableFieldName}) " +
-                "WITH ( 'connector' = 'jdbc'," +
-                "'url' = 'jdbc:kingbase8://${host}:${port}/${dbName}?stringtype=unspecified'," +
-                "'table-name' = '${tableName}'," +
-                "'username' = '${username}'," +
-                "'password' = '${password}'," +
-                "'sink.buffer-flush.max-rows' = '${batchSize}'," +
-                "'sink.buffer-flush.interval' = '1s'" +
-                ")";
-
-        sql = StringUtils
-                .replace(sql, "${flinkTableName}", flinkTableName)
-                .replace("${tableName}", tableName)
-                .replace("${host}", property.getHost())
-                .replace("${tableFieldName}", tableFieldName)
-                .replace("${port}", String.valueOf(property.getPort()))
-                .replace("${dbName}", property.getDbName())
-                .replace("${username}", property.getUsername())
-                .replace("${password}", property.getPassword())
-                .replace("${batchSize}", String.valueOf(config.getIntValue("batchSize", 100)));
-        return sql;
-    }
-
 
     @Override
     public String updateTableComment(DbQueryProperty dbQueryProperty, String tableName, String tableComment) {
@@ -562,41 +704,36 @@ public class Kingbase8Dialect extends AbstractDbDialect {
     @Override
     public String dropColumn(DbQueryProperty dbQueryProperty, String tableName, String colName) {
         String fullTableName = getTableName(dbQueryProperty, tableName);
-        return "ALTER TABLE " + fullTableName + " DROP COLUMN " + colName;
+        return "ALTER TABLE " + fullTableName + " DROP COLUMN " + quoteIdentifier(colName);
     }
 
     @Override
     public List<String> modifyColumn(DbQueryProperty dbQueryProperty, String tableName, DbColumn column) {
         List<String> sqlList = new ArrayList<>();
         String fullTableName = getTableName(dbQueryProperty, tableName);
+        String quotedColumnName = quoteIdentifier(column.getColName());
 
-        if (Boolean.TRUE.equals(column.getColKey())) {
-            StringBuilder sql = new StringBuilder();
-            sql.append("ALTER TABLE ").append(fullTableName).append(" ADD CONSTRAINT PK_").append(tableName).append("_").append(column.getColName());
-            sql.append(" PRIMARY KEY (").append(column.getColName()).append(")");
-            sqlList.add(sql.toString());
+        StringBuilder sql = new StringBuilder();
+        sql.append("ALTER TABLE ").append(fullTableName).append(" ALTER COLUMN ");
+        sql.append(quotedColumnName).append(" TYPE ");
+        sql.append(mapKingbaseColumnType(column));
+        sqlList.add(sql.toString());
+
+        if (!column.getNullable()) {
+            sqlList.add("ALTER TABLE " + fullTableName + " ALTER COLUMN " + quotedColumnName + " SET NOT NULL");
         } else {
-            StringBuilder sql = new StringBuilder();
-            sql.append("ALTER TABLE ").append(fullTableName).append(" ALTER COLUMN ");
-            sql.append(column.getColName()).append(" TYPE ");
-            sql.append(mapKingbaseColumnType(column));
-            sqlList.add(sql.toString());
+            sqlList.add("ALTER TABLE " + fullTableName + " ALTER COLUMN " + quotedColumnName + " DROP NOT NULL");
+        }
 
-            if (!column.getNullable()) {
-                sqlList.add("ALTER TABLE " + fullTableName + " ALTER COLUMN " + column.getColName() + " SET NOT NULL");
-            } else {
-                sqlList.add("ALTER TABLE " + fullTableName + " ALTER COLUMN " + column.getColName() + " DROP NOT NULL");
-            }
-
-            if (StringUtils.isNotEmpty(column.getDataDefault())) {
-                sqlList.add("ALTER TABLE " + fullTableName + " ALTER COLUMN " + column.getColName() + " SET DEFAULT " + column.getDataDefault());
-            } else {
-                sqlList.add("ALTER TABLE " + fullTableName + " ALTER COLUMN " + column.getColName() + " DROP DEFAULT");
-            }
+        if (StringUtils.isNotEmpty(column.getDataDefault())) {
+            sqlList.add("ALTER TABLE " + fullTableName + " ALTER COLUMN " + quotedColumnName
+                    + " SET DEFAULT " + defaultExpression(column.getDataType(), column.getDataDefault()));
+        } else {
+            sqlList.add("ALTER TABLE " + fullTableName + " ALTER COLUMN " + quotedColumnName + " DROP DEFAULT");
         }
 
         if (StringUtils.isNotEmpty(column.getColComment())) {
-            sqlList.add("COMMENT ON COLUMN " + fullTableName + "." + column.getColName()
+            sqlList.add("COMMENT ON COLUMN " + fullTableName + "." + quotedColumnName
                     + " IS '" + DatabaseUtil.escapeSingleQuotes(column.getColComment()) + "'");
         }
 
@@ -607,11 +744,12 @@ public class Kingbase8Dialect extends AbstractDbDialect {
     public List<String> addColumn(DbQueryProperty dbQueryProperty, String tableName, DbColumn column) {
         List<String> sqlList = new ArrayList<>();
         String fullTableName = getTableName(dbQueryProperty, tableName);
+        String quotedColumnName = quoteIdentifier(column.getColName());
 
         if (Boolean.TRUE.equals(column.getColKey())) {
             StringBuilder sql = new StringBuilder();
             sql.append("ALTER TABLE ").append(fullTableName).append(" ADD COLUMN ");
-            sql.append(column.getColName()).append(" ");
+            sql.append(quotedColumnName).append(" ");
             sql.append(mapKingbaseColumnType(column));
 
             if (!column.getNullable()) {
@@ -619,19 +757,20 @@ public class Kingbase8Dialect extends AbstractDbDialect {
             }
 
             if (StringUtils.isNotEmpty(column.getDataDefault())) {
-                sql.append(" DEFAULT ").append(column.getDataDefault());
+                appendDefaultClause(sql, column.getDataType(), column.getDataDefault());
             }
 
             sqlList.add(sql.toString());
 
             sql = new StringBuilder();
-            sql.append("ALTER TABLE ").append(fullTableName).append(" ADD CONSTRAINT PK_").append(tableName).append("_").append(column.getColName());
-            sql.append(" PRIMARY KEY (").append(column.getColName()).append(")");
+            sql.append("ALTER TABLE ").append(fullTableName).append(" ADD CONSTRAINT ")
+                    .append(quoteIdentifier("PK_" + tableName + "_" + column.getColName()));
+            sql.append(" PRIMARY KEY (").append(quotedColumnName).append(")");
             sqlList.add(sql.toString());
         } else {
             StringBuilder sql = new StringBuilder();
             sql.append("ALTER TABLE ").append(fullTableName).append(" ADD COLUMN ");
-            sql.append(column.getColName()).append(" ");
+            sql.append(quotedColumnName).append(" ");
             sql.append(mapKingbaseColumnType(column));
 
             if (!column.getNullable()) {
@@ -639,14 +778,14 @@ public class Kingbase8Dialect extends AbstractDbDialect {
             }
 
             if (StringUtils.isNotEmpty(column.getDataDefault())) {
-                sql.append(" DEFAULT ").append(column.getDataDefault());
+                appendDefaultClause(sql, column.getDataType(), column.getDataDefault());
             }
 
             sqlList.add(sql.toString());
         }
 
         if (StringUtils.isNotEmpty(column.getColComment())) {
-            sqlList.add("COMMENT ON COLUMN " + fullTableName + "." + column.getColName()
+            sqlList.add("COMMENT ON COLUMN " + fullTableName + "." + quotedColumnName
                     + " IS '" + DatabaseUtil.escapeSingleQuotes(column.getColComment()) + "'");
         }
 

@@ -36,7 +36,7 @@ import javax.sql.DataSource;
 
 /**
  * <P>
- * Purpose:
+ * 用途:
  * </p>
  *
  * @author: FXB
@@ -53,7 +53,7 @@ public class MultiTxManagerConfig {
     }
 
     /**
-     * Neo4j transaction manager
+     * Neo4j 事务管理器
      *
      * @param dbProvider
      * @return

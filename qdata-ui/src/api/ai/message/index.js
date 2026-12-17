@@ -23,7 +23,9 @@
  */
 
 import request from '@/utils/requestAi.js';
+
 import { fetchEventSource } from '@microsoft/fetch-event-source';
+
 import { getToken } from '@/utils/auth';
 // AI chat chat
 export const ChatMessageApi = {

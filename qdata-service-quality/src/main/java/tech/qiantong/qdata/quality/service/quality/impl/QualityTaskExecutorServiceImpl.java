@@ -29,21 +29,16 @@ import cn.hutool.core.util.IdUtil;
 import lombok.extern.slf4j.Slf4j;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
-import org.apache.commons.collections4.MapUtils;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.data.domain.Example;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.mongodb.core.query.Criteria;
-import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tech.qiantong.qdata.common.database.DataSourceFactory;
 import tech.qiantong.qdata.common.database.DbQuery;
 import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
@@ -67,7 +62,6 @@ import tech.qiantong.qdata.quality.dal.dataobject.qa.DppQualityTaskObjDO;
 import tech.qiantong.qdata.quality.dal.dataobject.quality.CheckErrorData;
 import tech.qiantong.qdata.quality.dal.dataobject.quality.QualityCheckResult;
 import tech.qiantong.qdata.quality.dal.dataobject.quality.QualityRuleEntity;
-import tech.qiantong.qdata.quality.repository.CheckErrorDataRepository;
 import tech.qiantong.qdata.quality.service.datasource.IDaDatasourceQualityService;
 import tech.qiantong.qdata.quality.service.qa.*;
 import tech.qiantong.qdata.quality.service.quality.QualityTaskExecutorService;
@@ -87,7 +81,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -100,15 +93,11 @@ public class QualityTaskExecutorServiceImpl implements QualityTaskExecutorServic
     @Autowired
     private QualitySqlGenerateFactory qualitySqlGenerateFactory;
 
-    @Autowired(required = false)
-    @Lazy
-    private MongoTemplate mongoTemplate;
+    @Autowired
+    private QualityErrorDataStore errorDataStore;
 
     @Autowired
     private DataSourceFactory dataSourceFactory;
-
-    @Autowired
-    private CheckErrorDataRepository checkErrorDataRepository;
 
     @Autowired
     private IDppQualityTaskService iDppQualityTaskService;
@@ -268,8 +257,7 @@ public class QualityTaskExecutorServiceImpl implements QualityTaskExecutorServic
                 logger.log(MessageUtils.messageEn("quality.log.rule.ready"));
                 try {
                     RuleExecutorTask ruleExecutorTask = new RuleExecutorTask(qualityRuleEntity, batch,
-                            dbQuery, dbQueryProperty, qualitySqlGenerateFactory, mongoTemplate, logger,
-                            iDppEvaluateLogService);
+                            dbQuery, dbQueryProperty, qualitySqlGenerateFactory, logger, errorDataStore);
                     logger.log(MessageUtils.messageEn("quality.log.rule.executing"));
                     QualityCheckResult result = ruleExecutorTask.call();
                     if (result.getErrorMessage() != null) {
@@ -341,7 +329,6 @@ public class QualityTaskExecutorServiceImpl implements QualityTaskExecutorServic
 //        for (QualityRuleEntity rule : rules) {
 //            DaDatasourceDO daDatasourceById = iDaDatasourceQualityService.getDaDatasourceById(JSONUtils.convertToLong(rule.getDataId()));
 //            rule.setDaDatasourceById(daDatasourceById);
-//            futures.add(executor.submit(new RuleExecutorTask(rule, batch, qualitySqlGenerateFactory, mongoTemplate,dataSourceFactory)));
 //        }
 //
 //        try {
@@ -460,189 +447,144 @@ public class QualityTaskExecutorServiceImpl implements QualityTaskExecutorServic
         return validationSqlResult;
     }
 
-//    @Override
-//    public Page<CheckErrorData> pageErrorData(PageRequest of,  CheckErrorDataReqDTO checkErrorDataReqDTO) {
-//        CheckErrorData person =  this.convertFrom(checkErrorDataReqDTO);
-//        Example<CheckErrorData> example = Example.of(person);
-//        Page<CheckErrorData> page = checkErrorDataRepository.findAll(example, of);
-// System.out.println("Total number of items: " + page.getTotalElements());
-// System.out.println("Total number of pages: " + page.getTotalPages());
-//        page.getContent().forEach(s -> {
-//            s.setJsonData(JSONObject.parseObject(s.getDataJsonStr()));
-//        });
-//        return page;
-//    }
-//
-//    public static CheckErrorData convertFrom(CheckErrorDataReqDTO dto) {
-//        CheckErrorData data = new CheckErrorData();
-//        data.setReportId(dto.getReportId());
-//
-//        if (dto.getRepair() != null){
-//            data.setRepair(dto.getRepair());
-//        }
-//
-//
-//
-//        return data;
-//    }
-
     @Override
     public Page<CheckErrorData> pageErrorData(PageRequest pageRequest, CheckErrorDataReqDTO dto) {
-        Query query = new Query();
-
-        query.addCriteria(Criteria.where("reportId").is(dto.getReportId()));
-
-
-        // data_json subfield conditions
-        Map<String, Object> keyWordData = dto.getKeyWordData();
-        if (keyWordData != null && !keyWordData.isEmpty()) {
-            List<Criteria> orCriteriaList = new ArrayList<>();
-            for (Map.Entry<String, Object> entry : keyWordData.entrySet()) {
-                String key = entry.getKey();
-                Object value = entry.getValue();
-                if (value != null) {
-                    orCriteriaList.add(Criteria.where("json_data." + key)
-                            .regex(Pattern.compile(value.toString(), Pattern.CASE_INSENSITIVE)));
-                }
-            }
-            if (!orCriteriaList.isEmpty()) {
-                query.addCriteria(new Criteria().orOperator(orCriteriaList.toArray(new Criteria[0])));
-            }
+        Long reportId = parseId(dto.getReportId());
+        if (reportId == null) {
+            throw new ServiceException("质量报告编号无效");
         }
-        // Pagination information
-        long total = mongoTemplate.count(query, CheckErrorData.class);
-        List<CheckErrorData> content = mongoTemplate.find(query.with(pageRequest), CheckErrorData.class);
-        content.forEach(s -> {
-            s.setJsonData(JSONObject.parseObject(s.getDataJsonStr()));
-        });
-
-        return new PageImpl<>(content, pageRequest, total);
+        return errorDataStore.readPage(reportId, pageRequest, dto.getKeyWordData());
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean updateErrorData(CheckErrorDataReqDTO dto) {
-        if (dto == null || mongoTemplate == null || StringUtils.isBlank(dto.getReportId())
-                || dto.getUpdateType() == null) {
+        Long reportId = dto == null ? null : parseId(dto.getReportId());
+        if (reportId == null || dto.getUpdateType() == null) {
             return false;
         }
 
-        Query query = Query.query(Criteria.where("reportId").is(dto.getReportId()));
-        Update update = new Update();
         switch (dto.getUpdateType()) {
             case "1":
-                return repairErrorRow(dto, query);
+                return repairErrorRow(dto, reportId);
             case "2":
-                if (dto.getId() == null) {
-                    return false;
-                }
-                query.addCriteria(Criteria.where("id").is(dto.getId())); // Mongo primary key
-                update.set("remark", dto.getRemark() == null ? "" : dto.getRemark());
-                break;
-            case "3": // Modify status (repair field)
+                Long remarkId = parseId(dto.getId());
+                return remarkId != null && errorDataStore.update(Wrappers.lambdaUpdate(CheckErrorData.class)
+                        .eq(CheckErrorData::getReportId, reportId)
+                        .eq(CheckErrorData::getId, remarkId)
+                        .set(CheckErrorData::getRemark, dto.getRemark() == null ? "" : dto.getRemark()));
+            case "3":
                 if (CollectionUtils.isEmpty(dto.getErrorDataId())) {
                     return false;
                 }
-                query.addCriteria(Criteria.where("id").in(dto.getErrorDataId()));
-                update.set("repair", "2");
-                break;
+                List<Long> ids = dto.getErrorDataId().stream().map(QualityTaskExecutorServiceImpl::parseId)
+                        .filter(Objects::nonNull).distinct().collect(Collectors.toList());
+                return !ids.isEmpty() && errorDataStore.update(Wrappers.lambdaUpdate(CheckErrorData.class)
+                        .eq(CheckErrorData::getReportId, reportId)
+                        .in(CheckErrorData::getId, ids)
+                        .set(CheckErrorData::getRepair, 2));
             default:
                 return false;
         }
-
-        return mongoTemplate.updateFirst(query, update, CheckErrorData.class).getModifiedCount() > 0;
     }
 
-    /** Resolves the repair target and original values from saved reports and problem records before updating one business row. */
-    private boolean repairErrorRow(CheckErrorDataReqDTO dto, Query query) {
+    private static Long parseId(Object id) {
+        if (id == null) {
+            return null;
+        }
+        try {
+            return Long.valueOf(id.toString());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** Repairs the business row identified by the stored evaluation and snapshot. */
+    private boolean repairErrorRow(CheckErrorDataReqDTO dto, Long reportId) {
         Map<String, Object> changes = dto.getKeyWordData();
-        String rowId = MapUtils.getString(dto.getOldData(), "id");
-        if (StringUtils.isBlank(rowId) || changes == null || changes.isEmpty()) {
+        Long id = dto.getOldData() == null ? null : parseId(dto.getOldData().get("id"));
+        if (id == null || changes == null || changes.isEmpty()) {
             return false;
         }
 
-        query.addCriteria(Criteria.where("id").is(rowId).and("repair").is(0));
-        boolean businessRowUpdated = false;
-        try {
-            CheckErrorData saved = mongoTemplate.findOne(query, CheckErrorData.class);
-            if (saved == null || StringUtils.isBlank(saved.getDataJsonStr())) {
-                return false;
-            }
-            JSONObject before = JSONObject.parseObject(saved.getDataJsonStr());
-            if (before == null || before.isEmpty() || !before.keySet().containsAll(changes.keySet())) {
-                return false;
-            }
-
-            DppEvaluateLogDO report = iDppEvaluateLogService.getDppEvaluateLogById(
-                    Long.valueOf(dto.getReportId()));
-            if (report == null || StringUtils.isAnyBlank(report.getEvaluateId(), report.getTaskLogId(),
-                    report.getTableName(), report.getColumnName())) {
-                return false;
-            }
-            DppQualityTaskEvaluateDO rule = iDppQualityTaskEvaluateService.getDppQualityTaskEvaluateById(
-                    Long.valueOf(report.getEvaluateId()));
-            DppQualityLogDO run = iDppQualityLogService.getDppQualityLogById(Long.valueOf(report.getTaskLogId()));
-            if (rule == null || rule.getObjId() == null || rule.getTaskId() == null || run == null
-                    || !StringUtils.equals(run.getQualityId(), rule.getTaskId().toString())) {
-                return false;
-            }
-            DppQualityTaskObjDO target = iDppQualityTaskObjService.getDppQualityTaskObjById(rule.getObjId());
-            if (target == null || target.getDatasourceId() == null
-                    || !Objects.equals(target.getTaskId(), rule.getTaskId())
-                    || !StringUtils.equals(target.getTableName(), report.getTableName())
-                    || (dto.getDatasourceId() != null && !Objects.equals(dto.getDatasourceId(), target.getDatasourceId()))
-                    || (StringUtils.isNotBlank(dto.getTableName()) && !StringUtils.equals(dto.getTableName(), target.getTableName()))) {
-                return false;
-            }
-
-            Set<String> editable = repairColumns(report.getColumnName());
-            editable.retainAll(repairColumns(rule.getEvaColumn()));
-            for (Map.Entry<String, Object> change : changes.entrySet()) {
-                Object value = change.getValue();
-                if (change.getKey() == null || !editable.contains(change.getKey().toLowerCase(Locale.ROOT))
-                        || (value != null && !(value instanceof CharSequence)
-                        && !(value instanceof Number) && !(value instanceof Boolean))) {
-                    return false;
-                }
-            }
-
-            DaDatasourceDO datasource = iDaDatasourceQualityService.getDaDatasourceById(target.getDatasourceId());
-            if (datasource == null) {
-                return false;
-            }
-            DbQueryProperty property = new DbQueryProperty(datasource.getDatasourceType(), datasource.getIp(),
-                    datasource.getPort(), datasource.getDatasourceConfig());
-            DbQuery dbQuery = dataSourceFactory.createDbQuery(property);
-            // The structured snapshot can retain JDBC types that were rendered as strings for the page.
-            Map<String, Object> oldValues = new LinkedHashMap<>(before);
-            if (saved.getJsonData() != null) {
-                before.keySet().stream().filter(saved.getJsonData()::containsKey)
-                        .forEach(column -> oldValues.put(column, saved.getJsonData().get(column)));
-            }
-            JSONObject after = new JSONObject();
-            after.putAll(before);
-            after.putAll(changes);
-            Update mongoUpdate = new Update()
-                    .set("data_json", after.toJSONString())
-                    .set("json_data", after)
-                    .set("data_json_old", saved.getDataJsonStr())
-                    .set("json_data_old", saved.getJsonData() == null ? before : saved.getJsonData())
-                    .set("repair", 1);
-
-            try (Connection connection = dbQuery.getConnection()) {
-                businessRowUpdated = updatePhysicalTable(connection, property, target.getTableName(), changes, oldValues);
-            }
-            if (!businessRowUpdated) {
-                return false;
-            }
-            if (mongoTemplate.updateFirst(query, mongoUpdate, CheckErrorData.class).getModifiedCount() == 1) {
-                return true;
-            }
-            log.warn("Quality repair row was updated but report {} could not be synchronized", dto.getReportId());
-        } catch (SQLException | RuntimeException e) {
-            log.warn("Quality repair failed for report {} (business row updated: {}, error: {})",
-                    dto.getReportId(), businessRowUpdated, e.getClass().getSimpleName());
+        CheckErrorData saved = errorDataStore.getOne(Wrappers.lambdaQuery(CheckErrorData.class)
+                .eq(CheckErrorData::getReportId, reportId)
+                .eq(CheckErrorData::getId, id)
+                .eq(CheckErrorData::getRepair, 0)
+                .last("FOR UPDATE"));
+        if (saved == null || StringUtils.isBlank(saved.getDataJsonStr())) {
+            return false;
         }
-        return false;
+        JSONObject before = JSONObject.parseObject(saved.getDataJsonStr());
+        if (before == null || before.isEmpty() || !before.keySet().containsAll(changes.keySet())) {
+            return false;
+        }
+
+        DppEvaluateLogDO report = iDppEvaluateLogService.getDppEvaluateLogById(reportId);
+        if (report == null || StringUtils.isAnyBlank(report.getTableName(), report.getColumnName())) {
+            return false;
+        }
+        Long evaluateId = parseId(report.getEvaluateId());
+        Long taskLogId = parseId(report.getTaskLogId());
+        if (evaluateId == null || taskLogId == null) {
+            return false;
+        }
+        DppQualityTaskEvaluateDO rule = iDppQualityTaskEvaluateService.getDppQualityTaskEvaluateById(evaluateId);
+        DppQualityLogDO run = iDppQualityLogService.getDppQualityLogById(taskLogId);
+        if (rule == null || rule.getObjId() == null || rule.getTaskId() == null || run == null
+                || !StringUtils.equals(run.getQualityId(), rule.getTaskId().toString())) {
+            return false;
+        }
+        DppQualityTaskObjDO target = iDppQualityTaskObjService.getDppQualityTaskObjById(rule.getObjId());
+        if (target == null || target.getDatasourceId() == null
+                || !Objects.equals(target.getTaskId(), rule.getTaskId())
+                || !StringUtils.equals(target.getTableName(), report.getTableName())
+                || (dto.getDatasourceId() != null && !Objects.equals(dto.getDatasourceId(), target.getDatasourceId()))
+                || (StringUtils.isNotBlank(dto.getTableName()) && !StringUtils.equals(dto.getTableName(), target.getTableName()))) {
+            return false;
+        }
+
+        Set<String> editable = repairColumns(report.getColumnName());
+        editable.retainAll(repairColumns(rule.getEvaColumn()));
+        for (Map.Entry<String, Object> change : changes.entrySet()) {
+            Object value = change.getValue();
+            if (change.getKey() == null || !editable.contains(change.getKey().toLowerCase(Locale.ROOT))
+                    || (value != null && !(value instanceof CharSequence)
+                    && !(value instanceof Number) && !(value instanceof Boolean))) {
+                return false;
+            }
+        }
+
+        DaDatasourceDO datasource = iDaDatasourceQualityService.getDaDatasourceById(target.getDatasourceId());
+        if (datasource == null) {
+            return false;
+        }
+        DbQueryProperty property = new DbQueryProperty(datasource.getDatasourceType(), datasource.getIp(),
+                datasource.getPort(), datasource.getDatasourceConfig());
+
+        JSONObject after = new JSONObject();
+        after.putAll(before);
+        after.putAll(changes);
+        try (Connection connection = dataSourceFactory.createDbQuery(property).getConnection()) {
+            if (!updatePhysicalTable(connection, property, target.getTableName(), changes, before)) {
+                return false;
+            }
+        } catch (SQLException | RuntimeException e) {
+            log.warn("Quality repair failed for report {} (error: {})", reportId, e.getClass().getSimpleName());
+            return false;
+        }
+
+        boolean savedRepair = errorDataStore.update(Wrappers.lambdaUpdate(CheckErrorData.class)
+                .eq(CheckErrorData::getReportId, reportId)
+                .eq(CheckErrorData::getId, id)
+                .eq(CheckErrorData::getRepair, 0)
+                .set(CheckErrorData::getDataJsonStrOLd, saved.getDataJsonStr())
+                .set(CheckErrorData::getDataJsonStr, after.toJSONString())
+                .set(CheckErrorData::getRepair, 1));
+        if (!savedRepair) {
+            log.warn("Quality repair row was updated but report {} could not be synchronized", reportId);
+        }
+        return savedRepair;
     }
 
     /** Normalizes the editable column names stored in the report and current rule. */

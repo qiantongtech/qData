@@ -260,6 +260,7 @@ export default {
       contact: 'Contact',
       contactNumber: 'Contact Number',
       caseConvention: 'Naming Case Convention',
+      belongInfo: 'Ownership Information',
       contactInfo: 'Contact Info'
     }
   },
@@ -456,7 +457,7 @@ export default {
     provincialStandard: 'Local Standard',
     groupStandard: 'Group Standard',
     standard: 'Standard',
-    logicalModel: 'Logical Model',
+    logicalModel: 'Associated Logical Model',
     dataElement: 'Data Element',
     codeTable: 'Code Table',
     detailInfo: 'Detail Info',

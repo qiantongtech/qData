@@ -21,7 +21,6 @@
 
   Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
 -->
-
 <template>
   <div class="app-container" ref="app-container">
     <qt-wrap :columns="tableStore.columns" :tableRef="tableRef">
@@ -40,7 +39,7 @@
           @click="handleAdd"
           v-hasPermi="['dm:dataDomain:add']"
         >
-          {{ td('common.button.add', 'Add') }}
+          新增
         </el-button>
       </template>
 
@@ -53,7 +52,7 @@
             @click="handleUpdate(row)"
             v-hasPermi="['dm:dataDomain:edit']"
           >
-            {{ td('common.button.update', 'Edit') }}
+            修改
           </el-button>
           <el-button
             link
@@ -62,7 +61,7 @@
             @click="handleDelete(row)"
             v-hasPermi="['dm:dataDomain:remove']"
           >
-            {{ td('common.button.delete', 'Delete') }}
+            删除
           </el-button>
           <el-button
             link
@@ -71,13 +70,13 @@
             @click="handleDetail(row)"
             v-hasPermi="['dm:dataDomain:edit']"
           >
-            {{ td('common.button.details', 'Details') }}
+            详情
           </el-button>
         </template>
       </qt-table>
     </qt-wrap>
 
-    <!-- Add or modify data field management dialog box -->
+    <!-- 添加或修改数据域管理对话框 -->
     <el-dialog
       :title="title"
       v-model="open"
@@ -96,18 +95,18 @@
         :rules="rules"
         label-width="110px"
         @submit.prevent
-       :label-position="labelPosition">
-        <el-form-item :label="td('dm.dataDomain.name', 'Data Domain Name')" prop="name" :label-position="labelPosition">
-          <el-input v-model="form.name" :placeholder="td('dm.dataDomain.namePlaceholder', 'Please enter data domain name')" />
+      >
+        <el-form-item label="数据域名称" prop="name">
+          <el-input v-model="form.name" placeholder="请输入数据域名称" maxlength="50个字符"/>
         </el-form-item>
-        <el-form-item :label="td('dm.dataDomain.engName', 'English Abbreviation')" prop="engName" :label-position="labelPosition">
-          <el-input v-model="form.engName" :placeholder="td('dm.dataDomain.engNamePlaceholder', 'Please enter English abbreviation')" />
+        <el-form-item label="英文缩写" prop="engName">
+          <el-input v-model="form.engName" placeholder="请输入英文缩写" maxlength="50个字符"/>
         </el-form-item>
-        <el-form-item :label="td('dm.dataDomain.ownerId', 'Responsible Person')" prop="ownerUserId" :label-position="labelPosition">
+        <el-form-item label="负责人" prop="ownerUserId">
           <el-select
             v-model="form.ownerUserId"
             filterable
-            :placeholder="td('dm.dataDomain.ownerIdPlaceholder', 'Please select responsible person')"
+            placeholder="请选择负责人"
             @change="handleContactChange"
           >
             <el-option
@@ -118,43 +117,35 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item :label="td('dm.dataDomain.ownerPhone', 'Responsible Person Phone')" prop="ownerUserPhoneNumber" :label-position="labelPosition">
+        <el-form-item label="负责人电话" prop="ownerUserPhoneNumber">
           <el-input
             v-model="form.ownerUserPhoneNumber"
-            :placeholder="td('dm.dataDomain.ownerPhonePlaceholder', 'Please enter responsible person phone')"
+            placeholder="请输入负责人电话"
             disabled
           />
         </el-form-item>
-        <el-form-item :label="td('common.texts.description', 'Description')" prop="description" :label-position="labelPosition">
+        <el-form-item label="描述" prop="description" class="row-full">
           <el-input
             v-model="form.description"
             type="textarea"
-            :placeholder="td('common.form.descriptionPlaceholder', 'Please enter description')"
+            placeholder="请输入描述"
             :min-height="192"
             show-word-limit
-            maxlength="500"
-          />
-        </el-form-item>
-        <el-form-item :label="td('common.texts.remark', 'Remark')" prop="remark" :label-position="labelPosition">
-          <el-input
-            v-model="form.remark"
-            type="textarea"
-            :placeholder="td('common.form.remarkPlaceholder', 'Please enter remark')"
-            :min-height="192"
-            show-word-limit
-            maxlength="500"
+            maxlength="256个字符"
           />
         </el-form-item>
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="cancel">{{ td('common.button.cancel', 'Cancel') }}</el-button>
-          <el-button type="primary" :loading="submitLoading" @click="submitForm">{{ td('common.button.confirm', 'Confirm') }}</el-button>
+          <el-button @click="cancel">取 消</el-button>
+          <el-button type="primary" :loading="loading" @click="submitForm"
+            >确 定</el-button
+          >
         </div>
       </template>
     </el-dialog>
 
-    <!-- Data Domain Management Details Dialog Box -->
+    <!-- 数据域管理详情对话框 -->
     <el-dialog
       :title="title"
       v-model="openDetail"
@@ -167,76 +158,70 @@
           {{ title }}
         </span>
       </template>
-      <el-form ref="dataDomainDetailRef" :model="form" label-width="110px" :label-position="labelPosition">
-        <el-form-item :label="td('common.texts.number', 'No.') + ':'" prop="id" :label-position="labelPosition">
+
+      <el-form
+        ref="dataDomainDetailRef"
+        :model="form"
+        label-width="110px"
+        class="column-form"
+      >
+        <el-form-item label="编号:" prop="id">
           <div class="form-readonly">
             {{ form.id }}
           </div>
         </el-form-item>
-        <el-form-item :label="td('dm.dataDomain.dataDomain', 'Data Domain')" prop="name" :label-position="labelPosition">
+        <el-form-item label="数据域" prop="name">
           <div class="form-readonly">{{ form.name ?? "-" }}</div>
         </el-form-item>
-        <el-form-item :label="td('dm.dataDomain.engName', 'English Abbreviation')" prop="engName" :label-position="labelPosition">
+        <el-form-item label="英文缩写" prop="engName">
           <div class="form-readonly">{{ form.engName ?? "-" }}</div>
         </el-form-item>
-        <el-form-item :label="td('dm.dataDomain.ownerId', 'Responsible Person')" prop="ownerUserId" :label-position="labelPosition">
+        <el-form-item label="负责人" prop="ownerUserId">
           <div class="form-readonly">{{ form.ownerUserName || "-" }}</div>
         </el-form-item>
-        <el-form-item :label="td('dm.dataDomain.ownerPhone', 'Responsible Person Phone')" prop="ownerUserPhoneNumber" :label-position="labelPosition">
+        <el-form-item label="负责人电话" prop="ownerUserPhoneNumber">
           <div class="form-readonly">
             {{ form.ownerUserPhoneNumber || "-" }}
           </div>
         </el-form-item>
-        <el-form-item :label="td('common.texts.description', 'Description')" prop="description" :label-position="labelPosition">
+        <el-form-item label="描述" prop="description" class="row-full">
           <div class="form-readonly textarea">
             {{ form.description ?? "-" }}
           </div>
         </el-form-item>
-        <el-form-item :label="td('common.texts.remark', 'Remark')" prop="remark" :label-position="labelPosition">
-          <div class="form-readonly textarea">{{ form.remark ?? "-" }}</div>
+        <el-form-item label="创建人" prop="createBy">
+          <div class="form-readonly">
+            {{ form.createBy }}
+          </div>
         </el-form-item>
-        <el-row :gutter="20">
-          <el-col :span="24">
-            <el-form-item :label="td('common.texts.createdBy', 'Created By')" prop="createBy" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ form.createBy }}
-              </div>
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item :label="td('common.texts.createdTime', 'Created Time')" prop="createTime" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ parseTime(form.createTime, "{y}-{m}-{d} {h}:{i}") || "-" }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="24">
-            <el-form-item :label="td('common.texts.updatedBy', 'Updated By')" prop="createBy" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ form.updateBy }}
-              </div>
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item :label="td('common.texts.updatedTime', 'Updated Time')" prop="updateTime" :label-position="labelPosition">
-              <div class="form-readonly">
-                {{ parseTime(form.updateTime, "{y}-{m}-{d} {h}:{i}") || "-" }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
+
+        <el-form-item label="创建时间" prop="createTime">
+          <div class="form-readonly">
+            {{ parseTime(form.createTime, "{y}-{m}-{d} {h}:{i}") || "-" }}
+          </div>
+        </el-form-item>
+
+        <el-form-item label="更新人" prop="createBy">
+          <div class="form-readonly">
+            {{ form.updateBy }}
+          </div>
+        </el-form-item>
+
+        <el-form-item label="更新时间" prop="updateTime">
+          <div class="form-readonly">
+            {{ parseTime(form.updateTime, "{y}-{m}-{d} {h}:{i}") || "-" }}
+          </div>
+        </el-form-item>
       </el-form>
 
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="cancel">{{ td('common.button.close', 'Close') }}</el-button>
+          <el-button @click="cancel">关 闭</el-button>
         </div>
       </template>
     </el-dialog>
 
-    <!-- User import dialog -->
+    <!-- 用户导入对话框 -->
     <el-dialog
       :title="upload.title"
       v-model="upload.open"
@@ -257,30 +242,30 @@
         drag
       >
         <el-icon class="el-icon--upload"><upload-filled /></el-icon>
-        <div class="el-upload__text">{{ td('common.upload.dragOrClick', 'Drag file here, or click to upload') }}</div>
+        <div class="el-upload__text">将文件拖到此处，或<em>点击上传</em></div>
         <template #tip>
           <div class="el-upload__tip text-center">
             <div class="el-upload__tip">
               <el-checkbox
                 v-model="upload.updateSupport"
-              />{{ td('dm.dataDomain.updateExistingData', 'Update existing data domain data') }}
+              />是否更新已经存在的数据域数据
             </div>
-            <span>{{ td('common.upload.fileFormat', 'Only xls, xlsx format files are allowed.') }}</span>
+            <span>仅允许导入xls、xlsx格式文件。</span>
             <el-link
               type="primary"
               :underline="false"
               style="font-size: 12px; vertical-align: baseline"
               @click="importTemplate"
             >
-              {{ td('common.upload.downloadTemplate', 'Download Template') }}
+              下载模板
             </el-link>
           </div>
         </template>
       </el-upload>
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="upload.open = false">{{ td('common.button.cancel', 'Cancel') }}</el-button>
-          <el-button type="primary" @click="submitFileForm">{{ td('common.button.confirm', 'Confirm') }}</el-button>
+          <el-button @click="upload.open = false">取 消</el-button>
+          <el-button type="primary" @click="submitFileForm">确 定</el-button>
         </div>
       </template>
     </el-dialog>
@@ -288,7 +273,6 @@
 </template>
 
 <script setup name="DataDomain">
-import useDefaultLang from "@/composables/useDefaultLang"
 import {
   getDataDomain,
   addDataDomain,
@@ -307,10 +291,7 @@ import {
   toRefs,
 } from "vue";
 
-
-const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
-const submitLoading = ref(false);
 
 const tableRef = ref(null);
 
@@ -322,9 +303,11 @@ const open = ref(false);
 const openDetail = ref(false);
 const title = ref("");
 const managerOptions = ref([]);
+const loading = ref(false);
 
 const tableStore = reactive({
   config: {
+    sort: true,
     stripe: true,
     table: {
       rowKey: "id",
@@ -338,9 +321,9 @@ const tableStore = reactive({
   },
   columns: [
     // { type: "selection", width: 55, align: "left" },
-    { label: td('common.texts.number', 'No.'), prop: "id", width: 60, sortable: true },
+    { label: "编号", prop: "id", width: 60, sortable: true },
     {
-      label: td('dm.dataDomain.name', 'Data Domain Name'),
+      label: "数据域名称",
       prop: "name",
       align: "left",
       showOverflowTooltip: {
@@ -348,7 +331,7 @@ const tableStore = reactive({
       },
     },
     {
-      label: td('common.texts.description', 'Description'),
+      label: "描述",
       prop: "description",
       align: "left",
       width: 240,
@@ -356,21 +339,21 @@ const tableStore = reactive({
         effect: "light",
       },
     },
-    { label: td('dm.dataDomain.engName', 'English Abbreviation'), prop: "engName", align: "left" },
-    { label: td('dm.dataDomain.ownerId', 'Responsible Person'), prop: "ownerUserName", align: "left" },
+    { label: "英文缩写", prop: "engName", align: "left" },
+    { label: "负责人", prop: "ownerUserName", align: "left" },
     {
-      label: td('dm.dataDomain.ownerPhone', 'Responsible Person Phone'),
+      label: "负责人电话",
       prop: "ownerUserPhoneNumber",
       align: "left",
       width: 140,
     },
     {
-      label: td('common.texts.createdBy', 'Created By'),
+      label: "创建人",
       prop: "createBy",
       showOverflowTooltip: true,
     },
     {
-      label: td('common.texts.createdTime', 'Created Time'),
+      label: "创建时间",
       prop: "createTime",
       sortable: true,
       sortableKey: "create_time",
@@ -378,72 +361,78 @@ const tableStore = reactive({
       width: 150,
       align: "left",
     },
-    // { label: t('common.texts.remark'), prop: "remark", align: "left" },
     {
-      label: td('common.texts.operation', 'Operation'),
-      width: 240,
+      label: "操作",
+      width: 220,
       slot: "action",
       fixed: "right",
     },
   ],
   func: listDataDomain,
-  params: {},
+  params: {
+    orderByColumn: "create_time",
+    isAsc: "descending",
+  },
 });
 
 const searchStore = reactive({
   items: [
     {
-      label: td('dm.dataDomain.name', 'Data Domain Name'),
+      label: "数据域名称",
       prop: "name",
-      component: { is: "input", placeholder: td('dm.dataDomain.namePlaceholder', 'Please enter data domain name') },
+      component: { is: "input", placeholder: "请输入数据域名称" },
     },
     {
-      label: td('dm.dataDomain.engName', 'English Abbreviation'),
+      label: "英文缩写",
       prop: "engName",
-      component: { is: "input", placeholder: td('dm.dataDomain.engNamePlaceholder', 'Please enter English abbreviation') },
+      component: { is: "input", placeholder: "请输入英文缩写" },
     },
     {
-      label: td('dm.dataDomain.ownerId', 'Responsible Person'),
+      label: "负责人",
       prop: "ownerUserId",
       component: {
         is: "tree-select",
         data: managerOptions,
         props: { value: "userId", label: "nickName", children: "children" },
         valueKey: "userId",
-        placeholder: td('dm.dataDomain.ownerIdPlaceholder', 'Please select responsible person'),
+        placeholder: "请选择负责人",
         checkStrictly: true,
       },
     },
   ],
 });
 
-/*** User import parameters */
+/*** 用户导入参数 */
 const upload = reactive({
-  // Whether to display the pop-up layer (user import)
+  // 是否显示弹出层（用户导入）
   open: false,
-  // Popup layer title (user imported)
+  // 弹出层标题（用户导入）
   title: "",
-  // Whether to disable uploading
+  // 是否禁用上传
   isUploading: false,
-  // Whether to update existing user data
+  // 是否更新已经存在的用户数据
   updateSupport: 0,
-  // Set upload request headers
+  // 设置上传的请求头部
   headers: { Authorization: "Bearer " + getToken() },
-  // Upload address
+  // 上传的地址
   url: import.meta.env.VITE_APP_BASE_API + "/dm/dataDomain/importData",
 });
 
 const data = reactive({
   form: {},
   rules: {
-    name: [{ required: true, message: td('dm.dataDomain.nameRequired', 'Data domain name cannot be empty'), trigger: "blur" }],
+    name: [{ required: true, message: "请输入数据域名称", trigger: "blur" }],
     engName: [
-      { required: true, message: td('dm.dataDomain.engNameRequired', 'English abbreviation cannot be empty'), trigger: "blur" },
-      { pattern: /^[a-zA-Z]+$/, message: td('dm.dataDomain.englishOnly', 'Only English characters are allowed'), trigger: "blur" },
+      { required: true, message: "请输入英文缩写", trigger: "blur" },
+      { pattern: /^[a-zA-Z]+$/, message: "只能输入英文字符", trigger: "blur" },
     ],
     ownerUserId: [
-      { required: true, message: td('dm.dataDomain.ownerRequired', 'Responsible person cannot be empty'), trigger: "blur" },
+      { required: true, message: "负责人不能为空", trigger: "blur" },
     ],
+    description: [
+      { max: 500, message: "描述不能超过500个字符", trigger: "blur" },
+    ],
+    remark: [{ max: 500, message: "备注不能超过500个字符", trigger: "blur" }],
   },
 });
 
@@ -459,14 +448,14 @@ onMounted(() => {
   getManagerOptions();
 });
 
-// Cancel button
+// 取消按钮
 function cancel() {
   open.value = false;
   openDetail.value = false;
   reset();
 }
 
-// form reset
+// 表单重置
 function reset() {
   form.value = {
     id: null,
@@ -488,17 +477,17 @@ function reset() {
   proxy.resetForm("dataDomainRef");
 }
 
-/** Add button operation */
+/** 新增按钮操作 */
 function handleAdd() {
   reset();
   getManagerOptions();
-  // Explicitly initialize the person in charge phone field
+  // 显式初始化负责人电话字段
   form.value.ownerUserPhoneNumber = null;
   open.value = true;
-  title.value = td('dm.dataDomain.addTitle', 'Add Data Domain');
+  title.value = "添加数据域";
 }
 
-/** Modify button actions */
+/** 修改按钮操作 */
 function handleUpdate(row) {
   reset();
   getManagerOptions();
@@ -507,11 +496,11 @@ function handleUpdate(row) {
     form.value = response.data;
 
     open.value = true;
-    title.value = td('dm.dataDomain.editTitle', 'Edit Data Domain');
+    title.value = "修改数据域";
   });
 }
 
-/** Detail button operation */
+/** 详情按钮操作 */
 function handleDetail(row) {
   reset();
   getManagerOptions();
@@ -520,69 +509,66 @@ function handleDetail(row) {
     form.value = response.data;
 
     openDetail.value = true;
-    title.value = td('dm.dataDomain.detailTitle', 'Data Domain Detail');
+    title.value = "数据域详情";
   });
 }
 
-/** submit button */
+/** 提交按钮 */
 function submitForm() {
-  if (submitLoading.value) return;
-  submitLoading.value = true;
   proxy.$refs["dataDomainRef"].validate((valid) => {
     if (valid) {
+      loading.value = true;
       if (form.value.id != null) {
         updateDataDomain(form.value)
           .then(() => {
-            proxy.$modal.msgSuccess(td('common.message.editSuccess', 'Updated successfully'));
+            proxy.$modal.msgSuccess("修改成功");
             open.value = false;
             tableRef.value.getList();
-            submitLoading.value = false;
           })
-          .catch(() => {
-            submitLoading.value = false;
+          .catch(() => {})
+          .finally(() => {
+            loading.value = false;
           });
       } else {
         addDataDomain(form.value)
           .then(() => {
-            proxy.$modal.msgSuccess(td('common.message.addSuccess', 'Added successfully'));
+            proxy.$modal.msgSuccess("新增成功");
             open.value = false;
             tableRef.value.getList();
-            submitLoading.value = false;
           })
-          .catch(() => {
-            submitLoading.value = false;
+          .catch(() => {})
+          .finally(() => {
+            loading.value = false;
           });
       }
-    } else {
-      submitLoading.value = false;
     }
   });
 }
 
-// Update phone number when person in charge changes
+// 当负责人改变时，更新电话号码
 const handleContactChange = (selectedValue) => {
   const selectedUser = managerOptions.value.find(
     (user) => user.userId == selectedValue
   );
   form.value.ownerUserPhoneNumber = selectedUser?.phonenumber || "";
 };
-/** Delete button action */
+/** 删除按钮操作 */
 function handleDelete(row) {
   const _ids = row?.id || ids.value;
   proxy.$modal
-    .confirm(td('dm.dataDomain.confirmDelete', 'Are you sure to delete data domain "{id}"?', { id: _ids }))
+    .confirm('是否确认删除数据域编号为"' + _ids + '"的数据项？')
     .then(function () {
       return delDataDomain(_ids);
     })
     .then(() => {
       tableRef.value.getList();
-      proxy.$modal.msgSuccess(td('common.message.deleteSuccess', 'Deleted successfully'));
+      proxy.$modal.msgSuccess("删除成功");
     })
     .catch(() => {});
 }
 
-/** ---------------- Import related operations ------------------**/
-/** Download template operation */
+/** ---------------- 导入相关操作 -----------------**/
+/** 下载模板操作 */
 function importTemplate() {
   proxy.download(
     "system/user/importTemplate",
@@ -591,17 +577,17 @@ function importTemplate() {
   );
 }
 
-/** Submit upload file */
+/** 提交上传文件 */
 function submitFileForm() {
   proxy.$refs["uploadRef"].submit();
 }
 
-/**File upload is being processed */
+/**文件上传中处理 */
 const handleFileUploadProgress = () => {
   upload.isUploading = true;
 };
 
-/** File upload successfully processed */
+/** 文件上传成功处理 */
 const handleFileSuccess = (response, file) => {
   upload.open = false;
   upload.isUploading = false;
@@ -610,7 +596,7 @@ const handleFileSuccess = (response, file) => {
     "<div style='overflow: auto;overflow-x: hidden;max-height: 70vh;padding: 10px 20px 0;'>" +
       response.msg +
       "</div>",
-    td('dm.dataDomain.importResult', 'Import Result'),
+    "导入结果",
     { dangerouslyUseHTMLString: true }
   );
   tableRef.value.getList();

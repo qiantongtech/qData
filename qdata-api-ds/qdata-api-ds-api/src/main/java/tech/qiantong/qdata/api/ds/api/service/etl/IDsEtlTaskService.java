@@ -28,6 +28,7 @@ import tech.qiantong.qdata.api.ds.api.base.DsStatusRespDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsStartTaskReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveRespDTO;
+import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessInstance;
 
 /**
  * <P>
@@ -56,6 +57,9 @@ public interface IDsEtlTaskService {
      * @return
      */
     DsTaskSaveRespDTO updateTask(DsTaskSaveReqDTO dsTaskSaveReqDTO, String projectCode, String taskCode);
+
+    /** 读取调度端当前流程定义版本，并确认它仍引用刚保存的整库节点版本。 */
+    int getDatabaseSyncVersion(String projectCode, String taskCode, String nodeCode, int nodeVersion);
 
     /**
      * Release or offline task
@@ -86,6 +90,17 @@ public interface IDsEtlTaskService {
      */
     DsStatusRespDTO startTask(DsStartTaskReqDTO dsStartTaskReqDTO, String projectCode);
 
+    /**
+     * 通过流程实例 ID 查询 DS 流程实例详情
+     *
+     * @param projectCode       项目编码
+     * @param processInstanceId DS 流程实例 ID
+     * @return DS 流程实例详情
+     */
+    ProcessInstance getProcessInstanceById(String projectCode, Long processInstanceId);
+
+    /** 实时读取指定 DS 流程下 SeaTunnel 节点的 Worker 日志。 */
+    String getSeaTunnelWorkerLog(String projectCode, Long processInstanceId);
 
     /**
      *

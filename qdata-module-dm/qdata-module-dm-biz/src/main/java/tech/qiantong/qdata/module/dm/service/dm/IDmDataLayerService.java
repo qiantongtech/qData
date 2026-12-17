@@ -24,20 +24,20 @@
 
 package tech.qiantong.qdata.module.dm.service.dm;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Collection;
-
 import com.baomidou.mybatisplus.extension.service.IService;
 import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataLayerPageReqVO;
 import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataLayerRespVO;
 import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataLayerSaveReqVO;
-import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataLayerPageReqVO;
 import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataLayerTreeRespVO;
 import tech.qiantong.qdata.module.dm.dal.dataobject.dm.DmDataLayerDO;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+
 /**
- * Data Warehouse Layer Service Interface
+ * 数仓分层管理Service接口
  *
  * @author FXB
  * @date 2026-03-24
@@ -45,72 +45,72 @@ import tech.qiantong.qdata.module.dm.dal.dataobject.dm.DmDataLayerDO;
 public interface IDmDataLayerService extends IService<DmDataLayerDO> {
 
     /**
-     * Get data warehouse layer page list
+     * 获得数仓分层管理分页列表
      *
-     * @param pageReqVO Page request
-     * @return Data warehouse layer page list
+     * @param pageReqVO 分页请求
+     * @return 数仓分层管理分页列表
      */
     PageResult<DmDataLayerDO> getDmDataLayerPage(DmDataLayerPageReqVO pageReqVO);
 
     /**
-     * Create data warehouse layer
+     * 创建数仓分层管理
      *
-     * @param createReqVO Data warehouse layer information
-     * @return Data warehouse layer ID
+     * @param createReqVO 数仓分层管理信息
+     * @return 数仓分层管理编号
      */
     Long createDmDataLayer(DmDataLayerSaveReqVO createReqVO);
 
     /**
-     * Update data warehouse layer
+     * 更新数仓分层管理
      *
-     * @param updateReqVO Data warehouse layer information
+     * @param updateReqVO 数仓分层管理信息
      */
     int updateDmDataLayer(DmDataLayerSaveReqVO updateReqVO);
 
     /**
-     * Delete data warehouse layer
+     * 删除数仓分层管理
      *
-     * @param idList Data warehouse layer IDs
+     * @param idList 数仓分层管理编号
      */
     int removeDmDataLayer(Collection<Long> idList);
 
     /**
-     * Get data warehouse layer details
+     * 获得数仓分层管理详情
      *
-     * @param id Data warehouse layer ID
-     * @return Data warehouse layer
+     * @param id 数仓分层管理编号
+     * @return 数仓分层管理
      */
     DmDataLayerDO getDmDataLayerById(Long id);
 
     /**
-     * Get all data warehouse layers
+     * 获得全部数仓分层管理列表
      *
-     * @return Data warehouse layer list
+     * @return 数仓分层管理列表
      */
     List<DmDataLayerDO> getDmDataLayerList();
 
     /**
-     * Get all data warehouse layers as Map
+     * 获得全部数仓分层管理 Map
      *
-     * @return Data warehouse layer Map
+     * @return 数仓分层管理 Map
      */
     Map<Long, DmDataLayerDO> getDmDataLayerMap();
 
 
     /**
-     * Import data warehouse layer data
+     * 导入数仓分层管理数据
      *
-     * @param importExcelList Data warehouse layer data list
-     * @param isUpdateSupport Whether to support update, if exists, update the data
-     * @param operName        Operation user
-     * @return Result
+     * @param importExcelList 数仓分层管理数据列表
+     * @param isUpdateSupport 是否更新支持，如果已存在，则进行更新数据
+     * @param operName        操作用户
+     * @return 结果
      */
     String importDmDataLayer(List<DmDataLayerRespVO> importExcelList, boolean isUpdateSupport, String operName);
 
     /**
-     * Get data warehouse layer tree list
+     * 获取数仓分层管理树列表
      *
-     * @return Data warehouse layer tree list
+     * @return 数仓分层管理树列表
      */
     List<DmDataLayerTreeRespVO> tree();
 }

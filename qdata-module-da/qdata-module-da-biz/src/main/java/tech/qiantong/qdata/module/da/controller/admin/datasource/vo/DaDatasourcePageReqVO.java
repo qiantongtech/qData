@@ -76,11 +76,25 @@ public class DaDatasourcePageReqVO extends PageParam {
 
     @Schema(description = "数据源id集合", example = "")
     private List<Long> idList;
+    private List<String> datasourceNotTypeList;
+
+    @Schema(description = "按数据源类型集合筛选")
+    private List<String> datasourceTypeList;
+
+    @Schema(description = "按数据源配置中的允许操作标记筛选")
+    private String allowOperate;
 
     /**
      * SQL Parser
      */
     @TableField(exist = false)
     private String sqlText;
+
+    @Schema(description = "数据库名", example = "")
+    String dbName;
+    @Schema(description = "模式名", example = "")
+    String schemaName;
+    @Schema(description = "表名", example = "")
+    String tableName;
 
 }

@@ -24,13 +24,16 @@
 
 package tech.qiantong.qdata.module.dpp.dal.dataobject.etl;
 
-import com.baomidou.mybatisplus.annotation.*;
-import com.fasterxml.jackson.annotation.JsonFormat;
-import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.*;
-import tech.qiantong.qdata.common.core.domain.BaseEntity;
-
 import java.util.Date;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.*;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableLogic;
+import com.baomidou.mybatisplus.annotation.TableName;
+import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 /**
  * Data Integration Scheduler Info DO - DPP_ETL_SCHEDULER
@@ -50,47 +53,70 @@ public class DppEtlSchedulerDO extends BaseEntity {
     @TableField(exist = false)
     private static final long serialVersionUID = 1L;
 
-    /** ID */
+    /**
+     * ID
+     */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** Task ID */
+    /**
+     * Task ID
+     */
     private Long taskId;
 
-    /** Task code */
+    /**
+     * Task code
+     */
     private String taskCode;
 
-    /** Start time */
+    /**
+     * Start time
+     */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date startTime;
 
-    /** End time */
+    /**
+     * End time
+     */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date endTime;
 
-    /** Timezone */
+    /**
+     * Timezone
+     */
     private String timezoneId;
 
-    @Schema(description = "Task status", example = "")
+    /**
+     * 调度状态;
+     * -1:草稿，0:未上线，1:已上线
+     */
     private String status;
 
-    /** Cron expression */
+    /**
+     * Cron expression
+     */
     private String cronExpression;
 
-    /** Failure strategy */
+    /**
+     * Failure strategy
+     */
     private String failureStrategy;
 
-    /** DolphinScheduler ID */
+    /**
+     * DolphinScheduler ID
+     */
     private Long dsId;
 
-    /** Quartz id */
-    private Long quartzId;
-
-    /** Valid flag */
+    /**
+     * Valid flag
+     */
     private Boolean validFlag;
 
-    /** Delete flag */
+    /**
+     * Delete flag
+     */
     @TableLogic
     private Boolean delFlag;
+
 
 }

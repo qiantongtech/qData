@@ -44,8 +44,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="executionType"    column="EXECUTION_TYPE"    />
         <result property="writeCount"    column="WRITE_COUNT"    />
         <result property="status"    column="STATUS"    />
+        <result property="draftJson"    column="DRAFT_JSON"    />
         <result property="dsId"    column="DS_ID"    />
-        <result property="quartzId"    column="QUARTZ_ID"    />
         <result property="validFlag"    column="VALID_FLAG"    />
         <result property="delFlag"    column="DEL_FLAG"    />
         <result property="createBy"    column="CREATE_BY"    />
@@ -66,16 +66,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
 
     <sql id="selectDppEtlTaskVo">
-        select ID, TYPE, NAME, CODE, VERSION, PROJECT_ID,EXECUTION_TYPE, PROJECT_CODE, PERSON_CHARGE, LOCATIONS, DESCRIPTION, TIMEOUT, EXTRACTION_COUNT, WRITE_COUNT, STATUS, DS_ID, QUARTZ_ID, VALID_FLAG, DEL_FLAG, CREATE_BY, CREATOR_ID, CREATE_TIME, UPDATE_BY, UPDATER_ID, UPDATE_TIME, REMARK from DPP_ETL_TASK
+        select ID, TYPE, NAME, CODE, VERSION, PROJECT_ID,DRAFT_JSON,EXECUTION_TYPE, PROJECT_CODE, PERSON_CHARGE, LOCATIONS, DESCRIPTION, TIMEOUT, EXTRACTION_COUNT, WRITE_COUNT, STATUS, DS_ID, VALID_FLAG, DEL_FLAG, CREATE_BY, CREATOR_ID, CREATE_TIME, UPDATE_BY, UPDATER_ID, UPDATE_TIME, REMARK from DPP_ETL_TASK
     </sql>
 
     <select id="selectDppEtlTaskList" parameterType="DppEtlTaskDO" resultMap="DppEtlTaskResult">
         <include refid="selectDppEtlTaskVo"/>
         <where>
             <if test="type != null  and type != ''"> and TYPE = #{type}</if>
-            <if test="name != null  and name != ''"> and NAME like concat('%', #{name}, '%')</if>
+            <if test="name != null  and name != ''"> and NAME like concat(concat('%', #{name}), '%')</if>
             <if test="code != null  and code != ''"> and CODE = #{code}</if>
             <if test="version != null "> and VERSION = #{version}</if>
+            <if test="draftJson != null "> and DRAFT_JSON = #{draftJson}</if>
             <if test="projectId != null "> and PROJECT_ID = #{projectId}</if>
             <if test="projectCode != null  and projectCode != ''"> and PROJECT_CODE = #{projectCode}</if>
             <if test="executionType != null  and executionType != ''"> and EXECUTION_TYPE = #{executionType}</if>
@@ -87,7 +88,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="writeCount != null "> and WRITE_COUNT = #{writeCount}</if>
             <if test="status != null  and status != ''"> and STATUS = #{status}</if>
             <if test="dsId != null "> and DS_ID = #{dsId}</if>
-            <if test="quartzId != null "> and QUARTZ_ID = #{quartzId}</if>
             <if test="createTime != null "> and CREATE_TIME = #{createTime}</if>
         </where>
     </select>
@@ -115,8 +115,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="executionType != null">EXECUTION_TYPE,</if>
             <if test="writeCount != null">WRITE_COUNT,</if>
             <if test="status != null">STATUS,</if>
+            <if test="draftJson != null">DRAFT_JSON,</if>
             <if test="dsId != null">DS_ID,</if>
-            <if test="quartzId != null">QUARTZ_ID,</if>
             <if test="validFlag != null">VALID_FLAG,</if>
             <if test="delFlag != null">DEL_FLAG,</if>
             <if test="createBy != null">CREATE_BY,</if>
@@ -143,8 +143,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="executionType != null">#{executionType},</if>
             <if test="writeCount != null">#{writeCount},</if>
             <if test="status != null">#{status},</if>
+            <if test="draftJson != null">#{draftJson},</if>
             <if test="dsId != null">#{dsId},</if>
-            <if test="quartzId != null">#{quartzId},</if>
             <if test="validFlag != null">#{validFlag},</if>
             <if test="delFlag != null">#{delFlag},</if>
             <if test="createBy != null">#{createBy},</if>
@@ -174,8 +174,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="executionType != null">EXECUTION_TYPE = #{executionType},</if>
             <if test="writeCount != null">WRITE_COUNT = #{writeCount},</if>
             <if test="status != null">STATUS = #{status},</if>
+            <if test="draftJson != null">DRAFT_JSON = #{draftJson},</if>
             <if test="dsId != null">DS_ID = #{dsId},</if>
-            <if test="quartzId != null">QUARTZ_ID = #{quartzId},</if>
             <if test="validFlag != null">VALID_FLAG = #{validFlag},</if>
             <if test="delFlag != null">DEL_FLAG = #{delFlag},</if>
             <if test="createBy != null">CREATE_BY = #{createBy},</if>
@@ -203,183 +203,445 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
 
     <select id="checkTaskIdInSubTasks" parameterType="Long" resultType="int">
-        SELECT COUNT(1)
-        FROM DPP_ETL_TASK dt
-        WHERE dt.DEL_FLAG = '0'
-          AND dt.TYPE = '4'
-          AND dt.id IN (
-            SELECT rel.TASK_ID
-            FROM DPP_ETL_TASK_NODE_REL rel
-                     JOIN DPP_ETL_NODE node
-                          ON (node.CODE = rel.PRE_NODE_CODE OR node.CODE = rel.POST_NODE_CODE)
-            WHERE
-                <choose>
-                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
-                        CAST(
-                            SUBSTRING_INDEX(
-                                SUBSTRING_INDEX(
-                                    node.PARAMETERS,
-                                    '"subTaskId":',
-                                    -1
-                                ),
-                                ',',
-                                1
-                            ) AS UNSIGNED
-                        )
-                    </when>
-                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
-                        TO_NUMBER(
-                        REGEXP_SUBSTR(node.PARAMETERS,
-                        '"subTaskId"[[:space:]]*:[[:space:]]*([0-9]+)',
-                        1, 1, NULL, 1)
-                        )
-                    </when>
-                </choose> = #{id}
-        );
+        <choose>
+            <!-- MySQL 分支 -->
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                <![CDATA[
+                    SELECT COUNT(1)
+                    FROM DPP_ETL_TASK dt
+                    WHERE dt.DEL_FLAG = '0'
+                      AND dt.TYPE = '4'
+                      AND dt.ID IN (
+                        SELECT rel.TASK_ID
+                        FROM DPP_ETL_TASK_NODE_REL rel
+                             JOIN DPP_ETL_NODE node
+                                  ON (node.CODE = rel.PRE_NODE_CODE OR node.CODE = rel.POST_NODE_CODE)
+                        WHERE CAST(
+                                JSON_UNQUOTE(
+                                    (node.PARAMETERS ->> '$.subTaskId')
+                                ) AS UNSIGNED
+                              ) = #{id}
+                      )
+                ]]>
+            </when>
+
+            <!-- DM8 / Oracle 分支（使用 REGEXP_SUBSTR + TO_NUMBER） -->
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                <![CDATA[
+                   SELECT COUNT(1)
+                    FROM DPP_ETL_TASK dt
+                    WHERE dt.DEL_FLAG = '0'
+                      AND dt.TYPE = '4'
+                      AND dt.id IN (
+                        SELECT rel.TASK_ID
+                        FROM DPP_ETL_TASK_NODE_REL rel
+                                 JOIN DPP_ETL_NODE node
+                                      ON (node.CODE = rel.PRE_NODE_CODE OR node.CODE = rel.POST_NODE_CODE)
+                        WHERE TO_NUMBER(
+                                      REGEXP_SUBSTR(node.PARAMETERS,
+                                                    '"subTaskId"[[:space:]]*:[[:space:]]*([0-9]+)',
+                                                    1, 1, NULL, 1)
+                              ) = #{id}
+                    )
+                ]]>
+            </when>
+
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                <![CDATA[
+                   SELECT COUNT(1)
+					FROM DPP_ETL_TASK dt
+					WHERE dt.DEL_FLAG = '0'
+					  AND dt.TYPE = '4'
+					  AND dt.id IN (
+						SELECT rel.TASK_ID
+						FROM DPP_ETL_TASK_NODE_REL rel
+						JOIN DPP_ETL_NODE node
+						  ON (node.CODE = rel.PRE_NODE_CODE OR node.CODE = rel.POST_NODE_CODE)
+						WHERE CAST(
+								SUBSTRING(node.PARAMETERS FROM '"subTaskId"\s*:\s*([0-9]+)')
+							  AS BIGINT) = #{id}
+					)
+                ]]>
+            </when>
+
+
+            <!-- GBase 8s（LIKE 匹配 JSON 文本） -->
+            <otherwise>
+                <![CDATA[
+                   SELECT COUNT(1)
+                    FROM DPP_ETL_TASK dt
+                    WHERE dt.DEL_FLAG = '0'
+                      AND dt.TYPE = '4'
+                      AND dt.ID IN (
+                        SELECT rel.TASK_ID
+                        FROM DPP_ETL_TASK_NODE_REL rel
+                             JOIN DPP_ETL_NODE node
+                                  ON (node.CODE = rel.PRE_NODE_CODE OR node.CODE = rel.POST_NODE_CODE)
+                        WHERE node.PARAMETERS LIKE '%"subTaskId":' || #{id} || '%'
+                      )
+                ]]>
+            </otherwise></choose>
     </select>
+
+<!--    <select id="checkTaskIdInDatasource" parameterType="Long" resultType="int">-->
+<!--        SELECT COUNT(1)-->
+<!--        FROM DPP_ETL_TASK dt-->
+<!--        WHERE dt.DEL_FLAG = '0'-->
+<!--          AND dt.TYPE != '4'-->
+<!--            <if test="projectIdList != null and projectIdList.size > 0">-->
+<!--                AND dt.PROJECT_ID in-->
+<!--                <foreach item="id" collection="projectIdList" open="(" separator="," close=")">-->
+<!--                    #{id}-->
+<!--                </foreach>-->
+<!--            </if>-->
+<!--          AND dt.id IN (-->
+<!--            SELECT rel.TASK_ID-->
+<!--            FROM DPP_ETL_TASK_NODE_REL rel-->
+<!--                     JOIN DPP_ETL_NODE node-->
+<!--                          ON (node.CODE = rel.PRE_NODE_CODE OR node.CODE = rel.POST_NODE_CODE)-->
+<!--            WHERE TO_NUMBER(-->
+<!--                    REGEXP_SUBSTR(node.PARAMETERS,-->
+<!--                    '"datasourceId"[[:space:]]*:[[:space:]]*([0-9]+)',-->
+<!--                    1, 1, NULL, 1)-->
+<!--                    ) in-->
+<!--                        <foreach item="id" collection="datasourceIdList" open="(" separator="," close=")">-->
+<!--                            #{id}-->
+<!--                        </foreach>-->
+<!--        );-->
+<!--    </select>-->
+
 
     <select id="checkTaskIdInDatasource" parameterType="Long" resultType="int">
-        SELECT COUNT(1)
-        FROM DPP_ETL_TASK dt
-        WHERE dt.DEL_FLAG = '0'
-          AND dt.TYPE != '4'
-            <if test="projectIdList != null and projectIdList.size > 0">
-                AND dt.PROJECT_ID in
-                <foreach item="id" collection="projectIdList" open="(" separator="," close=")">
+        <choose>
+            <!-- ===================== MySQL ===================== -->
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                <![CDATA[
+                SELECT COUNT(1)
+                FROM DPP_ETL_TASK dt
+                WHERE dt.DEL_FLAG = '0'
+                  AND dt.TYPE != '4'
+            ]]>
+                <if test="projectIdList != null and projectIdList.size > 0">
+                    AND dt.PROJECT_ID IN
+                    <foreach item="id" collection="projectIdList" open="(" separator="," close=")">
+                        #{id}
+                    </foreach>
+                </if>
+                <![CDATA[
+                  AND dt.ID IN (
+                    SELECT rel.TASK_ID
+                    FROM DPP_ETL_TASK_NODE_REL rel
+                         JOIN DPP_ETL_NODE node
+                             ON (node.CODE = rel.PRE_NODE_CODE OR node.CODE = rel.POST_NODE_CODE)
+                    WHERE CAST(
+                            JSON_UNQUOTE((node.PARAMETERS ->> '$.datasourceId'))
+                            AS UNSIGNED
+                          ) IN
+            ]]>
+                <foreach item="id" collection="datasourceIdList" open="(" separator="," close=")">
                     #{id}
                 </foreach>
-            </if>
-          AND dt.id IN (
-            SELECT rel.TASK_ID
-            FROM DPP_ETL_TASK_NODE_REL rel
-                     JOIN DPP_ETL_NODE node
-                          ON (node.CODE = rel.PRE_NODE_CODE OR node.CODE = rel.POST_NODE_CODE)
-            WHERE
-                <choose>
-                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
-                        CAST(
-                            JSON_UNQUOTE(JSON_EXTRACT(node.PARAMETERS, '$.datasourceId'))
-                            AS UNSIGNED
-                        )
-                    </when>
-                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
-                                TO_NUMBER(
-                                REGEXP_SUBSTR(node.PARAMETERS,
-                                '"datasourceId"[[:space:]]*:[[:space:]]*([0-9]+)',
-                                1, 1, NULL, 1)
-                                )
-                    </when>
-                </choose>
-                        in
-                        <foreach item="id" collection="datasourceIdList" open="(" separator="," close=")">
-                            #{id}
-                        </foreach>
-        );
-    </select>
-    <select id="checkTaskIdInAsset" parameterType="Long" resultType="int">
-        SELECT COUNT(1)
-        FROM DPP_ETL_TASK dt
-        WHERE dt.DEL_FLAG = '0'
-            AND dt.TYPE = '1'
-            AND dt.id IN (
+                <![CDATA[
+                  )
+            ]]>
+            </when>
+
+            <!-- ===================== DM8 / Oracle ===================== -->
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                <![CDATA[
+                SELECT COUNT(1)
+                FROM DPP_ETL_TASK dt
+                WHERE dt.DEL_FLAG = '0'
+                  AND dt.TYPE != '4'
+            ]]>
+                <if test="projectIdList != null and projectIdList.size > 0">
+                    AND dt.PROJECT_ID IN
+                    <foreach item="id" collection="projectIdList" open="(" separator="," close=")">
+                        #{id}
+                    </foreach>
+                </if>
+                <![CDATA[
+              AND dt.ID IN (
                 SELECT rel.TASK_ID
                 FROM DPP_ETL_TASK_NODE_REL rel
-                    JOIN DPP_ETL_NODE node
-                        ON (node.CODE = rel.PRE_NODE_CODE OR node.CODE = rel.POST_NODE_CODE)
-                WHERE
-                <choose>
-                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
-                        CAST(
-                            SUBSTRING_INDEX(
-                                SUBSTRING_INDEX(
-                                    node.PARAMETERS,
-                                    '"clmt":',
-                                    -1
-                                ),
-                                ',',
-                                1
-                            ) AS UNSIGNED
-                        ) = 1
-                        AND
-                            CAST(
-                            SUBSTRING_INDEX(
-                                SUBSTRING_INDEX(
-                                    node.PARAMETERS,
-                                    '"asset_id_cpoy":',
-                                    -1
-                                ),
-                                ',',
-                                1
-                            ) AS UNSIGNED
+                     JOIN DPP_ETL_NODE node
+                         ON (node.CODE = rel.PRE_NODE_CODE OR node.CODE = rel.POST_NODE_CODE)
+                WHERE TO_NUMBER(
+                        REGEXP_SUBSTR(
+                            node.PARAMETERS,
+                            '"datasourceId"[[:space:]]*:[[:space:]]*([0-9]+)',
+                            1, 1, NULL, 1
                         )
-                    </when>
-                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
-                        TO_NUMBER(
-                        REGEXP_SUBSTR(node.PARAMETERS,
-                        '"clmt"[[:space:]]*:[[:space:]]*"?([0-9]+)"?',
-                        1, 1, NULL, 1)
-                        )=1 AND
-                        TO_NUMBER(
-                        REGEXP_SUBSTR(node.PARAMETERS,
-                        '"asset_id_cpoy"[[:space:]]*:[[:space:]]*([0-9]+)',
-                        1, 1, NULL, 1)
-                        )
-                    </when>
-                </choose>
-                           in
-                          <foreach item="id" collection="assetIdList" open="(" separator="," close=")">
-                              #{id}
-                          </foreach>
+                      ) IN
+            ]]>
+                <foreach item="id" collection="datasourceIdList" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+                <![CDATA[
+                )
+            ]]>
+            </when>
 
-            );
+
+			<when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+				<![CDATA[
+				SELECT COUNT(1)
+				FROM DPP_ETL_TASK dt
+				WHERE dt.DEL_FLAG = '0'
+				  AND dt.TYPE != '4'
+				]]>
+				<if test="projectIdList != null and projectIdList.size > 0">
+					AND dt.PROJECT_ID IN
+					<foreach item="id" collection="projectIdList" open="(" separator="," close=")">
+						#{id}
+					</foreach>
+				</if>
+				<![CDATA[
+				AND dt.ID IN (
+					SELECT rel.TASK_ID
+					FROM DPP_ETL_TASK_NODE_REL rel
+						 JOIN DPP_ETL_NODE node
+							 ON (node.CODE = rel.PRE_NODE_CODE OR node.CODE = rel.POST_NODE_CODE)
+					WHERE CAST(
+							REGEXP_SUBSTR(
+								node.PARAMETERS,
+								'"datasourceId"\s*:\s*([0-9]+)',
+								1, 1, 'i', 1
+							) AS NUMERIC
+						) IN
+				]]>
+				<foreach item="id" collection="datasourceIdList" open="(" separator="," close=")">
+					#{id}
+				</foreach>
+				<![CDATA[
+				)
+				]]>
+			</when>
+
+
+            <!-- GBase 8s（LIKE 匹配 JSON 文本中 key:value） -->
+            <otherwise>
+                <![CDATA[
+                SELECT COUNT(1)
+                FROM DPP_ETL_TASK dt
+                WHERE dt.DEL_FLAG = '0'
+                  AND dt.TYPE != '4'
+                ]]>
+                <if test="projectIdList != null and projectIdList.size > 0">
+                    AND dt.PROJECT_ID IN
+                    <foreach item="pId" collection="projectIdList" open="(" separator="," close=")">#{pId}</foreach>
+                </if>
+                <![CDATA[
+                  AND dt.ID IN (
+                    SELECT rel.TASK_ID
+                    FROM DPP_ETL_TASK_NODE_REL rel
+                         JOIN DPP_ETL_NODE node
+                             ON (node.CODE = rel.PRE_NODE_CODE OR node.CODE = rel.POST_NODE_CODE)
+                    WHERE (
+                ]]>
+                    <foreach item="dsId" collection="datasourceIdList" separator=" OR ">
+                        node.PARAMETERS LIKE '%"datasourceId":' || #{dsId} || '%'
+                    </foreach>
+                <![CDATA[
+                    )
+                  )
+                ]]>
+            </otherwise></choose>
     </select>
 
-    <select id="getDppEtlTaskPage" resultType="tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskRespVO">
-        SELECT
-            t.*,
-            cu.NICK_NAME AS personChargeName,
-            u.PHONENUMBER AS createUserContactNumber,
-            t2.NAME AS catName,
-            t3.CRON_EXPRESSION AS cronExpression,
-            t3.STATUS AS schedulerState,
-            ti.CREATE_TIME AS lastExecuteTime,
-            ti.END_TIME AS lastExecuteEndTime,
-            ti.STATUS AS lastExecuteStatus,
-            ti.ID AS taskInstanceId
-            <if test="params.type == '3'.toString()">
-                <choose>
-                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
-                        ,JSON_VALUE(t.DRAFT_JSON, '$.typaCode') AS datasourceType
-                    </when>
-                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
-                        ,JSON_EXTRACT(t.DRAFT_JSON, '$.typaCode') AS datasourceType
-                    </when>
 
-                    <otherwise>
-                        ,TRIM(BOTH '"' FROM SUBSTR(t.DRAFT_JSON, INSTR(t.DRAFT_JSON, '"typaCode"') + 12, 50)) AS datasourceType
-                    </otherwise>
-                </choose>
+
+
+    <select id="checkTaskIdInAsset" parameterType="Long" resultType="int">
+        <choose>
+
+            <!-- ====================== MySQL ====================== -->
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                <![CDATA[
+                SELECT COUNT(1)
+            FROM DPP_ETL_TASK dt
+            WHERE dt.DEL_FLAG = '0'
+              AND dt.TYPE = '1'
+              AND dt.ID IN (
+                SELECT rel.TASK_ID
+                FROM DPP_ETL_TASK_NODE_REL rel
+                     JOIN DPP_ETL_NODE node
+                         ON (node.CODE = rel.PRE_NODE_CODE OR node.CODE = rel.POST_NODE_CODE)
+                WHERE
+                  CAST(JSON_UNQUOTE((node.PARAMETERS ->> '$.clmt')) AS UNSIGNED) = 1
+                  AND
+                  CAST(JSON_UNQUOTE((node.PARAMETERS ->> '$.asset_id_cpoy')) AS UNSIGNED) IN
+        ]]>
+                <foreach item="id" collection="assetIdList" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+                <![CDATA[
+            )
+        ]]>
+            </when>
+
+            <!-- ====================== DM8 / Oracle ====================== -->
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                <![CDATA[
+                SELECT COUNT(1)
+                FROM DPP_ETL_TASK dt
+                WHERE dt.DEL_FLAG = '0'
+                  AND dt.TYPE = '1'
+                  AND dt.ID IN (
+                    SELECT rel.TASK_ID
+                    FROM DPP_ETL_TASK_NODE_REL rel
+                         JOIN DPP_ETL_NODE node
+                             ON (node.CODE = rel.PRE_NODE_CODE OR node.CODE = rel.POST_NODE_CODE)
+                    WHERE
+                      TO_NUMBER(
+                         REGEXP_SUBSTR(
+                            node.PARAMETERS,
+                                '"clmt"[[:space:]]*:[[:space:]]*"?([0-9]+)"?',
+                            1, 1, NULL, 1
+                         )
+                      ) = 1
+                      AND
+                      TO_NUMBER(
+                         REGEXP_SUBSTR(
+                            node.PARAMETERS,
+                              '"asset_id_cpoy"[[:space:]]*:[[:space:]]*([0-9]+)',
+                            1, 1, NULL, 1
+                         )
+                      ) IN
+            ]]>
+                <foreach item="id" collection="assetIdList" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+                <![CDATA[
+                )
+            ]]>
+            </when>
+			<when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                <![CDATA[
+                SELECT COUNT(1)
+				FROM DPP_ETL_TASK dt
+				WHERE dt.DEL_FLAG = '0'
+				  AND dt.TYPE = '1'
+				  AND dt.ID IN (
+					SELECT rel.TASK_ID
+					FROM DPP_ETL_TASK_NODE_REL rel
+					JOIN DPP_ETL_NODE node
+					  ON (node.CODE = rel.PRE_NODE_CODE OR node.CODE = rel.POST_NODE_CODE)
+					WHERE
+					  (node.PARAMETERS::json ->> 'clmt')::bigint = 1
+					  AND
+					  (node.PARAMETERS::json ->> 'asset_id_cpoy')::bigint IN
+					  <foreach item="id" collection="assetIdList" open="(" separator="," close=")">
+						  #{id}
+					  </foreach>
+				  )
+                <![CDATA[
+                )
+            ]]>
+            </when>
+
+
+            <!-- GBase 8s（LIKE 匹配 JSON 文本） -->
+            <otherwise>
+                <![CDATA[
+                SELECT COUNT(1)
+                FROM DPP_ETL_TASK dt
+                WHERE dt.DEL_FLAG = '0'
+                  AND dt.TYPE = '1'
+                  AND dt.ID IN (
+                    SELECT rel.TASK_ID
+                    FROM DPP_ETL_TASK_NODE_REL rel
+                         JOIN DPP_ETL_NODE node
+                             ON (node.CODE = rel.PRE_NODE_CODE OR node.CODE = rel.POST_NODE_CODE)
+                    WHERE node.PARAMETERS LIKE '%\"clmt\":1%'
+                      AND (
+                ]]>
+                <foreach item="id" collection="assetIdList" open="(" separator="OR" close=")">
+                    node.PARAMETERS LIKE '%\"asset_id_cpoy\":' || #{id} || '%'
+                </foreach>
+                <![CDATA[
+                      )
+                  )
+                ]]>
+            </otherwise></choose>
+    </select>
+
+    <select id="getDppEtlTaskStatistics" resultMap="DppEtlTaskStatisticsResult">
+        SELECT
+            <choose>
+                <when test="taskType == '3'.toString() or taskType == '4'.toString()">
+                    COUNT(DISTINCT CASE WHEN ti.STATUS = '1' THEN t.ID END) AS RUNNING_COUNT,
+                    COUNT(DISTINCT CASE WHEN ti.STATUS = '6' AND ti.START_TIME &gt;= #{beginOfDay} AND ti.START_TIME &lt;= #{endOfDay} THEN ti.ID END) AS RECENT_FAILED_COUNT,
+                    COALESCE(SUM(CASE WHEN ti.START_TIME &gt;= #{beginOfDay} AND ti.START_TIME &lt;= #{endOfDay} THEN 1 ELSE 0 END), 0) AS TODAY_EXECUTE_COUNT,
+                    CASE
+                        WHEN COALESCE(SUM(CASE WHEN ti.STATUS IN ('6', '7') AND ti.START_TIME &gt;= #{beginOfDay} AND ti.START_TIME &lt;= #{endOfDay} THEN 1 ELSE 0 END), 0) = 0 THEN 0
+                        ELSE SUM(CASE WHEN ti.STATUS = '7' AND ti.START_TIME &gt;= #{beginOfDay} AND ti.START_TIME &lt;= #{endOfDay} THEN 1 ELSE 0 END) * 100.0
+                            / SUM(CASE WHEN ti.STATUS IN ('6', '7') AND ti.START_TIME &gt;= #{beginOfDay} AND ti.START_TIME &lt;= #{endOfDay} THEN 1 ELSE 0 END)
+                    END AS TODAY_SUCCESS_RATE
+                </when>
+                <otherwise>
+                    COUNT(DISTINCT CASE WHEN ti.STATUS IN ('0', '1', '12') THEN t.ID END) AS RUNNING_COUNT,
+                    COUNT(DISTINCT CASE WHEN latestTi.STATUS = '6' THEN t.ID END) AS RECENT_FAILED_COUNT,
+                    COALESCE(SUM(CASE WHEN ti.CREATE_TIME &gt;= #{beginOfDay} AND ti.CREATE_TIME &lt;= #{endOfDay} THEN 1 ELSE 0 END), 0) AS TODAY_EXECUTE_COUNT,
+                    CASE
+                        WHEN COALESCE(SUM(CASE WHEN ti.STATUS IN ('6', '7') AND ti.CREATE_TIME &gt;= #{beginOfDay} AND ti.CREATE_TIME &lt;= #{endOfDay} THEN 1 ELSE 0 END), 0) = 0 THEN 0
+                        ELSE SUM(CASE WHEN ti.STATUS = '7' AND ti.CREATE_TIME &gt;= #{beginOfDay} AND ti.CREATE_TIME &lt;= #{endOfDay} THEN 1 ELSE 0 END) * 100.0
+                            / SUM(CASE WHEN ti.STATUS IN ('6', '7') AND ti.CREATE_TIME &gt;= #{beginOfDay} AND ti.CREATE_TIME &lt;= #{endOfDay} THEN 1 ELSE 0 END)
+                    END AS TODAY_SUCCESS_RATE
+                </otherwise>
+            </choose>
+        FROM DPP_ETL_TASK t
+        LEFT JOIN DPP_ETL_TASK_INSTANCE ti
+            ON ti.TASK_ID = t.ID
+            AND ti.TASK_TYPE = #{taskType}
+            AND ti.DEL_FLAG = '0'
+            <if test="taskType == '4'.toString()">
+                AND (ti.PARENT_TASK_INSTANCE_ID IS NULL OR ti.PARENT_TASK_INSTANCE_ID = 0)
             </if>
+        LEFT JOIN (
+            SELECT ti1.TASK_ID, ti1.STATUS
+            FROM DPP_ETL_TASK_INSTANCE ti1
+            JOIN (
+                SELECT TASK_ID, MAX(ID) AS ID
+                FROM DPP_ETL_TASK_INSTANCE
+                WHERE DEL_FLAG = '0' AND TASK_TYPE = #{taskType}
+                GROUP BY TASK_ID
+            ) maxData ON maxData.ID = ti1.ID
+            WHERE ti1.DEL_FLAG = '0' AND ti1.TASK_TYPE = #{taskType}
+        ) latestTi ON latestTi.TASK_ID = t.ID
+        WHERE t.DEL_FLAG = '0'
+            AND t.STATUS NOT IN ('-2', '-3')
+            AND t.TYPE = #{taskType}
+            AND t.PROJECT_ID = #{projectId}
+            AND t.PROJECT_CODE = #{projectCode}
+            <choose>
+                <when test="taskType == '3'.toString() and processType != null and processType != ''">
+                    <choose>
+                        <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                            AND JSON_VALUE(t.DRAFT_JSON, '$.processType') = #{processType}
+                        </when>
+                        <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                            AND JSON_UNQUOTE(JSON_EXTRACT(t.DRAFT_JSON, '$.processType')) = #{processType}
+                        </when>
+                        <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                            AND (t.DRAFT_JSON::json ->> 'processType') = #{processType}
+                        </when>
+                        <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'oracle'">
+                            AND JSON_VALUE(t.DRAFT_JSON, '$."processType"') = #{processType}
+                        </when>
+                    </choose>
+                </when>
+            </choose>
+    </select>
+
+    <select id="getDppEtlTaskIdList" resultType="java.lang.Long">
+        SELECT DISTINCT
+            t.ID
         FROM
             DPP_ETL_TASK t
-            LEFT JOIN SYSTEM_USER u on t.CREATOR_ID = u.USER_ID AND u.DEL_FLAG = '0'
-            LEFT JOIN SYSTEM_USER cu on t.PERSON_CHARGE = cu.USER_ID AND cu.DEL_FLAG = '0'
-        <choose>
-            <when test="params.type == '1'.toString()">
-                LEFT JOIN  ATT_TASK_CAT t2 ON t.CAT_CODE = t2.CODE AND t2.DEL_FLAG = '0'
-            </when>
-            <when test="params.type == '3'.toString()">
-                LEFT JOIN ATT_DATA_DEV_CAT t2 ON t.CAT_CODE = t2.CODE AND t2.DEL_FLAG = '0'
-            </when>
-            <when test="params.type == '4'.toString()">
-                LEFT JOIN ATT_JOB_CAT t2 ON t.CAT_CODE = t2.CODE AND t2.DEL_FLAG = '0'
-            </when>
-        </choose>
-        LEFT JOIN DPP_ETL_SCHEDULER t3 ON t.id = t3.task_id AND t3.DEL_FLAG = '0'
-        <!-- Key modification: subquery joining the latest instance of each task -->
         LEFT JOIN (
             SELECT
-                ti1.ID, ti1.TASK_CODE, ti1.CREATE_TIME, ti1.END_TIME, ti1.STATUS
+                ti1.ID, ti1.TASK_CODE, ti1.START_TIME, ti1.CREATE_TIME, ti1.STATUS
             FROM
                 DPP_ETL_TASK_INSTANCE ti1
                 JOIN (
@@ -394,15 +656,33 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             WHERE
                 ti1.DEL_FLAG = '0'
         ) ti ON ti.TASK_CODE = t.CODE
+        <if test="params.type == '5'.toString()">
+            LEFT JOIN DPP_ETL_TASK_NODE_REL tnRel ON t.CODE = tnRel.TASK_CODE AND tnRel.DEL_FLAG = '0'
+            LEFT JOIN DPP_ETL_NODE n ON n.CODE = tnRel.POST_NODE_CODE AND n.DEL_FLAG = '0'
+        </if>
         WHERE
             t.DEL_FLAG = '0'
             AND t.STATUS NOT IN ('-2', '-3')
             AND t.TYPE = #{params.type}
             <if test="params.catCode != null and params.catCode != ''">
-                AND t.CAT_CODE LIKE CONCAT(#{params.catCode}, '%')
+                <choose>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'gbase8s'">
+                        AND t.CAT_CODE LIKE #{params.catCode} || '%'
+                    </when>
+                    <otherwise>
+                        AND t.CAT_CODE LIKE CONCAT(#{params.catCode}, '%')
+                    </otherwise>
+                </choose>
             </if>
             <if test="params.name != null and params.name != ''">
-                AND t.NAME LIKE CONCAT('%',CONCAT(#{params.name},'%'))
+                <choose>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'gbase8s'">
+                        AND t.NAME LIKE '%' || #{params.name} || '%'
+                    </when>
+                    <otherwise>
+                        AND t.NAME LIKE concat(concat('%',#{params.name}),'%')
+                    </otherwise>
+                </choose>
             </if>
             <if test="params.code != null and params.code != ''">
                 AND t.CODE = #{params.code}
@@ -419,51 +699,55 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="params.status != null and params.status != ''">
                 AND t.STATUS = #{params.status}
             </if>
-            <if test="params.currentStatus != null and params.currentStatus != '' and params.currentStatus == 'idle'.toString()">
-                AND (ti.STATUS IS NULL OR ti.STATUS NOT IN ('0', '1', '12', '7', '6'))
-            </if>
-            <if test="(params.currentStatus != null and params.currentStatus != '' and params.currentStatus != 'idle'.toString()) or params.startTime != null or params.endTime != null">
-                    <if test="params.currentStatus != null and params.currentStatus != '' and params.currentStatus != 'idle'.toString()">
+            <choose>
+                <when test="params.type == '3'.toString()">
+                    <if test="params.currentStatus != null and params.currentStatus != ''">
                         <choose>
-                            <when test="params.currentStatus == 'running'.toString()">
-                                AND ti.STATUS IN ('0', '1', '12')
-                            </when>
-                            <when test="params.currentStatus == 'success'.toString()">
-                                AND ti.STATUS = '7'
-                            </when>
-                            <when test="params.currentStatus == 'failed'.toString()">
-                                AND ti.STATUS = '6'
-                            </when>
+                            <when test="params.currentStatus == 'waiting'.toString()">AND ti.STATUS IN ('0', '12')</when>
+                            <when test="params.currentStatus == 'running'.toString()">AND ti.STATUS = '1'</when>
+                            <when test="params.currentStatus == 'success'.toString()">AND ti.STATUS = '7'</when>
+                            <when test="params.currentStatus == 'failed'.toString()">AND ti.STATUS = '6'</when>
+                            <when test="params.currentStatus == 'stopped'.toString()">AND ti.STATUS IN ('5', '9')</when>
                         </choose>
                     </if>
-                    <if test="params.startTime != null">
-                        AND ti.CREATE_TIME &gt;= #{params.startTime}
+                    <if test="params.startTime != null">AND ti.START_TIME &gt;= #{params.startTime}</if>
+                    <if test="params.endTime != null">AND ti.START_TIME &lt;= #{params.endTime}</if>
+                </when>
+                <otherwise>
+                    <if test="params.currentStatus != null and params.currentStatus == 'idle'.toString()">
+                        AND (ti.STATUS IS NULL OR ti.STATUS NOT IN ('0', '1', '12', '7', '6'))
                     </if>
-                    <if test="params.endTime != null">
-                        AND ti.END_TIME &lt;= #{params.endTime}
+                    <if test="(params.currentStatus != null and params.currentStatus != '' and params.currentStatus != 'idle'.toString()) or params.startTime != null or params.endTime != null">
+                        AND EXISTS (
+                            SELECT 1 FROM DPP_ETL_TASK_INSTANCE tiFilter
+                            WHERE tiFilter.TASK_CODE = t.CODE AND tiFilter.DEL_FLAG = '0'
+                            <if test="params.currentStatus != null and params.currentStatus != '' and params.currentStatus != 'idle'.toString()">
+                                <choose>
+                                    <when test="params.currentStatus == 'running'.toString()">AND tiFilter.STATUS IN ('0', '1', '12')</when>
+                                    <when test="params.currentStatus == 'success'.toString()">AND tiFilter.STATUS = '7'</when>
+                                    <when test="params.currentStatus == 'failed'.toString()">AND tiFilter.STATUS = '6'</when>
+                                </choose>
+                            </if>
+                            <if test="params.startTime != null">AND tiFilter.CREATE_TIME &gt;= #{params.startTime}</if>
+                            <if test="params.endTime != null">AND tiFilter.CREATE_TIME &lt;= #{params.endTime}</if>
+                        )
                     </if>
-            </if>
+                </otherwise>
+            </choose>
+            <!-- 脚本任务 ID 查询与分页查询按草稿中的处理类型筛选。 -->
             <if test="params.type == '3'.toString() and params.processType != null and params.processType != ''">
                 <choose>
-                    <when test="params.processType == '1'.toString()">
-                        <choose>
-                            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
-                                AND JSON_VALUE(t.DRAFT_JSON, '$.typaCode') = 'FlinkStream'
-                            </when>
-                            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
-                                AND JSON_EXTRACT(t.DRAFT_JSON, '$.typaCode') = 'FlinkStream'
-                            </when>
-                        </choose>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                        AND JSON_VALUE(t.DRAFT_JSON, '$.processType') = #{params.processType}
                     </when>
-                    <when test="params.processType == '2'.toString()">
-                        <choose>
-                            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
-                                AND JSON_VALUE(t.DRAFT_JSON, '$.typaCode') != 'FlinkStream'
-                            </when>
-                            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
-                                AND JSON_EXTRACT(t.DRAFT_JSON, '$.typaCode') != 'FlinkStream'
-                            </when>
-                        </choose>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                        AND JSON_UNQUOTE(JSON_EXTRACT(t.DRAFT_JSON, '$.processType')) = #{params.processType}
+                    </when>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                        AND (t.DRAFT_JSON::json ->> 'processType') = #{params.processType}
+                    </when>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'oracle'">
+                        AND JSON_VALUE(t.DRAFT_JSON, '$."processType"') = #{params.processType}
                     </when>
                 </choose>
             </if>
@@ -473,48 +757,751 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                         AND JSON_VALUE(t.DRAFT_JSON, '$.typaCode') = #{params.datasourceType}
                     </when>
                     <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
-                        AND JSON_EXTRACT(t.DRAFT_JSON, '$.typaCode') = #{params.datasourceType}
+                        AND (t.DRAFT_JSON ->> '$.typaCode') = #{params.datasourceType}
+                    </when>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                        AND (t.DRAFT_JSON::json ->> 'typaCode') = #{params.datasourceType}
+                    </when>
+                    <otherwise>
+                        AND t.DRAFT_JSON LIKE '%"typaCode":"' || #{params.datasourceType} || '"%'
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="params.type == '5'.toString() and params.originDb != null and params.originDb !=''">
+                <choose>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                        AND  JSON_VALUE(n.PARAMETERS, '$.readerDatasource.datasourceId') = #{params.originDb}
+                    </when>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                        AND  (n.PARAMETERS ->> '$.readerDatasource.datasourceId') = #{params.originDb}
+                    </when>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                        AND (n.PARAMETERS::json -> 'readerDatasource' ->> 'datasourceId') = #{params.originDb}
+                    </when>
+                    <otherwise>
+                        AND n.PARAMETERS LIKE '%"datasourceId":' || #{params.originDb} || '%'
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="params.type == '5'.toString() and params.targetDb != null and params.targetDb !=''">
+                <choose>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                        AND  JSON_VALUE(n.PARAMETERS, '$.writerDatasource.datasourceId') = #{params.targetDb}
+                    </when>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                        AND  (n.PARAMETERS ->> '$.writerDatasource.datasourceId') = #{params.targetDb}
+                    </when>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                        AND (n.PARAMETERS::json -> 'writerDatasource' ->> 'datasourceId') = #{params.targetDb}
+                    </when>
+                    <otherwise>
+                        AND n.PARAMETERS LIKE '%"datasourceId":' || #{params.targetDb} || '%'
+                    </otherwise>
+                </choose>
+            </if>
+    </select>
+
+    <sql id="developmentTaskDatasourceType">
+        <choose>
+            <when test="databaseType == 'dm8' or databaseType == 'oracle'">
+                JSON_VALUE(n.PARAMETERS, '$.datasources.datasourceType')
+            </when>
+            <when test="databaseType == 'mysql'">
+                JSON_UNQUOTE(JSON_EXTRACT(n.PARAMETERS, '$.datasources.datasourceType'))
+            </when>
+            <when test="databaseType == 'kingbase8'">
+                (n.PARAMETERS::json -> 'datasources' ->> 'datasourceType')
+            </when>
+        </choose>
+    </sql>
+
+    <select id="getDppEtlTaskPage" resultType="tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskRespVO">
+        <bind name="databaseType" value="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType()"/>
+        <bind name="queryDatasourceType" value="params.type == '3'.toString() and
+            (databaseType == 'dm8' or databaseType == 'mysql' or databaseType == 'kingbase8' or databaseType == 'oracle')"/>
+        SELECT
+            t.*,
+            cu.NICK_NAME AS personChargeName,
+            u.PHONENUMBER AS createUserContactNumber,
+            t2.NAME AS catName,
+            t3.CRON_EXPRESSION AS cronExpression,
+            t3.STATUS AS schedulerState,
+            ti.START_TIME AS lastExecuteTime,
+            ti.END_TIME AS lastExecuteEndTime,
+            ti.STATUS AS lastExecuteStatus,
+            ti.ID AS taskInstanceId
+            <if test="queryDatasourceType">
+                , <include refid="developmentTaskDatasourceType"/> AS datasourceType
+            </if>
+        FROM
+            DPP_ETL_TASK t
+            LEFT JOIN SYSTEM_USER u on t.CREATOR_ID = u.USER_ID AND u.DEL_FLAG = '0'
+            LEFT JOIN SYSTEM_USER cu on t.PERSON_CHARGE = cu.USER_ID AND cu.DEL_FLAG = '0'
+            LEFT JOIN ATT_TASK_CAT t2 ON t.CAT_CODE = t2.CODE AND t2.DEL_FLAG = '0'
+            LEFT JOIN DPP_ETL_SCHEDULER t3 ON t.id = t3.task_id
+            AND t3.DEL_FLAG = '0'
+            AND t3.ID = (
+                SELECT MAX(scheduler.ID)
+                FROM DPP_ETL_SCHEDULER scheduler
+                WHERE scheduler.TASK_ID = t.ID
+                    AND scheduler.DEL_FLAG = '0'
+            )
+            LEFT JOIN (
+                SELECT
+                    ti1.ID, ti1.TASK_CODE, ti1.START_TIME, ti1.CREATE_TIME, ti1.END_TIME, ti1.STATUS
+                FROM
+                    DPP_ETL_TASK_INSTANCE ti1
+                    JOIN (
+                        SELECT
+                            ti2.TASK_CODE, MAX(ti2.ID) AS ID
+                        FROM
+                            DPP_ETL_TASK_INSTANCE ti2
+                        WHERE
+                            ti2.DEL_FLAG = '0'
+                        GROUP BY ti2.TASK_CODE
+                    ) maxData ON maxData.TASK_CODE = ti1.TASK_CODE AND maxData.ID = ti1.ID
+                WHERE
+                    ti1.DEL_FLAG = '0'
+            ) ti ON ti.TASK_CODE = t.CODE
+            <if test="queryDatasourceType">
+                <!-- 与任务树一致，取当前任务版本中最近一条含数据源类型的节点关系。 -->
+                LEFT JOIN DPP_ETL_TASK_NODE_REL dsRel ON dsRel.ID = (
+                    SELECT MAX(rel.ID)
+                    FROM DPP_ETL_TASK_NODE_REL rel
+                    JOIN DPP_ETL_NODE n ON n.CODE = rel.POST_NODE_CODE
+                        AND n.VERSION = rel.POST_NODE_VERSION AND n.DEL_FLAG = '0'
+                    WHERE rel.TASK_ID = t.ID AND rel.TASK_VERSION = t.VERSION AND rel.DEL_FLAG = '0'
+                        AND <include refid="developmentTaskDatasourceType"/> IS NOT NULL
+                )
+                LEFT JOIN DPP_ETL_NODE n ON n.CODE = dsRel.POST_NODE_CODE
+                    AND n.VERSION = dsRel.POST_NODE_VERSION AND n.DEL_FLAG = '0'
+            </if>
+        WHERE
+            t.DEL_FLAG = '0'
+            AND t.STATUS NOT IN ('-2', '-3')
+            AND t.TYPE = #{params.type}
+            <if test="params.catCode != null and params.catCode != ''">
+                <choose>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'gbase8s'">
+                        AND t.CAT_CODE LIKE #{params.catCode} || '%'
+                    </when>
+                    <otherwise>
+                        AND t.CAT_CODE LIKE CONCAT(#{params.catCode}, '%')
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="params.name != null and params.name != ''">
+                <choose>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'gbase8s'">
+                        AND t.NAME LIKE '%' || #{params.name} || '%'
+                    </when>
+                    <otherwise>
+                        AND t.NAME LIKE concat(concat('%',#{params.name}),'%')
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="params.code != null and params.code != ''">
+                AND t.CODE = #{params.code}
+            </if>
+            <if test="params.projectId != null">
+                AND t.PROJECT_ID = #{params.projectId}
+            </if>
+            <if test="params.projectCode != null and params.projectCode != ''">
+                AND t.PROJECT_CODE = #{params.projectCode}
+            </if>
+            <if test="params.personCharge != null and params.personCharge != ''">
+                AND t.PERSON_CHARGE = #{params.personCharge}
+            </if>
+            <if test="params.status != null and params.status != ''">
+                AND t.STATUS = #{params.status}
+            </if>
+            <if test="params.currentStatus != null and params.currentStatus != ''">
+                <choose>
+                    <when test="params.currentStatus == 'starting'.toString()">AND ti.STATUS IN ('0', '12')</when>
+                    <when test="params.currentStatus == 'running'.toString()">AND ti.STATUS = '1'</when>
+                    <when test="params.currentStatus == 'success'.toString()">AND ti.STATUS = '7'</when>
+                    <when test="params.currentStatus == 'failed'.toString()">AND ti.STATUS = '6'</when>
+                    <when test="params.currentStatus == 'stopped'.toString()">AND ti.STATUS IN ('5', '9')</when>
+                    <when test="params.currentStatus == 'pause'.toString()">AND ti.STATUS = '3'</when>
+                    <when test="params.currentStatus == 'idle'.toString()">AND ti.STATUS IS NULL</when>
+                </choose>
+            </if>
+            <if test="params.startTime != null">AND ti.START_TIME &gt;= #{params.startTime}</if>
+            <if test="params.endTime != null">AND ti.START_TIME &lt;= #{params.endTime}</if>
+            <if test="params.type == '3'.toString() and params.processType != null and params.processType != ''">
+                <choose>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                        AND JSON_VALUE(t.DRAFT_JSON, '$.processType') = #{params.processType}
+                    </when>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                        AND JSON_UNQUOTE(JSON_EXTRACT(t.DRAFT_JSON, '$.processType')) = #{params.processType}
+                    </when>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                        AND (t.DRAFT_JSON::json ->> 'processType') = #{params.processType}
+                    </when>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'oracle'">
+                        AND JSON_VALUE(t.DRAFT_JSON, '$."processType"') = #{params.processType}
                     </when>
                 </choose>
             </if>
-        <if test="params.orderByColumn != null and params.orderByColumn != ''">
-            ORDER BY ${params.orderByColumn}
-            <if test="params.isAsc != null and params.isAsc != ''">
-                ${params.isAsc}
+            <if test="queryDatasourceType and params.datasourceType != null and params.datasourceType != ''">
+                AND <include refid="developmentTaskDatasourceType"/> = #{params.datasourceType}
             </if>
+            <if test="params.orderByColumn != null and params.orderByColumn != ''">
+            ORDER BY
+                <choose>
+                    <when test="params.orderByColumn == 'taskCode'">
+                        t.CODE
+                    </when>
+                    <when test="params.orderByColumn == 'create_time' or params.orderByColumn == 'createTime'">
+                        t.CREATE_TIME
+                    </when>
+                    <when test="params.orderByColumn == 'update_time' or params.orderByColumn == 'updateTime'">
+                        t.UPDATE_TIME
+                    </when>
+                    <when test="params.orderByColumn == 'id'">
+                        t.ID
+                    </when>
+                    <otherwise>
+                        ${params.orderByColumn}
+                    </otherwise>
+                </choose>
+                <if test="params.isAsc != null and params.isAsc != ''">
+                    ${params.isAsc}
+                </if>
         </if>
     </select>
 
-    <select id="getDppEtlTaskStatistics" resultMap="DppEtlTaskStatisticsResult">
-        SELECT
-            COUNT(DISTINCT CASE WHEN ti.STATUS IN ('0', '1', '12') THEN t.ID END) AS RUNNING_COUNT,
-            COUNT(DISTINCT CASE WHEN latestTi.STATUS = '6'  THEN t.ID END) AS RECENT_FAILED_COUNT,
-            COALESCE(SUM(CASE WHEN ti.CREATE_TIME &gt;= #{beginOfDay} AND ti.CREATE_TIME &lt;= #{endOfDay} THEN 1 ELSE 0 END), 0) AS TODAY_EXECUTE_COUNT,
-            CASE
-                WHEN COALESCE(SUM(CASE WHEN ti.STATUS IN ('6', '7') AND ti.CREATE_TIME &gt;= #{beginOfDay} AND ti.CREATE_TIME &lt;= #{endOfDay} THEN 1 ELSE 0 END), 0) = 0 THEN 0
-                ELSE SUM(CASE WHEN ti.STATUS = '7' AND ti.CREATE_TIME &gt;= #{beginOfDay} AND ti.CREATE_TIME &lt;= #{endOfDay} THEN 1 ELSE 0 END) * 100.0
-                    / SUM(CASE WHEN ti.STATUS IN ('6', '7') AND ti.CREATE_TIME &gt;= #{beginOfDay} AND ti.CREATE_TIME &lt;= #{endOfDay} THEN 1 ELSE 0 END)
-            END AS TODAY_SUCCESS_RATE
-        FROM DPP_ETL_TASK t
-        LEFT JOIN DPP_ETL_TASK_INSTANCE ti
-            ON ti.TASK_ID = t.ID
-            AND ti.TASK_TYPE = #{taskType}
-            AND ti.DEL_FLAG = '0'
-        LEFT JOIN (
-            SELECT ti1.TASK_ID, ti1.STATUS
-            FROM DPP_ETL_TASK_INSTANCE ti1
-            JOIN (
-                SELECT TASK_ID, MAX(ID) AS ID
-                FROM DPP_ETL_TASK_INSTANCE
-                WHERE DEL_FLAG = '0' AND TASK_TYPE = #{taskType}
-                GROUP BY TASK_ID
-            ) maxData ON maxData.ID = ti1.ID
-            WHERE ti1.DEL_FLAG = '0' AND ti1.TASK_TYPE = #{taskType} AND ti1.CREATE_TIME &gt;= #{beginOfDay} AND ti1.CREATE_TIME &lt;= #{endOfDay}
-        ) latestTi ON latestTi.TASK_ID = t.ID
-        WHERE t.DEL_FLAG = '0'
-            AND t.STATUS NOT IN ('-2', '-3')
-            AND t.TYPE = #{taskType}
-            AND t.PROJECT_ID = #{projectId}
-            AND t.PROJECT_CODE = #{projectCode}
+    <select id="getTaskCategoryStatistics" resultType="map">
+        <choose>
+
+            <!-- MySQL：本周起点=周一00:00 -->
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                <![CDATA[
+				  SELECT
+					t.TYPE,
+					COUNT(*) AS currCount,  -- 当前累计总数
+					SUM(CASE
+						  WHEN t.CREATE_TIME < DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+						  THEN 1 ELSE 0
+						END) AS prevCount,  -- 本周开始前累计总数
+					( COUNT(*) -
+					  SUM(CASE WHEN t.CREATE_TIME < DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) THEN 1 ELSE 0 END)
+					) AS diffCount,         -- 本周新增量 (= curr - prev)
+					CASE
+					  WHEN ( COUNT(*) -
+							 SUM(CASE WHEN t.CREATE_TIME < DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) THEN 1 ELSE 0 END)
+						   ) > 0 THEN 'UP'
+					  WHEN ( COUNT(*) -
+							 SUM(CASE WHEN t.CREATE_TIME < DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY) THEN 1 ELSE 0 END)
+						   ) < 0 THEN 'DOWN'
+					  ELSE 'FLAT'
+					END AS trend
+				  FROM DPP_ETL_TASK t
+				  WHERE t.DEL_FLAG = '0'
+				  GROUP BY t.TYPE
+				  ]]>
+            </when>
+
+            <!-- DM8：本周起点=TRUNC(SYSDATE,'IW') 周一00:00 -->
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                <![CDATA[
+				  SELECT
+					t."TYPE" AS TYPE,
+					COUNT(*) AS currCount,  -- 当前累计总数
+					SUM(CASE
+						  WHEN t.CREATE_TIME < TRUNC(SYSDATE, 'IW')
+						  THEN 1 ELSE 0
+						END) AS prevCount,  -- 本周开始前累计总数
+					( COUNT(*) -
+					  SUM(CASE WHEN t.CREATE_TIME < TRUNC(SYSDATE, 'IW') THEN 1 ELSE 0 END)
+					) AS diffCount,         -- 本周新增量 (= curr - prev)
+					CASE
+					  WHEN ( COUNT(*) -
+							 SUM(CASE WHEN t.CREATE_TIME < TRUNC(SYSDATE, 'IW') THEN 1 ELSE 0 END)
+						   ) > 0 THEN 'UP'
+					  WHEN ( COUNT(*) -
+							 SUM(CASE WHEN t.CREATE_TIME < TRUNC(SYSDATE, 'IW') THEN 1 ELSE 0 END)
+						   ) < 0 THEN 'DOWN'
+					  ELSE 'FLAT'
+					END AS trend
+				  FROM DPP_ETL_TASK t
+				  WHERE t.DEL_FLAG = '0'
+				  GROUP BY t."TYPE"
+				  ]]>
+            </when>
+		   <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+				<![CDATA[
+				 SELECT
+					t."TYPE" AS TYPE,
+					COUNT(*) AS currCount,  -- 当前累计总数
+					SUM(CASE
+						  WHEN t.CREATE_TIME < date_trunc('week', CURRENT_DATE)
+						  THEN 1 ELSE 0
+						END) AS "prevCount",  -- 本周开始前累计总数
+					( COUNT(*) -
+					  SUM(CASE WHEN t.CREATE_TIME < date_trunc('week', CURRENT_DATE) THEN 1 ELSE 0 END)
+					) AS diffCount,         -- 本周新增量
+					CASE
+					  WHEN ( COUNT(*) -
+							 SUM(CASE WHEN t.CREATE_TIME < date_trunc('week', CURRENT_DATE) THEN 1 ELSE 0 END)
+						   ) > 0 THEN 'UP'
+					  WHEN ( COUNT(*) -
+							 SUM(CASE WHEN t.CREATE_TIME < date_trunc('week', CURRENT_DATE) THEN 1 ELSE 0 END)
+						   ) < 0 THEN 'DOWN'
+					  ELSE 'FLAT'
+					END AS trend
+				FROM DPP_ETL_TASK t
+				WHERE t.DEL_FLAG = '0'
+				GROUP BY t."TYPE";
+			   ]]>
+		   </when>
+
+            <!-- GBase 8s：本周起点=(TODAY - WEEKDAY(TODAY))，TYPE 不加引号 -->
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'gbase8s'">
+                <![CDATA[
+                 SELECT
+                    t.TYPE,
+                    COUNT(*) AS currCount,
+                    SUM(CASE
+                          WHEN t.CREATE_TIME < (TODAY - WEEKDAY(TODAY))
+                          THEN 1 ELSE 0
+                        END) AS prevCount,
+                    ( COUNT(*) -
+                      SUM(CASE WHEN t.CREATE_TIME < (TODAY - WEEKDAY(TODAY)) THEN 1 ELSE 0 END)
+                    ) AS diffCount,
+                    CASE
+                      WHEN ( COUNT(*) -
+                             SUM(CASE WHEN t.CREATE_TIME < (TODAY - WEEKDAY(TODAY)) THEN 1 ELSE 0 END)
+                           ) > 0 THEN 'UP'
+                      WHEN ( COUNT(*) -
+                             SUM(CASE WHEN t.CREATE_TIME < (TODAY - WEEKDAY(TODAY)) THEN 1 ELSE 0 END)
+                           ) < 0 THEN 'DOWN'
+                      ELSE 'FLAT'
+                    END AS trend
+                  FROM DPP_ETL_TASK t
+                  WHERE t.DEL_FLAG = '0'
+                  GROUP BY t.TYPE
+                  ]]>
+            </when>
+            <!-- Oracle：本周起点=TRUNC(SYSDATE,'IW')(ISO 周,周一起) -->
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'oracle'">
+                <![CDATA[
+                 SELECT
+                    t.TYPE,
+                    COUNT(*) AS currCount,
+                    SUM(CASE
+                          WHEN t.CREATE_TIME < TRUNC(SYSDATE, 'IW')
+                          THEN 1 ELSE 0
+                        END) AS prevCount,
+                    ( COUNT(*) -
+                      SUM(CASE WHEN t.CREATE_TIME < TRUNC(SYSDATE, 'IW') THEN 1 ELSE 0 END)
+                    ) AS diffCount,
+                    CASE
+                      WHEN ( COUNT(*) -
+                             SUM(CASE WHEN t.CREATE_TIME < TRUNC(SYSDATE, 'IW') THEN 1 ELSE 0 END)
+                           ) > 0 THEN 'UP'
+                      WHEN ( COUNT(*) -
+                             SUM(CASE WHEN t.CREATE_TIME < TRUNC(SYSDATE, 'IW') THEN 1 ELSE 0 END)
+                           ) < 0 THEN 'DOWN'
+                      ELSE 'FLAT'
+                    END AS trend
+                  FROM DPP_ETL_TASK t
+                  WHERE t.DEL_FLAG = '0'
+                  GROUP BY t.TYPE
+                  ]]>
+            </when>
+            <!-- 其它(postgresql 等 PG 系):本周起点=date_trunc('week', CURRENT_DATE) -->
+            <otherwise>
+                <![CDATA[
+                 SELECT
+                    t.TYPE,
+                    COUNT(*) AS currCount,
+                    SUM(CASE
+                          WHEN t.CREATE_TIME < date_trunc('week', CURRENT_DATE)
+                          THEN 1 ELSE 0
+                        END) AS prevCount,
+                    ( COUNT(*) -
+                      SUM(CASE WHEN t.CREATE_TIME < date_trunc('week', CURRENT_DATE) THEN 1 ELSE 0 END)
+                    ) AS diffCount,
+                    CASE
+                      WHEN ( COUNT(*) -
+                             SUM(CASE WHEN t.CREATE_TIME < date_trunc('week', CURRENT_DATE) THEN 1 ELSE 0 END)
+                           ) > 0 THEN 'UP'
+                      WHEN ( COUNT(*) -
+                             SUM(CASE WHEN t.CREATE_TIME < date_trunc('week', CURRENT_DATE) THEN 1 ELSE 0 END)
+                           ) < 0 THEN 'DOWN'
+                      ELSE 'FLAT'
+                    END AS trend
+                  FROM DPP_ETL_TASK t
+                  WHERE t.DEL_FLAG = '0'
+                  GROUP BY t.TYPE
+                  ]]>
+            </otherwise>
+        </choose>
     </select>
+
+
+    <select id="statisticsByType" resultType="map">
+        SELECT
+            t.TYPE                               AS type,
+            COUNT(1)                             AS totalCnt,
+            SUM(CASE WHEN ti.STATUS = 6 THEN 1 ELSE 0 END) AS failCnt,
+            SUM(CASE WHEN ti.STATUS = 6 THEN 0 ELSE 1 END) AS successCnt
+        FROM
+            DPP_ETL_TASK t
+        LEFT JOIN (
+            SELECT
+                ti1.TASK_CODE, ti1.CREATE_TIME, ti1.STATUS
+            FROM
+                DPP_ETL_TASK_INSTANCE ti1
+                    JOIN (
+                    SELECT
+                        ti2.TASK_CODE,MAX(ti2.CREATE_TIME) AS CREATE_TIME
+                    FROM
+                        DPP_ETL_TASK_INSTANCE ti2
+                    WHERE
+                        ti2.DEL_FLAG = '0'
+                    GROUP BY ti2.TASK_CODE
+                ) maxData ON maxData.TASK_CODE = ti1.TASK_CODE AND maxData.CREATE_TIME = ti1.CREATE_TIME
+            WHERE
+                ti1.DEL_FLAG = '0'
+        ) ti ON ti.TASK_CODE = t.CODE
+        WHERE t.DEL_FLAG = '0'
+        GROUP BY t.TYPE
+        ORDER BY t.TYPE
+    </select>
+    <!-- 表名仅在当前查询中解析，其余分页字段继续使用自动映射。 -->
+    <resultMap id="DBSyncTaskPageResult"
+               type="tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskRespVO"
+               autoMapping="true">
+        <result property="originTable" column="originTable"
+                typeHandler="tech.qiantong.qdata.module.dpp.dal.typehandler.JdbcTablesTypeHandler"/>
+        <result property="targetTable" column="targetTable"
+                typeHandler="tech.qiantong.qdata.module.dpp.dal.typehandler.JdbcTablesTypeHandler"/>
+        <result property="businessConfig" column="businessConfig"
+                typeHandler="tech.qiantong.qdata.module.dpp.dal.typehandler.BusinessConfigTypeHandler"/>
+    </resultMap>
+
+    <!-- 列表展示和类型筛选共用同一取值，草稿可能尚未选择具体连接。 -->
+    <sql id="dbSyncDatasourceType">
+        <choose>
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                COALESCE(${datasource}.DATASOURCE_TYPE, JSON_VALUE(t.DRAFT_JSON, '$.${draftType}'))
+            </when>
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                COALESCE(${datasource}.DATASOURCE_TYPE, t.DRAFT_JSON ->> '$.${draftType}')
+            </when>
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                COALESCE(${datasource}.DATASOURCE_TYPE, t.DRAFT_JSON::json ->> '${draftType}')
+            </when>
+            <otherwise>''</otherwise>
+        </choose>
+    </sql>
+
+    <select id="selectDBSyncTaskPage" resultMap="DBSyncTaskPageResult">
+        SELECT
+            t.*,
+            cu.NICK_NAME AS personChargeName,
+            u.PHONENUMBER AS createUserContactNumber,
+            t2.NAME AS catName,
+            t3.CRON_EXPRESSION AS cronExpression,
+            t3.STATUS AS schedulerState,
+            ti.CREATE_TIME AS lastExecuteTime,
+            ti.END_TIME AS lastExecuteEndTime,
+            ti.STATUS AS lastExecuteStatus,
+            ti.ID AS taskInstanceId,
+            n.PARAMETERS AS businessConfig,
+            (CASE WHEN ti.WRITE_BYTES_PER_SECOND !=0 THEN ti.WRITE_BYTES_PER_SECOND ELSE ti.RECEIVED_BYTES_PER_SECOND END) AS syncRate,
+            (CASE WHEN ti.WRITE_QPS !=0 THEN ti.WRITE_QPS ELSE ti.RECEIVED_QPS END) AS syncRateRecords
+            <!-- 提取完整连接器配置，由类型处理器仅解析 Jdbc 的 tables 数组。 -->
+            <choose>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                    ,JSON_QUERY(n.PARAMETERS, '$.source') AS originTable
+                    ,JSON_QUERY(n.PARAMETERS, '$.sink') AS targetTable
+                </when>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                    ,(n.PARAMETERS ->> '$.source') AS originTable
+                    ,(n.PARAMETERS ->> '$.sink') AS targetTable
+                </when>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                    ,(n.PARAMETERS::json ->> 'source') AS originTable
+                    ,(n.PARAMETERS::json ->> 'sink') AS targetTable
+                </when>
+                <otherwise>
+                    ,NULL AS originTable
+                    ,NULL AS targetTable
+                </otherwise>
+            </choose>
+            <choose>
+                <!-- 未关联到数据源时，分别使用任务草稿中的来源和目标信息。 -->
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                    ,CASE WHEN originDatasource.ID IS NULL THEN JSON_VALUE(t.DRAFT_JSON, '$.originDb')
+                        ELSE originDatasource.DATASOURCE_NAME END AS originDb
+                    ,CASE WHEN targetDatasource.ID IS NULL THEN JSON_VALUE(t.DRAFT_JSON, '$.targetDb')
+                        ELSE targetDatasource.DATASOURCE_NAME END AS targetDb
+                </when>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                    ,CASE WHEN originDatasource.ID IS NULL THEN (t.DRAFT_JSON ->> '$.originDb')
+                        ELSE originDatasource.DATASOURCE_NAME END AS originDb
+                    ,CASE WHEN targetDatasource.ID IS NULL THEN (t.DRAFT_JSON ->> '$.targetDb')
+                        ELSE targetDatasource.DATASOURCE_NAME END AS targetDb
+                </when>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                    ,CASE WHEN originDatasource.ID IS NULL THEN (t.DRAFT_JSON::json ->> 'originDb')
+                        ELSE originDatasource.DATASOURCE_NAME END AS originDb
+                    ,CASE WHEN targetDatasource.ID IS NULL THEN (t.DRAFT_JSON::json ->> 'targetDb')
+                        ELSE targetDatasource.DATASOURCE_NAME END AS targetDb
+                </when>
+
+                <otherwise>
+                    ,0 AS tableCount
+                    ,'' AS originDb
+                    ,'' AS targetDb
+                </otherwise>
+            </choose>
+            ,<include refid="dbSyncDatasourceType">
+                <property name="datasource" value="originDatasource"/>
+                <property name="draftType" value="originType"/>
+            </include> AS originType
+            ,<include refid="dbSyncDatasourceType">
+                <property name="datasource" value="targetDatasource"/>
+                <property name="draftType" value="targetType"/>
+            </include> AS targetType
+            <choose>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                    ,JSON_VALUE(n.PARAMETERS, '$.sink.write_mode') AS writeMode
+                </when>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                    ,(n.PARAMETERS ->> '$.sink.write_mode') AS writeMode
+                </when>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                    ,(n.PARAMETERS::json -> 'sink' ->> 'write_mode')  AS writeMode
+                </when>
+            </choose>
+        FROM
+            DPP_ETL_TASK t
+            LEFT JOIN SYSTEM_USER u on t.CREATOR_ID = u.USER_ID AND u.DEL_FLAG = '0'
+            LEFT JOIN SYSTEM_USER cu on t.PERSON_CHARGE = cu.USER_ID AND cu.DEL_FLAG = '0'
+            LEFT JOIN ATT_TASK_CAT t2 ON t.CAT_CODE = t2.CODE AND t2.DEL_FLAG = '0'
+            LEFT JOIN DPP_ETL_SCHEDULER t3 ON t.id = t3.task_id
+                AND t3.DEL_FLAG = '0'
+                AND t3.ID = (
+                    SELECT MAX(scheduler.ID)
+                    FROM DPP_ETL_SCHEDULER scheduler
+                    WHERE scheduler.TASK_ID = t.ID
+                        AND scheduler.DEL_FLAG = '0'
+                )
+            <!-- 关键改造：关联“每个任务最新一条实例”的子查询 -->
+            LEFT JOIN (
+                SELECT
+                    ti1.ID, ti1.TASK_CODE, ti1.START_TIME, ti1.CREATE_TIME, ti1.END_TIME, ti1.STATUS,ti1.WRITE_BYTES_PER_SECOND,ti1.RECEIVED_BYTES_PER_SECOND,ti1.WRITE_QPS,ti1.RECEIVED_QPS
+                FROM
+                    DPP_ETL_TASK_INSTANCE ti1
+                    JOIN (
+                        SELECT
+                            ti2.TASK_CODE, MAX(ti2.ID) AS ID
+                        FROM
+                            DPP_ETL_TASK_INSTANCE ti2
+                        WHERE
+                            ti2.DEL_FLAG = '0'
+                        GROUP BY ti2.TASK_CODE
+                    ) maxData ON maxData.TASK_CODE = ti1.TASK_CODE AND maxData.ID = ti1.ID
+                WHERE
+                    ti1.DEL_FLAG = '0'
+            ) ti ON ti.TASK_CODE = t.CODE
+            LEFT JOIN DPP_ETL_TASK_NODE_REL tnRel ON t.CODE = tnRel.TASK_CODE AND tnRel.DEL_FLAG = '0'
+            LEFT JOIN DPP_ETL_NODE n ON n.CODE = tnRel.POST_NODE_CODE AND n.DEL_FLAG = '0'
+            <!-- 使用 source/sink；统一关联数据源 -->
+            <choose>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                    LEFT JOIN DA_DATASOURCE originDatasource
+                        ON originDatasource.ID = JSON_VALUE(n.PARAMETERS, '$.source.datasourceId')
+                    LEFT JOIN DA_DATASOURCE targetDatasource
+                        ON targetDatasource.ID = JSON_VALUE(n.PARAMETERS, '$.sink.datasourceId')
+                </when>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                    LEFT JOIN DA_DATASOURCE originDatasource
+                        ON originDatasource.ID = (n.PARAMETERS ->> '$.source.datasourceId')
+                    LEFT JOIN DA_DATASOURCE targetDatasource
+                        ON targetDatasource.ID = (n.PARAMETERS ->> '$.sink.datasourceId')
+                </when>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                    LEFT JOIN DA_DATASOURCE originDatasource
+                        ON originDatasource.ID::text = (n.PARAMETERS::json -> 'source' ->> 'datasourceId')
+                    LEFT JOIN DA_DATASOURCE targetDatasource
+                        ON targetDatasource.ID::text = (n.PARAMETERS::json -> 'sink' ->> 'datasourceId')
+                </when>
+            </choose>
+        WHERE
+            t.DEL_FLAG = '0'
+            AND t.STATUS NOT IN ('-2', '-3')
+            AND t.TYPE = #{params.type}
+            <if test="params.catCode != null and params.catCode != ''">
+                AND t.CAT_CODE LIKE CONCAT(#{params.catCode}, '%')
+            </if>
+            <if test="params.name != null and params.name != ''">
+                AND t.NAME LIKE concat(concat('%',#{params.name}),'%')
+            </if>
+            <if test="params.code != null and params.code != ''">
+                AND t.CODE = #{params.code}
+            </if>
+            <if test="params.projectId != null">
+                AND t.PROJECT_ID = #{params.projectId}
+            </if>
+            <if test="params.projectCode != null and params.projectCode != ''">
+                AND t.PROJECT_CODE = #{params.projectCode}
+            </if>
+            <if test="params.personCharge != null and params.personCharge != ''">
+                AND t.PERSON_CHARGE = #{params.personCharge}
+            </if>
+            <if test="params.status != null and params.status != ''">
+                AND t.STATUS = #{params.status}
+            </if>
+            <if test="params.originDb != null and params.originDb !=''">
+                <choose>
+                    <when test="!params.originDb.matches('[0-9]+')">
+                        AND <include refid="dbSyncDatasourceType">
+                            <property name="datasource" value="originDatasource"/>
+                            <property name="draftType" value="originType"/>
+                        </include> = #{params.originDb}
+                    </when>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8' or @tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql' or @tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                        AND originDatasource.ID = #{params.originDb}
+                    </when>
+
+                    <otherwise>
+                        AND n.PARAMETERS LIKE '%"datasourceId":' || #{params.originDb} || '%'
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="params.targetDb != null and params.targetDb !=''">
+                <choose>
+                    <when test="!params.targetDb.matches('[0-9]+')">
+                        AND <include refid="dbSyncDatasourceType">
+                            <property name="datasource" value="targetDatasource"/>
+                            <property name="draftType" value="targetType"/>
+                        </include> = #{params.targetDb}
+                    </when>
+                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8' or @tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql' or @tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                        AND targetDatasource.ID = #{params.targetDb}
+                    </when>
+                    <otherwise>
+                        AND n.PARAMETERS LIKE '%"sink":' || #{params.targetDb} || '%'
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="params.currentStatus != null and params.currentStatus != ''">
+                <choose>
+                    <when test="params.currentStatus == 'waiting'.toString()">AND ti.STATUS IN ('12')</when>
+                    <when test="params.currentStatus == 'starting'.toString()">AND ti.STATUS = '0'</when>
+                    <when test="params.currentStatus == 'running'.toString()">AND ti.STATUS = '1'</when>
+                    <when test="params.currentStatus == 'pause'.toString()">AND ti.STATUS = '3'</when>
+                    <when test="params.currentStatus == 'success'.toString()">AND ti.STATUS = '7'</when>
+                    <when test="params.currentStatus == 'failed'.toString()">AND ti.STATUS = '6'</when>
+                    <when test="params.currentStatus == 'stopped'.toString()">AND ti.STATUS IN ('5', '9')</when>
+                    <when test="params.currentStatus == 'idle'.toString()">AND ti.STATUS IS NULL</when>
+                </choose>
+            </if>
+            <if test="params.orderByColumn != null and params.orderByColumn != ''">
+                ORDER BY
+                <choose>
+                    <when test="params.orderByColumn == 'taskCode'">
+                        t.CODE
+                    </when>
+                    <when test="params.orderByColumn == 'create_time' or params.orderByColumn == 'createTime'">
+                        t.CREATE_TIME
+                    </when>
+                    <when test="params.orderByColumn == 'update_time' or params.orderByColumn == 'updateTime'">
+                        t.UPDATE_TIME
+                    </when>
+                    <when test="params.orderByColumn == 'id'">
+                        t.ID
+                    </when>
+                    <otherwise>
+                        ${params.orderByColumn}
+                    </otherwise>
+                </choose>
+                <if test="params.isAsc != null and params.isAsc != ''">
+                    ${params.isAsc}
+                </if>
+            </if>
+    </select>
+    <select id="getDbSyncTaskById" resultType="tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskDO">
+        SELECT
+            t.*,
+            cu.NICK_NAME AS personChargeName,
+            u.PHONENUMBER AS createUserContactNumber,
+            t2.NAME AS catName
+            <choose>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8' or @tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql' or @tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                    ,originDatasource.DATASOURCE_NAME AS originDb
+                    ,targetDatasource.DATASOURCE_NAME AS targetDb
+                    ,originDatasource.DATASOURCE_TYPE AS originType
+                    ,targetDatasource.DATASOURCE_TYPE AS targetType
+                </when>
+
+                <otherwise>
+                    ,0 AS tableCount
+                    ,'' AS originDb
+                    ,'' AS targetDb
+                    ,'' AS originType
+                    ,'' AS targetType
+                </otherwise>
+            </choose>
+        FROM
+            DPP_ETL_TASK t
+            LEFT JOIN SYSTEM_USER u on t.CREATOR_ID = u.USER_ID AND u.DEL_FLAG = '0'
+            LEFT JOIN SYSTEM_USER cu on t.PERSON_CHARGE = cu.USER_ID AND cu.DEL_FLAG = '0'
+            LEFT JOIN ATT_TASK_CAT t2 ON t.CAT_CODE = t2.CODE AND t2.DEL_FLAG = '0'
+            LEFT JOIN DPP_ETL_SCHEDULER t3 ON t.id = t3.task_id
+            AND t3.DEL_FLAG = '0'
+            AND t3.ID = (
+                SELECT MAX(scheduler.ID) FROM DPP_ETL_SCHEDULER scheduler WHERE scheduler.TASK_ID = t.ID AND scheduler.DEL_FLAG = '0'
+            )
+            <!-- 关键改造：关联“每个任务最新一条实例”的子查询 -->
+            LEFT JOIN (
+                SELECT
+                    ti1.ID, ti1.TASK_CODE, ti1.START_TIME, ti1.CREATE_TIME, ti1.END_TIME, ti1.STATUS
+                FROM
+                    DPP_ETL_TASK_INSTANCE ti1
+                JOIN (
+                    SELECT
+                        ti2.TASK_CODE, MAX(ti2.ID) AS ID
+                    FROM
+                        DPP_ETL_TASK_INSTANCE ti2
+                    WHERE
+                        ti2.DEL_FLAG = '0'
+                    GROUP BY ti2.TASK_CODE
+                ) maxData ON maxData.TASK_CODE = ti1.TASK_CODE AND maxData.ID = ti1.ID
+                WHERE
+                ti1.DEL_FLAG = '0'
+            ) ti ON ti.TASK_CODE = t.CODE
+            LEFT JOIN DPP_ETL_TASK_NODE_REL tnRel ON t.CODE = tnRel.TASK_CODE AND tnRel.DEL_FLAG = '0'
+            LEFT JOIN DPP_ETL_NODE n ON n.CODE = tnRel.POST_NODE_CODE AND n.DEL_FLAG = '0'
+        <!-- 使用 source/sink；统一关联数据源 -->
+        <choose>
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                LEFT JOIN DA_DATASOURCE originDatasource
+                ON originDatasource.ID = JSON_VALUE(n.PARAMETERS, '$.source.datasourceId')
+                LEFT JOIN DA_DATASOURCE targetDatasource
+                ON targetDatasource.ID = JSON_VALUE(n.PARAMETERS, '$.sink.datasourceId')
+            </when>
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                LEFT JOIN DA_DATASOURCE originDatasource
+                ON originDatasource.ID = (n.PARAMETERS ->> '$.source.datasourceId')
+                LEFT JOIN DA_DATASOURCE targetDatasource
+                ON targetDatasource.ID = (n.PARAMETERS ->> '$.sink.datasourceId')
+            </when>
+            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                LEFT JOIN DA_DATASOURCE originDatasource
+                ON originDatasource.ID::text = (n.PARAMETERS::json -> 'source' ->> 'datasourceId')
+                LEFT JOIN DA_DATASOURCE targetDatasource
+                ON targetDatasource.ID::text = (n.PARAMETERS::json -> 'sink' ->> 'datasourceId')
+            </when>
+        </choose>
+        WHERE
+            t.DEL_FLAG = '0' AND t.ID = #{id}
+    </select>
+
 </mapper>

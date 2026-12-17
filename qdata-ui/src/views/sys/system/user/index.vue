@@ -29,13 +29,25 @@
       <el-aside :style="{ width: `${leftWidth}px`, marginLeft: leftWidth == 0 ? '-15px' : '0px' }" class="left-pane">
         <div class="left-tree">
           <div class="head-container">
-            <el-input v-model="deptName" :placeholder="td('sys.system.user.deptNamePlaceholder')" clearable prefix-icon="Search"
-              style="margin-bottom: 20px" />
+            <el-input
+              v-model="deptName"
+              :placeholder="td('sys.system.user.deptNamePlaceholder')"
+              clearable
+              prefix-icon="Search"
+              style="margin-bottom: var(--qt-space-5)"
+            />
           </div>
           <div class="head-container">
-            <el-tree :data="deptOptions" :props="{ label: 'label', children: 'children' }"
-              :filter-node-method="filterNode" ref="deptTreeRef" node-key="id" highlight-current default-expand-all
-              @node-click="handleNodeClick">
+            <el-tree
+              :data="deptOptions"
+              :props="{ label: 'label', children: 'children' }"
+              :filter-node-method="filterNode"
+              ref="deptTreeRef"
+              node-key="id"
+              highlight-current
+              default-expand-all
+              @node-click="handleNodeClick"
+            >
               <template #default="{ node, data }">
                 <span class="custom-tree-node">
                   <!-- first level -->
@@ -48,14 +60,16 @@
                   <!-- Level 2 -->
                   <el-icon class="iconimg colorxz" v-if="
                     node.expanded && node.childNodes.length && node.level == 2
-                  ">
+                  "
+                  >
                     <FolderOpened />
                   </el-icon>
                   <el-icon class="iconimg colorxz" v-if="
                     !node.expanded &&
                     node.childNodes.length &&
                     node.level == 2
-                  ">
+                  "
+                  >
                     <Folder />
                   </el-icon>
                   <!-- child -->
@@ -90,135 +104,216 @@
       <!-- right part -->
       <el-main>
         <!--User data-->
-        <div class="pagecont-top" v-show="showSearch">
-          <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true">
-            <el-form-item :label="td('sys.system.user.userName')" prop="userName">
-              <el-input v-model="queryParams.userName" :placeholder="td('sys.system.user.userNamePlaceholder')" clearable class="el-form-input-width"
-                @keyup.enter="handleQuery" />
-            </el-form-item>
-            <el-form-item :label="td('sys.system.user.phone')" prop="phonenumber" :label-position="labelPosition">
-              <el-input v-model="queryParams.phonenumber" :placeholder="td('sys.system.user.phonePlaceholder')" clearable class="el-form-input-width"
-                @keyup.enter="handleQuery" />
-            </el-form-item>
-            <el-form-item :label="td('common.texts.status')" prop="status">
-              <el-select v-model="queryParams.status" :placeholder="td('sys.system.user.userStatus')" clearable class="el-form-input-width">
-                <el-option v-for="dict in sys_normal_disable" :key="dict.value" :label="dict.label"
-                  :value="dict.value" />
-              </el-select>
-            </el-form-item>
-            <el-form-item :label="td('common.texts.createdTime')">
-              <el-date-picker class="el-form-input-width" v-model="dateRange" value-format="YYYY-MM-DD" type="daterange"
-                range-separator="-" :start-placeholder="td('common.form.startDatePlaceholder')" :end-placeholder="td('common.form.endDatePlaceholder')"></el-date-picker>
-            </el-form-item>
-            <el-form-item>
-              <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-                <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
+        <qt-wrap
+          :table-ref="listTableRef"
+          :columns="columns"
+          v-model:show-search="showSearch"
+        >
+          <template #search>
+            <qt-search-bar
+              :params="queryParams"
+              ref="queryRef"
+              :config="{ form: { class: 'btn-style' } }"
+              @query="handleQuery"
+              @reset="resetQuery"
+            >
+              <template #fields>
+                <el-form-item :label="td('sys.system.user.userName')" prop="userName">
+                  <el-input
+                    v-model="queryParams.userName"
+                    :placeholder="td('sys.system.user.userNamePlaceholder')"
+                    clearable
+                    class="el-form-input-width"
+                    @keyup.enter="handleQuery"
+                  />
+                </el-form-item>
+                <el-form-item :label="td('sys.system.user.phone')" prop="phonenumber" :label-position="labelPosition">
+                  <el-input
+                    v-model="queryParams.phonenumber"
+                    :placeholder="td('sys.system.user.phonePlaceholder')"
+                    clearable
+                    class="el-form-input-width"
+                    @keyup.enter="handleQuery"
+                  />
+                </el-form-item>
+                <el-form-item :label="td('common.texts.status')" prop="status">
+                  <el-select
+                    v-model="queryParams.status"
+                    :placeholder="td('sys.system.user.userStatus')"
+                    clearable
+                    class="el-form-input-width"
+                  >
+                    <el-option
+                      v-for="dict in sys_normal_disable"
+                      :key="dict.value"
+                      :label="dict.label"
+                      :value="dict.value"
+                    />
+                  </el-select>
+                </el-form-item>
+                <el-form-item :label="td('common.texts.createdTime')">
+                  <el-date-picker
+                    class="el-form-input-width"
+                    v-model="dateRange"
+                    value-format="YYYY-MM-DD"
+                    type="daterange"
+                    range-separator="-"
+                    :start-placeholder="td('common.form.startDatePlaceholder')"
+                    :end-placeholder="td('common.form.endDatePlaceholder')"
+                  ></el-date-picker>
+                </el-form-item>
+              </template>
+            </qt-search-bar>
+          </template>
+          <template #actions-data>
+            <el-button
+              type="primary"
+              plain
+              icon="Plus"
+              @click="handleAdd"
+              v-hasPermi="['system:user:add']"
+            >{{ td('common.button.add') }}
+            </el-button>
+            <el-button
+              type="primary"
+              plain
+              icon="Edit"
+              :disabled="single"
+              @click="handleUpdate"
+              v-hasPermi="['system:user:edit']"
+            >{{ td('common.button.update') }}
+            </el-button>
+            <el-button
+              type="danger"
+              plain
+              icon="Delete"
+              :disabled="multiple"
+              @click="handleDelete"
+              v-hasPermi="['system:user:remove']"
+            >{{ td('common.button.delete') }}
+            </el-button>
+            <el-button
+              type="info"
+              plain
+              icon="Upload"
+              @click="handleImport"
+              v-hasPermi="['system:user:import']"
+            >{{ td('common.button.import') }}
+            </el-button>
+            <el-button
+              type="warning"
+              plain
+              icon="Download"
+              @click="handleExport"
+              v-hasPermi="['system:user:export']"
+            >{{ td('common.button.export') }}
+            </el-button>
+          </template>
+          <qt-table
+            :columns="columns"
+            ref="listTableRef"
+            stripe
+            height="58vh"
+            :data="userList"
+            @selection-change="handleSelectionChange"
+            :refresh="getList"
+            :loading="loading"
+            v-model:page="queryParams.pageNum"
+            v-model:limit="queryParams.pageSize"
+            :total="total"
+            @pagination="getList"
+          >
+            <template #column7="scope">
+              <el-switch
+                v-model="scope.row.status"
+                active-value="0"
+                inactive-value="1"
+                @change="handleStatusChange(scope.row)"
+              ></el-switch>
+            </template>
+            <template #actions="scope">
+              <!-- <el-tooltip content="Modify" placement="top" v-if="scope.row.userId !== 1">
+                                 <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:user:edit']"></el-button>
+                              </el-tooltip>
+                              <el-tooltip content="Delete" placement="top" v-if="scope.row.userId !== 1">
+                                 <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['system:user:remove']"></el-button>
+                              </el-tooltip>
+                              <el-tooltip content="Reset password" placement="top" v-if="scope.row.userId !== 1">
+                                 <el-button link type="primary" icon="Key" @click="handleResetPwd(scope.row)" v-hasPermi="['system:user:resetPwd']"></el-button>
+                              </el-tooltip>
+                              <el-tooltip content="Assign roles" placement="top" v-if="scope.row.userId !== 1">
+                                 <el-button link type="primary" icon="CircleCheck" @click="handleAuthRole(scope.row)" v-hasPermi="['system:user:edit']"></el-button>
+                              </el-tooltip> -->
+              <el-button
+                link
+                type="primary"
+                icon="Edit"
+                @click="handleUpdate(scope.row)"
+                v-hasPermi="['system:user:edit']"
+                v-if="scope.row.userId !== 1"
+              >{{ td('common.button.update') }}
               </el-button>
-              <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
-                <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
+              <el-button
+                link
+                type="danger"
+                icon="Delete"
+                @click="handleDelete(scope.row)"
+                v-hasPermi="['system:user:remove']"
+                v-if="scope.row.userId !== 1"
+              >{{ td('common.button.delete') }}
               </el-button>
-            </el-form-item>
-          </el-form>
-        </div>
-        <div class="pagecont-bottom">
-          <div class="justify-between mb15">
-            <el-row :gutter="10" class="btn-style">
-              <el-col :span="1.5">
-                <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['system:user:add']">{{ td('common.button.add') }}
-                </el-button>
-              </el-col>
-              <el-col :span="1.5">
-                <el-button type="primary" plain icon="Edit" :disabled="single" @click="handleUpdate"
-                  v-hasPermi="['system:user:edit']">{{ td('common.button.update') }}
-                </el-button>
-              </el-col>
-              <el-col :span="1.5">
-                <el-button type="danger" plain icon="Delete" :disabled="multiple" @click="handleDelete"
-                  v-hasPermi="['system:user:remove']">{{ td('common.button.delete') }}
-                </el-button>
-              </el-col>
-              <el-col :span="1.5">
-                <el-button type="info" plain icon="Upload" @click="handleImport" v-hasPermi="['system:user:import']">{{ td('common.button.import') }}
-                </el-button>
-              </el-col>
-              <el-col :span="1.5">
-                <el-button type="warning" plain icon="Download" @click="handleExport"
-                  v-hasPermi="['system:user:export']">{{ td('common.button.export') }}
-                </el-button>
-              </el-col>
-            </el-row>
-            <right-toolbar v-model:showSearch="showSearch" @queryTable="getList" :columns="columns"></right-toolbar>
-          </div>
-
-          <el-table stripe height="58vh" v-loading="loading" :data="userList" @selection-change="handleSelectionChange">
-            <el-table-column type="selection" width="50" align="center" />
-            <el-table-column :label="td('sys.system.user.userNo')" align="center" key="userId" prop="userId" v-if="columns[0].visible" />
-            <el-table-column :label="td('sys.system.user.userName')" align="center" key="userName" prop="userName" v-if="columns[1].visible"
-              :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.system.user.userNickName')" align="center" key="nickName" prop="nickName" v-if="columns[2].visible"
-              :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.system.user.dept')" align="center" key="deptName" prop="dept.deptName" v-if="columns[3].visible"
-              :show-overflow-tooltip="true" />
-            <el-table-column :label="td('sys.system.user.phone')" align="center" key="phonenumber" prop="phonenumber" v-if="columns[4].visible"
-              width="120" />
-            <el-table-column :label="td('common.texts.status')" align="center" key="status" v-if="columns[5].visible">
-              <template #default="scope">
-                <el-switch v-model="scope.row.status" active-value="0" inactive-value="1"
-                  @change="handleStatusChange(scope.row)"></el-switch>
-              </template>
-            </el-table-column>
-            <el-table-column :label="td('common.texts.createdTime')" align="center" prop="createTime" v-if="columns[6].visible" width="160">
-              <template #default="scope">
-                <span>{{ parseTime(scope.row.createTime) }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column :label="td('common.texts.operation')" align="center" class-name="small-padding fixed-width" fixed="right" width="240">
-              <template #default="scope">
-                <!-- <el-tooltip content="Modify" placement="top" v-if="scope.row.userId !== 1">
-                                   <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:user:edit']"></el-button>
-                                </el-tooltip>
-                                <el-tooltip content="Delete" placement="top" v-if="scope.row.userId !== 1">
-                                   <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['system:user:remove']"></el-button>
-                                </el-tooltip>
-                                <el-tooltip content="Reset password" placement="top" v-if="scope.row.userId !== 1">
-                                   <el-button link type="primary" icon="Key" @click="handleResetPwd(scope.row)" v-hasPermi="['system:user:resetPwd']"></el-button>
-                                </el-tooltip>
-                                <el-tooltip content="Assign roles" placement="top" v-if="scope.row.userId !== 1">
-                                   <el-button link type="primary" icon="CircleCheck" @click="handleAuthRole(scope.row)" v-hasPermi="['system:user:edit']"></el-button>
-                                </el-tooltip> -->
-                <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)"
-                  v-hasPermi="['system:user:edit']" v-if="scope.row.userId !== 1">{{ td('common.button.update') }}
-                </el-button>
-                <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)"
-                  v-hasPermi="['system:user:remove']" v-if="scope.row.userId !== 1">{{ td('common.button.delete') }}
-                </el-button>
-                <el-popover placement="bottom" :width="150" trigger="click" v-if="scope.row.userId !== 1">
-                  <template #reference>
-                    <el-button link type="primary" icon="ArrowDown">{{ td('common.button.more') }}</el-button>
-                  </template>
-                  <div style="width: 90px" class="butgdlist">
-                    <el-button style="padding-left: 14px" link type="primary" icon="Key"
-                      @click="handleResetPwd(scope.row)" v-hasPermi="['system:user:resetPwd']">{{ td('sys.system.user.resetPassword') }}
-                    </el-button>
-                    <el-button link type="primary" icon="CircleCheck" @click="handleAuthRole(scope.row)"
-                      v-hasPermi="['system:user:edit']">
-                      {{ td('sys.system.user.assignRole') }}
-                    </el-button>
-                  </div>
-                </el-popover>
-              </template>
-            </el-table-column>
-          </el-table>
-          <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum"
-            v-model:limit="queryParams.pageSize" @pagination="getList" />
-        </div>
+              <el-popover
+                v-if="scope.row.userId !== 1"
+                placement="bottom"
+                :width="150"
+                trigger="click"
+              >
+                <template #reference>
+                  <el-button link type="primary" icon="ArrowDown">{{ td('common.button.more') }}</el-button>
+                </template>
+                <div style="width: 90px" class="butgdlist">
+                  <el-button
+                    style="padding-left: 14px"
+                    link
+                    type="primary"
+                    icon="Key"
+                    @click="handleResetPwd(scope.row)"
+                    v-hasPermi="['system:user:resetPwd']"
+                  >{{ td('sys.system.user.resetPassword') }}
+                  </el-button>
+                  <el-button
+                    link
+                    type="primary"
+                    icon="CircleCheck"
+                    @click="handleAuthRole(scope.row)"
+                    v-hasPermi="['system:user:edit']"
+                  >
+                    {{ td('sys.system.user.assignRole') }}
+                  </el-button>
+                </div>
+              </el-popover>
+            </template>
+          </qt-table>
+        </qt-wrap>
       </el-main>
     </el-container>
 
     <!-- Add or modify user configuration dialog box -->
-    <el-dialog :title="title" v-model="open" width="800px" :append-to="$refs['app-container']" draggable
-      destroy-on-close>
-      <el-form :model="form" :rules="rules" ref="userRef" label-width="80px" :label-position="labelPosition">
+    <el-dialog
+      :title="title"
+      v-model="open"
+      width="800px"
+      :append-to="$refs['app-container']"
+      draggable
+      destroy-on-close
+    >
+      <el-form
+        :model="form"
+        :rules="rules"
+        ref="userRef"
+        label-width="80px"
+        :label-position="labelPosition"
+      >
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('sys.system.user.userNickNameLabel')" prop="nickName" :label-position="labelPosition">
@@ -227,9 +322,14 @@
           </el-col>
           <el-col :span="12">
             <el-form-item :label="td('sys.system.user.belongDept')" prop="deptId" :label-position="labelPosition">
-              <el-tree-select v-model="form.deptId" :data="deptOptions"
-                :props="{ value: 'id', label: 'label', children: 'children' }" value-key="id" :placeholder="td('sys.system.user.selectBelongDept')"
-                check-strictly />
+              <el-tree-select
+                v-model="form.deptId"
+                :data="deptOptions"
+                :props="{ value: 'id', label: 'label', children: 'children' }"
+                value-key="id"
+                :placeholder="td('sys.system.user.selectBelongDept')"
+                check-strictly
+              />
               <!--                     <treeselect v-model="form.deptId" :options="deptOptions" :flat="true" :show-count="true" placeholder="Please select the department you belong to"-->
               <!--                                  :noResultsText="{{td('common.noData')}}" :multiple="true"-->
               <!--                     />-->
@@ -250,13 +350,29 @@
         </el-row>
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item v-if="form.userId == undefined" :label="td('sys.system.user.userNameLabel')" prop="userName" :label-position="labelPosition">
+            <el-form-item
+              v-if="form.userId == undefined"
+              :label="td('sys.system.user.userNameLabel')"
+              prop="userName"
+              :label-position="labelPosition"
+            >
               <el-input v-model="form.userName" :placeholder="td('sys.system.user.userNameLabelPlaceholder')" maxlength="30" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item v-if="form.userId == undefined" :label="td('sys.system.user.userPassword')" prop="password" :label-position="labelPosition">
-              <el-input v-model="form.password" :placeholder="td('sys.system.user.userPasswordPlaceholder')" type="password" maxlength="20" show-password />
+            <el-form-item
+              v-if="form.userId == undefined"
+              :label="td('sys.system.user.userPassword')"
+              prop="password"
+              :label-position="labelPosition"
+            >
+              <el-input
+                v-model="form.password"
+                :placeholder="td('sys.system.user.userPasswordPlaceholder')"
+                type="password"
+                maxlength="20"
+                show-password
+              />
             </el-form-item>
           </el-col>
         </el-row>
@@ -264,8 +380,12 @@
           <el-col :span="12">
             <el-form-item :label="td('sys.system.user.userGender')" :label-position="labelPosition">
               <el-select v-model="form.sex" :placeholder="td('sys.system.user.selectPlaceholder')">
-                <el-option v-for="dict in sys_user_sex" :key="dict.value" :label="dict.label"
-                  :value="dict.value"></el-option>
+                <el-option
+                  v-for="dict in sys_user_sex"
+                  :key="dict.value"
+                  :label="dict.label"
+                  :value="dict.value"
+                ></el-option>
               </el-select>
             </el-form-item>
           </el-col>
@@ -281,17 +401,37 @@
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('sys.system.user.post')" :label-position="labelPosition">
-              <el-select v-model="form.postIds" multiple :placeholder="td('sys.system.user.selectPlaceholder')" class="selectlist">
-                <el-option v-for="item in postOptions" :key="item.postId" :label="item.postName" :value="item.postId"
-                  :disabled="item.status == 1"></el-option>
+              <el-select
+                v-model="form.postIds"
+                multiple
+                :placeholder="td('sys.system.user.selectPlaceholder')"
+                class="selectlist"
+              >
+                <el-option
+                  v-for="item in postOptions"
+                  :key="item.postId"
+                  :label="item.postName"
+                  :value="item.postId"
+                  :disabled="item.status == 1"
+                ></el-option>
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item :label="td('sys.system.user.role')" prop="roleIds" :label-position="labelPosition">
-            <el-select v-model="form.roleIds" multiple :placeholder="td('sys.system.user.selectPlaceholder')" class="selectlist">
-                <el-option v-for="item in roleOptions" :key="item.roleId" :label="item.roleName" :value="item.roleId"
-                  :disabled="item.status == 1"></el-option>
+            <el-select
+              v-model="form.roleIds"
+              multiple
+              :placeholder="td('sys.system.user.selectPlaceholder')"
+              class="selectlist"
+            >
+                <el-option
+                  v-for="item in roleOptions"
+                  :key="item.roleId"
+                  :label="item.roleName"
+                  :value="item.roleId"
+                  :disabled="item.status == 1"
+                ></el-option>
               </el-select>
             </el-form-item>
           </el-col>
@@ -313,11 +453,26 @@
     </el-dialog>
 
     <!-- User import dialog -->
-    <el-dialog :title="upload.title" v-model="upload.open" width="800px" :append-to="$refs['app-container']" draggable
-      destroy-on-close>
-      <el-upload ref="uploadRef" :limit="1" accept=".xlsx, .xls" :headers="upload.headers"
-        :action="upload.url + '?updateSupport=' + upload.updateSupport" :disabled="upload.isUploading"
-        :on-progress="handleFileUploadProgress" :on-success="handleFileSuccess" :auto-upload="false" drag>
+    <el-dialog
+      :title="upload.title"
+      v-model="upload.open"
+      width="800px"
+      :append-to="$refs['app-container']"
+      draggable
+      destroy-on-close
+    >
+      <el-upload
+        ref="uploadRef"
+        :limit="1"
+        accept=".xlsx, .xls"
+        :headers="upload.headers"
+        :action="upload.url + '?updateSupport=' + upload.updateSupport"
+        :disabled="upload.isUploading"
+        :on-progress="handleFileUploadProgress"
+        :on-success="handleFileSuccess"
+        :auto-upload="false"
+        drag
+      >
         <el-icon class="el-icon--upload">
           <upload-filled />
         </el-icon>
@@ -329,8 +484,12 @@
               {{ td('sys.system.user.updateExistingData') }}
             </div>
             <span>{{ td('sys.system.user.importTip') }}</span>
-            <el-link type="primary" :underline="false" style="font-size: 12px; vertical-align: baseline"
-              @click="importTemplate">{{ td('sys.system.user.downloadTemplate') }}
+            <el-link
+              type="primary"
+              :underline="false"
+              @click="importTemplate"
+              style="font-size: 12px; vertical-align: baseline"
+            >{{ td('sys.system.user.downloadTemplate') }}
             </el-link>
           </div>
         </template>
@@ -347,7 +506,9 @@
 
 <script setup name="User">
 import { getToken } from "@/utils/auth.js";
+
 import Cookies from "js-cookie";
+
 import {
   changeUserStatus,
   listUser,
@@ -358,8 +519,12 @@ import {
   addUser,
   deptTreeSelect,
 } from "@/api/system/system/user.js";
+
 import { computed } from "vue"
+
 import useDefaultLang from "@/composables/useDefaultLang";
+const listTableRef = ref(null);
+
 const { td } = useDefaultLang();
 const router = useRouter();
 const { proxy } = getCurrentInstance();
@@ -524,15 +689,67 @@ const upload = reactive({
   url: import.meta.env.VITE_APP_BASE_API + "/system/user/importData",
 });
 // Show hidden information
-const columns = ref([
-  { key: 0, label: td('sys.system.user.columnVisibility.userNo'), visible: true },
-  { key: 1, label: td('sys.system.user.columnVisibility.userName'), visible: true },
-  { key: 2, label: td('sys.system.user.columnVisibility.userName'), visible: true },
-  { key: 3, label: td('sys.system.user.columnVisibility.dept'), visible: true },
-  { key: 4, label: td('sys.system.user.columnVisibility.phone'), visible: true },
-  { key: 5, label: td('common.display.status'), visible: true },
-  { key: 6, label: td('common.display.createTime'), visible: true },
-]);
+const columns = computed(() => reactive([
+  {
+    type: "selection",
+    width: 50,
+    align: "center",
+    minWidth: 50,
+  },
+  {
+    label: unref(td)('sys.system.user.userNo'),
+    align: "center",
+    prop: "userId",
+  },
+  {
+    label: unref(td)('sys.system.user.userName'),
+    align: "center",
+    prop: "userName",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.system.user.userNickName'),
+    align: "center",
+    prop: "nickName",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.system.user.dept'),
+    align: "center",
+    columnKey: "dept.deptName",
+    formatter: (row) => row.dept?.deptName ?? "-",
+    showOverflowTooltip: true,
+  },
+  {
+    label: unref(td)('sys.system.user.phone'),
+    align: "center",
+    prop: "phonenumber",
+    width: 120,
+    minWidth: 120,
+  },
+  {
+    label: unref(td)('common.texts.status'),
+    align: "center",
+    slot: "column7",
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 160,
+    date: "{y}-{m}-{d} {h}:{i}:{s}",
+    minWidth: 160,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 240,
+    slot: "actions",
+    minWidth: 240,
+  }
+]));
 
 const data = reactive({
   form: {},
@@ -620,7 +837,7 @@ function resetQuery() {
 function handleDelete(row) {
   const userIds = row.userId || ids.value;
   proxy.$modal
-    .confirm(td('sys.system.user.confirmDelete', { id: userIds }))
+    .confirm(td('sys.system.user.confirmDelete', '', { id: userIds }))
     .then(function () {
       return delUser(userIds);
     })
@@ -646,7 +863,7 @@ function handleExport() {
 function handleStatusChange(row) {
   let text = row.status === "0" ? td('sys.system.user.enable') : td('sys.system.user.disable');
   proxy.$modal
-    .confirm(td('sys.system.user.confirmStatusChange', { text, name: row.userName }))
+    .confirm(td('sys.system.user.confirmStatusChange', '', { text, name: row.userName }))
     .then(function () {
       return changeUserStatus(row.userId, row.status);
     })
@@ -675,13 +892,13 @@ function handleCommand(command, row) {
 /** Jump to role assignment */
 function handleAuthRole(row) {
   const userId = row.userId;
-  router.push("/system/user-auth/role/" + userId);
+  router.push({ name: "AuthRole", params: { userId } });
 }
 
 /** Reset password button action */
 function handleResetPwd(row) {
   proxy
-    .$prompt(td('sys.system.user.resetPasswordPrompt', { name: row.userName }), td('common.message.prompt'), {
+    .$prompt(td('sys.system.user.resetPasswordPrompt', '', { name: row.userName }), td('common.message.prompt'), {
       confirmButtonText: td('common.button.confirm'),
       cancelButtonText: td('common.button.cancel'),
       closeOnClickModal: false,
@@ -717,7 +934,7 @@ function handleResetPwd(row) {
     })
     .then(({ value }) => {
       resetUserPwd(row.userId, value).then((response) => {
-        proxy.$modal.msgSuccess(td('sys.system.user.resetPasswordSuccess', { password: value }));
+        proxy.$modal.msgSuccess(td('sys.system.user.resetPasswordSuccess', '', { password: value }));
       });
     })
     .catch(() => {
@@ -824,7 +1041,7 @@ function handleUpdate(row) {
     form.value.roleIds = response.roleIds;
     open.value = true;
     title.value = td('sys.system.user.editUser');
-    form.password = "";
+    form.value.password = "";
   });
 }
 
@@ -862,17 +1079,17 @@ function submitForm() {
 getDeptTree();
 getList();
 </script>
+
 <style scoped lang="scss">
-::v-deep {
-  .selectlist .el-tag.el-tag--info {
+
+  :deep(.selectlist .el-tag.el-tag--info) {
     background: #f3f8ff !important;
     border: 0px solid #6ba7ff !important;
-    color: #2666fb !important;
+    color: var(--qt-primary) !important;
   }
-}
 
 .left-pane {
-  background-color: #ffffff;
+  background-color: var(--qt-surface-background);
   overflow: hidden;
   transition: width 0s;
   /* Transition time can be adjusted as needed */
@@ -881,14 +1098,6 @@ getList();
 .app-container {
   margin: 13px 15px;
 
-  .pagecont-bottom {
-    flex: 1;
-    min-height: calc(100vh - 250px);
-    padding: 13px 15px;
-    background-color: #ffffff;
-    border-radius: 2px;
-    box-shadow: 0 5px 8px rgba(128, 145, 165, 0.1);
-  }
 }
 
 .el-main {
@@ -899,7 +1108,7 @@ getList();
 .el-aside {
   padding: 2px 0px;
   margin-bottom: 0px;
-  background-color: #f0f2f5;
+  background-color: var(--qt-page-background);
 }
 
 .custom-tree-node {
@@ -928,20 +1137,18 @@ getList();
 }
 
 //Upload attachment style adjustment
-::v-deep {
 
   // .el-upload-list{
   //    display: flex;
   // }
-  .el-upload-list__item {
+  :deep(.el-upload-list__item) {
     width: 100%;
     height: 25px;
   }
-}
 
 .resize-bar {
   cursor: ew-resize;
-  background-color: #f0f2f5;
+  background-color: var(--qt-page-background);
   height: 86vh;
   display: flex;
   align-items: center;

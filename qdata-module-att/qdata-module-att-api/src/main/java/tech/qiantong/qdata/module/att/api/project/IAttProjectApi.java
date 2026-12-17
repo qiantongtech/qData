@@ -49,6 +49,14 @@ public interface IAttProjectApi {
     Long getProjectIdByProjectCode(String projectCode);
 
     /**
+     * 根据项目编码获取项目信息
+     *
+     * @param projectCode 项目编码
+     * @return 项目信息，不存在时返回 null
+     */
+    AttProjectRespDTO getProjectByProjectCode(String projectCode);
+
+    /**
      * Get paginated project list
      *
      * @param pageReqVO pagination request

@@ -24,6 +24,9 @@
 
 package tech.qiantong.qdata.module.da.dal.mapper.asset;
 
+import lombok.Data;
+import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Param;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -37,6 +40,7 @@ import tech.qiantong.qdata.mybatis.core.mapper.BaseMapperX;
 import tech.qiantong.qdata.mybatis.core.query.MPJLambdaWrapperX;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * Data Asset Mapper Interface
@@ -50,6 +54,8 @@ public interface DaAssetMapper extends BaseMapperX<DaAssetDO> {
         // Define sortable fields (prevent SQL injection, must match database column names)
         Set<String> allowedColumns = new HashSet<>(Arrays.asList("id", "create_time", "update_time"));
 
+        List<String> tableTypes = Arrays.stream(StringUtils.defaultString(reqVO.getTableType()).split(","))
+                .map(String::trim).filter(StringUtils::isNotBlank).collect(Collectors.toList());
         MPJLambdaWrapperX<DaAssetDO> lambdaWrapper = new MPJLambdaWrapperX();
         lambdaWrapper.selectAll(DaAssetDO.class)
                 .select(
@@ -61,13 +67,16 @@ public interface DaAssetMapper extends BaseMapperX<DaAssetDO> {
                         "t5.NAME AS dataDomainName",
                         "t5.ENG_NAME AS dataDomainEngName",
                         "t6.NAME AS themeDomainName",
-                        "t6.ENG_NAME AS themeDomainEngName")
+                        "t6.ENG_NAME AS themeDomainEngName",
+                        "t7.NAME AS dataSectionName",
+                        "t7.ICON AS dataSectionIcon")
                 .leftJoin("ATT_ASSET_CAT t2 on t.CAT_CODE = t2.CODE AND t2.DEL_FLAG = '0'")
 
                 .leftJoin("DM_DATA_LAYER t3 ON t.DATA_LAYER_ID = t3.id AND t3.DEL_FLAG = '0'")
                 .leftJoin("DM_BUSINESS_CATEGORY t4 ON t.BUSINESS_CATEGORY_ID = t4.id AND t4.DEL_FLAG = '0'")
                 .leftJoin("DM_DATA_DOMAIN t5 ON t.DATA_DOMAIN_ID = t5.id AND t5.DEL_FLAG = '0'")
-                .leftJoin("DM_THEME_DOMAIN t6 ON t.THEME_DOMAIN_ID = t6.id AND t6.DEL_FLAG = '0'");
+                .leftJoin("DM_THEME_DOMAIN t6 ON t.THEME_DOMAIN_ID = t6.id AND t6.DEL_FLAG = '0'")
+                .leftJoin("DM_DATA_SECTION t7 ON t.DATA_SECTION_ID = t7.ID AND t7.DEL_FLAG = '0'");
 
         // Add tag filtering
         if (CollectionUtils.isNotEmpty(reqVO.getTagIdList())) {
@@ -134,7 +143,11 @@ public interface DaAssetMapper extends BaseMapperX<DaAssetDO> {
                 .eq(StringUtils.isNotBlank(reqVO.getDescription()), DaAssetDO::getDescription, reqVO.getDescription())
                 .in(reqVO.getAssetIdList() != null && reqVO.getAssetIdList()
                         .size() > 0, DaAssetDO::getId, reqVO.getAssetIdList())
-                .eq(StringUtils.isNotBlank(reqVO.getTableType()), DaAssetDO::getTableType, reqVO.getTableType())
+                .in(!tableTypes.isEmpty(), DaAssetDO::getTableType, tableTypes)
+                .eq(reqVO.getDataSectionId() != null, DaAssetDO::getDataSectionId, reqVO.getDataSectionId())
+                .eq(reqVO.getEntityId() != null, DaAssetDO::getEntityId, reqVO.getEntityId())
+                .eq(reqVO.getSourceSystemId() != null, DaAssetDO::getSourceSystemId, reqVO.getSourceSystemId())
+                .eq(StringUtils.isNotBlank(reqVO.getDataTimeliness()), DaAssetDO::getDataTimeliness, reqVO.getDataTimeliness())
                 .eq(reqVO.getDataLayerId() != null, DaAssetDO::getDataLayerId, reqVO.getDataLayerId())
                 .eq(reqVO.getBusinessCategoryId() != null, DaAssetDO::getBusinessCategoryId, reqVO.getBusinessCategoryId())
                 .likeRight(StringUtils.isNotBlank(reqVO.getBusinessCategoryCode()), DaAssetDO::getBusinessCategoryCode, reqVO.getBusinessCategoryCode())
@@ -208,4 +221,23 @@ public interface DaAssetMapper extends BaseMapperX<DaAssetDO> {
                         .eq(DaAssetDO::getCatCode, oldCatCode)
         );
     }
+
+    @Data
+    class SourceTable {
+        private String tableName;
+        private String dbName;
+        private String schemaName;
+    }
+
+    // Older assets kept the physical name even after their catalog entry was retired.
+    @Select("SELECT TABLE_NAME AS tableName, DB_NAME AS dbName, SCHEMA_NAME AS schemaName FROM MC_TABLE " +
+            "WHERE ID = #{tableId} AND DATASOURCE_ID = #{datasourceId} AND (DEL_FLAG = '0' OR TABLE_NAME = #{assetTableName})")
+    SourceTable selectSourceTable(@Param("tableId") Long tableId, @Param("datasourceId") Long datasourceId,
+                                  @Param("assetTableName") String assetTableName);
+
+    @Select("SELECT DATASOURCE_ID FROM MC_TABLE WHERE ID = #{tableId} AND STATUS = '1' AND DEL_FLAG = '0' FOR UPDATE")
+    Long lockPublishedTableDatasource(@Param("tableId") Long tableId);
+
+    @Select("SELECT MAX(ID) FROM MC_TABLE WHERE DATASOURCE_ID = #{datasourceId} AND UPPER(TABLE_NAME) = UPPER(#{tableName}) AND DEL_FLAG = '0'")
+    Long findMetadataTable(@Param("datasourceId") Long datasourceId, @Param("tableName") String tableName);
 }

@@ -38,6 +38,7 @@ import org.apache.commons.collections4.MapUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import tech.qiantong.qdata.common.config.AniviaConfig;
 import tech.qiantong.qdata.common.constant.CacheConstants;
@@ -65,6 +66,7 @@ import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import tech.qiantong.qdata.module.att.api.service.cat.tagRel.IAttTagAssetRelApiService;
 import tech.qiantong.qdata.module.da.api.asset.dto.DaAssetReqDTO;
 import tech.qiantong.qdata.module.da.api.asset.dto.DaAssetRespDTO;
+import tech.qiantong.qdata.module.da.api.assetColumn.dto.DaAssetColumnReqDTO;
 import tech.qiantong.qdata.module.da.api.service.asset.IDaAssetApiOutService;
 import tech.qiantong.qdata.module.da.controller.admin.asset.vo.DaAssetPageReqVO;
 import tech.qiantong.qdata.module.da.controller.admin.asset.vo.DaAssetRespVO;
@@ -105,6 +107,7 @@ import tech.qiantong.qdata.module.da.service.asset.IDaAssetService;
 import tech.qiantong.qdata.module.da.service.assetColumn.IDaAssetColumnService;
 import tech.qiantong.qdata.module.da.service.assetchild.api.IDaAssetApiParamService;
 import tech.qiantong.qdata.module.da.service.assetchild.api.IDaAssetApiService;
+import tech.qiantong.qdata.module.da.service.assetchild.collectStatistics.IDaAssetCollectStatisticsRelService;
 import tech.qiantong.qdata.module.da.service.assetchild.files.IDaAssetFilesService;
 import tech.qiantong.qdata.module.da.service.assetchild.geo.IDaAssetGeoService;
 import tech.qiantong.qdata.module.da.service.assetchild.gis.IDaAssetGisService;
@@ -117,10 +120,8 @@ import tech.qiantong.qdata.module.da.service.discovery.IDaDiscoveryTaskService;
 import tech.qiantong.qdata.module.dg.dal.dataobject.desensitizeList.DgDesensitizeAssetcolumnDO;
 import tech.qiantong.qdata.module.dg.dal.dataobject.desensitizeRules.DgDesensitizeIntervalDO;
 import tech.qiantong.qdata.module.dg.dal.dataobject.desensitizeRules.DgDesensitizeRuleDO;
-import tech.qiantong.qdata.module.dg.dal.dataobject.whitelist.DgDesensitizeWhitelistDO;
 import tech.qiantong.qdata.module.dg.service.desensitizeList.IDgDesensitizeAssetcolumnService;
 import tech.qiantong.qdata.module.dg.service.desensitizeRules.IDgDesensitizeRuleService;
-import tech.qiantong.qdata.module.dg.service.whitelist.IDgDesensitizeWhitelistService;
 import tech.qiantong.qdata.module.dm.api.service.businessCategory.IDmBusinessCategoryApiService;
 import tech.qiantong.qdata.module.dm.api.service.dataLayer.IDmDataLayerApiService;
 import tech.qiantong.qdata.module.dm.api.service.themeDomain.IDmThemeDomainApiService;
@@ -243,6 +244,9 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
     private IDmDataLayerApiService dmDataLayerApiService;
 
     @Resource
+    private IDaAssetCollectStatisticsRelService daAssetCollectStatisticsRelService;
+
+    @Resource
     private McColumnApiService mcColumnApiService;
 
     // Import desensitization list association relationship
@@ -251,10 +255,6 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
     // Import desensitization rules
     @Resource
     private IDgDesensitizeRuleService dgDesensitizeRuleService;
-
-    // Import whitelist
-    @Resource
-    private IDgDesensitizeWhitelistService whitelistService;
 
     private static final List<String> SUPPORTED_EXTENSIONS = Arrays.asList(".xlsx", ".xls", ".csv");
 
@@ -386,6 +386,105 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
         return result;
     }
 
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
+    public DaAssetRespDTO insertDmModelAsset(DaAssetReqDTO request, List<DaAssetColumnReqDTO> columns, boolean replaceColumns) {
+        if (request == null || request.getDatasourceId() == null || StringUtils.isBlank(request.getTableName())
+                || StringUtils.isBlank(request.getName()) || CollectionUtils.isEmpty(columns)) {
+            throw new ServiceException("DM 模型资产缺少数据源、表名、名称或字段");
+        }
+        List<DaAssetDO> matches = daAssetMapper.selectList(Wrappers.lambdaQuery(DaAssetDO.class)
+                .eq(DaAssetDO::getDatasourceId, request.getDatasourceId())
+                .eq(DaAssetDO::getTableName, request.getTableName())
+                .eq(DaAssetDO::getSource, request.getSource()));
+        if (matches.size() > 1) {
+            throw new ServiceException("同一数据源和物理表存在多条模型资产，请先处理重复数据");
+        }
+        DaAssetDO asset;
+        if (matches.isEmpty()) {
+            asset = BeanUtils.toBean(request, DaAssetDO.class);
+            daAssetMapper.insert(asset);
+        } else {
+            asset = matches.get(0);
+            daAssetMapper.update(null, Wrappers.lambdaUpdate(DaAssetDO.class)
+                    .eq(DaAssetDO::getId, asset.getId())
+                    .set(DaAssetDO::getName, request.getName())
+                    .set(DaAssetDO::getTableComment, request.getTableComment())
+                    .set(DaAssetDO::getFieldCount, request.getFieldCount())
+                    .set(DaAssetDO::getDataTimeliness, request.getDataTimeliness())
+                    .set(DaAssetDO::getTableType, request.getTableType())
+                    .set(DaAssetDO::getDataLayerId, request.getDataLayerId())
+                    .set(DaAssetDO::getDataSectionId, request.getDataSectionId())
+                    .set(DaAssetDO::getThemeDomainId, request.getThemeDomainId())
+                    .set(DaAssetDO::getThemeDomainCode, request.getThemeDomainCode())
+                    .set(DaAssetDO::getTableCase, request.getTableCase()));
+        }
+
+        // 首次发布和重新发布均同步汇总表粒度，补齐旧资产并替换已变更的关联。
+        if ("DWS".equals(request.getTableType())) {
+            daAssetCollectStatisticsRelService.saveCollectStatisticsRelList(
+                    request.getStatisticsGranularity(), asset.getId());
+        }
+
+        List<DaAssetColumnDO> existingColumns = daAssetColumnMapper.selectList(
+                Wrappers.lambdaQuery(DaAssetColumnDO.class).eq(DaAssetColumnDO::getAssetId, asset.getId()));
+        Map<String, DaAssetColumnDO> existingByName = new HashMap<>();
+        for (DaAssetColumnDO existing : existingColumns) {
+            if (existingByName.putIfAbsent(existing.getColumnName(), existing) != null) {
+                throw new ServiceException("资产字段存在重复名称：" + existing.getColumnName());
+            }
+        }
+        Set<String> currentNames = new HashSet<>();
+        for (DaAssetColumnReqDTO column : columns) {
+            if (StringUtils.isBlank(column.getColumnName()) || StringUtils.isBlank(column.getColumnType())
+                    || !currentNames.add(column.getColumnName())) {
+                throw new ServiceException("DM 模型资产字段名称或类型无效，或字段名称重复");
+            }
+            DaAssetColumnDO target = existingByName.get(column.getColumnName());
+            if (target == null) {
+                target = new DaAssetColumnDO();
+            }
+            target.setAssetId(asset.getId());
+            target.setColumnName(column.getColumnName());
+            target.setColumnComment(column.getColumnComment());
+            target.setColumnType(column.getColumnType());
+            target.setColumnLength(column.getColumnLength());
+            target.setColumnScale(column.getColumnScale());
+            target.setNullableFlag(column.getNullableFlag());
+            target.setPkFlag(column.getPkFlag());
+            target.setDefaultValue(column.getDefaultValue());
+            Long dataElemCodeId = StringUtils.isBlank(column.getDataElemCodeId())
+                    ? null : Long.valueOf(column.getDataElemCodeId());
+            target.setDataElemCodeId(dataElemCodeId);
+            if (target.getId() == null) {
+                daAssetColumnMapper.insert(target);
+            } else {
+                daAssetColumnMapper.update(null, Wrappers.lambdaUpdate(DaAssetColumnDO.class)
+                        .eq(DaAssetColumnDO::getId, target.getId())
+                        .set(DaAssetColumnDO::getColumnComment, target.getColumnComment())
+                        .set(DaAssetColumnDO::getColumnType, target.getColumnType())
+                        .set(DaAssetColumnDO::getColumnLength, target.getColumnLength())
+                        .set(DaAssetColumnDO::getColumnScale, target.getColumnScale())
+                        .set(DaAssetColumnDO::getNullableFlag, target.getNullableFlag())
+                        .set(DaAssetColumnDO::getPkFlag, target.getPkFlag())
+                        .set(DaAssetColumnDO::getDefaultValue, target.getDefaultValue())
+                        .set(DaAssetColumnDO::getDataElemCodeId, dataElemCodeId));
+            }
+        }
+        if (replaceColumns) {
+            List<Long> removedIds = existingColumns.stream()
+                    .filter(column -> !currentNames.contains(column.getColumnName()))
+                    .map(DaAssetColumnDO::getId)
+                    .collect(Collectors.toList());
+            if (!removedIds.isEmpty()) {
+                iDaAssetColumnService.removeDaAssetColumn(removedIds);
+            }
+        }
+        DaAssetRespDTO result = new DaAssetRespDTO();
+        result.setId(asset.getId());
+        return result;
+    }
+
     /**
      * Use stream processing to find records that exist in daAssetColumnList but not in daAssetColumnDOList.
      * Matching is based on columnName (using StringUtils.equals comparison), returning the id set of those records.
@@ -483,7 +582,10 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
     public PageResult<DaAssetDO> getDaAssetPage(DaAssetPageReqVO pageReqVO, String daAssetQueryType) {
         PageResult<DaAssetDO> daAssetDOPageResult = daAssetMapper.selectPage(pageReqVO);
         List<DaAssetDO> daAssetDOList = (List<DaAssetDO>) daAssetDOPageResult.getRows();
+        List<Long> assetIds = daAssetDOList.stream().map(DaAssetDO::getId).collect(Collectors.toList());
+        Map<Long, String> granularity = daAssetCollectStatisticsRelService.getStatisticsGranularityMap(assetIds);
         for (DaAssetDO daAssetDO : daAssetDOList) {
+            daAssetDO.setStatisticsGranularity(granularity.get(daAssetDO.getId()));
             // Check if it's an API
             if (StringUtils.equals("2", daAssetDO.getType())) {
                 DaAssetApiRespVO daAssetApiByAssetId = iDaAssetApiService.getDaAssetApiByAssetId(daAssetDO.getId());
@@ -543,6 +645,8 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
                         "t5.ENG_NAME AS dataDomainEngName",
                         "t6.NAME AS themeDomainName",
                         "t6.ENG_NAME AS themeDomainEngName",
+                        "t7.NAME AS dataSectionName",
+                        "t7.ICON AS dataSectionIcon",
                         "u.PHONENUMBER AS createUserPhoneNumber",
                         "u2.PHONENUMBER AS updateUserPhoneNumber")
                 .leftJoin("SYSTEM_USER u on t.CREATOR_ID = u.USER_ID AND u.DEL_FLAG = '0'")
@@ -554,6 +658,7 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
                 .leftJoin("DM_BUSINESS_CATEGORY t4 ON t.BUSINESS_CATEGORY_ID = t4.id AND t4.DEL_FLAG = '0'")
                 .leftJoin("DM_DATA_DOMAIN t5 ON t.DATA_DOMAIN_ID = t5.id AND t5.DEL_FLAG = '0'")
                 .leftJoin("DM_THEME_DOMAIN t6 ON t.THEME_DOMAIN_ID = t6.id AND t6.DEL_FLAG = '0'")
+                .leftJoin("DM_DATA_SECTION t7 ON t.DATA_SECTION_ID = t7.ID AND t7.DEL_FLAG = '0'")
                 .eq(DaAssetDO::getId, id);
 
         // Concatenate tag list query
@@ -600,6 +705,9 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
         }
         lambdaWrapper.select("(" + subSelectSql + ") AS tags");
         DaAssetDO daAssetDO = daAssetMapper.selectJoinOne(DaAssetDO.class, lambdaWrapper);
+        if (daAssetDO == null) {
+            return null;
+        }
 
         DaAssetThemeRelPageReqVO daAssetThemeRelPageReqVO = new DaAssetThemeRelPageReqVO();
         daAssetThemeRelPageReqVO.setAssetId(daAssetDO.getId());
@@ -608,6 +716,8 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
         daAssetDO.setDaAssetThemeRelList(daAssetThemeRelList);
 
         DaAssetRespVO bean = BeanUtils.toBean(daAssetDO, DaAssetRespVO.class);
+        bean.setStatisticsGranularity(daAssetCollectStatisticsRelService
+                .getStatisticsGranularityMap(Collections.singletonList(id)).get(id));
         queryDaAssetchild(bean);
 
         if (StringUtils.isNotBlank(bean.getTags())) {
@@ -674,6 +784,9 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
     public Long createDaAsset(DaAssetSaveReqVO createReqVO) {
         DaAssetDO dictType = BeanUtils.toBean(createReqVO, DaAssetDO.class);
         daAssetMapper.insert(dictType);
+        if (createReqVO.getStatisticsGranularity() != null) {
+            daAssetCollectStatisticsRelService.saveCollectStatisticsRelList(createReqVO.getStatisticsGranularity(), dictType.getId());
+        }
         return dictType.getId();
     }
 
@@ -683,7 +796,11 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
 
         // Update data asset
         DaAssetDO updateObj = BeanUtils.toBean(updateReqVO, DaAssetDO.class);
-        return daAssetMapper.updateById(updateObj);
+        int updated = daAssetMapper.updateById(updateObj);
+        if (updated > 0 && updateReqVO.getStatisticsGranularity() != null) {
+            daAssetCollectStatisticsRelService.saveCollectStatisticsRelList(updateReqVO.getStatisticsGranularity(), updateObj.getId());
+        }
+        return updated;
     }
 
     @Override
@@ -708,6 +825,7 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
             daDiscoveryTableService.updateByTaskIdListAndTableNameStatus(daDiscoveryTableSaveReqVO);
         }
         // Batch delete data assets
+        idList.forEach(daAssetCollectStatisticsRelService::removeCollectStatisticsRelByAssetId);
         return daAssetMapper.deleteBatchIds(idList);
     }
 
@@ -740,6 +858,7 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
         // Delete theme
         daAssetThemeRelService.removeThemeRelByAssetId(id);
 
+        daAssetCollectStatisticsRelService.removeCollectStatisticsRelByAssetId(id);
         daAssetMapper.deleteAssetById(id);
         // Batch delete data assets
 
@@ -841,6 +960,25 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
         return resultMsg.toString();
     }
 
+    @Override
+    public String resolveSourceTable(DaAssetRespVO asset, DbQueryProperty property) {
+        if (!"1".equals(asset.getType()) || asset.getTableId() == null || asset.getTableId() <= 0) {
+            return asset.getTableName();
+        }
+        DaAssetMapper.SourceTable source = daAssetMapper.selectSourceTable(asset.getTableId(), asset.getDatasourceId(), asset.getTableName());
+        if (source == null || StringUtils.isBlank(source.getTableName())) {
+            throw new ServiceException("找不到资产登记的源表，请检查绑定的元数据和数据源");
+        }
+        if (StringUtils.isNotBlank(source.getDbName())) {
+            property.setDbName(source.getDbName());
+        }
+        String schema = DbType.GBase.getDb().equals(property.getDbType()) ? source.getDbName() : source.getSchemaName();
+        if (StringUtils.isNotBlank(schema)) {
+            property.setSid(schema);
+        }
+        return source.getTableName();
+    }
+
     /**
      * Data asset preview with desensitization rules applied
      *
@@ -857,15 +995,19 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
         // Query data
         Integer pageNum = Integer.valueOf(jsonObject.getStr("pageNum"));
         Integer pageSize = Integer.valueOf(jsonObject.getStr("pageSize"));
+        DaAssetRespVO previewAsset = null;
         if (StringUtils.isNotEmpty(jsonObject.getStr("taskId")) && StringUtils.isNotEmpty(jsonObject.getStr("tableName"))) {
             DaDiscoveryTaskDO discoveryTaskDO = daDiscoveryTaskService.getById(Long.valueOf(jsonObject.getStr("taskId")));
             tableName = jsonObject.getStr("tableName");
             dataSourceId = discoveryTaskDO.getDatasourceId();
         } else {
             // Get asset details
-            DaAssetRespVO daAssetDO = this.getDaAssetById(Long.valueOf(jsonObject.getStr("id")));
-            if (StringUtils.equals("6", daAssetDO.getType())) {
-                DaAssetFilesDO filesServiceOne = daAssetFilesService.getOne(new LambdaQueryWrapperX<DaAssetFilesDO>().eq(DaAssetFilesDO::getAssetId, daAssetDO.getId()));
+            previewAsset = this.getDaAssetById(Long.valueOf(jsonObject.getStr("id")));
+            if (previewAsset == null) {
+                return null;
+            }
+            if (StringUtils.equals("6", previewAsset.getType())) {
+                DaAssetFilesDO filesServiceOne = daAssetFilesService.getOne(new LambdaQueryWrapperX<DaAssetFilesDO>().eq(DaAssetFilesDO::getAssetId, previewAsset.getId()));
                 if (SUPPORTED_EXTENSIONS.contains(filesServiceOne.getType())) {
                     String fixedResourceUrl = profile.replace("\\", "/")
                             .replaceAll("/+$", "")
@@ -875,8 +1017,7 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
                     return fileData;
                 }
             }
-            tableName = daAssetDO.getTableName();
-            dataSourceId = daAssetDO.getDatasourceId();
+            dataSourceId = previewAsset.getDatasourceId();
         }
         // Get datasource connection info
         DaDatasourceDO daDatasourceDO = daDatasourceMapper.selectById(dataSourceId);
@@ -884,59 +1025,82 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
             return null;
         }
         DbQueryProperty dbQueryProperty = new DbQueryProperty(daDatasourceDO.getDatasourceType(), daDatasourceDO.getIp(), daDatasourceDO.getPort(), daDatasourceDO.getDatasourceConfig());
+        if (previewAsset != null) {
+            tableName = resolveSourceTable(previewAsset, dbQueryProperty);
+        }
         DbQuery dbQuery = dataSourceFactory.createDbQuery(dbQueryProperty);
-        DbDialect dbDialect = DialectFactory.getDialect(DbType.getDbType(dbQueryProperty.getDbType()));
-        if (!dbQuery.valid()) {
-            dbQuery.close();
-            throw new DataQueryException("db.error.connection.fail", "Database connection failed");
-        }
-        int existsSQL = dbQuery.generateCheckTableExistsSQL(dbQueryProperty, tableName);
-        if (existsSQL == 0) {
-            dbQuery.close();
-            throw new DataQueryException("db.error.table.missing", "Table data not found in the database. Please confirm if the table exists.");
-        }
-        // Get field collection
-        List<DbColumn> columns = redisCache.getCacheList(CacheConstants.ASSET_PREVIEW_KEY + daDatasourceDO.getId() + "_" + tableName);
-        // Get asset fields
-        List<DbColumn> daAssetColumns = daAssetColumnMapper.findByAssetId(Long.parseLong(jsonObject.getStr("id")))
-                .stream()
-                .map(e -> e.toDbColumn())
-                .collect(Collectors.toList());
-        if (columns.isEmpty()) {
-            // Get table fields
-            columns = dbQuery.getTableColumns(dbQueryProperty, tableName);
-            if (columns.size() == 0) {
-                dbQuery.close();
+        try {
+            if (!dbQuery.valid()) {
                 throw new DataQueryException("db.error.connection.fail", "Database connection failed");
             }
-            redisCache.setCacheList(CacheConstants.ASSET_PREVIEW_KEY + daDatasourceDO.getId() + "_" + tableName, columns);
-            redisCache.expire(CacheConstants.ASSET_PREVIEW_KEY + daDatasourceDO.getId() + "_" + tableName, 5, TimeUnit.MINUTES);
+            int existsSQL = dbQuery.generateCheckTableExistsSQL(dbQueryProperty, tableName);
+            if (existsSQL == 0) {
+                throw new DataQueryException("db.error.table.missing", "Table data not found in the database. Please confirm if the table exists.");
+            }
+            // Get field collection
+            boolean isTableAsset = previewAsset != null && "1".equals(previewAsset.getType());
+            String cacheScope = isTableAsset && previewAsset.getTableId() != null
+                    ? "metadata:" + previewAsset.getTableId() + ":" + dbQueryProperty.getDbName() + ":" + dbQueryProperty.getSid() + ":"
+                    : "";
+            String previewCacheKey = CacheConstants.ASSET_PREVIEW_KEY + daDatasourceDO.getId() + "_" + cacheScope + tableName;
+            List<DbColumn> columns = redisCache.getCacheList(previewCacheKey);
+            // Get asset fields
+            List<DbColumn> daAssetColumns = daAssetColumnMapper.findByAssetId(Long.parseLong(jsonObject.getStr("id")))
+                    .stream()
+                    .map(e -> e.toDbColumn())
+                    .collect(Collectors.toList());
+            if (columns.isEmpty()) {
+                // Get table fields
+                columns = dbQuery.getTableColumns(dbQueryProperty, tableName);
+                if (columns.size() == 0) {
+                    throw new DataQueryException("db.error.connection.fail", "Database connection failed");
+                }
+                redisCache.setCacheList(previewCacheKey, columns);
+                redisCache.expire(previewCacheKey, 5, TimeUnit.MINUTES);
+            }
+            List<DbColumn> previewColumns = DbType.TDENGINE.getDb().equals(dbQueryProperty.getDbType()) ? daAssetColumns : columns;
+            Map<String, DbColumn> physicalColumns = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            if (isTableAsset) {
+                columns.forEach(column -> physicalColumns.put(column.getColName(), column));
+                previewColumns = new ArrayList<>();
+            }
+
+            List<Map<String, Object>> columnTable = new ArrayList<>();
+            for (DbColumn column : daAssetColumns) {
+                String field = column.getColName();
+                if (isTableAsset) {
+                    DbColumn physical = physicalColumns.remove(field);
+                    if (physical == null) {
+                        continue;
+                    }
+                    previewColumns.add(physical);
+                    field = physical.getColName();
+                }
+                Map<String, Object> columnMap = new HashMap<>();
+                columnMap.put("field", field);
+                columnMap.put("en", field);
+                columnMap.put("cn", column.getColComment());
+                columnMap.put("columnNullable", column.getNullable());
+                columnMap.put("columnKey", column.getColKey());
+                columnTable.add(columnMap);
+            }
+            if (isTableAsset && previewColumns.isEmpty()) {
+                throw new ServiceException("当前资产无可预览字段");
+            }
+
+            List<Map> orderByList = jsonObject.getBeanList("orderBy", Map.class);
+            PageUtil pageUtil = new PageUtil(pageNum, pageSize);
+            List<Map<String, Object>> queryList = dbQuery.queryDbColumnByList(previewColumns, tableName, dbQueryProperty, jsonObject.getStr("filter"), orderByList, pageUtil.getOffset(), pageSize);
+            int total = dbQuery.countNew(tableName, dbQueryProperty, jsonObject.getStr("filter"));
+
+            Map<String, Object> data = new HashMap<>();
+            data.put("columns", columnTable);
+            data.put("tableData", queryList);
+            data.put("total", total);
+            return data;
+        } finally {
+            dbQuery.close();
         }
-        // Concatenate query SQL statement
-        List<Map<String, Object>> columnTable = new ArrayList<>();
-        for (DbColumn column : daAssetColumns) {
-            Map<String, Object> columnMap = new HashMap<>();
-            columnMap.put("field", column.getColName());
-            columnMap.put("en", column.getColName());
-            columnMap.put("cn", column.getColComment());
-            columnMap.put("columnNullable", column.getNullable());
-            columnMap.put("columnKey", column.getColKey());
-            columnTable.add(columnMap);
-        }
-        List<Map> orderByList = jsonObject.getBeanList("orderBy", Map.class);
-
-        PageUtil pageUtil = new PageUtil(pageNum, pageSize);
-        List<Map<String, Object>> queryList;
-
-        queryList = dbQuery.queryDbColumnByList(columns, tableName, dbQueryProperty, jsonObject.getStr("filter"), orderByList, pageUtil.getOffset(), pageSize);
-        int total = dbQuery.countNew(tableName, dbQueryProperty, jsonObject.getStr("filter"));
-
-        Map<String, Object> data = new HashMap<>();
-        data.put("columns", columnTable);
-        data.put("tableData", queryList);
-        data.put("total", total);
-        dbQuery.close();
-        return data;
     }
 
     @Override
@@ -1504,7 +1668,29 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
      * @param daAsset
      */
     private void createDaAssetColumnNew(DaAssetSaveReqVO daAsset) {
+        Long tableId = daAsset.getTableId();
+        if (tableId == null && StringUtils.isNotBlank(daAsset.getDatasourceId()) && StringUtils.isNotBlank(daAsset.getTableName())) {
+            try {
+                tableId = daAssetMapper.findMetadataTable(Long.valueOf(daAsset.getDatasourceId()), daAsset.getTableName());
+            } catch (NumberFormatException ex) {
+                throw new ServiceException("请选择有效的数据源");
+            }
+        }
+        Long datasourceId = tableId == null ? null : daAssetMapper.lockPublishedTableDatasource(tableId);
+        if (datasourceId == null) {
+            throw new ServiceException("请选择已发布的表元数据");
+        }
+        if (!daAssetMapper.selectList(Wrappers.<DaAssetDO>lambdaQuery().select(DaAssetDO::getId)
+                .eq(DaAssetDO::getTableId, tableId).eq(DaAssetDO::getType, "1")
+                .ne(daAsset.getId() != null, DaAssetDO::getId, daAsset.getId()).last("FOR UPDATE")).isEmpty()) {
+            throw new ServiceException("该元数据表已注册为资产");
+        }
+        daAsset.setTableId(tableId);
+        daAsset.setDatasourceId(datasourceId.toString());
         List<McColumnRespDTO> mcColumnRespDTOList = mcColumnApiService.listByTableId(daAsset.getTableId());
+        if (CollectionUtils.isEmpty(mcColumnRespDTOList)) {
+            throw new ServiceException("当前元数据无字段信息，不可注册为资产");
+        }
         List<DaAssetColumnDO> daAssetColumnDOS = mcColumnRespDTOList.stream()
                 .map(mcColumnRespDTO -> new DaAssetColumnDO(mcColumnRespDTO))
                 .collect(Collectors.toList());
@@ -1629,69 +1815,59 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
 
     @Override
     public AjaxResult startDaAssetDatasourceTask(Long id) {
-        if (id != null) {
-            DaAssetRespVO daAssetById = this.getDaAssetById(id);
-            if (StringUtils.equals("1", daAssetById.getType())) {
-                // For special handling, fill in logic here
-            }
-
-            DaDatasourceDO daDatasourceById = iDaDatasourceService.getDaDatasourceById(daAssetById.getDatasourceId());
-            DbQueryProperty dbQueryProperty = new DbQueryProperty(daDatasourceById.getDatasourceType(), daDatasourceById.getIp(), daDatasourceById.getPort(), daDatasourceById.getDatasourceConfig());
-            if (!isCountSupported(dbQueryProperty.getDbType())) {
-                throw new DataQueryException("db.error.datasource.type.unsupported", "This datasource type is currently not supported, please contact the administrator!");
-            }
-
-            DbQuery dbQuery = dataSourceFactory.createDbQuery(dbQueryProperty);
-            if (!dbQuery.valid()) {
-                throw new DataQueryException("db.error.connection.fail", "Database connection failed");
-            }
-
-            updateAssetFieldAndDataCount(dbQuery, dbQueryProperty, daAssetById);
-            dbQuery.close();
-
+        List<DaAssetDO> assets;
+        if (id == null) {
+            DaAssetPageReqVO filter = new DaAssetPageReqVO();
+            filter.setType("1");
+            assets = getDaAssetList(filter);
         } else {
-            DaAssetPageReqVO daAsset = new DaAssetPageReqVO();
-            daAsset.setType("1");
-            List<DaAssetDO> daAssetList = this.getDaAssetList(daAsset);
-
-            Map<Long, List<DaAssetDO>> datasourceGroupMap = daAssetList.stream()
-                    .collect(Collectors.groupingBy(DaAssetDO::getDatasourceId));
-
-            for (Map.Entry<Long, List<DaAssetDO>> entry : datasourceGroupMap.entrySet()) {
-                Long datasourceId = entry.getKey();
-                List<DaAssetDO> assets = entry.getValue();
-
-                DaDatasourceDO datasource = iDaDatasourceService.getDaDatasourceById(datasourceId);
-                if (datasource == null) {
-                    continue;
-                }
-                DbQueryProperty dbQueryProperty = new DbQueryProperty(datasource.getDatasourceType(), datasource.getIp(), datasource.getPort(), datasource.getDatasourceConfig());
-                if (!isCountSupported(dbQueryProperty.getDbType())) {
-                    continue;
-                }
-
-                DbQuery dbQuery = dataSourceFactory.createDbQuery(dbQueryProperty);
-                try {
-                    if (!dbQuery.valid()) {
-                        // Log and skip this datasource
-                        continue;
-                    }
-                } catch (Exception e) {
-                    continue;
-                }
-
-                for (DaAssetDO asset : assets) {
-                    try {
-                        updateAssetFieldAndDataCount(dbQuery, dbQueryProperty, asset);
-                    } catch (Exception e) {
-                        log.error("Failed: {} ", asset);
-                    }
-                }
-
-                dbQuery.close();
+            DaAssetDO asset = daAssetMapper.selectById(id);
+            if (asset == null) {
+                throw new ServiceException("da.error.asset.notfound", "Asset information was not found");
             }
+            if (asset.getDatasourceId() == null) {
+                throw new ServiceException("da.error.datasource.notfound", "Data source information was not found");
+            }
+            assets = Collections.singletonList(asset);
         }
 
+        Map<Long, List<DaAssetDO>> byDatasource = assets.stream()
+                .filter(asset -> asset.getDatasourceId() != null)
+                .collect(Collectors.groupingBy(DaAssetDO::getDatasourceId));
+        for (Map.Entry<Long, List<DaAssetDO>> entry : byDatasource.entrySet()) {
+            DaDatasourceDO datasource = iDaDatasourceService.getDaDatasourceById(entry.getKey());
+            if (datasource == null || !isCountSupported(datasource.getDatasourceType())) {
+                if (id != null) {
+                    throw new DataQueryException("db.error.datasource.type.unsupported", "This datasource type is currently not supported, please contact the administrator!");
+                }
+                continue;
+            }
+            DbQueryProperty base = new DbQueryProperty(datasource.getDatasourceType(), datasource.getIp(),
+                    datasource.getPort(), datasource.getDatasourceConfig());
+            Map<DbQueryProperty, Map<Long, String>> tablesByScope = new LinkedHashMap<>();
+            for (DaAssetDO asset : entry.getValue()) {
+                try {
+                    DbQueryProperty scope = base.copy();
+                    String tableName = resolveSourceTable(BeanUtils.toBean(asset, DaAssetRespVO.class), scope);
+                    tablesByScope.computeIfAbsent(scope, key -> new LinkedHashMap<>()).put(asset.getId(), tableName);
+                } catch (RuntimeException ex) {
+                    if (id != null) {
+                        throw ex;
+                    }
+                    log.warn("Cannot resolve source for asset {}", asset.getId(), ex);
+                }
+            }
+            for (Map.Entry<DbQueryProperty, Map<Long, String>> scope : tablesByScope.entrySet()) {
+                try {
+                    updateAssetFieldAndDataCount(scope.getKey(), scope.getValue(), id != null);
+                } catch (RuntimeException ex) {
+                    if (id != null) {
+                        throw ex;
+                    }
+                    log.warn("Cannot update statistics for datasource {}", entry.getKey(), ex);
+                }
+            }
+        }
         return AjaxResult.success(MessageUtils.messageWithFallback("da.error.task.complete", "Task completed"));
     }
 
@@ -1841,76 +2017,44 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
         }
         return ids;
     }
-
+    @Override
+    public List<DaAssetDO> selectAllList() {
+        return daAssetMapper.selectList();
+    }
     @Override
     public List<Map<String, Object>> dataMaskings(Long assetId, List<Map<String, Object>> data, Long userId, String scene) {
-
-        Map<String, Object>  mt  = new HashMap<>();// Stores final status: 1: no desensitization 2: desensitize
-        List<Map<String, Object>> out = new ArrayList<>(data.size());
-        Map<String, Object>  mk  = new HashMap<>(); // Stores replacement content
-        List<DaAssetColumnDO> cols = daAssetColumnMapper.findByAssetId(assetId);
-        for (DaAssetColumnDO col : cols) {
-            // Get desensitization rule via DaAssetColumnDO's id
-            DgDesensitizeAssetcolumnDO assetcolumnDO = dgDesensitizeAssetcolumnService.getDgDesensitizeAssetcolumnByAid(col.getId());
-            // 1. Check if a category is bound
-            if(assetcolumnDO == null){
-                mt.put(col.getColumnName(),1);
-            }else{
-                // Get the associated rule object
-                DgDesensitizeRuleDO rule = dgDesensitizeRuleService.getDgDesensitizeRuleByDataCategoryId(assetcolumnDO.getDataCategoryId());
-                DgDesensitizeWhitelistDO white =  whitelistService.getDgDesensitizeWhitelistByCategoryId(assetcolumnDO.getDataCategoryId());
-                // 2. Check if a rule is bound
-                if(rule == null){
-                    mt.put(col.getColumnName(),1);
-                }else{
-                    // 3. Check if rule is enabled or if scene requirement matches
-                    if(!rule.getValidFlag()|| !rule.getApplicationScene().contains(scene)){
-                        mt.put(col.getColumnName(),1);
-                    }else{
-                        mk.put("rp",rule.getReplaceContent());
-                        // 4. Rule interval exists
-                        if (rule.getIntervalList().size()>0){
-                            mk.put("gz",rule.getIntervalList());
-                            mt.put(col.getColumnName(),2);
-                        }else{
-                            mt.put(col.getColumnName(),1);
-                        }
-                    }
-
-                }
-                // Check if there is a whitelist
-                if(white != null){
-                    Date currtime = new Date();
-                    boolean b= (!currtime.before(white.getStartTime()))  && (!currtime.after(white.getEndTime()));
-                    boolean c= white.getUserList().stream()
-                            .anyMatch(userRelDO -> userRelDO
-                                    .getUserId() == userId);
-
-                    if(white.getValidFlag()&& c && b){
-                        mt.put(col.getColumnName(),1);
-                    }
-                }
-            }
-
-
+        if (data.isEmpty()) {
+            return data;
         }
-        // Based on final status, assemble the data
+        Map<String, DgDesensitizeRuleDO> rules = new HashMap<>();
+        for (DaAssetColumnDO col : daAssetColumnMapper.findByAssetId(assetId)) {
+            rules.put(col.getColumnName().toLowerCase(Locale.ROOT), null);
+            DgDesensitizeAssetcolumnDO binding = dgDesensitizeAssetcolumnService.getDgDesensitizeAssetcolumnByAid(col.getId());
+            if (binding == null) {
+                continue;
+            }
+            DgDesensitizeRuleDO rule = dgDesensitizeRuleService.getDgDesensitizeRuleByDataCategoryId(binding.getDataCategoryId());
+            if (rule != null && Boolean.TRUE.equals(rule.getValidFlag()) && StringUtils.contains(rule.getApplicationScene(), scene)
+                    && CollectionUtils.isNotEmpty(rule.getIntervalList())) {
+                rules.put(col.getColumnName().toLowerCase(Locale.ROOT), rule);
+            }
+        }
+        List<Map<String, Object>> maskedRows = new ArrayList<>(data.size());
         for (Map<String, Object> row : data) {
-            // Use LinkedHashMap to maintain field order, without modifying the original map
-            Map<String, Object> masked = new LinkedHashMap<>(row.size());
-            for (Map.Entry<String, Object> e : row.entrySet()) {
-                String key = e.getKey();
-                Object val = e.getValue();
-                if(mt.get(key).toString().equals("1")){
-                    masked.put(key, val);
-                }else if(mt.get(key).toString().equals("2")){
-                    String s=desensitizeByInterval2((String) val, (String) mk.get("rp"),(List<DgDesensitizeIntervalDO>) mk.get("gz"));
-                    masked.put(key, s);
+            Map<String, Object> masked = new LinkedHashMap<>(row);
+            for (Map.Entry<String, Object> entry : masked.entrySet()) {
+                String columnName = entry.getKey().toLowerCase(Locale.ROOT);
+                if (!rules.containsKey(columnName)) {
+                    throw new ServiceException("查询结果与已登记的资产字段不一致");
+                }
+                DgDesensitizeRuleDO rule = rules.get(columnName);
+                if (rule != null && entry.getValue() != null) {
+                    entry.setValue(desensitizeByInterval2(String.valueOf(entry.getValue()), rule.getReplaceContent(), rule.getIntervalList()));
                 }
             }
-            out.add(masked);
+            maskedRows.add(masked);
         }
-        return out;
+        return maskedRows;
     }
 
     @Override
@@ -2003,22 +2147,30 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
         return sb.toString();
     }
 
-    private void updateAssetFieldAndDataCount(DbQuery dbQuery, DbQueryProperty dbQueryProperty, DaAssetDO assetDO) {
-        List<DbColumn> tableColumns = dbQuery.getTableColumns(dbQueryProperty, assetDO.getTableName());
-        int tableColumnsSize = CollectionUtils.isEmpty(tableColumns) ? 0 : tableColumns.size();
-
-        int dataCount = dbQuery.countNew(assetDO.getTableName(), new HashMap<>());
-
-        DaAssetSaveReqVO updateObj = BeanUtils.toBean(assetDO, DaAssetSaveReqVO.class);
-        updateObj.setFieldCount((long) tableColumnsSize);
-        updateObj.setDataCount((long) dataCount);
-
-        this.updateDaAsset(updateObj);
-    }
-
-    private void updateAssetFieldAndDataCount(DbQuery dbQuery, DbQueryProperty dbQueryProperty, DaAssetRespVO assetVO) {
-        DaAssetDO assetDO = BeanUtils.toBean(assetVO, DaAssetDO.class);
-        updateAssetFieldAndDataCount(dbQuery, dbQueryProperty, assetDO);
+    private void updateAssetFieldAndDataCount(DbQueryProperty property, Map<Long, String> tables, boolean singleAsset) {
+        DbQuery query = dataSourceFactory.createDbQuery(property);
+        try {
+            if (!query.valid()) {
+                throw new DataQueryException("db.error.connection.fail", "Database connection failed");
+            }
+            for (Map.Entry<Long, String> asset : tables.entrySet()) {
+                try {
+                    String tableName = asset.getValue();
+                    List<DbColumn> columns = query.getTableColumns(property, tableName);
+                    int rows = query.countNew(tableName, property, "");
+                    daAssetMapper.updateById(DaAssetDO.builder().id(asset.getKey())
+                            .fieldCount(CollectionUtils.isEmpty(columns) ? 0L : (long) columns.size())
+                            .dataCount((long) rows).build());
+                } catch (RuntimeException ex) {
+                    if (singleAsset) {
+                        throw ex;
+                    }
+                    log.warn("Cannot update statistics for asset {}", asset.getKey(), ex);
+                }
+            }
+        } finally {
+            query.close();
+        }
     }
 
     private boolean isCountSupported(String datasourceType) {

@@ -1,6 +1,6 @@
 {
   "name": "qData",
-  "version": "1.6.11",
+  "version": "2.0.0",
   "description": "qData Open-Source Data Platform",
   "author": "Bingfeng",
   "license": "Apache-2.0",
@@ -30,8 +30,6 @@
     "@codemirror/state": "^6.5.2",
     "@codemirror/view": "^6.36.4",
     "@element-plus/icons-vue": "2.3.1",
-    "@form-create/designer": "^3.2.11",
-    "@form-create/element-ui": "^3.2.20",
     "@microsoft/fetch-event-source": "^2.0.1",
     "@types/sortablejs": "^1.15.8",
     "@vue-office/docx": "^1.6.3",
@@ -87,8 +85,10 @@
   "devDependencies": {
     "@eslint/js": "^9.15.0",
     "@vitejs/plugin-vue": "5.0.5",
+    "@vue/shared": "^3.5.46",
     "eslint": "^9.15.0",
     "eslint-plugin-vue": "^9.31.0",
+    "fast-glob": "^3.3.3",
     "globals": "^15.12.0",
     "sass": "1.77.5",
     "unplugin-auto-import": "0.17.6",
@@ -98,5 +98,6 @@
     "vite-plugin-compression": "0.5.1",
     "vite-plugin-monaco-editor-esm": "^2.0.2",
     "vite-plugin-svg-icons": "2.0.1"
-  }
+  },
+  "packageManager": "yarn@4.9.4+sha512.7b1cb0b62abba6a537b3a2ce00811a843bea02bcf53138581a6ae5b1bf563f734872bd47de49ce32a9ca9dcaff995aa789577ffb16811da7c603dcf69e73750b"
 }

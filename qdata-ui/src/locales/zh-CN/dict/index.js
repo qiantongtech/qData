@@ -347,7 +347,7 @@ export default {
   'dpp_etl_sql_temp_type': {
     '2': 'DM',
     '3': 'ORACLE',
-    '4': 'MYSQL',
+    '4': 'MySQL',
     '5': 'KINGBASE',
     '6': 'Sqlerver',
     '7': 'PostgreSql',
@@ -413,7 +413,7 @@ export default {
     'Fink': 'Fink',
     'Hive': 'Hive',
     'Kingbase8': 'Kingbase8',
-    'Mysql': 'Mysql',
+    'Mysql': 'MySQL',
     'Oracle': 'Oracle',
     'Spark': 'Spark',
   },
@@ -470,6 +470,10 @@ export default {
   'mc_collect_scope': {
     '1': '自定义库',
     '2': '整个数据源',
+  },
+  'mc_task_status': {
+    '0': '下线',
+    '1': '上线',
   },
   'mc_task_instance_status': {
     '1': '正在执行',

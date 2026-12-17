@@ -49,7 +49,6 @@ import org.springframework.web.multipart.MultipartFile;
 import tech.qiantong.qdata.common.config.AniviaConfig;
 import tech.qiantong.qdata.common.constant.Constants;
 import tech.qiantong.qdata.common.core.domain.AjaxResult;
-import tech.qiantong.qdata.common.exception.ServiceException;
 import tech.qiantong.qdata.common.utils.ExcelToCsvUtil;
 import tech.qiantong.qdata.common.utils.StringUtils;
 import tech.qiantong.qdata.common.utils.file.FileUploadUtils;
@@ -71,15 +70,6 @@ public class CommonController {
 
     @Autowired
     private ServerConfig serverConfig;
-
-    @Value("${ds.resource_url}")
-    private String resourceUrl;
-
-    @Value("${datax.home}")
-    private String csv_dir;
-
-    @Value("${ds.hdfs.url}")
-    private String hdfsUrl;
 
     private static final String FILE_DELIMETER = ",";
 
@@ -184,94 +174,6 @@ public class CommonController {
             FileUtils.writeBytes(downloadPath, response.getOutputStream());
         } catch (Exception e) {
             log.error("Failed to download file", e);
-        }
-    }
-
-
-    /**
-     * Get excel column names and convert to csv
-     *
-     * @return
-     */
-    @PostMapping("/getExcelColumn")
-    public AjaxResult getExcelColumn(@RequestBody ExcelColumnReqVO excelColumnReqVO) {
-        String excelFile = excelColumnReqVO.getExcelFile();
-        excelFile = AniviaConfig.getProfile() + excelFile.replace(Constants.RESOURCE_PREFIX + "/", "");
-        excelFile = excelFile.replace("/", File.separator);
-        Integer startColumn = excelColumnReqVO.getStartColumn();
-        Integer startData = excelColumnReqVO.getStartData();
-        String fileName = UUID.randomUUID().toString().replace("-", "") + ".csv";
-        String prefixUrl = "DATAX".equals(excelColumnReqVO.getTaskType()) ? csv_dir : resourceUrl;
-        String csvFile = prefixUrl + "csv" + File.separator + fileName;
-        List<String> columnList = ExcelToCsvUtil.convertExcelToCsv(excelFile, csvFile, startColumn, startData);
-        if (columnList.size() > 0) {
-            if (!ExcelToCsvUtil.verifyColumn(columnList)) {
-                return AjaxResult.error("Column name format in attachment is incorrect, please check!");
-            }
-        }
-        if ("DATAX".equals(excelColumnReqVO.getTaskType())) {
-            return AjaxResult.success(ColumnRespVO.builder().csvFile(prefixUrl + "csv/" + fileName).columnList(columnList).build());
-        }
-        String hdfsPath = "/tmp/etl";
-        uploadHdfs(hdfsUrl, hdfsPath, csvFile, fileName);
-        return AjaxResult.success(ColumnRespVO.builder()
-                .csvFile(hdfsUrl + "/" + hdfsPath + "/" + fileName)
-                .columnList(columnList).build());
-    }
-
-    /**
-     * Get excel column names and convert to csv
-     *
-     * @return
-     */
-    @PostMapping("/getCsvColumn")
-    public AjaxResult getCsvColumn(@RequestBody CsvColumnReqVO csvColumnReqVO) {
-        String file = csvColumnReqVO.getFile();
-        file = AniviaConfig.getProfile() + file.replace(Constants.RESOURCE_PREFIX + "/", "");
-        file = file.replace("/", File.separator);
-        String fileName = UUID.randomUUID().toString().replace("-", "") + ".csv";
-        String prefixUrl = "DATAX".equals(csvColumnReqVO.getTaskType()) ? csv_dir : resourceUrl;
-        String csvFile = prefixUrl + "csv" + File.separator + fileName;
-        List<String> columnList = ExcelToCsvUtil.parseCsv(file, csvFile);
-        if (columnList.size() > 0) {
-            if (!ExcelToCsvUtil.verifyColumn(columnList)) {
-                return AjaxResult.error("Column name format in attachment is incorrect, please check!");
-            }
-        }
-        if ("DATAX".equals(csvColumnReqVO.getTaskType())) {
-            return AjaxResult.success(ColumnRespVO.builder().csvFile(prefixUrl + "csv/" + fileName).columnList(columnList).build());
-        }
-        String hdfsPath = "/tmp/etl";
-        uploadHdfs(hdfsUrl, hdfsPath, csvFile, fileName);
-        return AjaxResult.success(ColumnRespVO.builder()
-                .csvFile(hdfsUrl + "/" + hdfsPath + "/" + fileName)
-                .columnList(columnList).build());
-    }
-
-    /**
-     * Upload file to hdfs
-     *
-     * @param hdfsUrl  hdfs address
-     * @param pathStr  Upload path
-     * @param file     File path
-     * @param filename File name
-     */
-    public void uploadHdfs(String hdfsUrl, String pathStr, String file, String filename) {
-        pathStr = pathStr == null ? "" : pathStr;
-        pathStr = resolvePath(pathStr, filename);
-        // 1. Create Hadoop configuration object
-        Configuration conf = new Configuration();
-        conf.set("fs.defaultFS", hdfsUrl);
-        conf.set("dfs.client.use.datanode.hostname", "true");
-        // If only 1 DN, ensure replica count does not exceed node count
-        conf.set("dfs.replication", "1");
-        Path path = new Path(pathStr);
-        try (FileSystem fs = FileSystem.get(new URI(hdfsUrl), conf, "hadoop");
-             InputStream inputStream = new FileInputStream(file);
-             FSDataOutputStream outputStream = fs.create(path)) {
-            IOUtils.copy(inputStream, outputStream);
-        } catch (Exception e) {
-            e.printStackTrace();
         }
     }
 

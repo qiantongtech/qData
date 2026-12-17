@@ -24,53 +24,55 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <div class="pagecont-top">
+    <section class="pagecont-top">
       <h4 class="form-header h4">{{ td('sys.system.user.basicInfo') }}</h4>
-      <el-form class="btn-style" :model="form" >
-        <el-row>
-          <el-col :span="8" :offset="2">
+      <el-form :model="form" class="btn-style">
+        <el-row :gutter="20">
+          <el-col :xs="24" :sm="12">
             <el-form-item :label="td('sys.system.user.userNameLabel')" prop="nickName">
               <el-input v-model="form.nickName" disabled />
             </el-form-item>
           </el-col>
-          <el-col :span="8" :offset="2">
+          <el-col :xs="24" :sm="12">
             <el-form-item :label="td('sys.system.user.loginAccount')" prop="userName">
               <el-input v-model="form.userName" disabled />
             </el-form-item>
           </el-col>
         </el-row>
       </el-form>
-    </div>
+    </section>
 
-    <div class="pagecont-bottom">
-      <h4 class="form-header h4">{{ td('sys.system.user.roleInfo') }}</h4>
-      <el-table stripe height="500px" v-loading="loading" :row-key="getRowKey" @row-click="clickRow" ref="roleRef"
-        @selection-change="handleSelectionChange" :data="roles.slice((pageNum - 1) * pageSize, pageNum * pageSize)">
-        <el-table-column :label="td('common.display.index')" width="80" type="index" align="center">
-          <template #default="scope">
-            <span>{{ (pageNum - 1) * pageSize + scope.$index + 1 }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column type="selection" :reserve-selection="true" width="55"></el-table-column>
-        <el-table-column :label="td('sys.system.role.roleNo')" align="center" prop="roleId" />
-        <el-table-column :label="td('sys.system.role.roleName')" align="center" prop="roleName" />
-        <el-table-column :label="td('sys.system.role.permissionChar')" align="center" prop="roleKey" />
-        <el-table-column :label="td('common.texts.createdTime')" align="center" prop="createTime" width="180">
-          <template #default="scope">
-            <span>{{ parseTime(scope.row.createTime) }}</span>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <pagination v-show="total > 0" :total="total" v-model:page="pageNum" v-model:limit="pageSize" />
-
+    <section class="pagecont-bottom">
+      <qt-wrap
+        :config="{ fullContent: false, actions: { show: false } }"
+        :columns="columns"
+        :table-ref="roleRef"
+      >
+        <h4 class="form-header h4">{{ td('sys.system.user.roleInfo') }}</h4>
+        <qt-table
+          :columns="tableColumns"
+          stripe
+          height="500px"
+          :loading="loading"
+          :row-key="getRowKey"
+          @row-click="clickRow"
+          ref="roleRef"
+          @selection-change="handleSelectionChange"
+          :data="roles.slice((pageNum - 1) * pageSize, pageNum * pageSize)"
+          :refresh="() => (roles.slice((pageNum - 1) * pageSize, pageNum * pageSize))"
+          v-model:page="pageNum"
+          v-model:limit="pageSize"
+          :total="total"
+        >
+      </qt-table>
       <el-form label-width="100px">
         <div style="text-align: center; margin-left: -120px; margin-top: 30px">
           <el-button type="primary" @click="submitForm()">{{ td('common.button.confirm') }}</el-button>
           <el-button @click="close()">{{ td('common.button.return') }}</el-button>
         </div>
       </el-form>
-    </div>
+      </qt-wrap>
+    </section>
   </div>
 </template>
 
@@ -96,7 +98,7 @@ const form = ref({
 
 /** Click to select row data */
 function clickRow(row) {
-  proxy.$refs["roleRef"].toggleRowSelection(row);
+  proxy.$refs["roleRef"].elTableRef.toggleRowSelection(row);
 }
 
 /** Multiple selection box selected data */
@@ -111,7 +113,7 @@ function getRowKey(row) {
 
 /** close button */
 function close() {
-  const obj = { path: "/system/user" };
+  const obj = { path: "/sys/user" };
   proxy.$tab.closeOpenPage(obj);
 }
 
@@ -136,7 +138,7 @@ function submitForm() {
       nextTick(() => {
         roles.value.forEach((row) => {
           if (row.flag) {
-            proxy.$refs["roleRef"].toggleRowSelection(row);
+            proxy.$refs["roleRef"].elTableRef.toggleRowSelection(row);
           }
         });
       });
@@ -144,4 +146,48 @@ function submitForm() {
     });
   }
 })();
+
+// Table instances and pagination state for the shared list components.
+const roleRef = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableColumns = computed(() => reactive([
+  {
+    label: unref(td)('common.display.index'),
+    width: 80,
+    type: "index",
+    align: "center",
+    index: (index) => ((unref(pageNum) - 1) * unref(pageSize) + index + 1),
+    minWidth: 80,
+  },
+  {
+    type: "selection",
+    reserveSelection: true,
+    width: 55,
+    minWidth: 55,
+  },
+  {
+    label: unref(td)('sys.system.role.roleNo'),
+    align: "center",
+    prop: "roleId",
+  },
+  {
+    label: unref(td)('sys.system.role.roleName'),
+    align: "center",
+    prop: "roleName",
+  },
+  {
+    label: unref(td)('sys.system.role.permissionChar'),
+    align: "center",
+    prop: "roleKey",
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 180,
+    date: "{y}-{m}-{d} {h}:{i}:{s}",
+    minWidth: 180,
+  }
+]));
 </script>

@@ -24,87 +24,38 @@
 
 <template>
   <div class="app-container">
-    <div class="pagecont-top" style="padding-bottom: 15px">
-      <div class="infotop">
-        <div class="infotop-title mb15">
-          {{ form.name || "-" }}
-        </div>
-        <el-row :gutter="2">
-          <el-col :span="8">
-            <div class="infotop-row border-top">
-              <div class="infotop-row-lable">{{ td('common.texts.number') }}</div>
-              <div class="infotop-row-value">
-                {{ form.id || "-" }}
-              </div>
-            </div>
-          </el-col>
-          <el-col :span="8">
-            <div class="infotop-row border-top">
-              <div class="infotop-row-lable">{{ td('dp.dataElem.nameEn') }}</div>
-              <div class="infotop-row-value">
-                {{ form.engName || "-" }}
-              </div>
-            </div>
-          </el-col>
-          <!-- <el-col :span="8">
-            <div class="infotop-row border-top">
-              <div class="infotop-row-lable">Chinese name</div>
-              <div class="infotop-row-value">
-                {{ form.name || "-" }}
-              </div>
-            </div>
-          </el-col> -->
-          <el-col :span="24" style="margin: 2px 0;">
-            <div class="infotop-row border-top">
-              <div class="infotop-row-lable">{{ td('common.texts.description') }}</div>
-              <div class="infotop-row-value">
-                {{ form.description || "-" }}
-              </div>
-            </div>
-          </el-col>
-          <el-col :span="8">
-            <div class="infotop-row border-top">
-              <div class="infotop-row-lable">{{ td('dp.dataElem.catCode') }}</div>
-              <div class="infotop-row-value">
-                {{ form.catName || "-" }}
-              </div>
-            </div>
-          </el-col>
-          <el-col :span="8">
-            <div class="infotop-row border-top">
-              <div class="infotop-row-lable">{{ td('dp.dataElem.columnType') }}</div>
-              <div class="infotop-row-value">
-                <dict-tag :options="column_type" :value="form.columnType" />
-              </div>
-            </div>
-          </el-col>
-          <el-col :span="8">
-            <div class="infotop-row border-top">
-              <div class="infotop-row-lable">{{ td('common.texts.status') }}</div>
-              <div class="infotop-row-value">
-                <dict-tag :options="sys_disable" :value="form.status" />
-              </div>
-            </div>
-          </el-col>
-
-        </el-row>
-      </div>
-    </div>
-    <!-- Tab section -->
+    <qt-detail-info
+      :show="showSearch"
+      :data="form"
+      :header="{
+        className: 'clearfixs',
+        nameKey: 'name',
+        statusKey: 'status',
+        statusOptions: sys_disable,
+      }"
+      :items="detailItems"
+    />
+    <!-- 标签页部分 -->
     <div class="pagecont-bottom">
       <el-tabs v-model="activeName" class="demo-tabs" @tab-click="handleClick">
-        <el-tab-pane :label="td('dp.dataElem.detail.cleanRule')" name="1" lazy>
-          <cleanRule :dataElemId="dataElemId" dataType="2" />
-        </el-tab-pane>
-        <el-tab-pane :label="td('dp.dataElem.detail.auditRule')" name="2" lazy>
-          <auditRule :dataElemId="dataElemId" dataType="1" />
-        </el-tab-pane>
-        <el-tab-pane :label="td('dp.dataElem.detail.relationInfo')" name="3" lazy>
+        <qt-tab-pane label="关联逻辑模型" name="0" lazy :tip="{content:'引用了该数据元的所有逻辑模型'}">
+          <logical-model-list
+            query-type="dataElem"
+            :query-value="dataElemId"
+            :show-unbind="false"
+          />
+        </qt-tab-pane>
+        <qt-tab-pane label="关联资产" name="3" lazy :tip="{content:'查看引用了该数据元的所有资产'}">
           <asset />
-        </el-tab-pane>
-        <el-tab-pane :label="td('dp.dataElem.detail.detailInfo')" name="5" lazy>
+        </qt-tab-pane>
+        <qt-tab-pane label="关联清洗规则" name="1" lazy :tip="{content:'查看和管理该数据元相关的数据清洗规则，如“数值边界调整”、“空值填充”等，用于提升数据质量'}">
+          <cleanRule :dataElemId="dataElemId" dataType="2" />
+        </qt-tab-pane>
+        <qt-tab-pane label="关联稽查规则" name="2" lazy :tip="{content:'查看该数据元参与的数据质量稽查规则，如“必填性检查”、“格式校验”等，确保数据一致性'}">
+          <auditRule :dataElemId="dataElemId" dataType="1" />
+        </qt-tab-pane>
+        <el-tab-pane label="详细信息" name="5" lazy>
           <info :daDiscoveryTaskDetail="form" />
-
         </el-tab-pane>
       </el-tabs>
     </div>
@@ -112,63 +63,55 @@
 </template>
 
 <script setup name="dataElemDetailDialog">
-import useDefaultLang from "@/composables/useDefaultLang"
-import { onMounted } from "vue";
-
-const { proxy } = getCurrentInstance();
-
+import { useRoute } from "vue-router";
 import { getDpDataElem } from "@/api/dp/dataElem/dataElem";
-
 import cleanRule from "@/views/dp/dataElem/detail/column/cleanRule";
 import auditRule from "@/views/dp/dataElem/detail/column/auditRule";
 import asset from "@/views/dp/dataElem/detail/components/asset.vue";
 import info from "@/views/dp/dataElem/detail/column/info.vue";
-import { useRoute } from "vue-router";
+import logicalModelList from "@/views/dp/document/detail/model.vue";
+const { proxy } = getCurrentInstance();
 
-const { td } = useDefaultLang();
-const { column_type, sys_disable, dp_data_elem_code_type } = proxy.useDict(
-  "column_type",
+const { sys_disable, dp_data_elem_code_type } = proxy.useDict(
   "sys_disable",
   "dp_data_elem_code_type"
 );
-
-const dpDataElemRuleRelList = ref([]);
-
 const data = reactive({
   form: {},
-  activeName: "1",
+  activeName: "0", // 默认选中"关联逻辑模型"tab
 });
 const { form, activeName } = toRefs(data);
 const dataElemId = ref("");
 const route = useRoute();
 dataElemId.value = route.query.id;
-
-/** Detail button operation */
-function getDetail() {
-  const id = dataElemId.value;
-  if (!id) return;
-  getDpDataElem(id).then((response) => {
+const detailItems = computed(() => [
+  {
+    label: "英文名称",
+    key: "engName",
+  },
+  {
+    label: "标准数据元类目",
+    key: "catName",
+  },
+  {
+    label: "类型",
+    key: "type",
+    dictOptions: dp_data_elem_code_type.value,
+  },
+]);
+// 监听 id 变化
+watch(
+  () => route.query.id,
+  (newId) => {
+    getDetail(newId);
+  },
+  { immediate: true }
+);
+/** 详情按钮操作 */
+function getDetail(newId) {
+  if (!newId) return;
+  getDpDataElem(newId).then((response) => {
     form.value = response.data;
   });
 }
-
-// Get data when page loads
-onMounted(() => {
-  getDetail();
-});
-
-// Return to list page
-function goBack() {
-  router.go(-1);
-}
 </script>
-
-<style scoped lang="scss">
-.app-container {
-  margin: 15px 15px 0px 15px;
-
-  .pagecont-bottom {
-    min-height: calc(100vh - 345px) !important;
-  }
-}
-</style>

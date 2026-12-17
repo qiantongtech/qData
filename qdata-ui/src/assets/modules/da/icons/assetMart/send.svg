@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="14px" height="14px" viewBox="0 0 14 14" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>send-plane-line (2)备份</title>
+    <defs>
+        <path d="M0,0 L1825,0 L1825,1359 L0,1359 L0,0 Z" id="path-1"></path>
+    </defs>
+    <g id="后台管理系统" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="数据资产切图、" transform="translate(-948, -413)" xlink:href="#path-1">
+            <g id="编组" transform="translate(948, 413)">
+                <polygon id="路径" points="0 0 14 0 14 14 0 14"></polygon>
+                <path d="M12.6739083,1.72488167 L9.49281667,12.8585333 C9.40479167,13.1667667 9.21544167,13.1807667 9.07450833,12.8990167 L6.41666667,7.58333333 L1.12169167,5.46536083 C0.824378333,5.34643667 0.828059167,5.16846167 1.14155417,5.06396333 L12.2752,1.35275583 C12.5834333,1.24999583 12.7602417,1.42255167 12.6739083,1.72488167 Z M11.103925,2.97294083 L3.97378917,5.3496625 L7.2618,6.664875 L9.03554167,10.2123 L11.103925,2.97294083 Z" id="形状" fill="#3071EF" fill-rule="nonzero"></path>
+            </g>
+        </g>
+    </g>
+</svg>

@@ -260,6 +260,7 @@ export default {
       contact: '担当者',
       contactNumber: '連絡先番号',
       caseConvention: '命名の大文字小文字規則',
+      belongInfo: '所属情報',
       contactInfo: '連絡先情報'
     }
   },
@@ -456,7 +457,7 @@ export default {
     provincialStandard: '地方標準',
     groupStandard: '団体標準',
     standard: '標準',
-    logicalModel: '論理モデル',
+    logicalModel: '関連論理モデル',
     dataElement: 'データ要素',
     codeTable: 'コードテーブル',
     detailInfo: '詳細情報',

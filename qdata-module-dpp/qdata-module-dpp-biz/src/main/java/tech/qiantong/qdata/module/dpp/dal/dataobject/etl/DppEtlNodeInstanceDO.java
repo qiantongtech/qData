@@ -53,7 +53,7 @@ public class DppEtlNodeInstanceDO extends BaseEntity {
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** Task type; 1: Offline task 2: Real-time task 3: Data development task 4: Job task */
+    /** Task type; 1: Offline task 2: Real-time task 3: Data development task 4: Job task 5：整库同步 */
     private String taskType;
 
     /** Node instance name */
@@ -148,16 +148,4 @@ public class DppEtlNodeInstanceDO extends BaseEntity {
      */
     @TableField(exist = false)
     private String commandType;
-
-    /** Semantic execution status used by the instance page. */
-    @TableField(exist = false)
-    private String currentStatus;
-
-    /** Human-readable execution status name. */
-    @TableField(exist = false)
-    private String currentStatusName;
-
-    /** Formatted running duration. */
-    @TableField(exist = false)
-    private String duration;
 }

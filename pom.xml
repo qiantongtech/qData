@@ -13,7 +13,7 @@
     <description>qData Open Source Edition</description>
 
     <properties>
-        <qdata.version>1.6.11</qdata.version>
+        <qdata.version>2.0.0</qdata.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <java.version>1.8</java.version>
@@ -24,7 +24,7 @@
         <bitwalker.version>1.21</bitwalker.version>
         <swagger.version>3.0.0</swagger.version>
         <kaptcha.version>2.3.3</kaptcha.version>
-        <pagehelper.boot.version>1.4.7</pagehelper.boot.version>
+        <pagehelper.boot.version>2.1.1</pagehelper.boot.version>
         <fastjson.version>2.0.43</fastjson.version>
         <oshi.version>6.6.1</oshi.version>
         <commons.io.version>2.13.0</commons.io.version>
@@ -197,6 +197,12 @@
                 <version>${qdata.version}</version>
             </dependency>
 
+            <dependency>
+                <groupId>tech.qiantong</groupId>
+                <artifactId>qdata-neo4j</artifactId>
+                <version>${qdata.version}</version>
+            </dependency>
+
         </dependencies>
     </dependencyManagement>
 
@@ -209,13 +215,14 @@
         <module>qdata-module-dpp</module>
         <module>qdata-module-da</module>
         <module>qdata-module-ds</module>
+        <module>qdata-api-seatunnel</module>
         <module>qdata-api-ds</module>
-        <module>qdata-executor-etl</module>
         <module>qdata-service-quality</module>
         <module>qdata-module-dm</module>
         <module>qdata-module-ai</module>
         <module>qdata-module-mc</module>
         <module>qdata-module-dg</module>
+        <module>qdata-module-mdm</module>
     </modules>
     <packaging>pom</packaging>
 

@@ -23,63 +23,40 @@
 -->
 
 <template>
-    <div class="justify-between mb15">
-        <el-row :gutter="10" class="btn-style">
-            <el-col :span="1.5">
-                <el-button type="primary" plain icon="Plus">{{ t('common.button.add') }}</el-button>
-            </el-col>
-            <el-col :span="1.5">
-                <el-button type="info" plain icon="Sort" @click="toggleExpandAll"
-                    >{{ t('common.button.un_fold') }}</el-button
-                >
-            </el-col>
-        </el-row>
-        <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
-    </div>
-
-    <el-table
+    <qt-wrap
+      :columns="tableColumns"
+      :table-ref="sharedTableRef1"
+      v-model:show-search="showSearch"
+      :config="{ fullContent: false, actions: { table: { columns: false } } }"
+    >
+      <template #actions-data>
+        <el-button type="primary" plain icon="Plus">{{ t('common.button.add') }}</el-button>
+        <el-button
+          type="info"
+          plain
+          icon="Sort"
+          @click="toggleExpandAll"
+        >{{ t('common.button.un_fold') }}</el-button>
+      </template>
+      <qt-table
+        :columns="tableColumns"
+        ref="sharedTableRef1"
         height="60vh"
         v-if="refreshTable"
-        v-loading="loading"
+        :loading="loading"
         :data="detailsList"
         row-key="id"
         :default-expand-all="isExpandAll"
         :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
-    >
-        <el-table-column label="ID" align="center" prop="parentId">
-            <template #default="scope">
-                {{ scope.row.id || '-' }}
-            </template>
-        </el-table-column>
-        <el-table-column label="标题" prop="title" />
-        <el-table-column label="内容" align="center" prop="content">
-            <template #default="scope">
-                {{ scope.row.content || '-' }}
-            </template>
-        </el-table-column>
-        <el-table-column :label="t('common.texts.createdBy')" align="center" prop="createBy">
-            <template #default="scope">
-                {{ scope.row.createBy || '-' }}
-            </template>
-        </el-table-column>
-        <el-table-column :label="t('common.texts.createdTime')" align="center" prop="createTime" width="180">
-            <template #default="scope">
-                <span>{{ parseTime(scope.row.createTime, '{y}-{m}-{d}') }}</span>
-            </template>
-        </el-table-column>
-        <el-table-column :label="t('common.texts.remark')" align="center" prop="remark">
-            <template #default="scope">
-                {{ scope.row.remark || '-' }}
-            </template>
-        </el-table-column>
-        <el-table-column :label="t('common.texts.operation')" align="center" class-name="small-padding fixed-width">
-            <template #default="scope">
-                <el-button link type="primary" icon="Edit">{{ t('common.button.update') }}</el-button>
-                <el-button link type="primary" icon="Plus">{{ t('common.button.add') }}</el-button>
-                <el-button link type="danger" icon="Delete">{{ t('common.button.delete') }}</el-button>
-            </template>
-        </el-table-column>
-    </el-table>
+        :refresh="getList"
+      >
+        <template #actions="scope">
+            <el-button link type="primary" icon="Edit">{{ t('common.button.update') }}</el-button>
+            <el-button link type="primary" icon="Plus">{{ t('common.button.add') }}</el-button>
+            <el-button link type="danger" icon="Delete">{{ t('common.button.delete') }}</el-button>
+        </template>
+      </qt-table>
+    </qt-wrap>
     <!-- Add or modify details dialog box -->
 </template>
 
@@ -240,4 +217,58 @@ const { proxy } = getCurrentInstance();
     }
 
     getList();
+
+// Table instances and pagination state for the shared list components.
+const sharedTableRef1 = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
+
+const tableColumns = computed(() => reactive([
+  {
+    label: "ID",
+    align: "center",
+    prop: "id",
+    formatter: formatTableCell,
+  },
+  {
+    label: "标题",
+    prop: "title",
+  },
+  {
+    label: "内容",
+    align: "center",
+    prop: "content",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(t)('common.texts.createdBy'),
+    align: "center",
+    prop: "createBy",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(t)('common.texts.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 180,
+    date: "{y}-{m}-{d}",
+    minWidth: 180,
+  },
+  {
+    label: unref(t)('common.texts.remark'),
+    align: "center",
+    prop: "remark",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(t)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    slot: "actions",
+  }
+]));
 </script>

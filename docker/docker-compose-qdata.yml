@@ -25,7 +25,7 @@ version: "3.8"
 services:
   # qData backend service
   qdata-api:
-    image: ${QDATA_HUB}/qdata-server-ce:${QDATA_TAG}
+    image: ${HUB}/qdata-server-ce:${TAG}
     restart: always
     profiles: [ "all", "light" ]
     env_file: .env
@@ -38,11 +38,8 @@ services:
       - ./qdata-server/logs:/usr/app/jar/logs
       - ./qdata-server/upload:/usr/app/jar/upload
       - ./qdata-server/application-prod.yml:/usr/app/jar/application-prod.yml
-      - ./qdata-server/datax:/usr/app/jar/datax
     depends_on:
       redis:
-        condition: service_healthy
-      rabbitmq:
         condition: service_healthy
       dm8:
         condition: service_healthy
@@ -51,7 +48,7 @@ services:
 
   # qData quality service
   qdata-service-quality:
-    image: ${QDATA_HUB}/qdata-service-quality-ce:${QDATA_TAG}
+    image: ${HUB}/qdata-service-quality-ce:${TAG}
     restart: always
     profiles: [ "all", "light" ]
     env_file: .env
@@ -67,11 +64,7 @@ services:
     depends_on:
       redis:
         condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
       dm8:
-        condition: service_healthy
-      mongodb:
         condition: service_healthy
     networks:
       - qdatanet
@@ -79,7 +72,7 @@ services:
   # qData AI service
   qdata-service-ai:
     privileged: true
-    image: ${QDATA_HUB}/qdata-service-ai-ce:${QDATA_TAG}
+    image: ${HUB}/qdata-service-ai-ce:${TAG}
     restart: always
     profiles: [ "all", "light" ]
     env_file: .env
@@ -93,8 +86,6 @@ services:
       - ./qdata-service-ai/application-prod.yml:/usr/app/jar/application-prod.yml
     depends_on:
       redis:
-        condition: service_healthy
-      rabbitmq:
         condition: service_healthy
       dm8:
         condition: service_healthy

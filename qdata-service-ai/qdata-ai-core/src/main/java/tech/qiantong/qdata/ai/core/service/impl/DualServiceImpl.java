@@ -27,6 +27,7 @@ package tech.qiantong.qdata.ai.core.service.impl;
 import org.springframework.stereotype.Service;
 import tech.qiantong.qdata.api.ds.api.base.DsStatusRespDTO;
 import tech.qiantong.qdata.api.ds.api.etl.*;
+import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessInstance;
 import tech.qiantong.qdata.api.ds.api.service.etl.IDsEtlExecutorService;
 import tech.qiantong.qdata.api.ds.api.service.etl.IDsEtlNodeService;
 import tech.qiantong.qdata.api.ds.api.service.etl.IDsEtlSchedulerService;
@@ -50,13 +51,11 @@ import tech.qiantong.qdata.module.dp.api.model.dto.DpModelColumnRespDTO;
 import tech.qiantong.qdata.module.dp.api.model.dto.DpModelRespDTO;
 import tech.qiantong.qdata.module.dp.api.service.dataElem.IDataElemRuleRelService;
 import tech.qiantong.qdata.module.dp.api.service.model.IDpModelApiService;
-import tech.qiantong.qdata.module.dpp.api.etl.dto.DppEtlTaskInstanceRespDTO;
+import tech.qiantong.qdata.module.dpp.api.etl.dto.*;
 import tech.qiantong.qdata.module.dpp.api.service.etl.DppEtlTaskInstanceService;
 import tech.qiantong.qdata.module.dpp.api.service.etl.DppEtlTaskService;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 /**
  * <P>
@@ -114,6 +113,11 @@ public class DualServiceImpl implements IDsEtlExecutorService, IDsEtlNodeService
     }
 
     @Override
+    public int getDatabaseSyncVersion(String projectCode, String taskCode, String nodeCode, int nodeVersion) {
+        return 0;
+    }
+
+    @Override
     public DsStatusRespDTO releaseTask(String s, String s1, String s2) {
         return null;
     }
@@ -129,12 +133,27 @@ public class DualServiceImpl implements IDsEtlExecutorService, IDsEtlNodeService
     }
 
     @Override
+    public ProcessInstance getProcessInstanceById(String projectCode, Long processInstanceId) {
+        return null;
+    }
+
+    @Override
+    public String getSeaTunnelWorkerLog(String projectCode, Long processInstanceId) {
+        return "";
+    }
+
+    @Override
     public DsTaskSaveRespDTO batchCopy(String s, String s1) {
         return null;
     }
 
     @Override
     public Long getProjectIdByProjectCode(String s) {
+        return null;
+    }
+
+    @Override
+    public AttProjectRespDTO getProjectByProjectCode(String projectCode) {
         return null;
     }
 
@@ -214,6 +233,11 @@ public class DualServiceImpl implements IDsEtlExecutorService, IDsEtlNodeService
     }
 
     @Override
+    public boolean hasTasksInProject(Long projectId) {
+        return false;
+    }
+
+    @Override
     public int checkTaskIdInDatasource(List<Long> list, List<Long> list1) {
         return 0;
     }
@@ -224,12 +248,42 @@ public class DualServiceImpl implements IDsEtlExecutorService, IDsEtlNodeService
     }
 
     @Override
-    public long getCountByCatCode(String s, List<String> list) {
-        return 0;
+    public PageResult<DppEtlTaskRespDTO> getDppEtlTaskPage(DppEtlTaskReqDTO pageReqVO) {
+        return null;
+    }
+
+    @Override
+    public PageResult<DppEtlNodeInstanceRespDTO> getDppEtlNodeInstancePage(DppEtlNodeInstanceReqDTO pageReqVO) {
+        return null;
+    }
+
+    @Override
+    public List<Map<String, Object>> getTaskCategoryStatistics() {
+        return Collections.emptyList();
+    }
+
+    @Override
+    public List<Map<String, Object>> statisticsByType() {
+        return Collections.emptyList();
+    }
+
+    @Override
+    public Long getCountByCatCode(String s, List<String> list) {
+        return null;
+    }
+
+    @Override
+    public Map<String, Long> getCountByCatCodes(List<String> catCodeList, List<String> listType) {
+        return Collections.emptyMap();
     }
 
     @Override
     public long getCountByCatId(Long aLong, List<String> list) {
+        return 0;
+    }
+
+    @Override
+    public int updateCatCode(String oldCatCode, String newCatCode, List<String> listType) {
         return 0;
     }
 

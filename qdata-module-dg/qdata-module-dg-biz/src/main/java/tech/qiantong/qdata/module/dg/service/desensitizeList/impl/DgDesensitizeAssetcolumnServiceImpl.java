@@ -24,31 +24,32 @@
 
 package tech.qiantong.qdata.module.dg.service.desensitizeList.impl;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-
-import tech.qiantong.qdata.common.exception.ServiceException;
-import tech.qiantong.qdata.common.utils.MessageUtils;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import lombok.extern.slf4j.Slf4j;
-import javax.annotation.Resource;
-import tech.qiantong.qdata.common.core.page.PageResult;
-import tech.qiantong.qdata.common.utils.StringUtils;
-import tech.qiantong.qdata.common.utils.object.BeanUtils;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.common.exception.ServiceException;
+import tech.qiantong.qdata.common.utils.MessageUtils;
+import tech.qiantong.qdata.common.utils.StringUtils;
+import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import tech.qiantong.qdata.module.dg.controller.admin.desensitizeList.vo.DgDesensitizeAssetcolumnPageReqVO;
 import tech.qiantong.qdata.module.dg.controller.admin.desensitizeList.vo.DgDesensitizeAssetcolumnRespVO;
 import tech.qiantong.qdata.module.dg.controller.admin.desensitizeList.vo.DgDesensitizeAssetcolumnSaveReqVO;
 import tech.qiantong.qdata.module.dg.dal.dataobject.desensitizeList.DgDesensitizeAssetcolumnDO;
-import tech.qiantong.qdata.module.dg.dal.dataobject.whitelist.DgDesensitizeUserRelDO;
 import tech.qiantong.qdata.module.dg.dal.mapper.desensitizeList.DgDesensitizeAssetcolumnMapper;
 import tech.qiantong.qdata.module.dg.service.desensitizeList.IDgDesensitizeAssetcolumnService;
+
+import javax.annotation.Resource;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
 /**
  * Desensitize List Relationship Service Business Layer Processing
  *
@@ -95,8 +96,21 @@ public class DgDesensitizeAssetcolumnServiceImpl  extends ServiceImpl<DgDesensit
 
     @Override
     public DgDesensitizeAssetcolumnDO getDgDesensitizeAssetcolumnByAid(Long assetcolumnId) {
-        // Query by assetcolumnId
-        return dgDesensitizeAssetcolumnMapper.selectOne( new LambdaQueryWrapper<DgDesensitizeAssetcolumnDO>().eq(DgDesensitizeAssetcolumnDO::getAssetcolumnId, assetcolumnId));
+        List<DgDesensitizeAssetcolumnDO> bindings = dgDesensitizeAssetcolumnMapper.selectList(
+                new LambdaQueryWrapper<DgDesensitizeAssetcolumnDO>()
+                        .eq(DgDesensitizeAssetcolumnDO::getAssetcolumnId, assetcolumnId)
+                        .orderByAsc(DgDesensitizeAssetcolumnDO::getId));
+        if (bindings.isEmpty()) {
+            return null;
+        }
+
+        DgDesensitizeAssetcolumnDO binding = bindings.get(0);
+        boolean conflictingCategories = bindings.stream()
+                .anyMatch(other -> !Objects.equals(binding.getDataCategoryId(), other.getDataCategoryId()));
+        if (conflictingCategories) {
+            throw new ServiceException("资产字段 " + assetcolumnId + " 绑定了多个数据分类，请检查脱敏配置");
+        }
+        return binding;
     }
 
     @Override
@@ -202,7 +216,7 @@ public class DgDesensitizeAssetcolumnServiceImpl  extends ServiceImpl<DgDesensit
 
     @Override
     public DgDesensitizeAssetcolumnDO getByassetcolumnId(Long assetcolumnId) {
-            return dgDesensitizeAssetcolumnMapper.selectOne( new LambdaQueryWrapper<DgDesensitizeAssetcolumnDO>().eq(DgDesensitizeAssetcolumnDO::getAssetcolumnId, assetcolumnId));
+        return getDgDesensitizeAssetcolumnByAid(assetcolumnId);
     }
 
     @Override

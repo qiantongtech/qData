@@ -28,6 +28,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
+
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -35,7 +36,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.common.exception.ServiceException;
-import tech.qiantong.qdata.common.utils.MessageUtils;
 import tech.qiantong.qdata.common.utils.DateUtils;
 import tech.qiantong.qdata.common.utils.StringUtils;
 import tech.qiantong.qdata.common.utils.object.BeanUtils;
@@ -55,6 +55,7 @@ import tech.qiantong.qdata.module.dpp.service.etl.IDppEvaluateLogService;
 import tech.qiantong.qdata.module.dpp.service.etl.IDppQualityLogService;
 import tech.qiantong.qdata.module.system.api.message.dto.MessageSaveReqDTO;
 import tech.qiantong.qdata.module.system.service.ISysMessageService;
+import tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig;
 
 import static tech.qiantong.qdata.common.utils.DateUtils.YYYY_MM_DD_HH_MM_SS;
 
@@ -68,7 +69,7 @@ import static tech.qiantong.qdata.common.utils.DateUtils.YYYY_MM_DD_HH_MM_SS;
 @Service
 @Transactional(rollbackFor = Exception.class)
 @RequiredArgsConstructor
-public class DppQualityLogServiceImpl  extends ServiceImpl<DppQualityLogMapper,DppQualityLogDO> implements IDppQualityLogService {
+public class DppQualityLogServiceImpl extends ServiceImpl<DppQualityLogMapper, DppQualityLogDO> implements IDppQualityLogService {
     private final DppQualityLogMapper dppQualityLogMapper;
     private final DppQualityTaskMapper qualityTaskMapper;
     private final IDppEvaluateLogService dppEvaluateLogService;
@@ -77,7 +78,7 @@ public class DppQualityLogServiceImpl  extends ServiceImpl<DppQualityLogMapper,D
     @Override
     public PageResult<DppQualityLogDO> getDppQualityLogPage(DppQualityLogPageReqVO pageReqVO) {
         PageResult<DppQualityLogDO> dppQualityLogDOPageResult = dppQualityLogMapper.selectPage(pageReqVO);
-        List<DppQualityLogDO> rows = (List<DppQualityLogDO>)dppQualityLogDOPageResult.getRows();
+        List<DppQualityLogDO> rows = (List<DppQualityLogDO>) dppQualityLogDOPageResult.getRows();
         List<DppQualityLogDO> dppQualityLogDOS = new ArrayList<>();
         for (DppQualityLogDO row : rows) {
             Map<String, Object> map = dppEvaluateLogService.sumTotalAndProblemTotalByTaskLogId(String.valueOf(row.getId()));
@@ -92,6 +93,9 @@ public class DppQualityLogServiceImpl  extends ServiceImpl<DppQualityLogMapper,D
                 score = BigDecimal.valueOf(total - problemTotal)
                         .multiply(BigDecimal.valueOf(100))
                         .divide(BigDecimal.valueOf(total), 2, RoundingMode.HALF_UP);
+            } else {
+                //总数如果为0是分数需要为100
+                score = BigDecimal.valueOf(100);
             }
 
             // Set score and problem count
@@ -118,6 +122,7 @@ public class DppQualityLogServiceImpl  extends ServiceImpl<DppQualityLogMapper,D
         DppQualityLogDO updateObj = BeanUtils.toBean(updateReqVO, DppQualityLogDO.class);
         return dppQualityLogMapper.updateById(updateObj);
     }
+
     @Override
     public int removeDppQualityLog(Collection<Long> idList) {
         // Batch delete data quality log
@@ -175,7 +180,7 @@ public class DppQualityLogServiceImpl  extends ServiceImpl<DppQualityLogMapper,D
     @Override
     public String importDppQualityLog(List<DppQualityLogRespVO> importExcelList, boolean isUpdateSupport, String operName) {
         if (StringUtils.isNull(importExcelList) || importExcelList.size() == 0) {
-            throw new ServiceException("dpp.error.import.empty", "Import data cannot be empty!");
+            throw new ServiceException("导入数据不能为空！");
         }
 
         int successNum = 0;
@@ -193,17 +198,14 @@ public class DppQualityLogServiceImpl  extends ServiceImpl<DppQualityLogMapper,D
                         if (existingDppQualityLog != null) {
                             dppQualityLogMapper.updateById(dppQualityLogDO);
                             successNum++;
-                            successMessages.add(MessageUtils.messageWithFallback("dpp.import.update.success",
-                                    "Data update successful, ID {0} {1} record.", dppQualityLogId, MessageUtils.messageWithFallback("dpp.entity.quality.log", "Data quality log")));
+                            successMessages.add("数据更新成功，ID为 " + dppQualityLogId + " 的数据质量日志记录。");
                         } else {
                             failureNum++;
-                            failureMessages.add(MessageUtils.messageWithFallback("dpp.import.update.fail",
-                                    "Data update failed, ID {0} {1} record does not exist.", dppQualityLogId, MessageUtils.messageWithFallback("dpp.entity.quality.log", "Data quality log")));
+                            failureMessages.add("数据更新失败，ID为 " + dppQualityLogId + " 的数据质量日志记录不存在。");
                         }
                     } else {
                         failureNum++;
-                        failureMessages.add(MessageUtils.messageWithFallback("dpp.import.update.id.missing",
-                                "Data update failed, record ID does not exist."));
+                        failureMessages.add("数据更新失败，某条记录的ID不存在。");
                     }
                 } else {
                     QueryWrapper<DppQualityLogDO> queryWrapper = new QueryWrapper<>();
@@ -212,32 +214,26 @@ public class DppQualityLogServiceImpl  extends ServiceImpl<DppQualityLogMapper,D
                     if (existingDppQualityLog == null) {
                         dppQualityLogMapper.insert(dppQualityLogDO);
                         successNum++;
-                        successMessages.add(MessageUtils.messageWithFallback("dpp.import.insert.success",
-                                "Data insert successful, ID {0} {1} record.", dppQualityLogId, MessageUtils.messageWithFallback("dpp.entity.quality.log", "Data quality log")));
+                        successMessages.add("数据插入成功，ID为 " + dppQualityLogId + " 的数据质量日志记录。");
                     } else {
                         failureNum++;
-                        failureMessages.add(MessageUtils.messageWithFallback("dpp.import.insert.fail",
-                                "Data insert failed, ID {0} {1} record already exists.", dppQualityLogId, MessageUtils.messageWithFallback("dpp.entity.quality.log", "Data quality log")));
+                        failureMessages.add("数据插入失败，ID为 " + dppQualityLogId + " 的数据质量日志记录已存在。");
                     }
                 }
             } catch (Exception e) {
                 failureNum++;
-                String errorMsg = MessageUtils.messageWithFallback("dpp.import.error.detail",
-                "Data import failed, error: {0}", e.getMessage());
+                String errorMsg = "数据导入失败，错误信息：" + e.getMessage();
                 failureMessages.add(errorMsg);
                 log.error(errorMsg, e);
             }
         }
         StringBuilder resultMsg = new StringBuilder();
         if (failureNum > 0) {
-            String failureDetails = String.join("<br/>", failureMessages);
-            resultMsg.append(MessageUtils.messageWithFallback("dpp.import.result.fail",
-                    "Import failed! {0} records have incorrect format, errors:<br/>{1}",
-                    failureNum, failureDetails));
-            throw new ServiceException("dpp.error.import.fail", resultMsg.toString(), resultMsg.toString());
+            resultMsg.append("很抱歉，导入失败！共 ").append(failureNum).append(" 条数据格式不正确，错误如下：");
+            resultMsg.append("<br/>").append(String.join("<br/>", failureMessages));
+            throw new ServiceException(resultMsg.toString());
         } else {
-            resultMsg.append(MessageUtils.messageWithFallback("dpp.import.result.success",
-                    "Congratulations! All data imported! Total: {0} records.", successNum));
+            resultMsg.append("恭喜您，数据已全部导入成功！共 ").append(successNum).append(" 条。");
         }
         return resultMsg.toString();
     }
@@ -246,6 +242,9 @@ public class DppQualityLogServiceImpl  extends ServiceImpl<DppQualityLogMapper,D
     public void sendMessage(Long id) {
         DppQualityLogDO dppQualityLogDO = dppQualityLogMapper.selectById(id);
         DppQualityTaskDO dppQualityTaskDO = qualityTaskMapper.selectById(dppQualityLogDO.getQualityId());
+        if (dppQualityTaskDO == null) {
+            return;
+        }
         Map<String, Object> map = dppEvaluateLogService.sumTotalAndProblemTotalByTaskLogId(String.valueOf(dppQualityLogDO.getId()));
         // Get total and problem count (ensure null safety)
         Long total = map.get("total") == null ? 0L : (Long) map.get("total");
@@ -257,15 +256,23 @@ public class DppQualityLogServiceImpl  extends ServiceImpl<DppQualityLogMapper,D
             score = BigDecimal.valueOf(total - problemTotal)
                     .multiply(BigDecimal.valueOf(100))
                     .divide(BigDecimal.valueOf(total), 2, RoundingMode.HALF_UP);
+        } else {
+            //总数如果为0是分数需要为100
+            score = BigDecimal.valueOf(100);
         }
         MessageSaveReqDTO messageSaveReqDTO = new MessageSaveReqDTO();
         messageSaveReqDTO.setReceiverId(Long.valueOf(dppQualityTaskDO.getContactId()));
         HashMap<String, Object> messageMeta = new HashMap<>();
         messageMeta.put("taskName", dppQualityTaskDO.getTaskName());
-        messageMeta.put("executionTime", DateUtils.parseDateToStr(YYYY_MM_DD_HH_MM_SS,dppQualityLogDO.getEndTime()));
+        messageMeta.put("executionTime", DateUtils.parseDateToStr(YYYY_MM_DD_HH_MM_SS, dppQualityLogDO.getEndTime()));
         messageMeta.put("qualityScore", score);
         messageMeta.put("totalNumber", total);
         messageMeta.put("errorNumber", problemTotal);
         messageService.send(7L, messageSaveReqDTO, messageMeta);
+    }
+
+    @Override
+    public List<Map<String, Object>> selectDailyAggByQualityIdWithRange(String s, String startStr, String endStr) {
+        return dppQualityLogMapper.selectDailyAggByQualityIdWithRange(s, startStr, endStr);
     }
 }

@@ -26,8 +26,8 @@
   <el-scrollbar
     ref="scrollContainer"
     :vertical="false"
-    class="scroll-container"
     @wheel.prevent="handleScroll"
+    class="scroll-container"
   >
     <slot />
   </el-scrollbar>
@@ -55,7 +55,7 @@ function handleScroll(e) {
   $scrollWrapper.scrollLeft = $scrollWrapper.scrollLeft + eventDelta / 4
 }
 
-const emits = defineEmits()
+const emits = defineEmits(["scroll"])
 const emitScroll = () => {
   emits('scroll')
 }

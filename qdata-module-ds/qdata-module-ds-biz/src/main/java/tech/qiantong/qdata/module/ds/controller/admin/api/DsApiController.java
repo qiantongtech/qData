@@ -59,6 +59,9 @@ import tech.qiantong.qdata.module.ds.convert.api.DsApiConvert;
 import tech.qiantong.qdata.module.ds.dal.dataobject.api.DsApiDO;
 import tech.qiantong.qdata.module.ds.dal.dataobject.api.SqlParseDto;
 import tech.qiantong.qdata.module.ds.service.api.IDsApiService;
+import tech.qiantong.qdata.module.ds.controller.admin.api.vo.DsApiTestExecuteReqVO;
+import tech.qiantong.qdata.module.ds.controller.admin.api.vo.DsApiTestExecuteRespVO;
+import tech.qiantong.qdata.module.ds.service.api.IDsApiTestService;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
@@ -79,6 +82,18 @@ import java.util.List;
 public class DsApiController extends BaseController {
     @Resource
     private IDsApiService dsApiService;
+
+    @Resource
+    private IDsApiTestService dsApiTestService;
+
+    @Operation(summary = "执行接口测试")
+    @PreAuthorize("@ss.hasPermi('ds:api:query')")
+    @PostMapping("/test/execute")
+    public CommonResult<DsApiTestExecuteRespVO> executeApiTest(
+            @Valid @RequestBody DsApiTestExecuteReqVO reqVO) {
+        // 目标接口的 4xx/5xx 也属于已收到响应，统一放在业务数据中返回，避免被平台异常拦截器吞掉。
+        return CommonResult.success(dsApiTestService.execute(reqVO));
+    }
 
     @Value("${ds.base_url:}")
     private String dsBaseUrl;

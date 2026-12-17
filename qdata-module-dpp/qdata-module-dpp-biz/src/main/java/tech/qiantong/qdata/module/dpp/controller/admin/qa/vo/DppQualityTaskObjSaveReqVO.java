@@ -26,9 +26,14 @@ package tech.qiantong.qdata.module.dpp.controller.admin.qa.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Size;
+import java.util.Date;
+import java.util.List;
+
+import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 /**
  * Data Quality Task - Audit Object Create/Update Request VO DPP_QUALITY_TASK_OBJ
@@ -36,7 +41,7 @@ import javax.validation.constraints.Size;
  * @author Chaos
  * @date 2025-07-21
  */
-@Schema(description = "Data Quality Task - Audit Object Save Request VO")
+@Schema(description = "数据质量任务-稽查对象 Response VO")
 @Data
 public class DppQualityTaskObjSaveReqVO extends BaseEntity {
 

@@ -36,7 +36,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Business Category Data Domain Relation Service Interface
+ * 业务分类数据域关联关系Service接口
  *
  * @author qdata
  * @date 2026-04-12
@@ -44,65 +44,65 @@ import java.util.Map;
 public interface IDmBusinessDomainRelService extends IService<DmBusinessDomainRelDO> {
 
     /**
-     * Get business category data domain relation page list
+     * 获得业务分类数据域关联关系分页列表
      *
-     * @param pageReqVO Page request
-     * @return Business category data domain relation page list
+     * @param pageReqVO 分页请求
+     * @return 业务分类数据域关联关系分页列表
      */
     PageResult<DmBusinessDomainRelDO> getDmBusinessDomainRelPage(DmBusinessDomainRelPageReqVO pageReqVO);
 
     /**
-     * Create business category data domain relation
+     * 创建业务分类数据域关联关系
      *
-     * @param createReqVO Business category data domain relation information
-     * @return Business category data domain relation ID
+     * @param createReqVO 业务分类数据域关联关系信息
+     * @return 业务分类数据域关联关系编号
      */
     Long createDmBusinessDomainRel(DmBusinessDomainRelSaveReqVO createReqVO);
 
     /**
-     * Update business category data domain relation
+     * 更新业务分类数据域关联关系
      *
-     * @param updateReqVO Business category data domain relation information
+     * @param updateReqVO 业务分类数据域关联关系信息
      */
     int updateDmBusinessDomainRel(DmBusinessDomainRelSaveReqVO updateReqVO);
 
     /**
-     * Delete business category data domain relation
+     * 删除业务分类数据域关联关系
      *
-     * @param idList Business category data domain relation IDs
+     * @param idList 业务分类数据域关联关系编号
      */
     int removeDmBusinessDomainRel(Collection<Long> idList);
 
     /**
-     * Get business category data domain relation details
+     * 获得业务分类数据域关联关系详情
      *
-     * @param id Business category data domain relation ID
-     * @return Business category data domain relation
+     * @param id 业务分类数据域关联关系编号
+     * @return 业务分类数据域关联关系
      */
     DmBusinessDomainRelDO getDmBusinessDomainRelById(Long id);
 
     /**
-     * Get all business category data domain relations
+     * 获得全部业务分类数据域关联关系列表
      *
-     * @return Business category data domain relation list
+     * @return 业务分类数据域关联关系列表
      */
     List<DmBusinessDomainRelDO> getDmBusinessDomainRelList();
 
     /**
-     * Get all business category data domain relations as Map
+     * 获得全部业务分类数据域关联关系 Map
      *
-     * @return Business category data domain relation Map
+     * @return 业务分类数据域关联关系 Map
      */
     Map<Long, DmBusinessDomainRelDO> getDmBusinessDomainRelMap();
 
 
     /**
-     * Import business category data domain relation data
+     * 导入业务分类数据域关联关系数据
      *
-     * @param importExcelList Business category data domain relation data list
-     * @param isUpdateSupport Whether to support update, if exists, update the data
-     * @param operName Operation user
-     * @return Result
+     * @param importExcelList 业务分类数据域关联关系数据列表
+     * @param isUpdateSupport 是否更新支持，如果已存在，则进行更新数据
+     * @param operName 操作用户
+     * @return 结果
      */
     String importDmBusinessDomainRel(List<DmBusinessDomainRelRespVO> importExcelList, boolean isUpdateSupport, String operName);
 

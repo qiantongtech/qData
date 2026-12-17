@@ -58,22 +58,22 @@
         <template #extra>
           <div v-if="messageList.length !== 0" class="header-btns">
             <img
-              src="../../../../assets/images/ai/img-group-23248.png"
+              src="@/assets/modules/ai/images/img-group-23248.png"
               class="btn"
               @click="handlerMessageClear"
               :alt="td('ai.chat.clearSession')"
             />
             <img
-              src="../../../../assets/images/ai/img-group-one.png"
+              src="@/assets/modules/ai/images/img-group-one.png"
               class="btn"
               @click="handleGoBottomMessage"
               :alt="td('ai.chat.navDown')"
             />
             <img
-              src="../../../../assets/images/ai/img-group-23249.png"
+              src="@/assets/modules/ai/images/img-group-23249.png"
               :alt="td('ai.chat.navUp')"
-              class="btn"
               @click="handleGoTopMessage"
+              class="btn"
             />
           </div>
         </template>
@@ -202,18 +202,18 @@
             </div>
             <div class="footer-right">
               <el-button
-                type="primary"
-                class="btn-send"
-                @click="handleSendByButton"
                 v-if="conversationInProgress == false"
+                type="primary"
+                @click="handleSendByButton"
+                class="btn-send"
               >
                 {{ td('ai.chat.send') }}
               </el-button>
               <el-button
-                type="danger"
-                class="btn-stop"
-                @click="stopStream()"
                 v-if="conversationInProgress == true"
+                type="danger"
+                @click="stopStream()"
+                class="btn-stop"
               >
                 {{ td('ai.chat.stop') }}
               </el-button>
@@ -232,15 +232,16 @@
 import { ChatConversationApi } from "@/api/ai/chat/conversation";
 import { ChatMessageApi } from "@/api/ai/message/index";
 import { getModelLists } from "@/api/ai/chat/message";
-import ConversationList from "./components/conversation/ConversationList.vue";
-import MessageList from "./components/message/MessageList.vue";
-import MessageListEmpty from "./components/message/MessageListEmpty.vue";
-import MessageLoading from "./components/message/MessageLoading.vue";
-import DataScopeConfig from "./components/DataScopeConfig.vue";
+import ConversationList from "./components/conversation/conversationList.vue";
+import MessageList from "./components/message/messageList.vue";
+import MessageListEmpty from "./components/message/messageListEmpty.vue";
+import MessageLoading from "./components/message/messageLoading.vue";
+import DataScopeConfig from "./components/dataScopeConfig.vue";
 import { CHAT_TYPES } from "./constants";
-import defaultModelIcon from "@/assets/images/ai/icon-brand-gpt-new.svg";
-import deepseekIcon from "@/assets/images/ai/icon-brand-deepseek.svg";
-import tongyiIcon from "@/assets/images/ai/icon-brand-tongyi.svg";
+import defaultModelIcon from "@/assets/modules/ai/icons/icon-brand-gpt-new.svg";
+import deepseekIcon from "@/assets/modules/ai/icons/icon-brand-deepseek.svg";
+import tongyiIcon from "@/assets/modules/ai/icons/icon-brand-tongyi.svg";
+
 import {
   ref,
   onMounted,
@@ -249,9 +250,11 @@ import {
   nextTick,
   watch,
 } from "vue";
-import DatasourceList from "@/components/Datasource/List.vue";
+
 import { getTablesByDataSourceId } from "@/api/dpp/task/index.js";
+
 import { Plus } from "@element-plus/icons-vue";
+
 import useDefaultLang from "@/composables/useDefaultLang";
 
 /** qData intelligent question chat conversation list */
@@ -989,15 +992,15 @@ onMounted(async () => {
   left: 0;
   height: calc(100vh - 96px);
   width: 100%;
-  padding: 13px 16px 0 13px;
+  padding: 13px var(--qt-space-4) 0 13px;
   :deep(::-webkit-scrollbar) {
     width: 6px;
     height: 6px;
-    background-color: white;
+    background-color: var(--qt-surface-background);
   }
 
   :deep(::-webkit-scrollbar-track) {
-    background-color: white;
+    background-color: var(--qt-surface-background);
   }
 
   :deep(::-webkit-scrollbar-thumb) {
@@ -1018,11 +1021,11 @@ onMounted(async () => {
   }
 
   .search-input {
-    margin-top: 20px;
+    margin-top: var(--qt-space-5);
   }
 
   .conversation-list {
-    margin-top: 20px;
+    margin-top: var(--qt-space-5);
 
     .conversation {
       display: flex;
@@ -1053,7 +1056,7 @@ onMounted(async () => {
       .title {
         padding: 5px 10px;
         max-width: 220px;
-        font-size: 14px;
+        font-size: var(--qt-font-size-base);
         overflow: hidden;
         white-space: nowrap;
         text-overflow: ellipsis;
@@ -1073,7 +1076,7 @@ onMounted(async () => {
         display: flex;
         flex-direction: row;
         justify-items: center;
-        color: #606266;
+        color: var(--qt-text-regular);
 
         .el-icon {
           margin-right: 5px;
@@ -1093,7 +1096,7 @@ onMounted(async () => {
     > div {
       display: flex;
       align-items: center;
-      color: #606266;
+      color: var(--qt-text-regular);
       padding: 0;
       margin: 0;
       cursor: pointer;
@@ -1107,7 +1110,7 @@ onMounted(async () => {
 
 // head
 .detail-container {
-  background: #ffffff;
+  background: var(--qt-surface-background);
   flex-direction: column;
   flex: 1;
 
@@ -1121,11 +1124,11 @@ onMounted(async () => {
 .header-btns {
   display: flex;
   align-items: center;
-  margin-left: 12px;
-  border-radius: 2px;
+  margin-left: var(--qt-space-3);
+  border-radius: var(--qt-radius-small);
   .btn {
     height: 30px;
-    margin-right: 8px;
+    margin-right: var(--qt-space-2);
     cursor: pointer;
   }
 }
@@ -1162,10 +1165,10 @@ onMounted(async () => {
     display: flex;
     flex-direction: column;
     height: auto;
-    margin: 10px 20px 10px;
+    margin: 10px var(--qt-space-5) 10px;
     padding: 9px 10px;
-    background: #ffffff;
-    border-radius: 4px;
+    background: var(--qt-surface-background);
+    border-radius: var(--qt-radius-medium);
     border: 1px solid #eef1f5;
     &:focus-within {
       border-color: #535bf2;
@@ -1181,7 +1184,7 @@ onMounted(async () => {
   }
 
   .prompt-input {
-    margin-bottom: 8px;
+    margin-bottom: var(--qt-space-2);
     :deep(.el-textarea__inner) {
       box-shadow: none;
       resize: none;
@@ -1202,24 +1205,24 @@ onMounted(async () => {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding-top: 8px;
+    padding-top: var(--qt-space-2);
 
     .footer-left {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: var(--qt-space-3);
 
       .chat-type-tag-doubao {
         display: flex;
         align-items: center;
-        background: #ffffff;
-        border-radius: 2px;
+        background: var(--qt-surface-background);
+        border-radius: var(--qt-radius-small);
         padding: 0 10px;
         height: 32px;
         cursor: pointer;
         transition: all 0.2s;
-        border: 1px solid #dcdfe6;
-        gap: 8px;
+        border: 1px solid var(--qt-border-color);
+        gap: var(--qt-space-2);
         box-sizing: border-box;
 
         &:hover {
@@ -1231,10 +1234,10 @@ onMounted(async () => {
           width: auto;
           padding: 0 10px;
           justify-content: center;
-          border-radius: 2px;
-          background: #ffffff;
+          border-radius: var(--qt-radius-small);
+          background: var(--qt-surface-background);
           .icon-switch-only {
-            color: #606266;
+            color: var(--qt-text-regular);
             font-size: 16px;
           }
         }
@@ -1246,7 +1249,7 @@ onMounted(async () => {
 
           .icon-light {
             color: #409eff;
-            font-size: 14px;
+            font-size: var(--qt-font-size-base);
             display: flex;
             align-items: center;
           }
@@ -1254,18 +1257,18 @@ onMounted(async () => {
           .type-text {
             color: #303133;
             font-size: 13px;
-            font-weight: 500;
+            font-weight: var(--qt-font-weight-medium);
           }
 
           .icon-close {
-            color: #909399;
+            color: var(--qt-text-secondary);
             font-size: 12px;
             padding: 2px;
-            border-radius: 4px;
+            border-radius: var(--qt-radius-medium);
             transition: all 0.2s;
             &:hover {
               background-color: #ff4d4f;
-              color: #ffffff;
+              color: var(--qt-text-inverse);
             }
           }
         }
@@ -1275,11 +1278,11 @@ onMounted(async () => {
     .footer-right {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: var(--qt-space-3);
 
       .btn-send,
       .btn-stop {
-        height: 32px;
+        height: var(--qt-control-height);
         border-radius: 6px;
       }
     }
@@ -1287,12 +1290,12 @@ onMounted(async () => {
     .model-select {
       width: 150px;
       :deep(.el-input__wrapper) {
-        background-color: #ffffff;
+        background-color: var(--qt-surface-background);
         box-shadow: none !important;
-        border: 1px solid #dcdfe6;
-        border-radius: 4px;
+        border: 1px solid var(--qt-border-color);
+        border-radius: var(--qt-radius-medium);
         padding: 0 10px;
-        height: 32px;
+        height: var(--qt-control-height);
         transition: all 0.2s;
         &:hover {
           border-color: #409eff;
@@ -1304,13 +1307,13 @@ onMounted(async () => {
       }
       :deep(.el-input__inner) {
         font-size: 13px;
-        color: #606266;
-        font-weight: 500;
+        color: var(--qt-text-regular);
+        font-weight: var(--qt-font-weight-medium);
       }
       .model-icon {
         width: 16px;
         height: 16px;
-        margin-right: 4px;
+        margin-right: var(--qt-space-1);
         display: block;
         transform: translateY(2px);
       }
@@ -1319,12 +1322,12 @@ onMounted(async () => {
     .chat-type-select {
       width: 130px;
       :deep(.el-input__wrapper) {
-        background-color: #ffffff;
+        background-color: var(--qt-surface-background);
         box-shadow: none !important;
-        border: 1px solid #dcdfe6;
-        border-radius: 4px;
+        border: 1px solid var(--qt-border-color);
+        border-radius: var(--qt-radius-medium);
         padding: 0 10px;
-        height: 32px;
+        height: var(--qt-control-height);
         transition: all 0.2s;
         &:hover {
           border-color: #409eff;
@@ -1336,15 +1339,15 @@ onMounted(async () => {
       }
       :deep(.el-input__inner) {
         font-size: 13px;
-        color: #606266;
-        font-weight: 500;
+        color: var(--qt-text-regular);
+        font-weight: var(--qt-font-weight-medium);
       }
       :deep(.chat-type-icon) {
         color: #409eff;
-        font-size: 14px;
+        font-size: var(--qt-font-size-base);
         display: flex;
         align-items: center;
-        margin-right: 4px;
+        margin-right: var(--qt-space-1);
         transform: translateY(1px);
       }
     }
@@ -1359,7 +1362,7 @@ onMounted(async () => {
 :global(.ai-model-select-popper .model-option) {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--qt-space-2);
   width: 100%;
 }
 
@@ -1383,12 +1386,12 @@ onMounted(async () => {
 :global(.ai-chat-type-select-popper .chat-type-option) {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--qt-space-2);
   width: 100%;
 }
 
 :global(.ai-chat-type-select-popper .chat-type-option-icon) {
-  font-size: 14px;
+  font-size: var(--qt-font-size-base);
   display: flex;
   align-items: center;
 }

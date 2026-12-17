@@ -24,27 +24,37 @@
 
 package tech.qiantong.qdata.module.dpp.utils;
 
-import cn.hutool.core.codec.Base64;
 import cn.hutool.core.date.DateUtil;
 import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import org.apache.commons.collections4.MapUtils;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tech.qiantong.qdata.api.ds.api.etl.*;
 import tech.qiantong.qdata.api.ds.api.etl.ds.*;
-import tech.qiantong.qdata.common.config.DsRedisConfig;
-import tech.qiantong.qdata.common.config.RabbitmqConfig;
+import tech.qiantong.qdata.common.database.DbDialect;
+import tech.qiantong.qdata.common.database.DialectFactory;
+import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
+import tech.qiantong.qdata.common.database.constants.DbType;
+import tech.qiantong.qdata.common.database.core.DbColumn;
 import tech.qiantong.qdata.common.enums.TaskComponentTypeEnum;
 import tech.qiantong.qdata.common.utils.JSONUtils;
 import tech.qiantong.qdata.common.utils.StringUtils;
 import tech.qiantong.qdata.common.utils.object.BeanUtils;
+import tech.qiantong.qdata.module.da.api.datasource.dto.DaDatasourceRespDTO;
+import tech.qiantong.qdata.module.da.api.service.asset.IDaDatasourceApiService;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.*;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlNodeDO;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlNodeLogDO;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskDO;
-import tech.qiantong.qdata.module.dpp.utils.datax.FlinkxJson;
 import tech.qiantong.qdata.module.dpp.utils.ds.component.ComponentFactory;
-import tech.qiantong.qdata.module.dpp.utils.model.DsResource;
+import tech.qiantong.qdata.module.dpp.utils.ds.component.ComponentItem;
+import tech.qiantong.qdata.neo4j.node.TableNode;
+import tech.qiantong.qdata.neo4j.node.ColumnNode;
+import tech.qiantong.qdata.neo4j.node.TaskNode;
+import tech.qiantong.qdata.neo4j.rel.TableToTaskRel;
+import tech.qiantong.qdata.neo4j.rel.TaskToTableRel;
+import tech.qiantong.qdata.neo4j.service.LineageDataService;
+import tech.qiantong.qdata.neo4j.service.LineageDataService.ColumnMapping;
 
 import javax.annotation.Resource;
 import java.text.SimpleDateFormat;
@@ -53,44 +63,11 @@ import java.util.stream.Collectors;
 
 @Component
 public class TaskConverter {
-    @Resource
-    private FlinkxJson flinkxJson;
-
-    private static String resourceName;
-    private static String defaultMainClass;
-    private static String defaultMaster;
-    private static String resourceUrl;
-    private static RabbitmqConfig rabbitmqConfig;
-    private static DsRedisConfig dsRedisConfig;
-
-    @Value("${ds.spark.main_jar}")
-    private void setResourceName(String resourceName) {
-        this.resourceName = resourceName;
-    }
-
-    @Value("${ds.spark.main_class}")
-    private void setDefaultMainClass(String defaultMainClass) {
-        this.defaultMainClass = defaultMainClass;
-    }
-
-    @Value("${ds.spark.master_url}")
-    private void setDefaultMaster(String defaultMaster) {
-        this.defaultMaster = defaultMaster;
-    }
-
-    @Value("${ds.resource_url}")
-    private void setResourceUrl(String resourceUrl) {
-        this.resourceUrl = resourceUrl;
-    }
+    private static IDaDatasourceApiService daDatasourceApiService;
 
     @Resource
-    private void setRabbitmqConfig(RabbitmqConfig rabbitmqConfig) {
-        this.rabbitmqConfig = rabbitmqConfig;
-    }
-
-    @Resource
-    private void setDsRedisConfig(DsRedisConfig dsRedisConfig) {
-        this.dsRedisConfig = dsRedisConfig;
+    private void setDaDatasourceApiService(IDaDatasourceApiService daDatasourceApiService) {
+        this.daDatasourceApiService = daDatasourceApiService;
     }
 
     // Default configuration constants
@@ -99,21 +76,13 @@ public class TaskConverter {
     private static final String DEFAULT_FLAG = "YES"; // Default flag, indicates node is enabled
     private static final String DEFAULT_IS_CACHE = "NO"; // Default cache disabled
     private static final String DEFAULT_TASK_PRIORITY = "MEDIUM"; // Default task priority
-    private static final String DEFAULT_TASK_TYPE = "SPARK"; // Default task type, SPARK or DATAX etc.
-    private static final String DEFAULT_PROGRAM_TYPE = "JAVA"; // Default program type, JAVA
-    private static final String DEFAULT_MAIN_JAR = "file:/dolphinscheduler/default/resources/spart-demo-1.0.jar"; // Default main Jar path
-    private static final String DEFAULT_DEPLOY_MODE = "client"; // Default deploy mode
-    private static final int DEFAULT_DRIVER_CORES = 1; // Default driver cores
-    private static final String DEFAULT_DRIVER_MEMORY = "2G"; // Default driver memory
-    private static final int DEFAULT_NUM_EXECUTORS = 1; // Default number of executors
-    private static final String DEFAULT_EXECUTOR_MEMORY = "4G"; // Default executor memory
-    private static final int DEFAULT_EXECUTOR_CORES = 2; // Default executor cores
-    private static final String DEFAULT_SQL_EXECUTION_TYPE = "SCRIPT"; // Default SQL execution type
     private static final String DEFAULT_CONDITION_TYPE = "NONE"; // Default condition type is "NONE"
 
-    private static final int DEFAULT_TASK_failRetryTimes = 0; // failRetryTimes: failure retry count
-    private static final int DEFAULT_TASK_delayTime = 0; // delayTime: delayed execution time
-    private static final int DEFAULT_TASK_failRetryInterval = 1; // failRetryInterval: failure retry interval
+    private static final int DEFAULT_TASK_FAIL_RETRY_TIMES = 0; // failRetryTimes: failure retry count
+    private static final int DEFAULT_TASK_DELAY_TIME = 0; // delayTime: delayed execution time
+    private static final int DEFAULT_TASK_FAIL_RETRY_INTERVAL = 1; // failRetryInterval: failure retry interval
+    private static final int DEFAULT_TASK_CPU_QUOTA = 1; // cpuQuota cpu配额
+    private static final int DEFAULT_TASK_MEMORY_MAX = 1; // memoryMax 最大内存
 
     // DPP_ETL_SCHEDULER.CRON_EXPRESSION is NOT NULL without a database default,
     // so a blank crontab must fall back to this inert (offline) monthly schedule
@@ -121,27 +90,33 @@ public class TaskConverter {
 
 
 
-    public static final String TASK_INSTANCE_LOG_KEY = "log:taskInstanceLog:";// Task instance log key
+    public static final String PROCESS_INSTANCE_LOG_KEY = "log:processInstanceLog:";//Process instance log key
 
-    public static final String PROCESS_INSTANCE_LOG_KEY = "log:processInstanceLog:";// Process instance log key
+    public static final String PROCESS_INSTANCE_RUN_KEY = "log:processInstanceRun:";//流程实例运行key
+
+    public static final String PROCESS_INSTANCE_KEY = "process:instance:";//流程实例日志key
+
+    public static final String PARENT_PROCESS_INSTANCE_COMMAND_PARAM_KEY = "parent:processInstanceCommandParam:";//
 
     public static final String ETL_READER_ID_KEY = "etl:reader:id:";
 
     public static final String ETL_READER_DATE_KEY = "etl:reader:date:";
 
-    public static DsTaskSaveReqDTO buildDsTaskSaveReq(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {// name
-        // Create return entity
+    public static final String ETL_TRANSITION_ADDSEQUENCE_ID_KEY = "etl:transition:addSequence:id:";
+
+    public static DsTaskSaveReqDTO buildDsTaskSaveReq(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {//name
+        //Create return entity
         DsTaskSaveReqDTO dsTaskSaveReqDTO = new DsTaskSaveReqDTO();
-        // 1. Wrap basic parameters
+        //1. Wrap basic parameters
         dsTaskSaveReqDTO.setName(dppEtlNewNodeSaveReqVO.getName());
-        if(StringUtils.isNotEmpty(dppEtlNewNodeSaveReqVO.getCode())){
+        if (StringUtils.isNotEmpty(dppEtlNewNodeSaveReqVO.getCode())) {
             dsTaskSaveReqDTO.setProcessDefinitionCode(Long.parseLong(dppEtlNewNodeSaveReqVO.getCode()));
         }
         dsTaskSaveReqDTO.setDescription(dppEtlNewNodeSaveReqVO.getDescription());
         dsTaskSaveReqDTO.setExecutionType(dppEtlNewNodeSaveReqVO.getExecutionType());
 
 
-        // 2. Wrap node info DATAX, SPARK
+        //2. Wrap node definitions
         String taskDefinition = buildTaskDefinition(dppEtlNewNodeSaveReqVO.getTaskDefinitionList());
 
         String taskRelation = buildTaskRelationJson(dppEtlNewNodeSaveReqVO.getTaskRelationJson());
@@ -207,7 +182,7 @@ public class TaskConverter {
     }
 
     /**
-     * Build task definition
+     * Build task definition 数据开发用到的
      *
      * @param taskDefinitionJson Task definition JSON string
      * @return Built task definition JSON string
@@ -217,8 +192,8 @@ public class TaskConverter {
 
         List<Map<String, Object>> result = new ArrayList<>();
 
-        // Custom parameters
-//        Map<String, Object> definitionJsonMap = JSONUtils.convertTaskDefinitionJsonMap(draftJson);
+        //Custom parameters
+        //        Map<String, Object> definitionJsonMap = JSONUtils.convertTaskDefinitionJsonMap(draftJson);
 
 
         // Iterate over each task definition
@@ -237,32 +212,17 @@ public class TaskConverter {
             taskMap.put("flag", DEFAULT_FLAG); // Default flag is "YES"
             taskMap.put("isCache", task.getOrDefault("isCache", DEFAULT_IS_CACHE)); // Default isCache is "NO"
             taskMap.put("taskPriority", task.getOrDefault("taskPriority", DEFAULT_TASK_PRIORITY)); // Default task priority is "MEDIUM"
-            taskMap.put("taskType", task.getOrDefault("taskType", DEFAULT_TASK_TYPE)); // Default task type is "SPARK"
+            taskMap.put("taskType", task.get("taskType"));
             taskMap.put("taskExecuteType", "BATCH");
 
-            // 2025-06-25 Added new config item defaults
-            taskMap.put("failRetryTimes", MapUtils.getObject(task,"failRetryTimes",DEFAULT_TASK_failRetryTimes));
-            taskMap.put("delayTime", MapUtils.getObject(task,"delayTime",DEFAULT_TASK_delayTime));
-            taskMap.put("failRetryInterval", MapUtils.getObject(task,"failRetryInterval",DEFAULT_TASK_failRetryInterval));
+            //2025-06-25 Added new config item defaults
+            taskMap.put("failRetryTimes", MapUtils.getObject(task, "failRetryTimes", DEFAULT_TASK_FAIL_RETRY_TIMES));
+            taskMap.put("delayTime", MapUtils.getObject(task, "delayTime", DEFAULT_TASK_DELAY_TIME));
+            taskMap.put("failRetryInterval", MapUtils.getObject(task, "failRetryInterval", DEFAULT_TASK_FAIL_RETRY_INTERVAL));
 
-            // Wrap component taskParams
-            String componentType = String.valueOf(task.get("componentType")); // Component type
+            //Wrap component taskParams
+            String componentType = String.valueOf(task.get("componentType")); //Component type
             Map<String, Object> params = (Map<String, Object>) MapUtils.getObject(task, "taskParams");
-
-            // Store default data based on type
-            if (StringUtils.equals(TaskComponentTypeEnum.SPARK_CLEAN.getCode(), componentType)
-                    || StringUtils.equals(TaskComponentTypeEnum.SPARK_SQL_DEV.getCode(), componentType)) {
-                params.put("mainClass", defaultMainClass);
-                params.put("resourceName", resourceName);
-                params.put("master", defaultMaster);
-            }
-            // Extract parameters
-//            params.put("driverCores", MapUtils.getObject(definitionJsonMap, "driverCores", DEFAULT_DRIVER_CORES));
-//            params.put("driverMemory", MapUtils.getObject(definitionJsonMap, "driverMemory", DEFAULT_DRIVER_MEMORY));
-//            params.put("numExecutors", MapUtils.getObject(definitionJsonMap, "numExecutors", DEFAULT_NUM_EXECUTORS));
-//            params.put("executorMemory", MapUtils.getObject(definitionJsonMap, "executorMemory", DEFAULT_EXECUTOR_MEMORY));
-//            params.put("executorCores", MapUtils.getObject(definitionJsonMap, "executorCores", DEFAULT_EXECUTOR_CORES));
-//            params.put("yarnQueue", MapUtils.getObject(definitionJsonMap, "yarnQueue", ""));
 
             // Add the task's taskParams to taskMap
             taskMap.put("taskParams", ComponentFactory.getComponentItem(componentType).parse(params));
@@ -288,14 +248,13 @@ public class TaskConverter {
         DppEtlTaskSaveReqVO createReqVO = new DppEtlTaskSaveReqVO();
 
         // Populate task data
-        createReqVO.setType(dppEtlNewNodeSaveReqVO.getType());// Task type
+        createReqVO.setType(dppEtlNewNodeSaveReqVO.getType());//Task type
         createReqVO.setName(data.getName()); // Task name
         createReqVO.setCode(String.valueOf(data.getCode())); // Task code
         createReqVO.setVersion(data.getVersion()); // Version number
         createReqVO.setProjectId(dppEtlNewNodeSaveReqVO.getProjectId()); // Project ID
         createReqVO.setProjectCode(String.valueOf(data.getProjectCode())); // Project code
         createReqVO.setDescription(dppEtlNewNodeSaveReqVO.getDescription()); // Description
-        createReqVO.setLocations(data.getLocations()); // Node coordinate info
         createReqVO.setLocations(data.getLocations()); // Node coordinate info
         createReqVO.setDsId(data.getId()); // DolphinScheduler ID
 
@@ -310,9 +269,9 @@ public class TaskConverter {
         } else {
             createReqVO.setStatus("0"); // Offline
         }
-        createReqVO.setRemark(""); // Default remark (adjustable as needed)
+        createReqVO.setRemark(dppEtlNewNodeSaveReqVO.getRemark()); // Default remark (adjustable as needed)
 
-        createReqVO.setExecutionType(data.getExecutionType());// Execution strategy
+        createReqVO.setExecutionType(data.getExecutionType());//Execution strategy
         // Populate creator and update time info
         createReqVO.setCreatorId(dppEtlNewNodeSaveReqVO.getCreatorId()); // Assuming project ID as creator ID (adjust as needed)
         createReqVO.setCreateBy(dppEtlNewNodeSaveReqVO.getCreateBy()); // Assuming task name as creator (adjust as needed)
@@ -325,10 +284,9 @@ public class TaskConverter {
         createReqVO.setContactNumber(dppEtlNewNodeSaveReqVO.getContactNumber());
         createReqVO.setCatCode(dppEtlNewNodeSaveReqVO.getCatCode());
         createReqVO.setType(dppEtlNewNodeSaveReqVO.getType());
-        createReqVO.setScheduler(dppEtlNewNodeSaveReqVO.getScheduler());
-        createReqVO.setActuator(dppEtlNewNodeSaveReqVO.getActuator());
-
-        // Temporarily meaningless parameter
+        createReqVO.setDraftJson(dppEtlNewNodeSaveReqVO.getDraftJson());
+        createReqVO.setRunMode(StringUtils.isEmpty(dppEtlNewNodeSaveReqVO.getRunMode()) ? "1" : dppEtlNewNodeSaveReqVO.getRunMode());
+        //Temporarily meaningless parameter
         createReqVO.setTimeout(dppEtlNewNodeSaveReqVO.getTimeout());
 
 
@@ -361,7 +319,7 @@ public class TaskConverter {
         }
         createReqVO.setRemark(""); // Default remark (adjustable as needed)
 
-        createReqVO.setExecutionType(data.getExecutionType());// Execution strategy
+        createReqVO.setExecutionType(data.getExecutionType());//Execution strategy
         // Populate creator and update time info
         createReqVO.setCreatorId(dppEtlNewNodeSaveReqVO.getCreatorId()); // Assuming project ID as creator ID (adjust as needed)
         createReqVO.setCreateBy(dppEtlNewNodeSaveReqVO.getCreateBy()); // Assuming task name as creator (adjust as needed)
@@ -370,7 +328,7 @@ public class TaskConverter {
         createReqVO.setUpdateBy(dppEtlNewNodeSaveReqVO.getUpdateBy()); // Assuming task name as updater (adjust as needed)
         createReqVO.setUpdateTime(dppEtlNewNodeSaveReqVO.getUpdateTime()); // Set current time as update time
 
-        // Temporarily meaningless parameter
+        //Temporarily meaningless parameter
         createReqVO.setPersonCharge(dppEtlNewNodeSaveReqVO.getPersonCharge());
         createReqVO.setType(dppEtlNewNodeSaveReqVO.getType());
         createReqVO.setTimeout(dppEtlNewNodeSaveReqVO.getTimeout());
@@ -411,7 +369,7 @@ public class TaskConverter {
         }
         createReqVO.setRemark(""); // Default remark (adjustable as needed)
 
-        createReqVO.setExecutionType(task.getExecutionType());// Execution strategy
+        createReqVO.setExecutionType(task.getExecutionType());//Execution strategy
         // Populate creator and update time info
         createReqVO.setCreatorId(dppEtlNewNodeSaveReqVO.getCreatorId()); // Assuming project ID as creator ID (adjust as needed)
         createReqVO.setCreateBy(dppEtlNewNodeSaveReqVO.getCreateBy()); // Assuming task name as creator (adjust as needed)
@@ -420,7 +378,7 @@ public class TaskConverter {
         createReqVO.setUpdateBy(dppEtlNewNodeSaveReqVO.getUpdateBy()); // Assuming task name as updater (adjust as needed)
         createReqVO.setUpdateTime(dppEtlNewNodeSaveReqVO.getUpdateTime()); // Set current time as update time
 
-        // Temporarily meaningless parameter
+        //Temporarily meaningless parameter
         createReqVO.setPersonCharge(dppEtlNewNodeSaveReqVO.getPersonCharge());
         createReqVO.setType(dppEtlNewNodeSaveReqVO.getType());
         createReqVO.setTimeout(dppEtlNewNodeSaveReqVO.getTimeout());
@@ -466,28 +424,28 @@ public class TaskConverter {
     public static List<DppEtlNodeSaveReqVO> convertToDppEtlNodeSaveReqVOList(ProcessDefinition processDefinition, DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {
         List<DppEtlNodeSaveReqVO> resultList = new ArrayList<>();
 
-        // Extract input parameter info
+        //Extract input parameter info
         List<Map<String, Object>> list = JSONUtils.convertTaskDefinitionJson(dppEtlNewNodeSaveReqVO.getTaskDefinitionList());
 
         // Iterate over taskDefinitionList in ProcessDefinition
         for (TaskDefinition taskDefinition : processDefinition.getTaskDefinitionList()) {
-            // Get the node definition data packaged by the frontend
+            //Get the node definition data packaged by the frontend
             Map<String, Object> taskDefinitionMap = list.stream().filter(item -> {
                 String code = MapUtils.getString(item, "code", "");
                 return StringUtils.equals(taskDefinition.getCode(), code);
             }).findFirst().get();
             DppEtlNodeSaveReqVO createReqVO = new DppEtlNodeSaveReqVO();
             // 1. Task-related info
-            createReqVO.setTaskType(dppEtlNewNodeSaveReqVO.getType());// Task type
+            createReqVO.setTaskType(dppEtlNewNodeSaveReqVO.getType());//Task type
             createReqVO.setType(taskDefinition.getTaskType()); // Node type
-            createReqVO.setComponentType(String.valueOf(taskDefinitionMap.get("componentType")));// Component type
+            createReqVO.setComponentType(String.valueOf(taskDefinitionMap.get("componentType")));//Component type
             createReqVO.setName(taskDefinition.getName()); // Task name
             createReqVO.setCode(String.valueOf(taskDefinition.getCode())); // Task code
             createReqVO.setVersion(taskDefinition.getVersion()); // Task version
             createReqVO.setProjectId(dppEtlNewNodeSaveReqVO.getProjectId()); // Project ID
             createReqVO.setProjectCode(String.valueOf(taskDefinition.getProjectCode())); // Project code
 
-            createReqVO.setPriority(String.valueOf(taskDefinition.getTaskPriority()));// Task priority
+            createReqVO.setPriority(String.valueOf(taskDefinition.getTaskPriority()));//Task priority
             createReqVO.setFailRetryTimes((long) taskDefinition.getFailRetryTimes());
             createReqVO.setFailRetryInterval((long) taskDefinition.getFailRetryInterval());
             createReqVO.setTimeout((long) taskDefinition.getTimeout());
@@ -513,41 +471,6 @@ public class TaskConverter {
         return resultList;
     }
 
-    public static List<DppEtlNodeSaveReqVO> convertToDppEtlNodeSaveReqVOList(List<TaskDefinition> taskDefinitionList, DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {
-        // Extract input parameter information.
-        List<Map<String, Object>> list = JSONUtils.convertTaskDefinitionJson(dppEtlNewNodeSaveReqVO.getTaskDefinitionList());
-        return taskDefinitionList.stream()
-                .map(taskDefinition -> {
-                    DppEtlNodeSaveReqVO createReqVO = new DppEtlNodeSaveReqVO();
-                    createReqVO.setTaskType(dppEtlNewNodeSaveReqVO.getType());
-                    createReqVO.setType(taskDefinition.getTaskType());
-                    createReqVO.setName(taskDefinition.getName());
-                    createReqVO.setCode(String.valueOf(taskDefinition.getCode()));
-                    createReqVO.setVersion(taskDefinition.getVersion());
-                    createReqVO.setProjectId(dppEtlNewNodeSaveReqVO.getProjectId());
-                    createReqVO.setProjectCode(String.valueOf(taskDefinition.getProjectCode()));
-                    createReqVO.setPriority(String.valueOf(taskDefinition.getTaskPriority()));
-                    createReqVO.setFailRetryTimes((long) taskDefinition.getFailRetryTimes());
-                    createReqVO.setFailRetryInterval((long) taskDefinition.getFailRetryInterval());
-                    createReqVO.setTimeout((long) taskDefinition.getTimeout());
-                    createReqVO.setDelayTime((long) taskDefinition.getDelayTime());
-                    createReqVO.setCpuQuota((long) taskDefinition.getCpuQuota());
-                    createReqVO.setMemoryMax((long) taskDefinition.getMemoryMax());
-                    createReqVO.setDescription(taskDefinition.getDescription());
-                    createReqVO.setDsId(taskDefinition.getId());
-                    createReqVO.setParameters(getTaskParamsAsJson(list, String.valueOf(taskDefinition.getCode())));
-                    createReqVO.setCreatorId(dppEtlNewNodeSaveReqVO.getCreatorId());
-                    createReqVO.setCreateBy(dppEtlNewNodeSaveReqVO.getCreateBy());
-                    createReqVO.setCreateTime(dppEtlNewNodeSaveReqVO.getCreateTime());
-                    createReqVO.setUpdatorId(dppEtlNewNodeSaveReqVO.getUpdatorId());
-                    createReqVO.setUpdateBy(dppEtlNewNodeSaveReqVO.getUpdateBy());
-                    createReqVO.setUpdateTime(dppEtlNewNodeSaveReqVO.getUpdateTime());
-
-                    return createReqVO;
-                })
-                .collect(Collectors.toList());
-    }
-
     public static String getTaskParamsAsJson(List<Map<String, Object>> list, String code) {
         // Find matching taskParams
         Optional<Map<String, Object>> matchingTaskParams = list.stream()
@@ -565,12 +488,12 @@ public class TaskConverter {
     public static List<DppEtlNodeLogSaveReqVO> convertToDppEtlNodeLogSaveReqVOList(ProcessDefinition processDefinition, DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {
         List<DppEtlNodeLogSaveReqVO> resultList = new ArrayList<>();
 
-        // Extract input parameter info
+        //Extract input parameter info
         List<Map<String, Object>> list = JSONUtils.convertTaskDefinitionJson(dppEtlNewNodeSaveReqVO.getTaskDefinitionList());
 
         // Iterate over taskDefinitionList in ProcessDefinition
         for (TaskDefinition taskDefinition : processDefinition.getTaskDefinitionList()) {
-            // Get the node definition data packaged by the frontend
+            //Get the node definition data packaged by the frontend
             Map<String, Object> taskDefinitionMap = list.stream().filter(item -> {
                 String code = MapUtils.getString(item, "code", "");
                 return StringUtils.equals(taskDefinition.getCode(), code);
@@ -578,16 +501,16 @@ public class TaskConverter {
             DppEtlNodeLogSaveReqVO createReqVO = new DppEtlNodeLogSaveReqVO();
 
             // 1. Task-related info
-            createReqVO.setTaskType(dppEtlNewNodeSaveReqVO.getType());// Task type
+            createReqVO.setTaskType(dppEtlNewNodeSaveReqVO.getType());//Task type
             createReqVO.setType(taskDefinition.getTaskType()); // Node type
-            createReqVO.setComponentType(String.valueOf(taskDefinitionMap.get("componentType")));// Component type
+            createReqVO.setComponentType(String.valueOf(taskDefinitionMap.get("componentType")));//Component type
             createReqVO.setName(taskDefinition.getName()); // Task name
             createReqVO.setCode(String.valueOf(taskDefinition.getCode())); // Task code
             createReqVO.setVersion((long) taskDefinition.getVersion()); // Task version
             createReqVO.setProjectId(dppEtlNewNodeSaveReqVO.getProjectId()); // Project ID
             createReqVO.setProjectCode(String.valueOf(taskDefinition.getProjectCode())); // Project code
 
-            createReqVO.setPriority(String.valueOf(taskDefinition.getTaskPriority()));// Task priority
+            createReqVO.setPriority(String.valueOf(taskDefinition.getTaskPriority()));//Task priority
             createReqVO.setFailRetryTimes((long) taskDefinition.getFailRetryTimes());
             createReqVO.setFailRetryInterval((long) taskDefinition.getFailRetryInterval());
             createReqVO.setTimeout((long) taskDefinition.getTimeout());
@@ -621,11 +544,11 @@ public class TaskConverter {
                 .orElse(-1L);  // If no match found, return default value -1
     }
 
-    public static List<DppEtlTaskNodeRelSaveReqVO> convertToDppEtlTaskNodeRelSaveReqVOList(List<ProcessTaskRelation> taskRelationList, DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO, List<DppEtlNodeDO> dppEtlNodeBatch, DppEtlTaskSaveReqVO dppEtlTaskSaveReqVO, String code, Integer version) {
+    public static List<DppEtlTaskNodeRelSaveReqVO> convertToDppEtlTaskNodeRelSaveReqVOList(ProcessDefinition data, DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO, List<DppEtlNodeDO> dppEtlNodeBatch, DppEtlTaskSaveReqVO dppEtlTaskSaveReqVO) {
         List<DppEtlTaskNodeRelSaveReqVO> resultList = new ArrayList<>();
 
         // Iterate over taskRelationList in data, generate DppEtlTaskNodeRelSaveReqVO
-        for (ProcessTaskRelation taskRelation : taskRelationList) {
+        for (ProcessTaskRelation taskRelation : data.getTaskRelationList()) {
             DppEtlTaskNodeRelSaveReqVO taskNodeRelSaveReqVO = new DppEtlTaskNodeRelSaveReqVO();
 
             // 1. Populate task-node relation fields
@@ -634,8 +557,8 @@ public class TaskConverter {
 
             // Task-related fields
             taskNodeRelSaveReqVO.setTaskId(dppEtlTaskSaveReqVO.getId()); // Task ID
-            taskNodeRelSaveReqVO.setTaskCode(code); // Task code
-            taskNodeRelSaveReqVO.setTaskVersion(version); // Task version
+            taskNodeRelSaveReqVO.setTaskCode(String.valueOf(data.getCode())); // Task code
+            taskNodeRelSaveReqVO.setTaskVersion(data.getVersion()); // Task version
 
             // Pre-node related fields
             taskNodeRelSaveReqVO.setPreNodeId(getIdByCode(dppEtlNodeBatch, String.valueOf(taskRelation.getPreTaskCode()), taskRelation.getPreTaskVersion())); // Pre-node ID
@@ -643,7 +566,7 @@ public class TaskConverter {
             taskNodeRelSaveReqVO.setPreNodeVersion(taskRelation.getPreTaskVersion()); // Pre-node version
 
             // Post-node related fields
-            taskNodeRelSaveReqVO.setPostNodeId(getIdByCode(dppEtlNodeBatch, code, taskRelation.getPreTaskVersion())); // Post-node ID
+            taskNodeRelSaveReqVO.setPostNodeId(getIdByCode(dppEtlNodeBatch, String.valueOf(data.getCode()), taskRelation.getPreTaskVersion())); // Post-node ID
             taskNodeRelSaveReqVO.setPostNodeCode(String.valueOf(taskRelation.getPostTaskCode())); // Post-node code
             taskNodeRelSaveReqVO.setPostNodeVersion(taskRelation.getPostTaskVersion()); // Post-node version
 
@@ -665,11 +588,12 @@ public class TaskConverter {
         return resultList;
     }
 
-    public static List<DppEtlTaskNodeRelLogSaveReqVO> convertToDppEtlTaskNodeRelLogSaveReqVOList(List<ProcessTaskRelation> taskRelationList, DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO, List<DppEtlNodeLogDO> dppEtlNodeBatch, DppEtlTaskLogSaveReqVO dppEtlTaskSaveReqVO, String code, Integer version) {
+
+    public static List<DppEtlTaskNodeRelLogSaveReqVO> convertToDppEtlTaskNodeRelLogSaveReqVOList(ProcessDefinition data, DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO, List<DppEtlNodeLogDO> dppEtlNodeBatch, DppEtlTaskLogSaveReqVO dppEtlTaskSaveReqVO) {
         List<DppEtlTaskNodeRelLogSaveReqVO> resultList = new ArrayList<>();
 
         // Iterate over taskRelationList in data, generate DppEtlTaskNodeRelSaveReqVO
-        for (ProcessTaskRelation taskRelation : taskRelationList) {
+        for (ProcessTaskRelation taskRelation : data.getTaskRelationList()) {
             DppEtlTaskNodeRelLogSaveReqVO taskNodeRelSaveReqVO = new DppEtlTaskNodeRelLogSaveReqVO();
 
             // 1. Populate task-node relation fields
@@ -678,8 +602,8 @@ public class TaskConverter {
 
             // Task-related fields
             taskNodeRelSaveReqVO.setTaskId(dppEtlTaskSaveReqVO.getId()); // Task ID
-            taskNodeRelSaveReqVO.setTaskCode(code); // Task code
-            taskNodeRelSaveReqVO.setTaskVersion(version); // Task version
+            taskNodeRelSaveReqVO.setTaskCode(String.valueOf(data.getCode())); // Task code
+            taskNodeRelSaveReqVO.setTaskVersion(data.getVersion()); // Task version
 
             // Pre-node related fields
             taskNodeRelSaveReqVO.setPreNodeId(getDppEtlNodeLogDOIdByCode(dppEtlNodeBatch, String.valueOf(taskRelation.getPreTaskCode()), taskRelation.getPreTaskVersion())); // Pre-node ID
@@ -687,7 +611,7 @@ public class TaskConverter {
             taskNodeRelSaveReqVO.setPreNodeVersion(taskRelation.getPreTaskVersion()); // Pre-node version
 
             // Post-node related fields
-            taskNodeRelSaveReqVO.setPostNodeId(getDppEtlNodeLogDOIdByCode(dppEtlNodeBatch, code, taskRelation.getPreTaskVersion())); // Post-node ID
+            taskNodeRelSaveReqVO.setPostNodeId(getDppEtlNodeLogDOIdByCode(dppEtlNodeBatch, String.valueOf(data.getCode()), taskRelation.getPreTaskVersion())); // Post-node ID
             taskNodeRelSaveReqVO.setPostNodeCode(String.valueOf(taskRelation.getPostTaskCode())); // Post-node code
             taskNodeRelSaveReqVO.setPostNodeVersion(taskRelation.getPostTaskVersion()); // Post-node version
 
@@ -736,8 +660,7 @@ public class TaskConverter {
 
         // Create DsSchedulerSaveReqDTO and set default values
         DsSchedulerSaveReqDTO dto = new DsSchedulerSaveReqDTO();
-        dto.setSchedule(String.format("{\"startTime\":\"%s\",\"endTime\":\"%s\",\"crontab\":\"%s\",\"timezoneId\":\"Asia/Shanghai\"}",
-                startTime, endTime, crontab));
+        dto.setSchedule(String.format("{\"startTime\":\"%s\",\"endTime\":\"%s\",\"crontab\":\"%s\",\"timezoneId\":\"Asia/Shanghai\"}", startTime, endTime, crontab));
         dto.setProcessDefinitionCode(processDefinitionCode);
         dto.setFailureStrategy("CONTINUE");
         dto.setWorkerGroup("default");
@@ -794,8 +717,7 @@ public class TaskConverter {
         // Create DsSchedulerUpdateReqDTO and set default values
         DsSchedulerUpdateReqDTO dto = new DsSchedulerUpdateReqDTO();
         dto.setId(id); // Set schedule ID
-        dto.setSchedule(String.format("{\"startTime\":\"%s\",\"endTime\":\"%s\",\"crontab\":\"%s\",\"timezoneId\":\"Asia/Shanghai\"}",
-                startTime, endTime, crontab));
+        dto.setSchedule(String.format("{\"startTime\":\"%s\",\"endTime\":\"%s\",\"crontab\":\"%s\",\"timezoneId\":\"Asia/Shanghai\"}", startTime, endTime, crontab));
         dto.setProcessDefinitionCode(processDefinitionCode);
         dto.setFailureStrategy("CONTINUE");
         dto.setWorkerGroup("default");
@@ -819,6 +741,9 @@ public class TaskConverter {
         reqVO.setTaskId(taskId);
         reqVO.setTaskCode(taskCode);
 
+        // 获取当前时间
+        String startTime = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
+
         // Get the time 100 years from now.
         long currentTime = System.currentTimeMillis();
         Date date = new Date(currentTime + 100L * 365 * 24 * 60 * 60 * 1000);
@@ -831,6 +756,8 @@ public class TaskConverter {
         reqVO.setCronExpression(resolveCrontab(dppEtlNewNodeSaveReqVO.getCrontab()));
         reqVO.setFailureStrategy("1");
         reqVO.setStatus("0");
+
+
         // Populate dsId, assuming dsId is the same as ID
         reqVO.setDsId((long) -1);
 
@@ -853,12 +780,12 @@ public class TaskConverter {
 
     // Method to parse the time portion from the schedule field
     private static Date parseStartTime(String scheduleJson) {
-        // Extract and parse start time (assuming you have a method to parse it from JSON)
+        // 提取并解析开始时间 (假设你有方法从 JSON 解析出来)
         return new Date(); // Example, actually need to extract the corresponding time
     }
 
     private static Date parseEndTime(String scheduleJson) {
-        // Extract and parse end time (assuming you have a method to parse it from JSON)
+        // 提取并解析结束时间 (假设你有方法从 JSON 解析出来)
         return new Date(); // Example, actually need to extract the corresponding time
     }
 
@@ -930,113 +857,58 @@ public class TaskConverter {
 
 
     /**
-     * Build ETL node definition JSON data
+     * 构建数据集成节点定义json数据
      *
-     * @param id        ETL node id
-     * @param name      ETL node name
-     * @param code      ETL node code
-     * @param version   ETL node version
-     * @param mainArgs  ETL node parameters
-     * @param draftJson
+     * @param id        数据集成节点id
+     * @param name      etl节点美年广场
+     * @param code      数据集成节点编码
+     * @param version   数据集成节点版本
+     * @param parameters  数据集成节点参数
      * @return
      */
-    public static String buildEtlTaskDefinitionJson(Long id, String name, String code, Integer version, Map<String, Object> mainArgs, String draftJson) {
+    public static String buildEtlDBSyncTaskDefinitionJson(String componentType, Long id, String name, String code, Integer version, JSONObject parameters) {
         List<Map<String, Object>> result = new ArrayList<>();
-        // Custom parameters
-        Map<String, Object> definitionJsonMap = JSONUtils.convertTaskDefinitionJsonMap(draftJson);
-
-        // Process default values and required fields for each task
+        // 处理每个 task 的默认值和必要字段
         Map<String, Object> taskMap = new HashMap<>();
 
-        // Set basic info fields
-        taskMap.put("id", id); // Default id is 0
-        taskMap.put("name", name); // Default empty string
-        taskMap.put("code", code); // Default code is 0L
-        taskMap.put("version", version); // Default version is 1
-        taskMap.put("description", ""); // Default empty description
-        taskMap.put("workerGroup", MapUtils.getObject(definitionJsonMap,"workerGroup",DEFAULT_WORKER_GROUP) ); // Default workerGroup is "default"
-        taskMap.put("environmentCode", DEFAULT_ENVIRONMENT_CODE); // Default environment code
-        taskMap.put("flag", DEFAULT_FLAG); // Default flag is "YES"
-        taskMap.put("isCache", DEFAULT_IS_CACHE); // Default isCache is "NO"
-        taskMap.put("taskPriority", MapUtils.getObject(definitionJsonMap,"taskPriority",DEFAULT_TASK_PRIORITY)); // Default task priority is "MEDIUM"
-        taskMap.put("taskType", DEFAULT_TASK_TYPE); // Default task type is "SPARK"
+        // 设置基本信息字段
+        taskMap.put("id", id); // 默认 id 为 0
+        taskMap.put("taskType", "SEATUNNEL");
         taskMap.put("taskExecuteType", "BATCH");
+        taskMap.put("name", name); // 默认空字符串
+        taskMap.put("code", code); // 默认 code 为 0L
+        taskMap.put("version", version); // 默认版本号为1
+        taskMap.put("description", ""); // 默认描述为空
+        taskMap.put("workerGroup", DEFAULT_WORKER_GROUP); // 默认 workerGroup 为 "default"
+        taskMap.put("environmentCode", DEFAULT_ENVIRONMENT_CODE); // 默认环境编码
+        taskMap.put("flag", DEFAULT_FLAG); // 默认 flag 为 "YES"
+        taskMap.put("isCache", DEFAULT_IS_CACHE); // 默认 isCache 为 "NO"
+        taskMap.put("taskPriority", DEFAULT_TASK_PRIORITY); // 默认任务优先级为 "MEDIUM"
+        taskMap.put("failRetryTimes", MapUtils.getObject(parameters, "failRetryTimes", DEFAULT_TASK_FAIL_RETRY_TIMES));
+        taskMap.put("delayTime", MapUtils.getObject(parameters, "delayTime", DEFAULT_TASK_DELAY_TIME));
+        taskMap.put("memoryMax", MapUtils.getObject(parameters, "memoryMax", DEFAULT_TASK_FAIL_RETRY_INTERVAL));
+        taskMap.put("cpuQuota", MapUtils.getObject(parameters, "cpuQuota", DEFAULT_TASK_FAIL_RETRY_INTERVAL));
 
-        // 2025-06-25 Added new config item defaults
-        taskMap.put("failRetryTimes", MapUtils.getObject(definitionJsonMap,"failRetryTimes",DEFAULT_TASK_failRetryTimes));
-        taskMap.put("delayTime", MapUtils.getObject(definitionJsonMap,"delayTime",DEFAULT_TASK_delayTime));
-        taskMap.put("failRetryInterval", MapUtils.getObject(definitionJsonMap,"failRetryInterval",DEFAULT_TASK_failRetryInterval));
 
-        Map<String, Object> taskParams = new LinkedHashMap<>();
+        // 将任务的taskParams加入到taskMap中
+        taskMap.put("taskParams", ComponentFactory.getComponentItem(componentType).parse(parameters.getJSONObject("taskParams")));
 
-        taskParams.put("localParams", new ArrayList<>()); // Default empty list
-        taskParams.put("rawScript", ""); // Default empty string
-        taskParams.put("resourceList", new ArrayList<>()); // Default empty list
-        taskParams.put("programType", DEFAULT_PROGRAM_TYPE); // Default program type is "JAVA"
-        taskParams.put("mainClass", defaultMainClass);
-
-        // mainJar is a Map, with resourceName field set to default value
-        Map<String, Object> mainJar = new HashMap<>();
-        mainJar.put("resourceName", resourceName);
-        taskParams.put("mainJar", mainJar);
-        taskParams.put("deployMode", DEFAULT_DEPLOY_MODE); // Default deploy mode is "client"
-        taskParams.put("mainArgs", Base64.encode(JSON.toJSONString(mainArgs))); // Default empty string
-        taskParams.put("master", defaultMaster); // Default Spark master URL
-        taskParams.put("driverCores",MapUtils.getObject(definitionJsonMap,"driverCores",DEFAULT_DRIVER_CORES) ); // Default driver cores
-        taskParams.put("driverMemory",MapUtils.getObject(definitionJsonMap,"driverMemory",DEFAULT_DRIVER_MEMORY) ); // Default driver memory
-        taskParams.put("numExecutors", MapUtils.getObject(definitionJsonMap,"numExecutors",DEFAULT_NUM_EXECUTORS)); // Default number of executors
-        taskParams.put("executorMemory",MapUtils.getObject(definitionJsonMap,"executorMemory",DEFAULT_EXECUTOR_MEMORY) ); // Default executor memory
-        taskParams.put("executorCores",MapUtils.getObject(definitionJsonMap,"executorCores",DEFAULT_EXECUTOR_CORES) ); // Default executor cores
-        taskParams.put("yarnQueue",MapUtils.getObject(definitionJsonMap,"yarnQueue","") ); // Default YARN queue
-        taskParams.put("sqlExecutionType", DEFAULT_SQL_EXECUTION_TYPE); // Default SQL execution type is "SCRIPT"
-
-        // Add the task's taskParams to taskMap
-        taskMap.put("taskParams", taskParams);
-
-        // Add the populated task to the result list
+        // 将填充好的任务加入到结果列表
         result.add(taskMap);
-        // Return the processed JSON string
+        // 返回处理后的JSON字符串
         return JSON.toJSONString(result);
-    }
-
-    public static List<DppEtlNodeSaveReqVO> convertToDppEtlNodeSaveReqVOList(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO, String taskDefinitionJson) {
-        List<DppEtlNodeSaveReqVO> resultList = new ArrayList<>();
-
-        // Extract input parameter info
-        List<DppEtlNodeSaveReqVO> list = JSON.parseArray(taskDefinitionJson, DppEtlNodeSaveReqVO.class);
-
-        // Iterate over taskDefinitionList in ProcessDefinition
-        for (DppEtlNodeSaveReqVO createReqVO : list) {
-            // 1. Task-related info
-            createReqVO.setType(createReqVO.getTaskType());// Node type
-            createReqVO.setTaskType(dppEtlNewNodeSaveReqVO.getType());// Task type
-            createReqVO.setVersion(1); // Task version
-            createReqVO.setProjectId(dppEtlNewNodeSaveReqVO.getProjectId()); // Project ID
-            createReqVO.setProjectCode(String.valueOf(dppEtlNewNodeSaveReqVO.getProjectCode())); // Project code
-            // Populate creator and update time info
-            createReqVO.setCreatorId(dppEtlNewNodeSaveReqVO.getCreatorId()); // Assuming project ID as creator ID (adjust as needed)
-            createReqVO.setCreateBy(dppEtlNewNodeSaveReqVO.getCreateBy()); // Assuming task name as creator (adjust as needed)
-            createReqVO.setCreateTime(dppEtlNewNodeSaveReqVO.getCreateTime()); // Set current time as creation time
-            createReqVO.setUpdatorId(dppEtlNewNodeSaveReqVO.getUpdatorId()); // Assuming project ID as updater ID (adjust as needed)
-            createReqVO.setUpdateBy(dppEtlNewNodeSaveReqVO.getUpdateBy()); // Assuming task name as updater (adjust as needed)
-            createReqVO.setUpdateTime(dppEtlNewNodeSaveReqVO.getUpdateTime()); // Set current time as update time
-            createReqVO.setParameters(JSON.toJSONString(createReqVO.getTaskParams()));
-            // Add to result list
-            resultList.add(createReqVO);
-        }
-        return resultList;
     }
 
     public static List<DppEtlNodeSaveReqVO> convertToDppEtlNodeSaveReqVOList(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO, Integer nodeVersion) {
         List<DppEtlNodeSaveReqVO> resultList = new ArrayList<>();
-        // Extract input parameter info
+        //Extract input parameter info
         List<DppEtlNodeSaveReqVO> list = JSON.parseArray(dppEtlNewNodeSaveReqVO.getTaskDefinitionList(), DppEtlNodeSaveReqVO.class);
 
         // Iterate over taskDefinitionList in ProcessDefinition
         for (DppEtlNodeSaveReqVO createReqVO : list) {
             // 1. Task-related info
-            createReqVO.setType(createReqVO.getTaskType());// Node type
-            createReqVO.setTaskType(dppEtlNewNodeSaveReqVO.getType());// Task type
+            createReqVO.setType(createReqVO.getTaskType());//Node type
+            createReqVO.setTaskType(dppEtlNewNodeSaveReqVO.getType());//Task type
             createReqVO.setProjectId(dppEtlNewNodeSaveReqVO.getProjectId()); // Project ID
             createReqVO.setProjectCode(String.valueOf(dppEtlNewNodeSaveReqVO.getProjectCode())); // Project code
             // Populate creator and update time info
@@ -1056,7 +928,6 @@ public class TaskConverter {
         return resultList;
     }
 
-
     public static List<DppEtlNodeLogSaveReqVO> convertToDppEtlNodeLogSaveReqVOList(List<DppEtlNodeSaveReqVO> dppEtlNodeSaveReqVOList) {
         List<DppEtlNodeLogSaveReqVO> resultList = new ArrayList<>();
         for (DppEtlNodeSaveReqVO dppEtlNodeSaveReqVO : dppEtlNodeSaveReqVOList) {
@@ -1070,7 +941,6 @@ public class TaskConverter {
         List<ProcessTaskRelation> list = JSON.parseArray(dppEtlNewNodeSaveReqVO.getTaskRelationJson(), ProcessTaskRelation.class);
         // Iterate over taskRelationList in data, generate DppEtlTaskNodeRelSaveReqVO
         for (ProcessTaskRelation taskRelation : list) {
-
             DppEtlTaskNodeRelSaveReqVO taskNodeRelSaveReqVO = new DppEtlTaskNodeRelSaveReqVO();
 
             // 1. Populate task-node relation fields
@@ -1083,7 +953,7 @@ public class TaskConverter {
             taskNodeRelSaveReqVO.setTaskVersion(dppEtlTaskSaveReqVO.getVersion()); // Task version
 
             // Pre-node related fields
-            taskNodeRelSaveReqVO.setPreNodeCode(String.valueOf(taskRelation.getPreTaskCode())); // Pre-node code
+            taskNodeRelSaveReqVO.setPreNodeCode(taskRelation.getPreTaskCode()); // Pre-node code
             taskNodeRelSaveReqVO.setPreNodeVersion(taskRelation.getPreTaskVersion()); // Pre-node version
             if (StringUtils.isNotEmpty(taskNodeRelSaveReqVO.getPreNodeCode()) && taskNodeRelSaveReqVO.getPreNodeVersion() == 0) {
                 taskNodeRelSaveReqVO.setPreNodeVersion(1);
@@ -1091,7 +961,7 @@ public class TaskConverter {
             taskNodeRelSaveReqVO.setPreNodeId(getIdByCode(dppEtlNodeBatch, taskNodeRelSaveReqVO.getPreNodeCode(), taskNodeRelSaveReqVO.getPreNodeVersion())); // Pre-node ID
 
             // Post-node related fields
-            taskNodeRelSaveReqVO.setPostNodeCode(String.valueOf(taskRelation.getPostTaskCode())); // Post-node code
+            taskNodeRelSaveReqVO.setPostNodeCode(taskRelation.getPostTaskCode()); // Post-node code
             taskNodeRelSaveReqVO.setPostNodeVersion(taskRelation.getPostTaskVersion()); // Post-node version
             if (StringUtils.isNotEmpty(taskNodeRelSaveReqVO.getPostNodeCode()) && taskNodeRelSaveReqVO.getPostNodeVersion() == 0) {
                 taskNodeRelSaveReqVO.setPostNodeVersion(1);
@@ -1124,55 +994,601 @@ public class TaskConverter {
     }
 
     /**
-     * Build ETL parameter data
+     * 生成数据血缘数据
      *
-     * @return
+     * @param dataLineageTaskList 输入输出节点信息
+     * @param relations           节点关系
      */
-    public static Map<String, Object> buildEtlTaskParams(String taskDefinitionList, Map<String, DppEtlNodeSaveReqVO> nodeMap, Map<String, Object> taskInfo, List<DsResource> resourceList) {
-        Map<String, Object> result = new HashMap<>();
-        List<Map<String, Object>> transitionList = new ArrayList<>();
-        List<DppEtlNodeSaveReqVO> nodeList = JSON.parseArray(taskDefinitionList, DppEtlNodeSaveReqVO.class);
-        for (DppEtlNodeSaveReqVO dppEtlNodeSaveReqVO : nodeList) {
-            Integer version = 1;
-            if (nodeMap.containsKey(dppEtlNodeSaveReqVO.getCode())) {
-                version = nodeMap.get(dppEtlNodeSaveReqVO.getCode()).getVersion();
-            }
-            // Component types in this method include DB_READER, EXCEL_READER, CSV_READER, SPARK_CLEAN, DB_WRITER
-            String componentType = dppEtlNodeSaveReqVO.getComponentType();
-            TaskComponentTypeEnum taskComponentTypeEnum = TaskComponentTypeEnum.findEnumByType(componentType);
-            Map<String, Object> data = ComponentFactory.getComponentItem(componentType)
-                    .parse2(dppEtlNodeSaveReqVO.getCode(), version, taskComponentTypeEnum, dppEtlNodeSaveReqVO.getTaskParams(), resourceUrl, resourceList);
-            data.put("nodeName", dppEtlNodeSaveReqVO.getName());
-            data.put("projectCode", taskInfo.get("projectCode"));
-            switch (taskComponentTypeEnum) {
-                case DB_READER:
-                case EXCEL_READER:
-                case CSV_READER:
-                    result.put("reader", data);
-                    break;
-                case SPARK_CLEAN:
-                case SORT_RECORD:
-                case FIELD_DERIVATION:
-                case DATA_DEDUPLICATION:
-                case VALUE_MAP:
-                case ADD_CONSTANT:
-                case SELECT_FIELDS:
-                    transitionList.add(data);
-                    break;
-                case DB_WRITER:
-                    result.put("writer", data);
-                    break;
+    public static void genDataLineage(DppEtlTaskSaveReqVO taskSaveReqVO, LineageDataService lineageDataService, Long taskId, String taskCode, String taskName, List<Map<String, Object>> dataLineageTaskList, List<ProcessTaskRelation> relations) {
+        //输入表列表
+        List<TableNode> readerTableNodeList = new ArrayList<>();
+        //输出表列表
+        List<TableNode> writerTableNodeList = new ArrayList<>();
+
+        //任务类型;1：离线任务 2：实时任务 3：数据开发任务 4：作业任务 5：整库同步
+        String type = taskSaveReqVO.getType();
+        // 历史任务的执行引擎
+        String taskType = null;
+        if (StringUtils.isNotEmpty(taskSaveReqVO.getDraftJson())) {
+            JSONObject draftJsonObj = JSONObject.parse(taskSaveReqVO.getDraftJson());
+            if (draftJsonObj.containsKey("taskType")) {
+                taskType = draftJsonObj.getString("taskType");
             }
         }
-        // Configure config
-        Map<String, Object> config = new HashMap<>();
-        config.put("taskInfo", taskInfo);
-        // Redis config info used by EtlApplication.java (to get the latest data source info, ensuring task execution)
-        config.put("redis", dsRedisConfig);
-        config.put("rabbitmq", rabbitmqConfig);
-        config.put("resourceUrl", resourceUrl);
-        result.put("transition", transitionList);
-        result.put("config", config);
-        return result;
+        //任务
+        TaskNode taskNode = TaskNode.builder()
+                .name(taskName)
+                .taskId(taskId)
+                .taskCode(taskCode)
+                .type(type)
+                .taskType(taskType)
+                .build();
+
+        Map<TableNode, String> tableNodeMap = new HashMap<>();
+
+        for (Map<String, Object> dataLineageTask : dataLineageTaskList) {
+            String componentType = (String) dataLineageTask.get("componentType");
+            if (!StringUtils.equals(componentType, TaskComponentTypeEnum.DB_READER.getCode())
+                    && !StringUtils.equals(componentType, TaskComponentTypeEnum.DB_WRITER.getCode())) {
+                continue;
+            }
+            JSONObject parameter = JSONObject.parse(JSONObject.toJSONString(dataLineageTask.get("parameter")));
+            String dbType = parameter.getString("dbType");
+            Long datasourceId = parameter.getLong("datasourceId");
+            String tableName = parameter.getJSONObject("connection").getString("table");
+            String dbName = parameter.getString("dbName");
+            String sid = parameter.getString("sid");
+
+            //拼接完整表名
+            DbQueryProperty dbProperty = parameter.containsKey("readerProperty") ? parameter.getObject("readerProperty", DbQueryProperty.class) : parameter.getObject("writerProperty", DbQueryProperty.class);
+            DbDialect dbDialect = DialectFactory.getDialect(DbType.getDbType(dbProperty.getDbType()));
+            tableName = dbDialect.getTableName(dbProperty, tableName);
+
+            //通过数据源id查询数据源信息
+            DaDatasourceRespDTO daDatasourceRespDTO = daDatasourceApiService.getDatasourceById(datasourceId);
+            TableNode tableNode = TableNode.builder()
+                    .name(parameter.getJSONObject("connection").getString("table"))
+                    .tableName(tableName)
+                    .datasourceHostPort(dbProperty.trainToHostPort())
+                    .datasourceName(daDatasourceRespDTO != null ? daDatasourceRespDTO.getDatasourceName() : null)
+                    .datasourceType(dbType)
+                    .dbName(dbName)
+                    .sid(sid)
+                    .build();
+            tableNodeMap.put(tableNode, String.valueOf(dataLineageTask.get("nodeCode")));
+            //            if(StringUtils.equals("TEST.USER1",tableNode.getTableName())){
+            //                System.out.println(111);
+            //            }
+            if (StringUtils.equals(componentType, TaskComponentTypeEnum.DB_READER.getCode())) {
+                readerTableNodeList.add(tableNode);
+            } else {
+                writerTableNodeList.add(tableNode);
+            }
+        }
+
+        //任务与输出表关系数据列表
+        List<TaskToTableRel> taskToTableRels = new ArrayList<>();
+
+        //遍历所有的输入
+        for (TableNode readerTableNode : readerTableNodeList) {
+            //tableToTask 关系
+            readerTableNode.setTableToTaskRels(Arrays.asList(TableToTaskRel.builder()
+                    .taskId(taskId)
+                    .type(type)
+                    .taskCode(taskCode)
+                    .datasourceHostPort(readerTableNode.getDatasourceHostPort())
+                    .tableName(readerTableNode.getTableName())
+                    .task(taskNode)
+                    .build()));
+
+            if (!tableNodeMap.containsKey(readerTableNode)) {
+                continue;
+            }
+            //输入节点的编码
+            String nodeCode = tableNodeMap.get(readerTableNode);
+            //递归找输出节点(一个输入可以存在多个输出)
+            List<TableNode> outWriterTableNodeList = new ArrayList<>();
+            getWriterTableNode(nodeCode, tableNodeMap, writerTableNodeList, relations, outWriterTableNodeList);
+            //判断输出节点是否不为空
+            if (outWriterTableNodeList.size() > 0) {
+                for (TableNode writerTableNode : outWriterTableNodeList) {
+                    //判断任务与输出表关系是否存在
+                    Long count = taskToTableRels.stream()
+                            .filter(taskToTableRel -> taskToTableRel.getTableName()
+                                    .equals(writerTableNode.getTableName()) && taskToTableRel.getDatasourceHostPort()
+                                    .equals(writerTableNode.getDatasourceHostPort()))
+                            .count();
+                    if (count == 0) {
+                        //创建 taskToTable 关系
+                        taskToTableRels.add(TaskToTableRel.builder()
+                                .taskId(taskId)
+                                .type(type)
+                                .taskCode(taskCode)
+                                .datasourceHostPort(writerTableNode.getDatasourceHostPort())
+                                .tableName(writerTableNode.getTableName())
+                                .table(writerTableNode)
+                                .build());
+                    }
+                }
+            }
+        }
+
+        if (taskToTableRels.size() > 0) {
+            //设置任务节点与输出节点的绑定关系
+            taskNode.setTaskToTableRels(taskToTableRels);
+        }
+
+
+        lineageDataService.save(readerTableNodeList, writerTableNodeList, taskNode);
+
+        // 数据集成任务的字段必须以真实源表、目标表元数据为准，再保存字段映射。
+//        if (StringUtils.equals("1", type)) {
+//                    saveColumnLineage(taskId, type, dataLineageTaskList, readerTableNodeList, writerTableNodeList,
+//                    relations, tableNodeMap, lineageDataService);
+//        }
+    }
+
+    /**
+     * 保存数据集成任务的字段级血缘
+     * <p>
+     * 基于真实表字段生成字段映射，组件参数只负责描述字段如何变化。
+     * 当前先覆盖直接映射、字段选择改名、字段计算、字段合并和字段拆分。
+     *
+     * @param taskId            任务编号
+     * @param type              任务类型
+     * @param taskList          任务中的组件配置列表
+     * @param readers           输入表节点列表
+     * @param writers           输出表节点列表
+     * @param relations         组件之间的连接关系列表
+     * @param tableNodeMap      表节点与组件编码的对应关系
+     * @param lineageDataService 血缘数据服务
+     */
+    private static void saveColumnLineage(Long taskId, String type, List<Map<String, Object>> taskList,
+                                          List<TableNode> readers, List<TableNode> writers,
+                                          List<ProcessTaskRelation> relations,
+                                          Map<TableNode, String> tableNodeMap,
+                                          LineageDataService lineageDataService) {
+        List<ColumnMapping> mappings = new ArrayList<>();
+        if (readers == null || writers == null || readers.isEmpty() || writers.isEmpty()) {
+            lineageDataService.saveColumnMappings(taskId, type, mappings);
+            return;
+        }
+
+        List<ColumnNode> columnNodes = new ArrayList<>();
+        Set<String> mappingKeys = new LinkedHashSet<>();
+        enrichJoinSourceTables(taskList, tableNodeMap);
+        for (TableNode source : readers) {
+            String sourceNodeCode = tableNodeMap == null ? null : tableNodeMap.get(source);
+            List<TableNode> targets = new ArrayList<>();
+            if (StringUtils.isNotBlank(sourceNodeCode) && relations != null) {
+                getWriterTableNode(sourceNodeCode, tableNodeMap, writers, relations, targets);
+            }
+            for (TableNode target : targets) {
+                Long sourceDatasourceId = findDatasourceId(source, taskList, TaskComponentTypeEnum.DB_READER.getCode());
+                Long targetDatasourceId = findDatasourceId(target, taskList, TaskComponentTypeEnum.DB_WRITER.getCode());
+                columnNodes.addAll(loadColumnNodes(source, sourceDatasourceId));
+                columnNodes.addAll(loadColumnNodes(target, targetDatasourceId));
+                Set<String> sourceColumns = loadColumnNames(source, sourceDatasourceId);
+                Set<String> targetColumns = loadColumnNames(target, targetDatasourceId);
+                Map<String, Object> writerTask = findWriterTask(target, taskList);
+                if (writerTask != null) {
+                    JSONObject parameter = JSONObject.parse(JSONObject.toJSONString(writerTask.get("parameter")));
+                    List<String> sourceFieldNames = toStringList(parameter == null ? null : parameter.get("column"));
+                    List<String> targetFieldNames = toStringList(parameter == null ? null : parameter.get("target_column"));
+                    int fieldCount = Math.min(sourceFieldNames.size(), targetFieldNames.size());
+                    for (int index = 0; index < fieldCount; index++) {
+                        String outputColumn = sourceFieldNames.get(index);
+                        String targetColumn = targetFieldNames.get(index);
+                        if (!targetColumns.contains(targetColumn)) {
+                            continue;
+                        }
+                        List<ColumnMapping> conversionMappings = new ArrayList<>();
+                        Set<String> conversionTargetColumns = new LinkedHashSet<>(sourceFieldNames);
+                        boolean hasJoinComponent = false;
+                        for (Map<String, Object> task : taskList) {
+                            ComponentItem componentItem = ComponentFactory.getComponentItem(String.valueOf(task.get("componentType")));
+                            if (componentItem != null) {
+                                hasJoinComponent = hasJoinComponent
+                                        || StringUtils.equals(TaskComponentTypeEnum.JOIN.getCode(), String.valueOf(task.get("componentType")));
+                                componentItem.analyze(task, source, sourceColumns, target,
+                                        conversionTargetColumns, conversionMappings);
+                            }
+                        }
+                        boolean mappedByConversion = false;
+                        for (ColumnMapping conversionMapping : conversionMappings) {
+                            if (StringUtils.equals(outputColumn, conversionMapping.getTargetColumnName())) {
+                                addUniqueMapping(mappings, mappingKeys,
+                                        columnMapping(source, conversionMapping.getSourceColumnName(), target, targetColumn));
+                                mappedByConversion = true;
+                            }
+                        }
+                        // JOIN 已按 fieldsA/fieldsB 的来源完成映射，禁止同名字段兜底，避免另一输入表的 ID 被误连。
+                        if (!mappedByConversion && !hasJoinComponent && sourceColumns.contains(outputColumn)) {
+                            addUniqueMapping(mappings, mappingKeys,
+                                    columnMapping(source, outputColumn, target, targetColumn));
+                        }
+                    }
+                }
+            }
+        }
+        mappings = distinctMappings(mappings);
+        lineageDataService.saveColumns(columnNodes);
+        lineageDataService.saveColumnMappings(taskId, type, mappings);
+    }
+
+    /**
+     * 补充 JOIN 组件的输入表信息
+     * <p>
+     * 将 JOIN 输入节点编码转换为真实表名，供字段血缘按 {@code outputFields.source}
+     * 精确定位输入表，避免同名字段被错误关联到另一侧输入表。
+     *
+     * @param taskList     任务中的组件配置列表
+     * @param tableNodeMap 表节点与组件编码的对应关系
+     */
+    private static void enrichJoinSourceTables(List<Map<String, Object>> taskList,
+                                               Map<TableNode, String> tableNodeMap) {
+        if (taskList == null || tableNodeMap == null) {
+            return;
+        }
+        Map<String, String> tableNamesByNodeCode = new HashMap<>();
+        Map<String, String> componentNamesByNodeCode = new HashMap<>();
+        for (Map.Entry<TableNode, String> entry : tableNodeMap.entrySet()) {
+            if (entry.getKey() != null && StringUtils.isNotBlank(entry.getValue())) {
+                tableNamesByNodeCode.put(entry.getValue(), entry.getKey().getName());
+            }
+        }
+        for (Map<String, Object> task : taskList) {
+            String nodeCode = String.valueOf(task.get("nodeCode"));
+            String nodeName = String.valueOf(task.get("nodeName"));
+            if (StringUtils.isNotBlank(nodeCode) && StringUtils.isNotBlank(nodeName)) {
+                componentNamesByNodeCode.put(nodeCode, nodeName);
+            }
+        }
+        for (Map<String, Object> task : taskList) {
+            if (!StringUtils.equals(TaskComponentTypeEnum.JOIN.getCode(), String.valueOf(task.get("componentType")))) {
+                continue;
+            }
+            Object parameterValue = task.get("parameter");
+            if (!(parameterValue instanceof Map)) {
+                continue;
+            }
+            Map<String, Object> parameter = (Map<String, Object>) parameterValue;
+            String sourceA = String.valueOf(parameter.get("sourceA"));
+            String sourceB = String.valueOf(parameter.get("sourceB"));
+            parameter.put("sourceTableNameA", tableNamesByNodeCode.get(sourceA));
+            parameter.put("sourceTableNameB", tableNamesByNodeCode.get(sourceB));
+            parameter.put("sourceComponentNameA", componentNamesByNodeCode.get(sourceA));
+            parameter.put("sourceComponentNameB", componentNamesByNodeCode.get(sourceB));
+        }
+    }
+
+    /**
+     * 添加不重复的字段映射
+     * <p>
+     * 按源表、源字段、目标表和目标字段生成组合键，避免关系递归产生重复记录。
+     *
+     * @param mappings   字段映射结果列表
+     * @param mappingKeys 已添加的字段映射组合键
+     * @param mapping    待添加的字段映射
+     */
+    private static void addUniqueMapping(List<ColumnMapping> mappings, Set<String> mappingKeys,
+                                         ColumnMapping mapping) {
+        if (mapping == null) {
+            return;
+        }
+        String key = String.join("|", String.valueOf(mapping.getSourceHost()),
+                String.valueOf(mapping.getSourceTableName()), String.valueOf(mapping.getSourceColumnName()),
+                String.valueOf(mapping.getTargetHost()), String.valueOf(mapping.getTargetTableName()),
+                String.valueOf(mapping.getTargetColumnName()));
+        if (mappingKeys.add(key)) {
+            mappings.add(mapping);
+        }
+    }
+
+    /**
+     * 对字段映射列表去重
+     *
+     * @param mappings 待去重的字段映射列表
+     * @return 保持原有顺序的字段映射列表
+     */
+    private static List<ColumnMapping> distinctMappings(List<ColumnMapping> mappings) {
+        List<ColumnMapping> distinctMappings = new ArrayList<>();
+        Set<String> mappingKeys = new LinkedHashSet<>();
+        for (ColumnMapping mapping : mappings) {
+            addUniqueMapping(distinctMappings, mappingKeys, mapping);
+        }
+        return distinctMappings;
+    }
+
+    /**
+     * 查找输出表对应的表输出组件
+     * <p>
+     * 字段映射只允许从当前输出表对应的组件配置中产生，避免读取其他输出表的字段配置。
+     *
+     * @param writer   当前输出表节点
+     * @param taskList 任务中的组件配置列表
+     * @return 匹配的表输出组件，未找到时返回 {@code null}
+     */
+    private static Map<String, Object> findWriterTask(TableNode writer, List<Map<String, Object>> taskList) {
+        if (writer == null || taskList == null) {
+            return null;
+        }
+        for (Map<String, Object> task : taskList) {
+            if (!StringUtils.equals(TaskComponentTypeEnum.DB_WRITER.getCode(), String.valueOf(task.get("componentType")))) {
+                continue;
+            }
+            JSONObject parameter = JSONObject.parse(JSONObject.toJSONString(task.get("parameter")));
+            if (parameter == null || parameter.getJSONObject("connection") == null) {
+                continue;
+            }
+            if (StringUtils.equals(writer.getName(), parameter.getJSONObject("connection").getString("table"))) {
+                return task;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 将配置值转换为字符串列表
+     *
+     * @param value 配置中的集合值
+     * @return 过滤空值后的字符串列表；非集合值返回空列表
+     */
+    private static List<String> toStringList(Object value) {
+        if (!(value instanceof Collection)) {
+            return new ArrayList<>();
+        }
+        List<String> values = new ArrayList<>();
+        for (Object item : (Collection<?>) value) {
+            if (item != null && StringUtils.isNotBlank(String.valueOf(item))) {
+                values.add(StringUtils.strip(String.valueOf(item), "`"));
+            }
+        }
+        return values;
+    }
+
+    /**
+     * 查询表的字段名称集合
+     *
+     * @param table        表节点
+     * @param datasourceId 数据源编号
+     * @return 保持元数据顺序的字段名称集合
+     */
+    private static Set<String> loadColumnNames(TableNode table, Long datasourceId) {
+        Set<String> names = new LinkedHashSet<>();
+        if (table == null || datasourceId == null) {
+            return names;
+        }
+        List<DbColumn> columns = daDatasourceApiService.getDbTableColumns(datasourceId, table.getName());
+        if (columns != null) {
+            for (DbColumn column : columns) {
+                names.add(column.getColName());
+            }
+        }
+        return names;
+    }
+
+    /**
+     * 构造表的字段节点
+     * <p>
+     * 从数据源元数据构造完整的字段节点，避免血缘任务保存时丢失字段属性。
+     *
+     * @param table        表节点
+     * @param datasourceId 数据源编号
+     * @return 表对应的字段节点列表
+     */
+    private static List<ColumnNode> loadColumnNodes(TableNode table, Long datasourceId) {
+        List<ColumnNode> nodes = new ArrayList<>();
+        if (table == null || datasourceId == null) {
+            return nodes;
+        }
+        List<DbColumn> columns = daDatasourceApiService.getDbTableColumns(datasourceId, table.getName());
+        if (columns == null) {
+            return nodes;
+        }
+        for (DbColumn column : columns) {
+            nodes.add(ColumnNode.builder()
+                    .columnName(column.getColName())
+                    .tableName(table.getTableName())
+                    .datasourceHostPort(table.getDatasourceHostPort())
+                    .dataType(column.getDataType())
+                    .columnComment(column.getColComment())
+                    .dataLength(column.getDataLength())
+                    .dataPrecision(column.getDataPrecision())
+                    .dataScale(column.getDataScale())
+                    .colKey(column.getColKey())
+                    .nullable(column.getNullable())
+                    .colPosition(column.getColPosition())
+                    .dataDefault(column.getDataDefault())
+                    .build());
+        }
+        return nodes;
+    }
+
+    /**
+     * 查找表组件使用的数据源编号
+     *
+     * @param table         表节点
+     * @param taskList      任务中的组件配置列表
+     * @param componentType 待读取的组件类型
+     * @return 数据源编号，未找到匹配组件时返回 {@code null}
+     */
+    private static Long findDatasourceId(TableNode table, List<Map<String, Object>> taskList, String componentType) {
+        if (table == null || taskList == null) {
+            return null;
+        }
+        for (Map<String, Object> task : taskList) {
+            if (!StringUtils.equals(componentType, String.valueOf(task.get("componentType")))) {
+                continue;
+            }
+            JSONObject parameter = JSONObject.parse(JSONObject.toJSONString(task.get("parameter")));
+            if (parameter == null || !StringUtils.equals(table.getName(), parameter.getJSONObject("connection").getString("table"))) {
+                continue;
+            }
+            return parameter.getLong("datasourceId");
+        }
+        return null;
+    }
+
+    /**
+     * 解析字段选择组件的映射
+     *
+     * @param parameter     组件参数
+     * @param source        源表节点
+     * @param sourceColumns 源表真实字段集合
+     * @param target        目标表节点
+     * @param targetColumns 目标表真实字段集合
+     * @param mappings      字段映射结果列表
+     */
+    private static void addSelectMappings(JSONObject parameter, TableNode source, Set<String> sourceColumns,
+                                          TableNode target, Set<String> targetColumns, List<ColumnMapping> mappings) {
+        if (parameter == null || parameter.getJSONArray("tableFields") == null) {
+            return;
+        }
+        for (Object item : parameter.getJSONArray("tableFields")) {
+            JSONObject field = JSONObject.parse(JSONObject.toJSONString(item));
+            addMappingIfValid(source, sourceColumns, field.getString("inputField"), target, targetColumns, field.getString("outputField"), mappings);
+        }
+    }
+
+    /**
+     * 解析字段计算组件的映射
+     * <p>
+     * 将计算表达式引用的输入字段映射到计算结果字段。
+     *
+     * @param parameter     组件参数
+     * @param source        源表节点
+     * @param sourceColumns 源表真实字段集合
+     * @param target        目标表节点
+     * @param targetColumns 目标表真实字段集合
+     * @param mappings      字段映射结果列表
+     */
+    private static void addCalculatorMappings(JSONObject parameter, TableNode source, Set<String> sourceColumns,
+                                              TableNode target, Set<String> targetColumns, List<ColumnMapping> mappings) {
+        if (parameter == null || parameter.getJSONArray("tableFields") == null) {
+            return;
+        }
+        for (Object item : parameter.getJSONArray("tableFields")) {
+            JSONObject field = JSONObject.parse(JSONObject.toJSONString(item));
+            String output = field.getString("columnName");
+            for (String input : Arrays.asList(field.getString("fieldA"), field.getString("fieldB"), field.getString("fieldC"))) {
+                addMappingIfValid(source, sourceColumns, input, target, targetColumns, output, mappings);
+            }
+        }
+    }
+
+    /**
+     * 解析字段合并组件的映射
+     * <p>
+     * 将合并规则中的多个源字段分别映射到合并后的目标字段。
+     *
+     * @param parameter     组件参数
+     * @param source        源表节点
+     * @param sourceColumns 源表真实字段集合
+     * @param target        目标表节点
+     * @param targetColumns 目标表真实字段集合
+     * @param mappings      字段映射结果列表
+     */
+    private static void addMergingMappings(JSONObject parameter, TableNode source, Set<String> sourceColumns,
+                                           TableNode target, Set<String> targetColumns, List<ColumnMapping> mappings) {
+        if (parameter == null || parameter.getJSONArray("cleanRuleList") == null) {
+            return;
+        }
+        for (Object item : parameter.getJSONArray("cleanRuleList")) {
+            JSONObject rule = JSONObject.parse(JSONObject.toJSONString(item));
+            JSONObject merge = rule.getJSONObject("fieldMerge");
+            if (merge == null) {
+                continue;
+            }
+            String output = rule.getString("columns");
+            for (String input : merge.getList("sourceFields", String.class)) {
+                addMappingIfValid(source, sourceColumns, input, target, targetColumns, output, mappings);
+            }
+        }
+    }
+
+    /**
+     * 解析字段拆分组件的映射
+     * <p>
+     * 将被拆分的源字段映射到配置生成的每个目标字段。
+     *
+     * @param parameter     组件参数
+     * @param source        源表节点
+     * @param sourceColumns 源表真实字段集合
+     * @param target        目标表节点
+     * @param targetColumns 目标表真实字段集合
+     * @param mappings      字段映射结果列表
+     */
+    private static void addSplitMappings(JSONObject parameter, TableNode source, Set<String> sourceColumns,
+                                         TableNode target, Set<String> targetColumns, List<ColumnMapping> mappings) {
+        if (parameter == null) {
+            return;
+        }
+        String input = parameter.getString("splitField");
+        for (String output : parameter.getList("columnNames", String.class)) {
+            addMappingIfValid(source, sourceColumns, input, target, targetColumns, output, mappings);
+        }
+    }
+
+    /**
+     * 添加经过真实字段校验的映射
+     * <p>
+     * 仅当源字段和目标字段均存在于对应表元数据中时添加映射。
+     *
+     * @param source        源表节点
+     * @param sourceColumns 源表真实字段集合
+     * @param sourceColumn  源字段名称
+     * @param target        目标表节点
+     * @param targetColumns 目标表真实字段集合
+     * @param targetColumn  目标字段名称
+     * @param mappings      字段映射结果列表
+     */
+    private static void addMappingIfValid(TableNode source, Set<String> sourceColumns, String sourceColumn,
+                                          TableNode target, Set<String> targetColumns, String targetColumn,
+                                          List<ColumnMapping> mappings) {
+        if (StringUtils.isBlank(sourceColumn) || StringUtils.isBlank(targetColumn)
+                || !sourceColumns.contains(sourceColumn) || !targetColumns.contains(targetColumn)) {
+            return;
+        }
+        mappings.add(columnMapping(source, sourceColumn, target, targetColumn));
+    }
+
+    /**
+     * 构造字段映射对象
+     *
+     * @param source       源表节点
+     * @param sourceColumn 源字段名称
+     * @param target       目标表节点
+     * @param targetColumn 目标字段名称
+     * @return 包含源表和目标表定位信息的字段映射对象
+     */
+    private static ColumnMapping columnMapping(TableNode source, String sourceColumn, TableNode target, String targetColumn) {
+        ColumnMapping mapping = new ColumnMapping();
+        mapping.setSourceTableName(source.getTableName());
+        mapping.setSourceHost(source.getDatasourceHostPort());
+        mapping.setSourceColumnName(sourceColumn);
+        mapping.setTargetTableName(target.getTableName());
+        mapping.setTargetHost(target.getDatasourceHostPort());
+        mapping.setTargetColumnName(targetColumn);
+        return mapping;
+    }
+
+    public static void getWriterTableNode(String nodeCode, Map<TableNode, String> tableNodeMap, List<TableNode> writerTableNodeList, List<ProcessTaskRelation> relations, List<TableNode> outWriterTableNodeList) {
+        for (ProcessTaskRelation relation : relations) {
+            //获取父级节点编码
+            String preTaskCode = relation.getPreTaskCode();
+            //判断父节点编码是否为传入的nodeCode
+            if (StringUtils.equals(nodeCode, preTaskCode)) {
+                //获取当前节点编码
+                String postTaskCode = relation.getPostTaskCode();
+                List<TableNode> nodeList = writerTableNodeList.stream()
+                        .filter(writerTableNode -> StringUtils.equals(tableNodeMap.get(writerTableNode), postTaskCode))
+                        .collect(Collectors.toList());
+                if (nodeList.size() == 1) {
+                    outWriterTableNodeList.addAll(nodeList);
+                }
+                getWriterTableNode(relation.getPostTaskCode(), tableNodeMap, writerTableNodeList, relations, outWriterTableNodeList);
+            }
+        }
     }
 }

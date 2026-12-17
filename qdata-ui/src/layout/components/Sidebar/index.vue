@@ -23,21 +23,19 @@
 -->
 
 <template>
-  <div :class="{ 'has-logo': showLogo }" :style="{ backgroundColor: sideTheme === 'theme-dark' ? variables.menuBackground : variables.menuLightBackground }">
+  <div :class="{ 'has-logo': showLogo }" :style="{ backgroundColor: sideTheme === 'theme-dark' ? 'var(--qt-sidebar-menu-background)' : 'var(--qt-sidebar-menu-light-background)' }">
     <logo v-if="showLogo" :collapse="isCollapse" />
     <el-scrollbar :class="sideTheme" wrap-class="scrollbar-wrapper">
       <el-menu
         :default-active="activeMenu"
         :collapse="isCollapse"
-        :background-color="sideTheme === 'theme-dark' ? variables.menuBackground : variables.menuLightBackground"
-        :text-color="sideTheme === 'theme-dark' ? variables.menuColor : variables.menuLightColor"
+        :class="menuColorClass"
+        :popper-class="menuColorClass"
         :unique-opened="true"
-        :active-text-color="/* System configuration theme */ '#fff'"
         :collapse-transition="false"
         mode="vertical"
       >
         <sidebar-item
-          :style="{ '--bgColor': theme}"
           v-for="(route, index) in sidebarRouters"
           :key="route.path + index"
           :item="route"
@@ -51,7 +49,6 @@
 <script setup>
 import Logo from './Logo'
 import SidebarItem from './SidebarItem'
-import variables from '@/assets/styles/system/variables.module.scss'
 import useAppStore from '@/store/system/app'
 import useSettingsStore from '@/store/system/settings'
 import usePermissionStore from '@/store/system/permission'
@@ -64,8 +61,11 @@ const permissionStore = usePermissionStore()
 const sidebarRouters =  computed(() => permissionStore.sidebarRouters);
 const showLogo = computed(() => settingsStore.sidebarLogo);
 const sideTheme = computed(() => settingsStore.sideTheme);
-const theme = computed(() => settingsStore.theme);
 const isCollapse = computed(() => !appStore.sidebar.opened);
+
+const menuColorClass = computed(() =>
+  sideTheme.value === 'theme-dark' ? 'qdata-sidebar-menu-dark' : 'qdata-sidebar-menu-light'
+);
 
 const activeMenu = computed(() => {
   const { meta, path } = route;
@@ -81,15 +81,15 @@ const activeMenu = computed(() => {
 <style lang="scss" scoped>
 /* Submenu color */
 .theme-dark {
-  ::v-deep .nest-menu li {
-    background-color: #0C2135 !important;
+  :deep(.nest-menu li) {
+    background-color: var(--qt-sidebar-sub-menu-background) !important;
   }
 }
 
 /* Select submenu color */
 .theme-dark {
-  ::v-deep div .nest-menu li.is-active {
-    background-color: var(--bgColor) !important;
+  :deep(div .nest-menu li.is-active) {
+    background-color: var(--qt-primary) !important;
   }
 }
 </style>

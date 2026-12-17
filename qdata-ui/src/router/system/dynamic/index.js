@@ -28,70 +28,111 @@ import Layout from '@/layout/index.vue'
 // System module dynamic routing, dynamic loading based on user permissions
 export default [
   {
-    path: '/system/user-auth',
+      path: '/sys/message',
+      component: Layout,
+      redirect: 'message',
+      children: [
+          {
+              path: '',
+              component: () => import('@/views/sys/system/message/index.vue'),
+              name: 'Message',
+              meta: { title: 'My Messages', icon: 'message', lang: 'public.myMessages' },
+              hidden: true
+          }
+      ]
+  },
+  {
+      path: '/user/profile',
+      component: Layout,
+      hidden: true,
+      redirect: 'noredirect',
+      children: [
+          {
+              path: '',
+              component: () => import('@/views/sys/system/user/profile/index.vue'),
+              name: 'Profile',
+              meta: { title: 'Personal Center', icon: 'user', lang: 'public.personalCenter' }
+          }
+      ]
+  },
+  {
+      path: '/sys/notice/detail',
+      component: Layout,
+      hidden: true,
+      children: [
+          {
+              path: '',
+              component: () => import('@/views/sys/system/notice/detail/index.vue'),
+              name: 'noticeDetail',
+              meta: { title: 'Notice Details', activeMenu: '/sys/notice', lang: 'public.noticeDetail' }
+          }
+      ]
+  },
+  {
+    path: '/sys/user/role-auth/:userId(\\d+)',
     component: Layout,
     hidden: true,
     permissions: ['system:user:edit'],
     children: [
       {
-        path: 'role/:userId(\\d+)',
+        path: '',
         component: () => import('@/views/sys/system/user/authRole.vue'),
         name: 'AuthRole',
-        meta: { title: 'Assign Roles', activeMenu: '/system/user', lang: 'public.assignRole' }
+        meta: { title: 'Assign Roles', activeMenu: '/sys/user', lang: 'public.assignRole' }
       }
     ]
   },
   {
-    path: '/system/role-auth',
+    path: '/sys/role/user-auth/:roleId(\\d+)',
     component: Layout,
     hidden: true,
     permissions: ['system:role:edit'],
     children: [
       {
-        path: 'user/:roleId(\\d+)',
+        path: '',
         component: () => import('@/views/sys/system/role/authUser.vue'),
         name: 'AuthUser',
-        meta: { title: 'Assign Users', activeMenu: '/system/role', lang: 'public.assignUser' }
+        meta: { title: 'Assign Users', activeMenu: '/sys/role', lang: 'public.assignUser' }
       }
     ]
   },
   {
-    path: '/system/dict-data',
+    path: '/sys/dict/data/:dictId(\\d+)',
     component: Layout,
     hidden: true,
     permissions: ['system:dict:list'],
     children: [
       {
-        path: 'index/:dictId(\\d+)',
-        component: () => import('@/views/sys/system/dict/data.vue'),
+        path: '',
+        component: () => import('@/views/sys/system/dict/data/index.vue'),
         name: 'Data',
-        meta: { title: 'Dictionary Data', activeMenu: '/system/dict', lang: 'public.dictionaryData' }
+        meta: { title: 'Dictionary Data', activeMenu: '/sys/dict', lang: 'public.dictionaryData' }
       }
     ]
   },
   {
-    path: '/monitor/job-log',
+    path: '/monitor/job/log/:jobId(\\d+)',
     component: Layout,
     hidden: true,
     permissions: ['monitor:job:list'],
     children: [
       {
-        path: 'index/:jobId(\\d+)',
-        component: () => import('@/views/sys/monitor/job/log.vue'),
+        path: '',
+        component: () => import('@/views/sys/monitor/job/log/index.vue'),
         name: 'JobLog',
         meta: { title: 'Schedule Log', activeMenu: '/monitor/job', lang: 'public.scheduleLog' }
       }
     ]
   },
   {
-    path: '/tool/gen-edit',
+    path: '/tool/gen/edit/:tableId(\\d+)',
     component: Layout,
     hidden: true,
     permissions: ['tool:gen:edit'],
     children: [
       {
-        path: 'index/:tableId(\\d+)',
-        component: () => import('@/views/sys/tool/gen/editTable.vue'),
+        path: '',
+        component: () => import('@/views/sys/tool/gen/edit/index.vue'),
         name: 'GenEdit',
         meta: { title: 'Edit Generation Configuration', activeMenu: '/tool/gen', lang: 'public.editGenerationConfig' }
       }

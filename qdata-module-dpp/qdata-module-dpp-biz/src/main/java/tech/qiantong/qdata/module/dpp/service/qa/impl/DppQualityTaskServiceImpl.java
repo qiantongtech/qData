@@ -47,7 +47,6 @@ import tech.qiantong.qdata.api.ds.api.service.etl.IDsEtlTaskService;
 import tech.qiantong.qdata.common.core.domain.AjaxResult;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.common.exception.ServiceException;
-import tech.qiantong.qdata.common.utils.MessageUtils;
 import tech.qiantong.qdata.common.httpClient.HeaderEntity;
 import tech.qiantong.qdata.common.httpClient.HttpUtils;
 import tech.qiantong.qdata.common.utils.JSONUtils;
@@ -91,7 +90,7 @@ import static tech.qiantong.qdata.common.core.domain.AjaxResult.success;
 @Slf4j
 @Service
 @Transactional(rollbackFor = Exception.class)
-public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper,DppQualityTaskDO> implements IDppQualityTaskService, DppQualityTaskApiService {
+public class DppQualityTaskServiceImpl extends ServiceImpl<DppQualityTaskMapper, DppQualityTaskDO> implements IDppQualityTaskService, DppQualityTaskApiService {
 
     private static String projectCode;
 
@@ -102,6 +101,7 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
     private void setDefaultProjectCode(String projectCode) {
         this.projectCode = projectCode;
     }
+
     @Resource
     private DppQualityTaskMapper dppQualityTaskMapper;
 
@@ -136,13 +136,13 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
     @Override
     public Long createDppQualityTask(DppQualityTaskSaveReqVO createReqVO) {
         String assetFlag = createReqVO.getAssetFlag();
-        if(StringUtils.equals("1",assetFlag)){
+        if (StringUtils.equals("1", assetFlag)) {
             MPJLambdaWrapper<DppQualityTaskDO> wrapper = new MPJLambdaWrapper<>();
             wrapper.selectAll(DppQualityTaskDO.class)
-                    .eq(DppQualityTaskDO::getAssetFlag,"1")
-                    .eq(DppQualityTaskDO::getAssetId,createReqVO.getAssetId());
+                    .eq(DppQualityTaskDO::getAssetFlag, "1")
+                    .eq(DppQualityTaskDO::getAssetId, createReqVO.getAssetId());
             List<DppQualityTaskDO> taskDO = dppQualityTaskMapper.selectList(wrapper);
-            if(CollectionUtils.isNotEmpty(taskDO)){
+            if (CollectionUtils.isNotEmpty(taskDO)) {
                 return taskDO.get(0).getId();
             }
         }
@@ -177,6 +177,9 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
     public int updateDppQualityTask(DppQualityTaskSaveReqVO updateReqVO) {
         // Validate
         DppQualityTaskDO dictType = BeanUtils.toBean(updateReqVO, DppQualityTaskDO.class);
+        //获取老规则数据
+        List<DppQualityTaskObjDO> oldDppQualityTaskObjDOList = dppQualityTaskObjService.list(Wrappers.lambdaQuery(DppQualityTaskObjDO.class)
+                .eq(DppQualityTaskObjDO::getTaskId, updateReqVO.getId()));
         List<DppQualityTaskObjSaveReqVO> dppQualityTaskObjSaveReqVO = updateReqVO.getDppQualityTaskObjSaveReqVO();
         for (DppQualityTaskObjSaveReqVO qualityTaskObjSaveReqVO : dppQualityTaskObjSaveReqVO) {
             qualityTaskObjSaveReqVO.setTaskId(dictType.getId());
@@ -187,6 +190,13 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
                 qualityTaskObjSaveReqVO.setId(dppQualityTaskObj);
             }
         }
+        //删除不存在的对象数据
+        oldDppQualityTaskObjDOList.stream().filter(oldDppQualityTaskEvaluateDO -> dppQualityTaskObjSaveReqVO.stream()
+                .noneMatch(dppQualityTaskObjSaveReqVO1 -> oldDppQualityTaskEvaluateDO.getId().equals(dppQualityTaskObjSaveReqVO1.getId())))
+                .forEach(oldDppQualityTaskEvaluateDO -> dppQualityTaskObjService.removeById(oldDppQualityTaskEvaluateDO.getId()));
+        //获取老规则数据
+        List<DppQualityTaskEvaluateDO> oldDppQualityTaskEvaluateDOList = dppQualityTaskEvaluateService.list(Wrappers.lambdaQuery(DppQualityTaskEvaluateDO.class)
+                .eq(DppQualityTaskEvaluateDO::getTaskId, updateReqVO.getId()));
         Map<String, DppQualityTaskObjSaveReqVO> collect = dppQualityTaskObjSaveReqVO.stream().collect(Collectors.toMap(s -> s.getDatasourceId() + s.getTableName(), Function.identity()));
         List<DppQualityTaskEvaluateSaveReqVO> dppQualityTaskEvaluateSaveReqVO = updateReqVO.getDppQualityTaskEvaluateSaveReqVO();
         if (dppQualityTaskEvaluateSaveReqVO != null) {
@@ -205,8 +215,14 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
                 }
             }
         }
+        //删除不存在规则的数据
+        oldDppQualityTaskEvaluateDOList.stream()
+                .filter(oldDppQualityTaskEvaluateDO -> dppQualityTaskEvaluateSaveReqVO.stream()
+                        .noneMatch(dppQualityTaskEvaluateSaveReqVO1 -> oldDppQualityTaskEvaluateDO.getId().equals(dppQualityTaskEvaluateSaveReqVO1.getId())))
+                .forEach(oldDppQualityTaskEvaluateDO -> dppQualityTaskEvaluateService.removeById(oldDppQualityTaskEvaluateDO.getId()));
         return dppQualityTaskMapper.updateById(dictType);
     }
+
     @Override
     public int removeDppQualityTask(Collection<Long> idList) {
         // Batch delete data quality tasks
@@ -214,10 +230,10 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
             // Query DaDiscoveryTaskDO details
             DppQualityTaskDO dppQualityTaskDO = dppQualityTaskMapper.selectById(id);
             if (dppQualityTaskDO != null &&
-                    (dppQualityTaskDO.getSystemJobId() != null || !StringUtils.equals("0",dppQualityTaskDO.getTaskCode())) ) {
+                    (dppQualityTaskDO.getSystemJobId() != null || !StringUtils.equals("0", dppQualityTaskDO.getTaskCode()))) {
                 // Extract systemJobId
-                if(StringUtils.equals("0",dppQualityTaskDO.getStatus())){
-                    throw new ServiceException("dpp.error.task.online.delete", "Online task cannot be deleted, please offline first!");
+                if (StringUtils.equals("0", dppQualityTaskDO.getStatus())) {
+                    throw new ServiceException("上线任务，不允删除，请先下线！");
                 }
                 DsStatusRespDTO dsStatusRespDTO = dsEtlTaskService.deleteTask(projectCode, dppQualityTaskDO.getTaskCode());
             }
@@ -229,16 +245,16 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
     public DppQualityTaskRespVO getQualityTaskAsset(DppQualityTaskAssetReqVO dppQualityTaskAssetReqVO) {
         MPJLambdaWrapper<DppQualityTaskDO> wrapper = new MPJLambdaWrapper<>();
         wrapper.selectAll(DppQualityTaskDO.class)
-                .eq(DppQualityTaskDO::getAssetFlag,"1")
-                .eq(DppQualityTaskDO::getAssetId,dppQualityTaskAssetReqVO.getAssetId());
+                .eq(DppQualityTaskDO::getAssetFlag, "1")
+                .eq(DppQualityTaskDO::getAssetId, dppQualityTaskAssetReqVO.getAssetId());
         DppQualityTaskDO taskDO = dppQualityTaskMapper.selectOne(wrapper);
-        if(taskDO == null){
+        if (taskDO == null) {
             return null;
         }
         DppQualityTaskRespVO dppQualityTaskRespVO = buildQualityTaskDetail(taskDO);
         dppQualityTaskAssetReqVO.setId(taskDO.getId());
         DppQualityLogDO log = dppQualityLogService.getDppQualityLogById(dppQualityTaskAssetReqVO);
-        if(log == null){
+        if (log == null) {
             // Set score and problem count
             dppQualityTaskRespVO.setScore(0L);
             dppQualityTaskRespVO.setProblemData(0L);
@@ -259,8 +275,10 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
             score = BigDecimal.valueOf(total - problemTotal)
                     .multiply(BigDecimal.valueOf(100))
                     .divide(BigDecimal.valueOf(total), 2, RoundingMode.HALF_UP);
+        } else {
+            //总数如果为0是分数需要为100
+            score = BigDecimal.valueOf(100);
         }
-
         // Set score and problem count
         dppQualityTaskRespVO.setScore(score.longValue());
         dppQualityTaskRespVO.setProblemData(problemTotal);
@@ -280,7 +298,7 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
 
         // Data object list
         LambdaQueryWrapperX<DppQualityTaskObjDO> objectLambdaQueryWrapperX = new LambdaQueryWrapperX<>();
-        objectLambdaQueryWrapperX.eq(DppQualityTaskObjDO::getTaskId , dppQualityTaskDO.getId());
+        objectLambdaQueryWrapperX.eq(DppQualityTaskObjDO::getTaskId, dppQualityTaskDO.getId());
         List<DppQualityTaskObjDO> list = dppQualityTaskObjService.list(objectLambdaQueryWrapperX);
 
         List<DppQualityTaskObjRespVO> newList = new ArrayList<>();
@@ -296,7 +314,7 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
 
         // Rule list
         LambdaQueryWrapperX<DppQualityTaskEvaluateDO> evaWrapper = new LambdaQueryWrapperX<>();
-        evaWrapper.eq(DppQualityTaskEvaluateDO::getTaskId , dppQualityTaskDO.getId());
+        evaWrapper.eq(DppQualityTaskEvaluateDO::getTaskId, dppQualityTaskDO.getId());
         List<DppQualityTaskEvaluateDO> evaList = dppQualityTaskEvaluateService.list(evaWrapper);
 
         List<DppQualityTaskEvaluateRespVO> evaRespList = new ArrayList<>();
@@ -317,7 +335,7 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
                 .select("t2.name AS catName")
                 .leftJoin("ATT_QUALITY_CAT t2 on t.CAT_CODE = t2.CODE AND t2.DEL_FLAG = '0'")
                 .eq(DppQualityTaskDO::getId, id);
-        DppQualityTaskDO daDiscoveryTaskDO =  dppQualityTaskMapper.selectJoinOne(DppQualityTaskDO.class, mpjLambdaWrapper);
+        DppQualityTaskDO daDiscoveryTaskDO = dppQualityTaskMapper.selectJoinOne(DppQualityTaskDO.class, mpjLambdaWrapper);
 
         DppQualityTaskRespVO bean = BeanUtils.toBean(daDiscoveryTaskDO, DppQualityTaskRespVO.class);
 
@@ -362,7 +380,7 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
 
     private List<DppQualityTaskObjDO> fetchDiscoveryTableList(DppQualityTaskRespVO daDiscoveryTaskDO) {
         LambdaQueryWrapperX<DppQualityTaskObjDO> objectLambdaQueryWrapperX = new LambdaQueryWrapperX<>();
-        objectLambdaQueryWrapperX.eqIfPresent(DppQualityTaskObjDO::getTaskId , daDiscoveryTaskDO.getId());
+        objectLambdaQueryWrapperX.eqIfPresent(DppQualityTaskObjDO::getTaskId, daDiscoveryTaskDO.getId());
         return dppQualityTaskObjService.list(objectLambdaQueryWrapperX);
     }
 
@@ -384,83 +402,74 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
     }
 
 
-        /**
-         * Import data quality task data
-         *
-         * @param importExcelList data quality task data list
-         * @param isUpdateSupport whether to support update; if already exists, update the data
-         * @param operName operator user
-         * @return result
-         */
-        @Override
-        public String importDppQualityTask(List<DppQualityTaskRespVO> importExcelList, boolean isUpdateSupport, String operName) {
-            if (StringUtils.isNull(importExcelList) || importExcelList.size() == 0) {
-                throw new ServiceException("dpp.error.import.empty", "Import data cannot be empty!");
-            }
+    /**
+     * Import data quality task data
+     *
+     * @param importExcelList data quality task data list
+     * @param isUpdateSupport whether to support update; if already exists, update the data
+     * @param operName operator user
+     * @return result
+     */
+    @Override
+    public String importDppQualityTask(List<DppQualityTaskRespVO> importExcelList, boolean isUpdateSupport, String operName) {
+        if (StringUtils.isNull(importExcelList) || importExcelList.size() == 0) {
+            throw new ServiceException("导入数据不能为空！");
+        }
 
-            int successNum = 0;
-            int failureNum = 0;
-            List<String> successMessages = new ArrayList<>();
-            List<String> failureMessages = new ArrayList<>();
+        int successNum = 0;
+        int failureNum = 0;
+        List<String> successMessages = new ArrayList<>();
+        List<String> failureMessages = new ArrayList<>();
 
-            for (DppQualityTaskRespVO respVO : importExcelList) {
-                try {
-                    DppQualityTaskDO dppQualityTaskDO = BeanUtils.toBean(respVO, DppQualityTaskDO.class);
-                    Long dppQualityTaskId = respVO.getId();
-                    if (isUpdateSupport) {
-                        if (dppQualityTaskId != null) {
-                            DppQualityTaskDO existingDppQualityTask = dppQualityTaskMapper.selectById(dppQualityTaskId);
-                            if (existingDppQualityTask != null) {
-                                dppQualityTaskMapper.updateById(dppQualityTaskDO);
-                                successNum++;
-                                successMessages.add(MessageUtils.messageWithFallback("dpp.import.update.success",
-                                        "Data update successful, ID {0} {1} record.", dppQualityTaskId, MessageUtils.messageWithFallback("dpp.entity.quality.task", "Data quality task")));
-                            } else {
-                                failureNum++;
-                                failureMessages.add(MessageUtils.messageWithFallback("dpp.import.update.fail",
-                                        "Data update failed, ID {0} {1} record does not exist.", dppQualityTaskId, MessageUtils.messageWithFallback("dpp.entity.quality.task", "Data quality task")));
-                            }
+        for (DppQualityTaskRespVO respVO : importExcelList) {
+            try {
+                DppQualityTaskDO dppQualityTaskDO = BeanUtils.toBean(respVO, DppQualityTaskDO.class);
+                Long dppQualityTaskId = respVO.getId();
+                if (isUpdateSupport) {
+                    if (dppQualityTaskId != null) {
+                        DppQualityTaskDO existingDppQualityTask = dppQualityTaskMapper.selectById(dppQualityTaskId);
+                        if (existingDppQualityTask != null) {
+                            dppQualityTaskMapper.updateById(dppQualityTaskDO);
+                            successNum++;
+                            successMessages.add("数据更新成功，ID为 " + dppQualityTaskId + " 的数据质量任务记录。");
                         } else {
                             failureNum++;
-                            failureMessages.add(MessageUtils.messageWithFallback("dpp.import.update.id.missing",
-                                    "Data update failed, record ID does not exist."));
+                            failureMessages.add("数据更新失败，ID为 " + dppQualityTaskId + " 的数据质量任务记录不存在。");
                         }
                     } else {
-                        QueryWrapper<DppQualityTaskDO> queryWrapper = new QueryWrapper<>();
-                        queryWrapper.eq("id", dppQualityTaskId);
-                        DppQualityTaskDO existingDppQualityTask = dppQualityTaskMapper.selectOne(queryWrapper);
-                        if (existingDppQualityTask == null) {
-                            dppQualityTaskMapper.insert(dppQualityTaskDO);
-                            successNum++;
-                            successMessages.add(MessageUtils.messageWithFallback("dpp.import.insert.success",
-                                    "Data insert successful, ID {0} {1} record.", dppQualityTaskId, MessageUtils.messageWithFallback("dpp.entity.quality.task", "Data quality task")));
-                        } else {
-                            failureNum++;
-                            failureMessages.add(MessageUtils.messageWithFallback("dpp.import.insert.fail",
-                                    "Data insert failed, ID {0} {1} record already exists.", dppQualityTaskId, MessageUtils.messageWithFallback("dpp.entity.quality.task", "Data quality task")));
-                        }
+                        failureNum++;
+                        failureMessages.add("数据更新失败，某条记录的ID不存在。");
                     }
-                } catch (Exception e) {
-                    failureNum++;
-                    String errorMsg = MessageUtils.messageWithFallback("dpp.import.error.detail",
-                "Data import failed, error: {0}", e.getMessage());
-                    failureMessages.add(errorMsg);
-                    log.error(errorMsg, e);
+                } else {
+                    QueryWrapper<DppQualityTaskDO> queryWrapper = new QueryWrapper<>();
+                    queryWrapper.eq("id", dppQualityTaskId);
+                    DppQualityTaskDO existingDppQualityTask = dppQualityTaskMapper.selectOne(queryWrapper);
+                    if (existingDppQualityTask == null) {
+                        dppQualityTaskMapper.insert(dppQualityTaskDO);
+                        successNum++;
+                        successMessages.add("数据插入成功，ID为 " + dppQualityTaskId + " 的数据质量任务记录。");
+                    } else {
+                        failureNum++;
+                        failureMessages.add("数据插入失败，ID为 " + dppQualityTaskId + " 的数据质量任务记录已存在。");
+                    }
                 }
+            } catch (Exception e) {
+                failureNum++;
+                String errorMsg = "数据导入失败，错误信息：" + e.getMessage();
+                failureMessages.add(errorMsg);
+                log.error(errorMsg, e);
             }
-            StringBuilder resultMsg = new StringBuilder();
-            if (failureNum > 0) {
-                String failureDetails = String.join("<br/>", failureMessages);
-                resultMsg.append(MessageUtils.messageWithFallback("dpp.import.result.fail",
-                        "Import failed! {0} records have incorrect format, errors:<br/>{1}",
-                        failureNum, failureDetails));
-                throw new ServiceException("dpp.error.import.fail", resultMsg.toString(), resultMsg.toString());
-            } else {
-                resultMsg.append(MessageUtils.messageWithFallback("dpp.import.result.success",
-                        "Congratulations! All data imported! Total: {0} records.", successNum));
-            }
-            return resultMsg.toString();
         }
+        StringBuilder resultMsg = new StringBuilder();
+        if (failureNum > 0) {
+            resultMsg.append("很抱歉，导入失败！共 ").append(failureNum).append(" 条数据格式不正确，错误如下：");
+            resultMsg.append("<br/>").append(String.join("<br/>", failureMessages));
+            throw new ServiceException(resultMsg.toString());
+        } else {
+            resultMsg.append("恭喜您，数据已全部导入成功！共 ").append(successNum).append(" 条。");
+        }
+        return resultMsg.toString();
+    }
 
     /** Propagates localized quality-service failures to the existing frontend error handler. */
     private static void requireQualitySuccess(JSONObject response) {
@@ -500,12 +509,10 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
             requireQualitySuccess(json);
             // Extract data
             String data = json.getString("data");
-            if (StringUtils.equals("1",data)) {
-                return MessageUtils.messageWithFallback("dpp.quality.monitor.success",
-                        "Data monitoring succeeded for {0}", dppQualityTaskEvaluate.getTitle());
+            if (StringUtils.equals("1", data)) {
+                return dppQualityTaskEvaluate.getTitle() + "，数据监测成功";
             }
-            return MessageUtils.messageWithFallback("dpp.quality.monitor.rule.mismatch",
-                    "{0} does not comply with the rule", dppQualityTaskEvaluate.getTitle());
+            return dppQualityTaskEvaluate.getTitle() + "，不符合规则";
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -514,13 +521,11 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
     @Override
     public AjaxResult startDppQualityTask(Long id) {
         DppQualityTaskDO dppQualityTaskDO = dppQualityTaskMapper.selectById(id);
-        if(dppQualityTaskDO == null){
-            return error(MessageUtils.messageWithFallback(
-                    "dpp.error.task.notfound.refresh", "Task does not exist; refresh and try again"));
+        if (dppQualityTaskDO == null) {
+            return error("任务不存在，请刷新后重试！");
         }
-        if (!StringUtils.equals("0",dppQualityTaskDO.getStatus())){
-            return error(MessageUtils.messageWithFallback(
-                    "dpp.error.task.status.invalid", "The task status is invalid; refresh and try again"));
+        if (!StringUtils.equals("0", dppQualityTaskDO.getStatus())) {
+            return error("任务状态错误，请刷新后重试！");
         }
 
         DsStartTaskReqDTO dsStartTaskReqDTO = DppTaskConverter.createDsStartTaskReqDTO(dppQualityTaskDO.getTaskCode());
@@ -557,7 +562,8 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
 
     @Override
     public JSONObject validationErrorDataSql(DppQualityTaskEvaluateSaveReqVO dppQualityTaskEvaluate) {
-        Map<String, Object> objectObjectHashMap =  this.buildRuleParamMap(dppQualityTaskEvaluate);
+        Map<String, Object> objectObjectHashMap = this.buildRuleParamMap(dppQualityTaskEvaluate);
+        objectObjectHashMap.put("dataId", dppQualityTaskEvaluate.getDatasourceId());
         List<HeaderEntity> headers = new ArrayList<>();
         HeaderEntity headerEntity = new HeaderEntity();
         headerEntity.setKey("Content-Type");
@@ -583,7 +589,8 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
 
     @Override
     public JSONObject validationValidDataSql(DppQualityTaskEvaluateSaveReqVO dppQualityTaskEvaluate) {
-        Map<String, Object> objectObjectHashMap =  this.buildRuleParamMap(dppQualityTaskEvaluate);
+        Map<String, Object> objectObjectHashMap = this.buildRuleParamMap(dppQualityTaskEvaluate);
+        objectObjectHashMap.put("dataId", dppQualityTaskEvaluate.getDatasourceId());
         List<HeaderEntity> headers = new ArrayList<>();
         HeaderEntity headerEntity = new HeaderEntity();
         headerEntity.setKey("Content-Type");
@@ -611,23 +618,23 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
     public boolean updateDaDiscoveryTaskCronExpression(DppQualityTaskSaveReqVO daDiscoveryTask) {
         DppQualityTaskRespVO dppQualityTaskById = this.getDppQualityTaskById(daDiscoveryTask.getId());
         Long systemJobId = dppQualityTaskById.getSystemJobId();
-        if(systemJobId != null){
+        if (systemJobId != null) {
             try {
-                // Create scheduler (only available after task is published)
+                //     Create scheduler (only available after task is published)
                 DsSchedulerUpdateReqDTO schedulerUpdateRequest = DppTaskConverter.createSchedulerUpdateRequest(systemJobId, daDiscoveryTask.getCycle(), dppQualityTaskById.getTaskCode());
                 DsSchedulerRespDTO dsSchedulerRespDTO = iDsEtlSchedulerService.updateScheduler(schedulerUpdateRequest, String.valueOf(projectCode));
-                if(dsSchedulerRespDTO == null || !dsSchedulerRespDTO.getSuccess()){
+                if (dsSchedulerRespDTO == null || !dsSchedulerRespDTO.getSuccess()) {
                     daDiscoveryTask.setTaskId(dppQualityTaskById.getTaskId());
                     daDiscoveryTask.setTaskCode(String.valueOf(dppQualityTaskById.getTaskCode()));
                     daDiscoveryTask.setNodeId(dppQualityTaskById.getNodeId());
                     daDiscoveryTask.setNodeCode(String.valueOf(dppQualityTaskById.getNodeCode()));
                     createSchedulerIfNeeded(daDiscoveryTask);
-                }else {
+                } else {
                     Schedule schedule = dsSchedulerRespDTO.getData();
                     daDiscoveryTask.setSystemJobId(schedule.getId());
                 }
-            } catch (Exception e){
-                throw new ServiceException("dpp.error.schedule.period.update", "Failed to modify schedule period, please contact admin!");
+            } catch (Exception e) {
+                throw new ServiceException("调度周期修改失败，请联系系统管理员！");
 
             }
         }
@@ -641,20 +648,22 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
 
     private void validateTaskStatus(DppQualityTaskRespVO daDiscoveryTaskById, String daDiscoveryTaskStatus) {
         if (daDiscoveryTaskById == null || daDiscoveryTaskStatus == null) {
-            throw new ServiceException("dpp.error.template.scheduler.missing", "Task template error, scheduler info not found!");
+            throw new ServiceException("任务模版错误，未查询到调度信息！");
         }
     }
 
     private void handleOfflineTask(DppQualityTaskRespVO daDiscoveryTaskById, Long systemJobId, DppQualityTaskSaveReqVO daDiscoveryTask) {
-        if(daDiscoveryTaskById.getSystemJobId() != null &&  systemJobId > 0){
+        if (daDiscoveryTaskById.getSystemJobId() != null && systemJobId > 0) {
             DsStatusRespDTO respDTO = dsEtlTaskService.releaseTask("OFFLINE", String.valueOf(projectCode), daDiscoveryTaskById.getTaskCode());
             if (respDTO == null || !respDTO.getSuccess()) {
-                throw new ServiceException("dpp.error.task.publish.fail", "Failed to publish or offline task!");
+                if (respDTO == null) log.error("respDTO is null");
+                else log.error("respDTO={}", JSONUtils.toJson(respDTO));
+                throw new ServiceException("发布或下线任务，失败！");
             }
 
             DsStatusRespDTO offlined = iDsEtlSchedulerService.offlineScheduler(projectCode, systemJobId);
             if (!offlined.getData()) {
-                throw new ServiceException("dpp.error.scheduler.offline", "Failed to offline scheduler!");
+                throw new ServiceException("下线调度器，失败！");
             }
         }
 
@@ -709,7 +718,7 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
     private void updateTaskStatusAndScheduler(DppQualityTaskSaveReqVO daDiscoveryTask, Long systemJobId) {
         DsStatusRespDTO dsStatusRespDTO = dsEtlTaskService.releaseTask("ONLINE", String.valueOf(projectCode), daDiscoveryTask.getTaskCode());
         if (dsStatusRespDTO == null || !dsStatusRespDTO.getSuccess()) {
-            throw new ServiceException("dpp.error.task.publish.fail", "Failed to publish or offline task!");
+            throw new ServiceException("发布或下线任务，失败！");
         }
 
         if (systemJobId != null && systemJobId > 0) {
@@ -720,7 +729,7 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
 
         DsStatusRespDTO dsStatusRespDTO1 = iDsEtlSchedulerService.onlineScheduler(projectCode, daDiscoveryTask.getSystemJobId());
         if (!dsStatusRespDTO1.getData()) {
-            throw new ServiceException("dpp.error.scheduler.online", "Failed to online scheduler!");
+            throw new ServiceException("上线调度器，失败！");
         }
 
         // Update data discovery task
@@ -755,11 +764,11 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
     private void createSchedulerIfNeeded(DppQualityTaskSaveReqVO daDiscoveryTask) {
         DsSchedulerRespDTO byTaskCode = iDsEtlSchedulerService.getByTaskCode(String.valueOf(projectCode), daDiscoveryTask.getTaskCode());
         if (byTaskCode == null || !byTaskCode.getSuccess()) {
-            // Create scheduler (only available after task is published)
-            DsSchedulerSaveReqDTO dsSchedulerSaveReqDTO = DppTaskConverter.createSchedulerRequest(daDiscoveryTask.getCycle(),daDiscoveryTask.getTaskCode());
+            //     Create scheduler (only available after task is published)
+            DsSchedulerSaveReqDTO dsSchedulerSaveReqDTO = DppTaskConverter.createSchedulerRequest(daDiscoveryTask.getCycle(), daDiscoveryTask.getTaskCode());
             DsSchedulerRespDTO saveScheduler = iDsEtlSchedulerService.saveScheduler(dsSchedulerSaveReqDTO, String.valueOf(projectCode));
-            if(saveScheduler == null || !saveScheduler.getSuccess()){
-                throw new ServiceException("dpp.error.scheduler.create", "Failed to create scheduler!");
+            if (saveScheduler == null || !saveScheduler.getSuccess()) {
+                throw new ServiceException("创建调度器，失败！");
             }
             Schedule schedule = saveScheduler.getData();
 
@@ -771,7 +780,7 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
         DsSchedulerUpdateReqDTO schedulerUpdateRequest = DppTaskConverter.createSchedulerUpdateRequest(schedule.getId(), daDiscoveryTask.getCycle(), daDiscoveryTask.getTaskCode());
         DsSchedulerRespDTO updated = iDsEtlSchedulerService.updateScheduler(schedulerUpdateRequest, String.valueOf(projectCode));
         if (updated == null || !updated.getSuccess()) {
-            throw new ServiceException("dpp.error.scheduler.update", "Failed to update scheduler!");
+            throw new ServiceException("更新调度器，失败！");
         }
     }
 
@@ -781,10 +790,10 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
         input.setNodeCode(DppTaskConverter.longToString(nodeUniqueKey));
 
         DsTaskSaveReqDTO dsTaskSaveReqDTO = DppTaskConverter.buildDsTaskSaveReq(input);
-        DsTaskSaveRespDTO task = dsEtlTaskService.updateTask(dsTaskSaveReqDTO,projectCode,input.getTaskCode() );
+        DsTaskSaveRespDTO task = dsEtlTaskService.updateTask(dsTaskSaveReqDTO, projectCode, input.getTaskCode());
 
         if (!task.getSuccess()) {
-            throw new ServiceException("dpp.error.task.status.update", "Failed to update task status, please contact admin"); // Throw task definition creation error exception
+            throw new ServiceException("任务状态修改失败，请联系系统管理员"); // Throw task definition creation error exception
         }
         ProcessDefinition data = task.getData();
         return data; // Return creation result
@@ -796,10 +805,10 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
         input.setNodeCode(DppTaskConverter.longToString(nodeUniqueKey));
 
         DsTaskSaveReqDTO dsTaskSaveReqDTO = DppTaskConverter.buildDsTaskSaveReq(input);
-        DsTaskSaveRespDTO task = dsEtlTaskService.createTask(dsTaskSaveReqDTO,DppTaskConverter.stringToLong(projectCode) );
+        DsTaskSaveRespDTO task = dsEtlTaskService.createTask(dsTaskSaveReqDTO, DppTaskConverter.stringToLong(projectCode));
 
         if (!task.getSuccess()) {
-            throw new ServiceException("dpp.error.task.status.update", "Failed to update task status, please contact admin"); // Throw task definition creation error exception
+            throw new ServiceException("任务状态修改失败，请联系系统管理员"); // Throw task definition creation error exception
         }
         ProcessDefinition data = task.getData();
         return data; // Return creation result
@@ -809,15 +818,15 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
         try {
             DsNodeGenCodeRespDTO dsNodeGenCodeRespDTO = dsEtlNodeService.genCode(projectCode);
             return dsNodeGenCodeRespDTO.getData().get(0);
-        } catch (Exception e){
-            throw new ServiceException("dpp.error.task.status.update", "Failed to update task status, please contact admin"); // Throw task definition creation error exception
+        } catch (Exception e) {
+            throw new ServiceException("任务状态修改失败，请联系系统管理员"); // Throw task definition creation error exception
         }
     }
 
 
-
     /**
      * Concatenate regex expression
+     *
      * @param value
      * @return
      */
@@ -869,7 +878,7 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
         String stringObjectMap = buildCharacterValidationRule(dppQualityTaskEvaluate.getRule(), dppQualityTaskEvaluate.getRuleType());
 
         // 5. Rule config
-        paramMap.put("config",  JSONUtils.convertTaskDefinitionJsonMap(stringObjectMap));
+        paramMap.put("config", JSONUtils.convertTaskDefinitionJsonMap(stringObjectMap));
 
         // 6. Evaluation field
         paramMap.put("evaColumn", dppQualityTaskEvaluate.getEvaColumn());
@@ -879,6 +888,7 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
 
         return paramMap;
     }
+
     /**
      * Handle CHARACTER_VALIDATION rule
      * Compatible with both SaveReqVO and DO types
@@ -920,22 +930,30 @@ public class DppQualityTaskServiceImpl  extends ServiceImpl<DppQualityTaskMapper
         JSONObject jsonObject = JSONObject.parseObject(ruleJson);
         String useRegexFlag = MapUtils.getString(jsonObject, "useRegexFlag", "0");
 
-        if (StringUtils.equals("0",useRegexFlag)) {
+        if (StringUtils.equals("0", useRegexFlag)) {
             List<String> lists = jsonObject.getJSONArray("allowedChars").toJavaList(String.class);
             String regex = validateInputWithRegex(lists);
 
             jsonObject.put("regex", regex);
-            jsonObject.put("allowedCalue", regex);
-
             return jsonObject.toJSONString();
         }
         return jsonObject.toJSONString();
     }
 
     @Override
+    public List<Map<String, Object>> getEvaluateTrend7d() {
+        return dppEvaluateLogService.getEvaluateTrend7d();
+    }
+
+    @Override
     public Long getCountByCatCode(String catCode) {
         return baseMapper.selectCount(Wrappers.lambdaQuery(DppQualityTaskDO.class)
                 .likeRight(DppQualityTaskDO::getCatCode, catCode));
+    }
+
+    @Override
+    public int updateCatCode(String oldCatCode, String newCatCode) {
+        return dppQualityTaskMapper.updateCatCode(oldCatCode, newCatCode);
     }
 
 }

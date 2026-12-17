@@ -56,16 +56,14 @@
       </template>
       <qt-table v-bind="tableStore" ref="tableRef">
         <template #platform="scope">
-          <dict-tag :options="ai_model_platform" :value="scope.row.platform" />
+          <qt-dict-tag :options="ai_model_platform" :value="scope.row.platform" />
         </template>
         <template #createTime="scope">
           <span>{{ parseTime(scope.row.createTime, "{y}-{m}-{d}") }}</span>
         </template>
         <template #validFlag="scope">
-          <el-switch
+          <el-switch style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949;"
             v-model="scope.row.validFlag"
-            active-color="#13ce66"
-            inactive-color="#ff4949"
             @change="handleStatusChange(scope.row)"
           />
         </template>
@@ -76,24 +74,21 @@
             icon="Edit"
             @click="handleUpdate(row)"
             v-hasPermi="['ai:model:edit']"
-            >{{ td('common.button.update') }}</el-button
-          >
+          >{{ td('common.button.update') }}</el-button>
           <el-button
             link
             type="danger"
             icon="Delete"
             @click="handleDelete(row)"
             v-hasPermi="['ai:model:remove']"
-            >{{ td('common.button.delete') }}</el-button
-          >
+          >{{ td('common.button.delete') }}</el-button>
           <el-button
             link
             type="primary"
             icon="view"
             @click="handleDetail(row)"
             v-hasPermi="['ai:model:edit']"
-            >{{ td('common.button.details') }}</el-button
-          >
+          >{{ td('common.button.details') }}</el-button>
         </template>
       </qt-table>
     </qt-wrap>
@@ -112,7 +107,8 @@
         :rules="rules"
         label-width="80px"
         @submit.prevent
-       :label-position="labelPosition">
+        :label-position="labelPosition"
+      >
         <el-form-item :label="td('ai.model.modelName')" prop="name" :label-position="labelPosition">
           <el-input v-model="form.name" :placeholder="td('ai.model.modelNamePlaceholder')" />
         </el-form-item>
@@ -138,8 +134,8 @@
           />
         </el-form-item>
         <el-form-item :label="td('common.texts.status')" prop="validFlag" :label-position="labelPosition">
-          <el-radio v-model="form.validFlag" :label="true">{{ td('common.texts.enable') }}</el-radio>
-          <el-radio v-model="form.validFlag" :label="false">{{ td('common.texts.disable') }}</el-radio>
+          <el-radio v-model="form.validFlag" :value="true">{{ td('common.texts.enable') }}</el-radio>
+          <el-radio v-model="form.validFlag" :value="false">{{ td('common.texts.disable') }}</el-radio>
         </el-form-item>
         <el-form-item :label="td('ai.model.sortOrder')" prop="sortOrder" :label-position="labelPosition">
           <el-input-number
@@ -149,7 +145,12 @@
             :min="0"
           />
         </el-form-item>
-        <el-form-item :label="td('common.texts.description')" prop="description" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.description')"
+          prop="description"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <el-input
             type="textarea"
             :maxlength="td('ai.model.maxLengthChars')"
@@ -159,7 +160,12 @@
           />
         </el-form-item>
 
-        <el-form-item :label="td('common.texts.remark')" prop="remark" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.remark')"
+          prop="remark"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <el-input
             type="textarea"
             :maxlength="td('ai.model.maxLengthChars')"
@@ -171,10 +177,8 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button size="mini" @click="cancel">{{ td('common.button.cancel') }}</el-button>
-          <el-button type="primary" size="mini" @click="submitForm"
-            >{{ td('common.button.confirm') }}</el-button
-          >
+          <el-button size="default" @click="cancel">{{ td('common.button.cancel') }}</el-button>
+          <el-button type="primary" size="default" @click="submitForm">{{ td('common.button.confirm') }}</el-button>
         </div>
       </template>
     </el-dialog>
@@ -187,7 +191,12 @@
       :append-to="$refs['app-container']"
       draggable
     >
-      <el-form ref="modelRef" :model="form" label-width="90px" :label-position="labelPosition">
+      <el-form
+        ref="modelRef"
+        :model="form"
+        label-width="90px"
+        :label-position="labelPosition"
+      >
         <el-form-item :label="td('common.texts.number')" prop="id" :label-position="labelPosition">
           <div class="form-readonly">
             {{ form.id }}
@@ -199,7 +208,7 @@
           </div>
         </el-form-item>
         <el-form-item :label="td('ai.model.platform')" prop="platform" :label-position="labelPosition">
-          <dict-tag :options="ai_model_platform" :value="form.platform" />
+          <qt-dict-tag :options="ai_model_platform" :value="form.platform" />
         </el-form-item>
         <el-form-item :label="td('ai.model.sortOrder')" prop="sortOrder" :label-position="labelPosition">
           <div class="form-readonly">
@@ -258,7 +267,7 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button size="mini" @click="cancel">{{ td('common.button.close') }}</el-button>
+          <el-button size="default" @click="cancel">{{ td('common.button.close') }}</el-button>
         </div>
       </template>
     </el-dialog>
@@ -297,10 +306,9 @@
             <el-link
               type="primary"
               :underline="false"
-              style="font-size: 12px; vertical-align: baseline"
               @click="importTemplate"
-              >{{ td('common.upload.downloadTemplate') }}</el-link
-            >
+              style="font-size: 12px; vertical-align: baseline"
+            >{{ td('common.upload.downloadTemplate') }}</el-link>
           </div>
         </template>
       </el-upload>
@@ -311,7 +319,7 @@
         </div>
       </template>
     </el-dialog>
-    <DeleteConfirmDialog
+    <qt-delete-confirm-dialog
       ref="deleteConfirmDialog"
       @confirm-delete="handleDelete"
     />
@@ -329,9 +337,12 @@ import {
 import { getToken } from "@/utils/auth.js";
 import { parseTime } from "@/utils/anivia.js";
 import { encrypt, isDecrypted } from "@/utils/aesEncrypt";
-import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import QtDeleteConfirmDialog from "@/components/QtDeleteConfirmDialog";
+
 import { reactive, ref, toRefs, getCurrentInstance } from "vue";
+
 import { useRouter } from "vue-router";
+
 import useDefaultLang from "@/composables/useDefaultLang.js";
 
 const { td } = useDefaultLang();
@@ -526,7 +537,7 @@ function handleStatusChange(row) {
 }
 // Click to query
 function handleQueryClick() {
-  tableRef.value.getList();
+  tableRef.value?.resetQuery();
 }
 
 // Reset query

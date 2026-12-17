@@ -27,7 +27,7 @@
     <div id="loader"></div>
     <div class="loader-section section-left"></div>
     <div class="loader-section section-right"></div>
-    <div class="load_title">{{ td('sys.sso.loadingMsg') }}</div>
+    <div class="load-title">{{ td('sys.sso.loadingMsg') }}</div>
   </div>
 </template>
 
@@ -119,7 +119,7 @@ export default {
     margin: -75px 0 0 -75px;
     border-radius: 50%;
     border: 3px solid transparent;
-    border-top-color: #FFF;
+    border-top-color: var(--qt-text-inverse);
     -webkit-animation: spin 2s linear infinite;
     -ms-animation: spin 2s linear infinite;
     -moz-animation: spin 2s linear infinite;
@@ -137,7 +137,7 @@ export default {
     bottom: 5px;
     border-radius: 50%;
     border: 3px solid transparent;
-    border-top-color: #FFF;
+    border-top-color: var(--qt-text-inverse);
     -webkit-animation: spin 3s linear infinite;
     -moz-animation: spin 3s linear infinite;
     -o-animation: spin 3s linear infinite;
@@ -154,14 +154,13 @@ export default {
     bottom: 15px;
     border-radius: 50%;
     border: 3px solid transparent;
-    border-top-color: #FFF;
+    border-top-color: var(--qt-text-inverse);
     -moz-animation: spin 1.5s linear infinite;
     -o-animation: spin 1.5s linear infinite;
     -ms-animation: spin 1.5s linear infinite;
     -webkit-animation: spin 1.5s linear infinite;
     animation: spin 1.5s linear infinite;
   }
-
 
   @-webkit-keyframes spin {
     0% {
@@ -189,7 +188,6 @@ export default {
     }
   }
 
-
   #loader-wrapper .loader-section {
     position: fixed;
     top: 0;
@@ -210,7 +208,6 @@ export default {
     right: 0;
   }
 
-
   .loaded #loader-wrapper .loader-section.section-left {
     -webkit-transform: translateX(-100%);
     -ms-transform: translateX(-100%);
@@ -229,8 +226,8 @@ export default {
 
   .loaded #loader {
     opacity: 0;
-    -webkit-transition: all 0.3s ease-out;
-    transition: all 0.3s ease-out;
+    -webkit-transition: all var(--qt-motion-duration) ease-out;
+    transition: all var(--qt-motion-duration) ease-out;
   }
 
   .loaded #loader-wrapper {
@@ -238,8 +235,8 @@ export default {
     -webkit-transform: translateY(-100%);
     -ms-transform: translateY(-100%);
     transform: translateY(-100%);
-    -webkit-transition: all 0.3s 1s ease-out;
-    transition: all 0.3s 1s ease-out;
+    -webkit-transition: all var(--qt-motion-duration) 1s ease-out;
+    transition: all var(--qt-motion-duration) 1s ease-out;
   }
 
   .no-js #loader-wrapper {
@@ -250,9 +247,9 @@ export default {
     color: #222222;
   }
 
-  #loader-wrapper .load_title {
+  #loader-wrapper .load-title {
     font-family: 'Open Sans';
-    color: #FFF;
+    color: var(--qt-text-inverse);
     font-size: 19px;
     width: 100%;
     text-align: center;
@@ -263,11 +260,11 @@ export default {
     line-height: 30px;
   }
 
-  #loader-wrapper .load_title span {
-    font-weight: normal;
+  #loader-wrapper .load-title span {
+    font-weight: var(--qt-font-weight-regular);
     font-style: italic;
     font-size: 13px;
-    color: #FFF;
+    color: var(--qt-text-inverse);
     opacity: 0.5;
   }
 </style>

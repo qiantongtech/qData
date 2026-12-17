@@ -24,6 +24,7 @@
 
 import request from '@/utils/request'
 
+
 /**
  * Query the list of data integration node instances
  */
@@ -35,72 +36,22 @@ export function listDppEtlNodeInstance(query) {
         });
 }
 
-/** Query data development node instance statistics. */
-export function getEtlNodeInstanceStatistics(query) {
-        return request({
-                url: '/dpp/etlNodeInstance/statistics',
-                method: 'get',
-                params: query
-        });
-}
-
-/** Query formatted node instance log details. */
-export function getLogByNodeInstanceId(query) {
-        return request({
-                url: '/dpp/etlNodeInstance/logDetail',
-                method: 'get',
-                params: query
-        });
-}
-
-/**
- * Query data integration node instance details
- */
-export function getDppEtlNodeInstance(id) {
-        return request({
-                url: `/dpp/etlNodeInstance/${id}`,
-                method: 'get'
-        });
-}
-
-/**
- * Add new data integration node instance
- */
-export function addDppEtlNodeInstance(data) {
-        return request({
-                url: '/dpp/etlNodeInstance',
-                method: 'post',
-                data: data
-        });
-}
-
-/**
- * Modify the data integration node instance
- */
-export function updateDppEtlNodeInstance(data) {
-        return request({
-                url: '/dpp/etlNodeInstance',
-                method: 'put',
-                data: data
-        });
-}
-
-/**
- * Delete a data integration node instance
- */
-export function delDppEtlNodeInstance(id) {
-        return request({
-                url: `/dpp/etlNodeInstance/${id}`,
-                method: 'delete'
-        });
-}
-
 /**
  * View log details (fixed the typo of "Super View")
  */
 export function logDetailCat(id) {
         return request({
                 url: `/dpp/etlNodeInstance/log/${id}`,
+                method: 'get'
+        });
+}
+
+/**
+ * 获取节点实例最新日志
+ */
+export function getLastLog(nodeCode) {
+        return request({
+                url: `/dpp/etlNodeInstance/lastLog/${nodeCode}`,
                 method: 'get'
         });
 }

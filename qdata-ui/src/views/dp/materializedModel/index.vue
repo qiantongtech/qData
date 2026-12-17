@@ -25,7 +25,7 @@
 <template>
   <div class="app-container" ref="app-container">
     <el-container>
-      <DeptTree
+      <qt-tree
         ref="DeptTreeRef"
         :deptOptions="deptOptions"
         :placeholder="td('dp.model.treePlaceholder')"
@@ -66,19 +66,19 @@
               <template #dropdown>
                 <el-dropdown-menu class="create-table-dropdown-menu">
                   <el-dropdown-item command="1">
-                    <svg-icon iconClass="btn-model-detail-table" />
+                    <qt-svg-icon iconClass="btn-model-detail-table" />
                     Detailed table </span>
                   </el-dropdown-item>
                   <el-dropdown-item command="2">
-                    <svg-icon iconClass="btn-model-summary-table" />
+                    <qt-svg-icon iconClass="btn-model-summary-table" />
                     Summary
                   </el-dropdown-item>
                   <el-dropdown-item command="3">
-                    <svg-icon iconClass="btn-model-dimension-table" />
+                    <qt-svg-icon iconClass="btn-model-dimension-table" />
                     Scale of dimensions <span> </span>
                   </el-dropdown-item>
                   <el-dropdown-item command="4">
-                    <svg-icon iconClass="btn-model-progress-table" />
+                    <qt-svg-icon iconClass="btn-model-progress-table" />
                     Application table </span>
                   </el-dropdown-item>
                 </el-dropdown-menu>
@@ -92,9 +92,9 @@
               v-hasPermi="['dp:model:edit']"
               @mousedown="(e) => e.preventDefault()"
             >
-              <svg-icon
+              <qt-svg-icon
                 iconClass="send-plane-line"
-                style="font-size: 14px; margin-right: 6px"
+                style="font-size: var(--qt-font-size-base); margin-right: 6px"
                 :class="{
                   'icon-disabled': single,
                   'icon-normal': !single,
@@ -105,23 +105,21 @@
 
           <qt-table v-bind="tableStore" ref="tableRef">
             <template #releaseStatus="{ row }">
-              <dict-tag v-if="row.releaseStatus == 1" type="info">{{ td('dp.materializedModel.unpublished') }}</dict-tag>
-              <dict-tag v-else-if="row.releaseStatus == 3" type="success">{{ td('dp.materializedModel.publishSuccess') }}</dict-tag>
-              <dict-tag v-else-if="row.releaseStatus == 4" type="danger">{{ td('dp.materializedModel.publishFailed') }}</dict-tag>
+              <qt-dict-tag v-if="row.releaseStatus == 1" type="info">{{ td('dp.materializedModel.unpublished') }}</qt-dict-tag>
+              <qt-dict-tag v-else-if="row.releaseStatus == 3" type="success">{{ td('dp.materializedModel.publishSuccess') }}</qt-dict-tag>
+              <qt-dict-tag v-else-if="row.releaseStatus == 4" type="danger">{{ td('dp.materializedModel.publishFailed') }}</qt-dict-tag>
               <span v-else>{{ row.releaseStatus }}</span>
             </template>
             <template #releaseDatabaseList="{ row }">
-              <QtTagGroup
+              <qt-tag-group
                 type="double"
                 is-datasource
                 :items="parseReleaseDatabaseList(row.releaseDatabaseList)"
               />
             </template>
             <template #status="{ row }">
-              <el-switch
+              <el-switch style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949;"
                 v-model="row.status"
-                active-color="#13ce66"
-                inactive-color="#ff4949"
                 active-value="1"
                 inactive-value="0"
                 @change="(e) => handleStatusChange(row.id, row, e)"
@@ -139,19 +137,18 @@
                 icon="view"
                 @click="handleDetail(row)"
                 v-hasPermi="['dp:model:edit']"
-                >{{ td('common.button.details') }}</el-button
-              >
+              >{{ td('common.button.details') }}</el-button>
               <el-button
                 link
                 type="primary"
                 @click="handleRelease(row)"
                 v-hasPermi="['dp:model:edit']"
               >
-                <svg-icon
+                <qt-svg-icon
                   :iconClass="
                     row.releaseStatus == 1 ? 'send-plane-line' : 'zhongxinfabu'
                   "
-                  style="margin-right: 4px"
+                  style="margin-right: var(--qt-space-1)"
                 />
                 {{ row.releaseStatus == 1 ? td('dp.materializedModel.release') : td('dp.materializedModel.reRelease') }}
               </el-button>
@@ -200,11 +197,12 @@
     />
   </div>
 </template>
+
 <script setup name="DpModel">
 import useDefaultLang from "@/composables/useDefaultLang"
 import { deptUserTree } from "@/api/system/system/user.js";
 import { deptTreeSelectNoPermi } from "@/api/system/system/user.js";
-import DeptTree from "@/components/DeptTree/index1.vue";
+import QtTree from "@/components/QtTree/index1.vue";
 import MyFormDialog from "@/views/dp/model/components/add.vue";
 import MaterializationDialog from "@/views/dp/model/detail/materialization.vue";
 import {
@@ -226,6 +224,7 @@ import { getDatasourceIcon } from "@/utils/datasource";
 import { treeDataLayer } from "@/api/dm/dataLayer/dataLayer.js";
 import { getToken } from "@/utils/auth.js";
 import { formatHierarchyDisplayName } from "../../../utils/dm/utils";
+
 import { ref, reactive, getCurrentInstance } from "vue";
 
 const { td } = useDefaultLang();
@@ -552,7 +551,7 @@ function reset() {
 
 /** Search button operation */
 function handleQuery() {
-  tableRef.value && tableRef.value.getList();
+  tableRef.value?.resetQuery();
 }
 
 /** Reset button operations */
@@ -714,11 +713,11 @@ getDeptTree();
 
 <style scoped lang="less">
 .create-dropdown {
-  margin-right: 12px;
+  margin-right: var(--qt-space-3);
   vertical-align: middle;
 
   .arrow-icon {
-    transition: transform 0.3s;
+    transition: transform var(--qt-motion-duration);
     &.is-reverse {
       transform: rotate(180deg);
     }
@@ -729,7 +728,7 @@ getDeptTree();
     height: 12px;
     background: currentColor;
     opacity: 0.3;
-    margin: 0 4px 0 12px;
+    margin: 0 var(--qt-space-1) 0 var(--qt-space-3);
   }
 
   .el-button:hover,
@@ -747,7 +746,7 @@ getDeptTree();
   justify-content: center;
   align-items: center;
   width: 100%;
-  gap: 4px;
+  gap: var(--qt-space-1);
   overflow: hidden;
   max-height: 56px;
 }
@@ -759,7 +758,7 @@ getDeptTree();
   border-color: #e8f0ff;
   background-color: #f0f7ff;
   color: #409eff;
-  padding: 0 8px;
+  padding: 0 var(--qt-space-2);
   height: 24px;
   line-height: 1;
 
@@ -772,7 +771,7 @@ getDeptTree();
   .datasource-icon {
     width: 14px;
     height: 14px;
-    margin-right: 4px;
+    margin-right: var(--qt-space-1);
     display: block;
     object-fit: contain;
   }
@@ -784,19 +783,19 @@ getDeptTree();
   min-width: 120px !important;
 
   .el-dropdown-menu {
-    padding: 4px 0 !important;
+    padding: var(--qt-space-1) 0 !important;
   }
 
   .el-dropdown-menu__item {
-    padding: 6px 12px !important;
-    font-size: 14px !important;
+    padding: 6px var(--qt-space-3) !important;
+    font-size: var(--qt-font-size-base) !important;
     line-height: 22px !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
 
     .svg-icon {
-      margin-right: 8px !important;
+      margin-right: var(--qt-space-2) !important;
       font-size: 16px !important;
     }
 

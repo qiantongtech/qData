@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16.24" height="16.24" viewBox="0 0 16.24 16.24">
+  <g transform="translate(0.325 0.11) scale(0.96)">
+    <path d="M1.624 1.551v13.357h12.993V1.551H1.624ZM0.812 0h14.617c0.449 0 0.812 0.347 0.812 0.776v14.908c0 0.429-0.363 0.776-0.812 0.776H0.812C0.363 16.459 0 16.112 0 15.684V0.776C0 0.347 0.363 0 0.812 0Z" fill="#2665fb"/>
+    <text transform="translate(1.569 13.23)" fill="#2565fb" font-size="5" font-family="Helvetica-Bold, Helvetica" font-weight="700" letter-spacing="-0.02em"><tspan x="0" y="0">TSDB</tspan></text>
+    <path d="M4.077 3.525v3.174a0.737 0.737 0 0 0 1.461 0V3.525h0.83a0.645 0.645 0 1 0 0-1.28H3.243a0.645 0.645 0 1 0 0 1.28h0.834Zm7.322 2.695H8.377a0.645 0.645 0 1 0 0 1.28h3.022a0.645 0.645 0 1 0 0-1.28Zm0-2.318H8.377a0.645 0.645 0 1 0 0 1.28h3.022a0.645 0.645 0 1 0 0-1.28Z" fill="#2665fb"/>
+  </g>
+</svg>

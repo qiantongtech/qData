@@ -24,16 +24,16 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <GuideTip tip-id="dp/dpDocument" />
+    <qt-guide-tip tip-id="dp/dpDocument" />
 
     <div class="pagecont-top" v-show="showSearch">
       <el-form
-        class="btn-style"
+        v-show="showSearch"
         :model="queryParams"
         ref="queryRef"
         :inline="true"
-        v-show="showSearch"
         @submit.prevent
+        class="btn-style"
       >
         <el-form-item :label="td('dp.document.standardName')" prop="search">
           <el-input
@@ -86,8 +86,7 @@
                     <span
                       class="item-name-code ellipsis"
                       :title="item.fileName"
-                      >{{ item.fileName }}</span
-                    >
+                    >{{ item.fileName }}</span>
                   </div>
                 </div>
                 <div class="item-title-right">
@@ -95,11 +94,11 @@
                     class="form-btn"
                     @click="handleFilePreview(item.fileUrl)"
                   >
-                    <!-- <img src="@/assets/images/dp/standardSearch/icon-two.svg" alt="" /> -->
+                    <!-- <img src="@/assets/modules/dp/icons/standardSearch/icon-two.svg" alt="" /> -->
                     <span>{{ td('common.button.view') }}</span>
                   </div>
                   <div class="form-btn" @click="handleView(item)">
-                    <!-- <img src="@/assets/images/dp/standardSearch/icon-one.svg" alt="" /> -->
+                    <!-- <img src="@/assets/modules/dp/icons/standardSearch/icon-one.svg" alt="" /> -->
                     <span>{{ td('common.button.details') }}</span>
                   </div>
                 </div>
@@ -108,7 +107,7 @@
                 <div class="item-form">
                   <div class="form-label">{{ td('dp.document.standardClassification') }}:</div>
                   <div class="form-value">
-                    <!-- <dict-tag :options="dp_document_type" :value="item.type" /> -->
+                    <!-- <qt-dict-tag :options="dp_document_type" :value="item.type" /> -->
                     <div :class="['value-tag', 'type' + item.type]">
                       {{ typeFormat1(item) }}
                     </div>
@@ -117,7 +116,7 @@
                 <div class="item-form">
                   <div class="form-label">{{ td('dp.document.standardStatusColumn') }}:</div>
                   <div class="form-value">
-                    <dict-tag
+                    <qt-dict-tag
                       :options="dp_document_status"
                       :value="item.status"
                     />
@@ -143,10 +142,10 @@
         </el-row>
       </div>
       <div class="empty" v-else>
-        <img src="@/assets/images/da/asset/empty.png" alt="" />
+        <img src="@/assets/modules/da/images/asset/empty.png" alt="" />
         <span>{{ td('common.noSearchResult') }}</span>
       </div>
-      <pagination
+      <qt-pagination
         v-show="total > 0"
         :total="total"
         v-model:page="queryParams.pageNum"
@@ -156,6 +155,7 @@
     </div>
   </div>
 </template>
+
 <script setup name="Search">
 import useDefaultLang from "@/composables/useDefaultLang";
 const { td } = useDefaultLang();
@@ -276,17 +276,17 @@ const getFileIcon = (fileUrl) => {
   let type = fileUrl.split(".")[fileUrl.split(".").length - 1];
   switch (type) {
     case "pdf":
-      return new URL("@/assets/images/dp/standardSearch/icon-file-file-one.svg", import.meta.url)
+      return new URL("@/assets/modules/dp/icons/standardSearch/icon-file-file-one.svg", import.meta.url)
         .href;
     case "doc":
     case "docx":
-      return new URL("@/assets/images/dp/standardSearch/icon-file-file.svg", import.meta.url)
+      return new URL("@/assets/modules/dp/icons/standardSearch/icon-file-file.svg", import.meta.url)
         .href;
     case "ppt":
-      return new URL("@/assets/images/dp/standardSearch/icon-file-file-two.svg", import.meta.url)
+      return new URL("@/assets/modules/dp/icons/standardSearch/icon-file-file-two.svg", import.meta.url)
         .href;
     default:
-      return new URL("@/assets/images/dp/standardSearch/icon-file-file-three.svg", import.meta.url)
+      return new URL("@/assets/modules/dp/icons/standardSearch/icon-file-file-three.svg", import.meta.url)
         .href;
   }
 };
@@ -354,9 +354,9 @@ getList();
   }
 
   .list-title {
-    font-size: 14px;
+    font-size: var(--qt-font-size-base);
     font-family: PingFang SC;
-    font-weight: 500;
+    font-weight: var(--qt-font-weight-medium);
     color: #262626;
 
     span {
@@ -377,11 +377,11 @@ getList();
 
   .search-item {
     height: 146px;
-    background: #ffffff;
-    border-radius: 2px;
-    margin-bottom: 16px;
+    background: var(--qt-surface-background);
+    border-radius: var(--qt-radius-small);
+    margin-bottom: var(--qt-space-4);
     padding: 15px;
-    border: 1px solid #ebeef5;
+    border: 1px solid var(--qt-element-fixed-table-border);
 
     .item-title {
       display: flex;
@@ -395,10 +395,10 @@ getList();
 
         span {
           margin-left: 15px;
-          font-size: 14px;
+          font-size: var(--qt-font-size-base);
           font-family: PingFang SC;
-          font-weight: 500;
-          color: var(--el-color-primary);
+          font-weight: var(--qt-font-weight-medium);
+          color: var(--qt-primary);
         }
       }
 
@@ -411,12 +411,12 @@ getList();
           min-width: 50px;
           height: 24px;
           padding: 0 10px;
-          border-radius: 2px;
+          border-radius: var(--qt-radius-small);
           margin-left: 10px;
           display: flex;
           justify-content: center;
           align-items: center;
-          border: 1px solid var(--el-color-primary);
+          border: 1px solid var(--qt-primary);
 
           &.warn {
             border: 1px solid #ffab47;
@@ -442,14 +442,14 @@ getList();
 
           span {
             font-family: PingFangSC, PingFang SC;
-            font-weight: 500;
+            font-weight: var(--qt-font-weight-medium);
             font-size: 12px;
-            color: var(--el-color-primary);
+            color: var(--qt-primary);
           }
 
           .el-icon {
-            font-size: 14px;
-            color: var(--el-color-primary);
+            font-size: var(--qt-font-size-base);
+            color: var(--qt-primary);
             margin-right: 6px;
           }
         }
@@ -467,9 +467,9 @@ getList();
         align-items: center;
         line-height: 30px;
         font-family: PingFang SC;
-        font-weight: 400;
-        font-size: 14px;
-        margin-right: 20px;
+        font-weight: var(--qt-font-weight-regular);
+        font-size: var(--qt-font-size-base);
+        margin-right: var(--qt-space-5);
 
         &:nth-child(4n) {
           margin-right: 0;
@@ -509,9 +509,9 @@ getList();
 
   .page-item {
     padding: 18px 30px;
-    background: #fff;
+    background: var(--qt-surface-background);
     margin-bottom: 15px;
-    border-radius: 2px;
+    border-radius: var(--qt-radius-small);
 
     .item-title {
       display: flex;
@@ -527,7 +527,7 @@ getList();
         img {
           width: 40px;
           height: 40px;
-          margin-right: 20px;
+          margin-right: var(--qt-space-5);
         }
 
         .item-name {
@@ -548,7 +548,7 @@ getList();
             display: block;
             font-family: PingFang SC;
             // font-weight: bold;
-            font-size: 14px;
+            font-size: var(--qt-font-size-base);
             color: rgba(88, 88, 88, 0.85);
             line-height: 22px;
           }
@@ -563,9 +563,9 @@ getList();
           cursor: pointer;
           min-width: 50px;
           height: 24px;
-          padding: 0 12px;
-          border-radius: 2px;
-          margin-left: 12px;
+          padding: 0 var(--qt-space-3);
+          border-radius: var(--qt-radius-small);
+          margin-left: var(--qt-space-3);
           display: flex;
           justify-content: center;
           align-items: center;
@@ -577,9 +577,9 @@ getList();
 
           span {
             font-family: PingFang SC;
-            font-weight: 500;
+            font-weight: var(--qt-font-weight-medium);
             font-size: 12px;
-            color: #2666fb;
+            color: var(--qt-primary);
           }
         }
       }
@@ -598,8 +598,8 @@ getList();
 
         .form-label {
           font-family: PingFang SC;
-          font-weight: 400;
-          font-size: 14px;
+          font-weight: var(--qt-font-weight-regular);
+          font-size: var(--qt-font-size-base);
           color: #717171;
           white-space: nowrap;
         }
@@ -607,8 +607,8 @@ getList();
         .form-value {
           flex: 1;
           font-family: PingFang SC;
-          font-weight: 400;
-          font-size: 14px;
+          font-weight: var(--qt-font-weight-regular);
+          font-size: var(--qt-font-size-base);
           color: #262626;
         }
 
@@ -618,11 +618,11 @@ getList();
           justify-content: center;
           align-items: center;
           font-family: PingFang SC;
-          font-weight: 400;
+          font-weight: var(--qt-font-weight-regular);
           font-size: 13px;
-          color: #ffffff;
+          color: var(--qt-text-inverse);
           border-radius: 10px 10px 10px 0;
-          padding: 0 8px;
+          padding: 0 var(--qt-space-2);
 
           &.type1 {
             background: #e23d3d;
@@ -650,9 +650,9 @@ getList();
           justify-content: center;
           align-items: center;
           font-family: PingFang SC;
-          font-weight: 400;
+          font-weight: var(--qt-font-weight-regular);
           font-size: 13px;
-          border-radius: 2px;
+          border-radius: var(--qt-radius-small);
 
           &.status1 {
             background: #f8f2d9;
@@ -697,10 +697,10 @@ getList();
 
 .pagination-container {
   height: 60px;
-  background: #ffffff;
-  border-radius: 2px;
+  background: var(--qt-surface-background);
+  border-radius: var(--qt-radius-small);
   margin: 0px 0 0;
-  padding: 14px 20px !important;
+  padding: 14px var(--qt-space-5) !important;
 
   :deep(.el-pagination) {
     right: 20px;
@@ -709,8 +709,8 @@ getList();
 
 .empty {
   min-height: calc(100vh - 250px);
-  background: #ffffff;
-  border-radius: 2px;
+  background: var(--qt-surface-background);
+  border-radius: var(--qt-radius-small);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -723,7 +723,7 @@ getList();
 
   span {
     font-family: PingFang SC;
-    font-weight: 400;
+    font-weight: var(--qt-font-weight-regular);
     font-size: 18px;
     color: rgba(0, 0, 0, 0.65);
   }

@@ -24,10 +24,11 @@
 
 package tech.qiantong.qdata.module.dpp.api.etl.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
-import lombok.Data;
-
 import java.util.Date;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.*;
+import tech.qiantong.qdata.common.core.page.PageParam;
 
 /**
  * Data Integration Node Instance DTO - DPP_ETL_NODE_INSTANCE
@@ -36,92 +37,94 @@ import java.util.Date;
  * @date 2025-02-13
  */
 @Data
-public class DppEtlNodeInstanceReqDTO {
+public class DppEtlNodeInstanceReqDTO extends PageParam {
 
     private static final long serialVersionUID = 1L;
 
     /** ID */
     private Long id;
 
-    /** Node Instance Name */
+    @Schema(description = "类目", example = "")
+    private String catCode;
+
+    @Schema(description = "任务类型", example = "")
+    private String taskType;
+
+    @Schema(description = "节点实例名称", example = "")
     private String name;
 
-    /** Node Type */
+    @Schema(description = "节点类型", example = "")
     private String nodeType;
 
-    /** Node ID */
+    @Schema(description = "节点id", example = "")
     private Long nodeId;
 
-    /** Node Code */
+    @Schema(description = "节点编码", example = "")
     private String nodeCode;
 
-    /** Node Version */
+    @Schema(description = "节点版本", example = "")
     private Long nodeVersion;
 
-    /** Task Instance ID */
+    @Schema(description = "任务实例id", example = "")
     private Long taskInstanceId;
 
-    /** Task Instance Name */
+    @Schema(description = "任务实例名称", example = "")
     private String taskInstanceName;
 
-    /** Project ID */
+    @Schema(description = "项目id", example = "")
     private Long projectId;
 
-    /** Project Code */
+    @Schema(description = "项目编码", example = "")
     private String projectCode;
 
-    /** Submit Time */
+    @Schema(description = "提交时间", example = "")
     private Date submitTime;
 
-    /** Start Time */
+    @Schema(description = "起始开始时间", example = "")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date startTime;
 
-    /** End Time */
+    @Schema(description = "结束开始时间", example = "")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date endTime;
 
-    /** Execute Path */
+    @Schema(description = "执行路径", example = "")
     private String executePath;
 
-    /** Log Path */
+    @Schema(description = "日志路径", example = "")
     private String logPath;
 
-    /** Node Parameters */
+    @Schema(description = "节点参数", example = "")
     private String parameters;
 
-    /** Node Priority */
+    @Schema(description = "节点优先级", example = "")
     private String priority;
 
-    /** Retry Times */
+    @Schema(description = "重试次数", example = "")
     private Long retryTimes;
 
-    /** Retry Interval (Minutes) */
+    @Schema(description = "重试间隔", example = "")
     private Long fretryInterval;
 
-    /** Delay Execution Time (Minutes) */
+    @Schema(description = "延迟执行时间", example = "")
     private Long delayTime;
 
-    /** CPU Quota */
+    @Schema(description = "CPU配额", example = "")
     private Long cpuQuota;
 
-    /** Max Memory */
+    @Schema(description = "最大内存", example = "")
     private Long memoryMax;
 
-    /** Status */
+    @Schema(description = "状态", example = "")
     private String status;
 
-    /** DolphinScheduler ID */
+    @Schema(description = "DolphinScheduler的id", example = "")
     private Long dsId;
 
-    /** DolphinScheduler Task Instance ID */
+    @Schema(description = "DolphinScheduler的任务实例id", example = "")
     private Long dsTaskInstanceId;
 
-    /** Valid Flag */
-    private Boolean validFlag;
-
-    /** Delete Flag */
-    private Boolean delFlag;
-
+    @Schema(description = "用来右模糊查询", example = "")
+    private String jobName;
 
 }

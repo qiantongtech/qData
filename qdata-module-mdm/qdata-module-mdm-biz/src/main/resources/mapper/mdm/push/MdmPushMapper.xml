@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  This file is part of qData.
+
+  Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+
+  Use, reproduction, modification, and distribution of this file are
+  subject to the terms of the LICENSE file in the project root directory.
+
+  For both commercial and non-commercial use, you must comply with the
+  requirements in LICENSE to retain the qData logo, copyright notices,
+  license notices, and attribution information. Any removal, concealment,
+  obscuring, replacement, or modification of such marks or notices requires
+  a separate commercial license obtained in advance from
+  Jiangsu Qiantong Technology Co., Ltd.
+
+  When reproducing, modifying, or distributing this file or derivative
+  source code, you must retain this file header notice in its entirety.
+
+  This notice is a summary of the license terms. The LICENSE file governs
+  the specific rights and obligations.
+
+  Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+-->
+
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tech.qiantong.qdata.module.mdm.dal.mapper.push.MdmPushMapper">
+
+    <resultMap type="MdmPushDO" id="MdmPushResult">
+        <result property="id" column="ID"/>
+        <result property="modelId" column="MODEL_ID"/>
+        <result property="modelCode" column="MODEL_CODE"/>
+        <result property="name" column="NAME"/>
+        <result property="pushScope" column="PUSH_SCOPE"/>
+        <result property="pushMode" column="PUSH_MODE"/>
+        <result property="receiverUrl" column="RECEIVER_URL"/>
+        <result property="httpMethod" column="HTTP_METHOD"/>
+        <result property="timeOut" column="TIME_OUT"/>
+        <result property="authType" column="AUTH_TYPE"/>
+        <result property="authToken" column="AUTH_TOKEN"/>
+        <result property="failRetryFlag" column="FAIL_RETRY_FLAG"/>
+        <result property="failRetryTimes" column="FAIL_RETRY_TIMES"/>
+        <result property="failRetryInterval" column="FAIL_RETRY_INTERVAL"/>
+        <result property="failRetryOutType" column="FAIL_RETRY_OUT_TYPE"/>
+        <result property="validFlag" column="VALID_FLAG"/>
+        <result property="delFlag" column="DEL_FLAG"/>
+        <result property="createBy" column="CREATE_BY"/>
+        <result property="creatorId" column="CREATOR_ID"/>
+        <result property="createTime" column="CREATE_TIME"/>
+        <result property="updateBy" column="UPDATE_BY"/>
+        <result property="updaterId" column="UPDATER_ID"/>
+        <result property="updateTime" column="UPDATE_TIME"/>
+        <result property="description" column="DESCRIPTION"/>
+        <result property="remark" column="REMARK"/>
+    </resultMap>
+
+    <sql id="selectMdmPushVo">
+        select ID, MODEL_ID, MODEL_CODE, NAME, PUSH_SCOPE, PUSH_MODE, RECEIVER_URL, HTTP_METHOD, TIME_OUT, AUTH_TYPE,
+        AUTH_TOKEN, FAIL_RETRY_FLAG, FAIL_RETRY_TIMES, FAIL_RETRY_INTERVAL, FAIL_RETRY_OUT_TYPE, VALID_FLAG, DEL_FLAG,
+        CREATE_BY, CREATOR_ID, CREATE_TIME, UPDATE_BY, UPDATER_ID, UPDATE_TIME, DESCRIPTION, REMARK from MDM_PUSH
+    </sql>
+
+    <select id="selectMdmPushList" parameterType="MdmPushDO" resultMap="MdmPushResult">
+        <include refid="selectMdmPushVo"/>
+        <where>
+            <if test="modelId != null ">and MODEL_ID = #{modelId}</if>
+            <if test="modelCode != null  and modelCode != ''">and MODEL_CODE = #{modelCode}</if>
+            <if test="name != null  and name != ''">and NAME like concat(concat('%', #{name}), '%')</if>
+            <if test="pushScope != null  and pushScope != ''">and PUSH_SCOPE = #{pushScope}</if>
+            <if test="pushMode != null  and pushMode != ''">and PUSH_MODE = #{pushMode}</if>
+            <if test="receiverUrl != null  and receiverUrl != ''">and RECEIVER_URL = #{receiverUrl}</if>
+            <if test="httpMethod != null  and httpMethod != ''">and HTTP_METHOD = #{httpMethod}</if>
+            <if test="timeOut != null ">and TIME_OUT = #{timeOut}</if>
+            <if test="authType != null  and authType != ''">and AUTH_TYPE = #{authType}</if>
+            <if test="authToken != null  and authToken != ''">and AUTH_TOKEN = #{authToken}</if>
+            <if test="failRetryFlag != null  and failRetryFlag != ''">and FAIL_RETRY_FLAG = #{failRetryFlag}</if>
+            <if test="failRetryTimes != null ">and FAIL_RETRY_TIMES = #{failRetryTimes}</if>
+            <if test="failRetryInterval != null ">and FAIL_RETRY_INTERVAL = #{failRetryInterval}</if>
+            <if test="failRetryOutType != null  and failRetryOutType != ''">and FAIL_RETRY_OUT_TYPE =
+                #{failRetryOutType}
+            </if>
+            <if test="createTime != null ">and CREATE_TIME = #{createTime}</if>
+            <if test="description != null  and description != ''">and DESCRIPTION = #{description}</if>
+        </where>
+    </select>
+
+    <select id="selectMdmPushById" parameterType="Long" resultMap="MdmPushResult">
+        <include refid="selectMdmPushVo"/>
+        where ID = #{id}
+    </select>
+
+    <insert id="insertMdmPush" parameterType="MdmPushDO">
+        insert into MDM_PUSH
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">ID,</if>
+            <if test="modelId != null">MODEL_ID,</if>
+            <if test="modelCode != null">MODEL_CODE,</if>
+            <if test="name != null">NAME,</if>
+            <if test="pushScope != null">PUSH_SCOPE,</if>
+            <if test="pushMode != null">PUSH_MODE,</if>
+            <if test="receiverUrl != null">RECEIVER_URL,</if>
+            <if test="httpMethod != null">HTTP_METHOD,</if>
+            <if test="timeOut != null">TIME_OUT,</if>
+            <if test="authType != null">AUTH_TYPE,</if>
+            <if test="authToken != null">AUTH_TOKEN,</if>
+            <if test="failRetryFlag != null">FAIL_RETRY_FLAG,</if>
+            <if test="failRetryTimes != null">FAIL_RETRY_TIMES,</if>
+            <if test="failRetryInterval != null">FAIL_RETRY_INTERVAL,</if>
+            <if test="failRetryOutType != null">FAIL_RETRY_OUT_TYPE,</if>
+            <if test="validFlag != null">VALID_FLAG,</if>
+            <if test="delFlag != null">DEL_FLAG,</if>
+            <if test="createBy != null">CREATE_BY,</if>
+            <if test="creatorId != null">CREATOR_ID,</if>
+            <if test="createTime != null">CREATE_TIME,</if>
+            <if test="updateBy != null">UPDATE_BY,</if>
+            <if test="updaterId != null">UPDATER_ID,</if>
+            <if test="updateTime != null">UPDATE_TIME,</if>
+            <if test="description != null">DESCRIPTION,</if>
+            <if test="remark != null">REMARK,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="modelId != null">#{modelId},</if>
+            <if test="modelCode != null">#{modelCode},</if>
+            <if test="name != null">#{name},</if>
+            <if test="pushScope != null">#{pushScope},</if>
+            <if test="pushMode != null">#{pushMode},</if>
+            <if test="receiverUrl != null">#{receiverUrl},</if>
+            <if test="httpMethod != null">#{httpMethod},</if>
+            <if test="timeOut != null">#{timeOut},</if>
+            <if test="authType != null">#{authType},</if>
+            <if test="authToken != null">#{authToken},</if>
+            <if test="failRetryFlag != null">#{failRetryFlag},</if>
+            <if test="failRetryTimes != null">#{failRetryTimes},</if>
+            <if test="failRetryInterval != null">#{failRetryInterval},</if>
+            <if test="failRetryOutType != null">#{failRetryOutType},</if>
+            <if test="validFlag != null">#{validFlag},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="creatorId != null">#{creatorId},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updaterId != null">#{updaterId},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="description != null">#{description},</if>
+            <if test="remark != null">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="updateMdmPush" parameterType="MdmPushDO">
+        update MDM_PUSH
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="modelId != null">MODEL_ID = #{modelId},</if>
+            <if test="modelCode != null">MODEL_CODE = #{modelCode},</if>
+            <if test="name != null">NAME = #{name},</if>
+            <if test="pushScope != null">PUSH_SCOPE = #{pushScope},</if>
+            <if test="pushMode != null">PUSH_MODE = #{pushMode},</if>
+            <if test="receiverUrl != null">RECEIVER_URL = #{receiverUrl},</if>
+            <if test="httpMethod != null">HTTP_METHOD = #{httpMethod},</if>
+            <if test="timeOut != null">TIME_OUT = #{timeOut},</if>
+            <if test="authType != null">AUTH_TYPE = #{authType},</if>
+            <if test="authToken != null">AUTH_TOKEN = #{authToken},</if>
+            <if test="failRetryFlag != null">FAIL_RETRY_FLAG = #{failRetryFlag},</if>
+            <if test="failRetryTimes != null">FAIL_RETRY_TIMES = #{failRetryTimes},</if>
+            <if test="failRetryInterval != null">FAIL_RETRY_INTERVAL = #{failRetryInterval},</if>
+            <if test="failRetryOutType != null">FAIL_RETRY_OUT_TYPE = #{failRetryOutType},</if>
+            <if test="validFlag != null">VALID_FLAG = #{validFlag},</if>
+            <if test="delFlag != null">DEL_FLAG = #{delFlag},</if>
+            <if test="createBy != null">CREATE_BY = #{createBy},</if>
+            <if test="creatorId != null">CREATOR_ID = #{creatorId},</if>
+            <if test="createTime != null">CREATE_TIME = #{createTime},</if>
+            <if test="updateBy != null">UPDATE_BY = #{updateBy},</if>
+            <if test="updaterId != null">UPDATER_ID = #{updaterId},</if>
+            <if test="updateTime != null">UPDATE_TIME = #{updateTime},</if>
+            <if test="description != null">DESCRIPTION = #{description},</if>
+            <if test="remark != null">REMARK = #{remark},</if>
+        </trim>
+        where ID = #{id}
+    </update>
+
+    <delete id="deleteMdmPushById" parameterType="Long">
+        delete from MDM_PUSH where ID = #{id}
+    </delete>
+
+    <delete id="deleteMdmPushByIds" parameterType="String">
+        delete from MDM_PUSH where ID in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

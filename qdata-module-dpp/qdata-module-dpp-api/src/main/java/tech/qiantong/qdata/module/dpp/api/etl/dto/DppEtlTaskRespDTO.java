@@ -25,7 +25,10 @@
 package tech.qiantong.qdata.module.dpp.api.etl.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Data;
+import lombok.*;
+import tech.qiantong.qdata.common.core.domain.BaseEntity;
+
+import javax.validation.constraints.Size;
 
 /**
  * Data Integration Task DTO - DPP_ETL_TASK
@@ -34,7 +37,7 @@ import lombok.Data;
  * @date 2025-02-13
  */
 @Data
-public class DppEtlTaskRespDTO {
+public class DppEtlTaskRespDTO extends BaseEntity {
 
     private static final long serialVersionUID = 1L;
 
@@ -46,6 +49,9 @@ public class DppEtlTaskRespDTO {
 
     /** Category Code */
     private String catCode;
+
+    /** 类目名称 */
+    private String catName;
 
     /** Task Type */
     private String type;
@@ -68,6 +74,12 @@ public class DppEtlTaskRespDTO {
     /** Person in Charge */
     private String personCharge;
 
+    /** 责任人名称 */
+    private String personChargeName;
+
+    /** 最近执行状态 */
+    private String lastExecuteStatus;
+
     /**
      * Contact Number
      */
@@ -85,7 +97,7 @@ public class DppEtlTaskRespDTO {
     /** Extraction Count */
     private Long extractionCount;
 
-    @Schema(description = "Task Execution Strategy", example = "")
+    @Schema(description = "任务的执行策略", example = "")
     private String executionType;
 
     /** Write Count */
@@ -97,15 +109,6 @@ public class DppEtlTaskRespDTO {
     /** DolphinScheduler ID */
     private Long dsId;
 
-    /** Quartz scheduled task ID returned to identify the Quartz job bound to the task. */
-    private Long quartzId;
-
-    /** Scheduler */
-    private String scheduler;
-
-    /** Executor */
-    private String actuator;
-
     /** Whether the record is active */
     private Boolean validFlag;
 
@@ -113,4 +116,25 @@ public class DppEtlTaskRespDTO {
     private Boolean delFlag;
 
 
+
+    @Schema(description = "草稿任务配置信息", example = "")
+    private String draftJson;
+
+    @Schema(description = "数据开发任务的数据源类型，取自 draftJson.typaCode", example = "")
+    private String datasourceType;
+
+    @Schema(description = "执行方式 1:Cron表单式 2:手动执行", example = "")
+    private String runMode;
+
+    /** 整库同步任务的输入数据源名称 */
+    private String originDb;
+
+    /** 整库同步任务的输出数据源名称 */
+    private String targetDb;
+
+    /** 整库同步任务的输入数据源类型 */
+    private String originType;
+
+    /** 整库同步任务的输出数据源类型 */
+    private String targetType;
 }

@@ -30,7 +30,7 @@
         <el-row :gutter="15" class="btn-style">
           <el-col :span="1.5">
             <el-button type="primary" plain @click="addtypecolumns">
-              <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('dpp.cleanRule.addSortField', 'Add Sort Field') }}
+              <i class="iconfont-mini icon-xinzeng mr5"></i>新增排序字段
             </el-button>
           </el-col>
         </el-row>
@@ -43,7 +43,7 @@
         row-key="sort"
         ref="dragTable"
       >
-        <el-table-column :label="td('dpp.cleanRule.index', 'No.')" width="80" align="left">
+        <el-table-column label="序号" width="80" align="left">
           <template #default="{ $index }">
             <div
               class="allowDrag"
@@ -57,16 +57,16 @@
               <el-icon>
                 <Operation />
               </el-icon>
-              <span style="margin-left: 4px">{{ $index + 1 }}</span>
+              <span style="margin-left: var(--qt-space-1)">{{ $index + 1 }}</span>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="columns" :label="td('dpp.cleanRule.fieldName', 'Field Name')" align="left">
+        <el-table-column prop="columns" label="字段名称" align="left">
           <template #default="{ row }">
             <template v-if="!falg">
               <el-select
                 v-model="row.columns"
-                :placeholder="td('dpp.cleanRule.selectCleanField', 'Please select clean field')"
+                placeholder="请选择清洗字段"
                 clearable
               >
                 <el-option
@@ -88,54 +88,55 @@
           </template>
         </el-table-column>
 
-        <el-table-column prop="type" :label="td('dpp.cleanRule.selectSortOrder', 'Sort Order')" align="left">
+        <el-table-column prop="type" label="排序顺序" align="left">
           <template #default="{ row }">
             <template v-if="!falg">
               <el-select v-model="row.type" placeholder="请选择" size="default">
-                <el-option :label="td('dpp.cleanRule.ascending', 'Ascending')" value="1"></el-option>
-                <el-option :label="td('dpp.cleanRule.descending', 'Descending')" value="0"></el-option>
+                <el-option label="升序" value="1"></el-option>
+                <el-option label="降序" value="0"></el-option>
               </el-select>
             </template>
             <div v-else class="form-readonly">
-              {{ row.type === "1" ? td('dpp.cleanRule.ascending', 'Ascending') : row.type === "0" ? td('dpp.cleanRule.descending', 'Descending') : "-" }}
+              {{ row.type === "1" ? "升序" : row.type === "0" ? "降序" : "-" }}
             </div>
           </template>
         </el-table-column>
-        <template #empty>
-          <div class="emptyBg">
-            <p>{{ td('dpp.cleanRule.noData', 'No Data') }}</p>
-          </div>
-        </template>
-        <el-table-column v-if="!falg" :label="td('common.texts.operation', 'Operation')" align="center" width="100">
+        <el-table-column v-if="!falg" label="操作" align="center" width="100">
           <template #default="scope">
             <el-button
               link
               type="danger"
               icon="Delete"
               @click="handleDeletetypecolumns(scope.$index)"
-              >{{ td('common.button.delete', 'Delete') }}</el-button
+              >删除</el-button
             >
           </template>
         </el-table-column>
+        <template #empty>
+          <div class="emptyBg">
+            <img src="@/assets/common/images/empty-state/empty-nodata.png" alt="" />
+            <p>暂无记录</p>
+          </div>
+        </template>
       </el-table>
     </div>
-    <el-form-item :label="td('dpp.cleanRule.dedupStrategy', 'Dedup Strategy')" prop="handleType" style="margin-top: 20px">
+    <el-form-item label="去重策略" prop="handleType" style="margin-top: var(--qt-space-5)">
       <el-radio-group
         v-model="form.handleType"
         class="strategy-radio-group"
         :disabled="falg"
       >
         <el-radio label="1" class="radio-item">
-          <span class="radio-label">{{ td('dpp.cleanRule.keepFirst', 'Keep First Record') }}</span>
+          <span class="radio-label">保留首条记录</span>
         </el-radio>
         <p class="strategy-0ription">
-          {{ td('dpp.cleanRule.keepFirstDesc', 'System will keep the first record matching the dedup rule based on dedup conditions.') }}
+          系统将根据去重条件保留满足去重规则记录中的第一条记录。
         </p>
         <el-radio label="2" class="radio-item">
-          <span class="radio-label">{{ td('dpp.cleanRule.keepLatest', 'Keep Latest Record') }}</span>
+          <span class="radio-label">保留最新记录</span>
         </el-radio>
         <p class="strategy-0ription">
-          {{ td('dpp.cleanRule.keepLatestDesc', 'System will keep the latest record matching the dedup rule based on dedup conditions.') }}
+          系统将根据去重条件保留满足去重规则记录中的最新记录。
         </p>
       </el-radio-group>
     </el-form-item>
@@ -143,10 +144,7 @@
 </template>
 
 <script setup name="columnsCombiner">
-import useDefaultLang from "@/composables/useDefaultLang"
 import Sortable from "sortablejs";
-
-const { td } = useDefaultLang();
 const props = defineProps({
   form: Object,
   inputFields: Array,
@@ -164,7 +162,7 @@ function setSort() {
       ".el-table__body-wrapper tbody"
     );
     if (!tbody) {
-      console.warn("tbody not found; drag initialization failed");
+      console.warn("tbody 找不到，拖拽初始化失败");
       return;
     }
 
@@ -179,7 +177,7 @@ function setSort() {
         const movedItem = form.stringValue.splice(evt.oldIndex, 1)[0];
         form.stringValue.splice(evt.newIndex, 0, movedItem);
         console.log(
-          "Order after drag:",
+          "拖拽后顺序:",
           form.stringValue.map((f) => f.sort)
         );
       },
@@ -226,7 +224,7 @@ function validate() {
       // Verify that each field name is not empty
       for (const item of form.stringValue) {
         if (!item.columns) {
-          ElMessage.error(td('dpp.cleanRule.sortFieldNameRequired', 'Sort field name is required'));
+          ElMessage.warning("排序字段名称不能为空");
           resolve({ valid: false });
           return;
         }
@@ -236,7 +234,7 @@ function validate() {
       const columnss = form.stringValue.map((item) => item.columns);
       const hasDuplicate = new Set(columnss).size !== columnss.length;
       if (hasDuplicate) {
-        ElMessage.error(td('dpp.cleanRule.sortFieldNameDuplicate', 'Sort field name must be unique'));
+        ElMessage.warning("排序字段名称不能重复");
         resolve({ valid: false });
         return;
       }
@@ -263,9 +261,5 @@ defineExpose({ validate });
 <style scoped lang="scss">
 .deduplication-config {
   padding-left: 57px;
-}
-.form-readonly {
-  min-height: 32px;
-  line-height: 32px;
 }
 </style>

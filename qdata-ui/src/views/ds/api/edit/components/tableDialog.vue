@@ -23,37 +23,41 @@
 -->
 
 <template>
-    <el-dialog :title="computedTitle" v-model="dialogVisible" width="70%" style="min-height:600px;"
-        :close-on-click-modal="false" append-to-body @close="handleClose">
-        <el-table :height="tableHeight" :data="tableData" ref="multipleTable" stripe tooltip-effect="dark"
-            style="width: 100%; margin: 15px 0;" @selection-change="handleSelectionChange" show-selection>
-            <el-table-column type="selection" width="55" :reserve-selection="true">
-            </el-table-column>
-            <el-table-column prop="sortOrder" :label="td('ds.apiEdit.parameter.tableDialogColumn.serialNumber')" width="80" align="center" />
-            <el-table-column prop="engName" :label="td('ds.apiEdit.parameter.tableDialogColumn.columnName')" align="center" width="200" :show-overflow-tooltip="{effect: 'light'}" />
-            <el-table-column prop="columnType" :label="td('ds.apiEdit.parameter.tableDialogColumn.dataType')" align="center" width="120" :show-overflow-tooltip="{effect: 'light'}" />
-            <el-table-column prop="columnLength" :label="td('ds.apiEdit.parameter.tableDialogColumn.dataLength')" width="90" align="center" :show-overflow-tooltip="{effect: 'light'}" />
-            <!--            <el-table-column prop="dataPrecision" label="data precision" align="center" :show-overflow-tooltip="{effect: 'light'}" />-->
-            <el-table-column prop="columnScale" :label="td('ds.apiEdit.parameter.tableDialogColumn.dataDecimal')" width="100" align="center" :show-overflow-tooltip="{effect: 'light'}" />
-            <el-table-column prop="pkFlag" :label="td('ds.apiEdit.parameter.tableDialogColumn.primaryKey')" align="center" width="100" :show-overflow-tooltip="{effect: 'light'}">
-                <template #default="scope">
-                    <span v-if="scope.row.pkFlag === '1'">{{td('ds.apiEdit.parameter.tableDialogColumn.yes')}}</span>
-                    <span v-if="scope.row.pkFlag === '0'">{{td('ds.apiEdit.parameter.tableDialogColumn.no')}}</span>
-                </template>
-            </el-table-column>
-            <el-table-column prop="nullableFlag" :label="td('ds.apiEdit.parameter.tableDialogColumn.allowNull')" align="center" width="100" :show-overflow-tooltip="{effect: 'light'}">
-                <template #default="scope">
-                    <span v-if="scope.row.nullableFlag === '1'">{{td('ds.apiEdit.parameter.tableDialogColumn.yes')}}</span>
-                    <span v-if="scope.row.nullableFlag === '0'">{{td('ds.apiEdit.parameter.tableDialogColumn.no')}}</span>
-                </template>
-            </el-table-column>
-            <el-table-column prop="defaultValue" :label="td('ds.apiEdit.parameter.tableDialogColumn.columnDefault')" width="100" align="center" :show-overflow-tooltip="{effect: 'light'}" >
-                <template #default="scope">
-                    {{scope.row.defaultValue || "-"}}
-                </template>
-            </el-table-column>
-            <el-table-column prop="cnName" :label="td('ds.apiEdit.parameter.tableDialogColumn.columnComment')" align="center" :show-overflow-tooltip="{effect: 'light'}" />
-        </el-table>
+    <el-dialog
+      :title="computedTitle"
+      v-model="dialogVisible"
+      width="70%"
+      style="min-height:600px;"
+      :close-on-click-modal="false"
+      @close="handleClose"
+    >
+        <qt-wrap
+          :columns="tableColumns"
+          :table-ref="multipleTable"
+          :config="{ fullContent: false, actions: { show: false } }"
+        >
+          <qt-table
+            :columns="tableColumns"
+            :height="tableHeight"
+            :data="tableData"
+            ref="multipleTable"
+            stripe
+            tooltip-effect="dark"
+            show-selection
+            @selection-change="handleSelectionChange"
+            style="width: 100%; margin: 15px 0;"
+            :refresh="() => (tableData)"
+          >
+            <template #pkFlag="scope">
+                <span v-if="scope.row.pkFlag === '1'">{{td('ds.apiEdit.tableDialog.yes')}}</span>
+                <span v-if="scope.row.pkFlag === '0'">{{td('ds.apiEdit.tableDialog.no')}}</span>
+            </template>
+            <template #nullableFlag="scope">
+                <span v-if="scope.row.nullableFlag === '1'">{{td('ds.apiEdit.tableDialog.yes')}}</span>
+                <span v-if="scope.row.nullableFlag === '0'">{{td('ds.apiEdit.tableDialog.no')}}</span>
+            </template>
+          </qt-table>
+        </qt-wrap>
         <template #footer>
             <div class="dialog-footer">
                 <el-button @click="handleClose">{{ td('common.button.cancel') }}</el-button>
@@ -130,16 +134,17 @@ function handleClose() {
     isInitialized.value = false;
     AddListRows.value = [];
 }
-function echoSelected() { // echo selected
-    this.$nextTick(() => {
-        proxy.$refs.multipleTable.clearSelection();
-        tableData.forEach(item => {
-            if (AddListRows.some(user => user.id === item.id)) {
-                proxy.$refs.multipleTable.toggleRowSelection(item, true);
+function echoSelected() {
+    const selectedIds = new Set(AddListRows.value.map(row => row.id));
+    return nextTick(() => {
+        const table = multipleTable.value?.elTableRef;
+        if (!table) return;
+        table.clearSelection();
+        props.tableData.forEach(item => {
+            if (selectedIds.has(item.id)) {
+                table.toggleRowSelection(item, true);
             }
-
         });
-
         isInitialized.value = true;
     });
 }
@@ -148,21 +153,109 @@ function confirm() {
     proxy.$emit("confirm", AddListRows.value);
 }
 function handleSelectionChange(selectedRows) {
-    if (isInitialized) {
-        AddListRows.value = selectedRows;
-    }
+    AddListRows.value = selectedRows;
 }
 
 function resetQuery() {
 
 }
+
+// Table instances and pagination state for the shared list components.
+const multipleTable = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
+
+const tableColumns = computed(() => reactive([
+  {
+    type: "selection",
+    width: 55,
+    reserveSelection: true,
+    minWidth: 55,
+  },
+  {
+    prop: "sortOrder",
+    label: unref(td)('ds.apiEdit.tableDialog.serialNumber'),
+    width: 80,
+    align: "center",
+    minWidth: 80,
+  },
+  {
+    prop: "engName",
+    label: unref(td)('ds.apiEdit.tableDialog.columnName'),
+    align: "center",
+    width: 200,
+    showOverflowTooltip: {effect: 'light'},
+    minWidth: 200,
+  },
+  {
+    prop: "columnType",
+    label: unref(td)('ds.apiEdit.tableDialog.dataType'),
+    align: "center",
+    width: 120,
+    showOverflowTooltip: {effect: 'light'},
+    minWidth: 120,
+  },
+  {
+    prop: "columnLength",
+    label: unref(td)('ds.apiEdit.tableDialog.dataLength'),
+    width: 90,
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+    minWidth: 90,
+  },
+  {
+    prop: "columnScale",
+    label: unref(td)('ds.apiEdit.tableDialog.decimalPlaces'),
+    width: 100,
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+    minWidth: 100,
+  },
+  {
+    label: unref(td)('ds.apiEdit.tableDialog.primaryKey'),
+    align: "center",
+    width: 100,
+    showOverflowTooltip: {effect: 'light'},
+    columnKey: "pkFlag",
+    slot: "pkFlag",
+    minWidth: 100,
+  },
+  {
+    label: unref(td)('ds.apiEdit.tableDialog.allowNull'),
+    align: "center",
+    width: 100,
+    showOverflowTooltip: {effect: 'light'},
+    columnKey: "nullableFlag",
+    slot: "nullableFlag",
+    minWidth: 100,
+  },
+  {
+    prop: "defaultValue",
+    label: unref(td)('ds.apiEdit.tableDialog.columnDefault'),
+    width: 100,
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+    formatter: formatTableCell,
+    minWidth: 100,
+  },
+  {
+    prop: "cnName",
+    label: unref(td)('ds.apiEdit.tableDialog.columnRemark'),
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+  }
+]));
 </script>
 
 <style scoped lang="scss">
 .button-style-right {
     margin: -15px 15px 15px 15px;
-    background-color: white;
+    background-color: var(--qt-surface-background);
     text-align: right;
-    padding: 20px 0;
+    padding: var(--qt-space-5) 0;
 }
 </style>

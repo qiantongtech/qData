@@ -118,6 +118,7 @@ export default {
     login: 'ログイン',
     home: 'ホーム',
     tagDetail: 'タグ詳細',
+    projectDetail: 'プロジェクト詳細',
     assetMapDetail: 'アセットマップ詳細',
     dataQualityAdd: 'データ品質新規追加',
     dataQualityConfig: 'データ品質設定',

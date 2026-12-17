@@ -27,12 +27,19 @@ package tech.qiantong.qdata.module.dpp.service.etl.impl;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import cn.hutool.http.HttpException;
+import cn.hutool.http.HttpRequest;
+import cn.hutool.http.HttpResponse;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -43,7 +50,6 @@ import org.springframework.context.annotation.Lazy;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.common.core.text.Convert;
 import tech.qiantong.qdata.common.exception.ServiceException;
-import tech.qiantong.qdata.common.utils.MessageUtils;
 import tech.qiantong.qdata.common.httpClient.HeaderEntity;
 import tech.qiantong.qdata.common.httpClient.HttpUtils;
 import tech.qiantong.qdata.common.utils.DateUtils;
@@ -53,6 +59,7 @@ import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import tech.qiantong.qdata.module.da.api.datasource.dto.DaDatasourceRespDTO;
 import tech.qiantong.qdata.module.da.api.service.asset.IDaDatasourceApiService;
@@ -151,6 +158,12 @@ public class DppEvaluateLogServiceImpl  extends ServiceImpl<DppEvaluateLogMapper
         List<DppEvaluateLogDO> list = dppEvaluateLogMapper.selectList(new LambdaQueryWrapperX<DppEvaluateLogDO>()
                 .eq(DppEvaluateLogDO::getTaskLogId, taskLogId)
                 .eq(DppEvaluateLogDO::getValidFlag, "1")); // Add conditions if needed
+        if(CollectionUtils.isEmpty(list)){
+            Map<String, Object> summary = new HashMap<>();
+            summary.put("total", 0L);
+            summary.put("problemTotal", 0L);
+            return summary;
+        }
 
         Long total = list.stream()
                 .mapToLong(log -> log.getTotal() == null ? 0L : log.getTotal())
@@ -178,7 +191,7 @@ public class DppEvaluateLogServiceImpl  extends ServiceImpl<DppEvaluateLogMapper
     @Override
     public String importDppEvaluateLog(List<DppEvaluateLogRespVO> importExcelList, boolean isUpdateSupport, String operName) {
         if (StringUtils.isNull(importExcelList) || importExcelList.size() == 0) {
-            throw new ServiceException("dpp.error.import.empty", "Import data cannot be empty!");
+            throw new ServiceException("导入数据不能为空！");
         }
 
         int successNum = 0;
@@ -196,17 +209,14 @@ public class DppEvaluateLogServiceImpl  extends ServiceImpl<DppEvaluateLogMapper
                         if (existingDppEvaluateLog != null) {
                             dppEvaluateLogMapper.updateById(dppEvaluateLogDO);
                             successNum++;
-                            successMessages.add(MessageUtils.messageWithFallback("dpp.import.update.success",
-                                    "Data update successful, ID {0} {1} record.", dppEvaluateLogId, MessageUtils.messageWithFallback("dpp.entity.evaluation.rule.result", "Evaluation rule result")));
+                            successMessages.add("数据更新成功，ID为 " + dppEvaluateLogId + " 的评测规则结果记录。");
                         } else {
                             failureNum++;
-                            failureMessages.add(MessageUtils.messageWithFallback("dpp.import.update.fail",
-                                    "Data update failed, ID {0} {1} record does not exist.", dppEvaluateLogId, MessageUtils.messageWithFallback("dpp.entity.evaluation.rule.result", "Evaluation rule result")));
+                            failureMessages.add("数据更新失败，ID为 " + dppEvaluateLogId + " 的评测规则结果记录不存在。");
                         }
                     } else {
                         failureNum++;
-                        failureMessages.add(MessageUtils.messageWithFallback("dpp.import.update.id.missing",
-                                "Data update failed, record ID does not exist."));
+                        failureMessages.add("数据更新失败，某条记录的ID不存在。");
                     }
                 } else {
                     QueryWrapper<DppEvaluateLogDO> queryWrapper = new QueryWrapper<>();
@@ -215,32 +225,26 @@ public class DppEvaluateLogServiceImpl  extends ServiceImpl<DppEvaluateLogMapper
                     if (existingDppEvaluateLog == null) {
                         dppEvaluateLogMapper.insert(dppEvaluateLogDO);
                         successNum++;
-                        successMessages.add(MessageUtils.messageWithFallback("dpp.import.insert.success",
-                                "Data insert successful, ID {0} {1} record.", dppEvaluateLogId, MessageUtils.messageWithFallback("dpp.entity.evaluation.rule.result", "Evaluation rule result")));
+                        successMessages.add("数据插入成功，ID为 " + dppEvaluateLogId + " 的评测规则结果记录。");
                     } else {
                         failureNum++;
-                        failureMessages.add(MessageUtils.messageWithFallback("dpp.import.insert.fail",
-                                "Data insert failed, ID {0} {1} record already exists.", dppEvaluateLogId, MessageUtils.messageWithFallback("dpp.entity.evaluation.rule.result", "Evaluation rule result")));
+                        failureMessages.add("数据插入失败，ID为 " + dppEvaluateLogId + " 的评测规则结果记录已存在。");
                     }
                 }
             } catch (Exception e) {
                 failureNum++;
-                String errorMsg = MessageUtils.messageWithFallback("dpp.import.error.detail",
-                "Data import failed, error: {0}", e.getMessage());
+                String errorMsg = "数据导入失败，错误信息：" + e.getMessage();
                 failureMessages.add(errorMsg);
                 log.error(errorMsg, e);
             }
         }
         StringBuilder resultMsg = new StringBuilder();
         if (failureNum > 0) {
-            String failureDetails = String.join("<br/>", failureMessages);
-            resultMsg.append(MessageUtils.messageWithFallback("dpp.import.result.fail",
-                    "Import failed! {0} records have incorrect format, errors:<br/>{1}",
-                    failureNum, failureDetails));
-            throw new ServiceException("dpp.error.import.fail", resultMsg.toString(), resultMsg.toString());
+            resultMsg.append("很抱歉，导入失败！共 ").append(failureNum).append(" 条数据格式不正确，错误如下：");
+            resultMsg.append("<br/>").append(String.join("<br/>", failureMessages));
+            throw new ServiceException(resultMsg.toString());
         } else {
-            resultMsg.append(MessageUtils.messageWithFallback("dpp.import.result.success",
-                    "Congratulations! All data imported! Total: {0} records.", successNum));
+            resultMsg.append("恭喜您，数据已全部导入成功！共 ").append(successNum).append(" 条。");
         }
         return resultMsg.toString();
     }
@@ -248,9 +252,7 @@ public class DppEvaluateLogServiceImpl  extends ServiceImpl<DppEvaluateLogMapper
     @Override
     public List<DppEvaluateLogStatisticsVO> statisticsEvaluateOne(Long id) {
         List<DppEvaluateLogStatisticsVO> dppEvaluateDimStatVOS = dppEvaluateLogMapper.selectDimStatsByTaskLogId(id);
-        if(dppEvaluateDimStatVOS.isEmpty()){
-            return new ArrayList<>();
-        }
+        dppEvaluateDimStatVOS = this.initDimensionData(dppEvaluateDimStatVOS);
         DppQualityLogDO dppQualityLogDO = dppQualityLogService.selectPrevLogByIdWithWrapper(id);
         if(dppQualityLogDO == null){
             for (DppEvaluateLogStatisticsVO vo : dppEvaluateDimStatVOS) {
@@ -291,9 +293,69 @@ public class DppEvaluateLogServiceImpl  extends ServiceImpl<DppEvaluateLogMapper
             } else {
                 vo.setTrendType(3L);
             }
+
+            // 计算同比变化值
+            BigDecimal diff = curProportion.subtract(prevProportion);
+
+            // 保留两位小数（可选）
+            diff = diff.setScale(2, RoundingMode.HALF_UP).abs();
+
+            vo.setYoyIncrease(diff.longValue());
         }
         return dppEvaluateDimStatVOS;
     }
+
+
+    private List<DppEvaluateLogStatisticsVO> initDimensionData(
+            List<DppEvaluateLogStatisticsVO> list) {
+
+        // 需要的维度 1~5
+        List<String> needDims = Arrays.asList("1", "2", "3", "4", "5");
+
+        // 1) 空：初始化 5 个默认
+        if (list == null || list.isEmpty()) {
+            List<DppEvaluateLogStatisticsVO> result = new ArrayList<>(5);
+            for (String dim : needDims) {
+                result.add(buildDefaultDimVO(dim));
+            }
+            return result;
+        }
+
+        // 2) 不为空：补齐缺失的 dimensionType
+        Set<String> existDimSet = list.stream()
+                .map(DppEvaluateLogStatisticsVO::getDimensionType)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        for (String dim : needDims) {
+            if (!existDimSet.contains(dim)) {
+                list.add(buildDefaultDimVO(dim));
+            }
+        }
+
+        // 排序（按 1~5）
+        list.sort(Comparator.comparingInt(vo -> {
+            String dim = vo.getDimensionType();
+            // 防御：避免出现非数字导致异常
+            return (dim != null && dim.matches("\\d+")) ? Integer.parseInt(dim) : Integer.MAX_VALUE;
+        }));
+
+        return list;
+    }
+
+    private DppEvaluateLogStatisticsVO buildDefaultDimVO(String dim) {
+        DppEvaluateLogStatisticsVO vo = new DppEvaluateLogStatisticsVO();
+        vo.setDimensionType(dim);
+        vo.setTotal(0L);
+        vo.setProblemTotal(0L);
+        vo.setSuccesTotal(0L);
+        vo.setProportion(BigDecimal.ZERO);
+        vo.setTrendType(3L); // 默认：持平/无趋势
+        // 如果你新增了同比字段，也可以在这里初始化
+        // vo.setYoyIncrease(BigDecimal.ZERO);
+        return vo;
+    }
+
 
 //    @Override
 //    public List<DppEvaluateLogStatisticsVO> statisticsEvaluateOne(Long id) {
@@ -361,72 +423,157 @@ public class DppEvaluateLogServiceImpl  extends ServiceImpl<DppEvaluateLogMapper
 //    }
 
     @Override
-    public JSONObject statisticsEvaluateTow(Long id,  Date deDate , Date oldDate , int type) {
-        DppQualityLogDO dppQualityLogById = dppQualityLogService.getDppQualityLogById(id);
-        LambdaQueryWrapperX<DppQualityLogDO> objectLambdaQueryWrapperX = new LambdaQueryWrapperX<>();
-        objectLambdaQueryWrapperX.betweenIfPresent(DppQualityLogDO::getCreateTime , oldDate , deDate);
-        objectLambdaQueryWrapperX.eqIfPresent(DppQualityLogDO::getQualityId , dppQualityLogById.getQualityId());
-        List<DppQualityLogDO> list = dppQualityLogService.list(objectLambdaQueryWrapperX);
-
-        LocalDate today = LocalDate.now();
-        List<String> lastSevenDays = new ArrayList<>();
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-        switch (type) {
-            case 0:
-                // Generate dates for the last 7 days
-                for (int i = 0; i < 7; i++) {
-                    LocalDate date = today.minusDays(i);
-                    // Format date and add to list
-                    lastSevenDays.add(date.format(formatter));
-                }
-                break;
-            case 1:
-                // Generate dates for the last 15 days
-                for (int i = 0; i < 15; i++) {
-                    LocalDate date = today.minusDays(i);
-                    // Format date and add to list
-                    lastSevenDays.add(date.format(formatter));
-                }
-                break;
-            case 2:
-                // Generate dates for the last 30 days
-                for (int i = 0; i < 30; i++) {
-                    LocalDate date = today.minusDays(i);
-                    // Format date and add to list
-                    lastSevenDays.add(date.format(formatter));
-                }
-                break;
-        }
-        Map<String , Integer> map = new HashMap<>();
-        for (DppQualityLogDO aDo : list) {
-            String s = DateUtils.parseDateToStr("yyyy-MM-dd", aDo.getCreateTime());
-            for (String lastSevenDay : lastSevenDays) {
-                if (s.equals(lastSevenDay)) {
-                    Integer i = map.get(lastSevenDay);
-                    if (i == null) {
-                        i = 0;
-                    }
-                    if (aDo.getScore() != null) {
-                        i += Convert.toInt(aDo.getScore());
-                    }
-                    map.put("lastSevenDay" , i);
-                }
-            }
-        }
-        List<Integer> value = new ArrayList<>();
-        for (String string : lastSevenDays) {
-            Integer i = map.get(string);
-            if (i == null) {
-                i = 0;
-            }
-            value.add(i);
+    public JSONObject statisticsEvaluateTow(Long logId,  Date deDate , Date oldDate , int type) {
+        DppQualityLogDO dppQualityLogById = dppQualityLogService.getDppQualityLogById(logId);
+        String id = dppQualityLogById.getQualityId();
+        // 0. 入参兜底
+        if (StringUtils.isEmpty(id) || deDate == null || oldDate == null) {
+            JSONObject ret = new JSONObject();
+            ret.put("title", new JSONArray());
+            ret.put("value", new JSONArray());
+            return ret;
         }
 
-        JSONObject json = new JSONObject();
-        json.put("title" , lastSevenDays);
-        json.put("value" , value);
-        return json;
+        // 1. 转换与规范化时间（确保 start <= end）
+        final ZoneId zone = ZoneId.systemDefault();
+        LocalDate end = Instant.ofEpochMilli(deDate.getTime()).atZone(zone).toLocalDate();
+        LocalDate start = Instant.ofEpochMilli(oldDate.getTime()).atZone(zone).toLocalDate();
+        if (start.isAfter(end)) {
+            LocalDate tmp = start;
+            start = end;
+            end = tmp;
+        }
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        String startStr = start.format(fmt);
+        String endStr = end.format(fmt);
+
+        // 2. 获取数据（期望 service 返回 List<Map>，列名为 day/total/problemTotal）
+        List<Map<String, Object>> rows = dppQualityLogService.selectDailyAggByQualityIdWithRange(
+                id, startStr, endStr);
+
+        // 3. 封装结果
+        JSONArray titles = new JSONArray();
+        JSONArray values = new JSONArray();
+
+        if (rows != null && !rows.isEmpty()) {
+            for (Map<String, Object> row : rows) {
+                titles.add(String.valueOf(row.get("day")));
+
+                // 取出 total 与 problemTotal
+                BigDecimal total = BigDecimal.ZERO;
+                BigDecimal problem = BigDecimal.ZERO;
+
+                Object totalObj = row.get("total");
+                Object problemObj = row.get("problemTotal");
+
+                if (totalObj != null) {
+                    try {
+                        total = new BigDecimal(String.valueOf(totalObj));
+                    } catch (Exception ignore) {}
+                }
+                if (problemObj != null) {
+                    try {
+                        problem = new BigDecimal(String.valueOf(problemObj));
+                    } catch (Exception ignore) {}
+                }
+
+                // 计算评分 = problemTotal / total（保留两位小数）
+                BigDecimal score;
+                if (total.compareTo(BigDecimal.ZERO) == 0) {
+                    score = BigDecimal.ZERO;
+                } else {
+                    score = total.subtract(problem)
+                            .multiply(BigDecimal.valueOf(100))
+                            .divide(total, 2, RoundingMode.HALF_UP);
+                }
+
+                values.add(score);
+            }
+        }
+
+        // 4. 封装 JSON 返回
+        JSONObject res = new JSONObject();
+        res.put("title", titles);
+        res.put("value", values);
+        return res;
     }
+
+//
+//    /**
+//     * 废弃
+//     * @param id
+//     * @param deDate
+//     * @param oldDate
+//     * @param type
+//     * @return
+//     */
+//    @Override
+//    public JSONObject statisticsEvaluateTow(Long id,  Date deDate , Date oldDate , int type) {
+//        DppQualityLogDO dppQualityLogById = dppQualityLogService.getDppQualityLogById(id);
+//        LambdaQueryWrapperX<DppQualityLogDO> objectLambdaQueryWrapperX = new LambdaQueryWrapperX<>();
+//        objectLambdaQueryWrapperX.betweenIfPresent(DppQualityLogDO::getCreateTime , oldDate , deDate);
+//        objectLambdaQueryWrapperX.eqIfPresent(DppQualityLogDO::getQualityId , dppQualityLogById.getQualityId());
+//        List<DppQualityLogDO> list = dppQualityLogService.list(objectLambdaQueryWrapperX);
+//
+//        LocalDate today = LocalDate.now();
+//        List<String> lastSevenDays = new ArrayList<>();
+//        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+//        switch (type) {
+//            case 0:
+//                // 循环生成最近 7 天的日期
+//                for (int i = 0; i < 7; i++) {
+//                    LocalDate date = today.minusDays(i);
+//                    // 格式化日期并添加到列表中
+//                    lastSevenDays.add(date.format(formatter));
+//                }
+//                break;
+//            case 1:
+//                // 循环生成最近 15 天的日期
+//                for (int i = 0; i < 15; i++) {
+//                    LocalDate date = today.minusDays(i);
+//                    // 格式化日期并添加到列表中
+//                    lastSevenDays.add(date.format(formatter));
+//                }
+//                break;
+//            case 2:
+//                // 循环生成最近 30 天的日期
+//                for (int i = 0; i < 30; i++) {
+//                    LocalDate date = today.minusDays(i);
+//                    // 格式化日期并添加到列表中
+//                    lastSevenDays.add(date.format(formatter));
+//                }
+//                break;
+//        }
+//        Map<String , Integer> map = new HashMap<>();
+//        for (DppQualityLogDO aDo : list) {
+//            String s = DateUtils.parseDateToStr("yyyy-MM-dd", aDo.getCreateTime());
+//            for (String lastSevenDay : lastSevenDays) {
+//                if (s.equals(lastSevenDay)) {
+//                    Integer i = map.get(lastSevenDay);
+//                    if (i == null) {
+//                        i = 0;
+//                    }
+//                    if (aDo.getScore() != null) {
+//                        i += Convert.toInt(aDo.getScore());
+//                    }
+//                    map.put("lastSevenDay" , i);
+//                }
+//            }
+//        }
+//        List<Integer> value = new ArrayList<>();
+//        for (String string : lastSevenDays) {
+//            Integer i = map.get(string);
+//            if (i == null) {
+//                i = 0;
+//            }
+//            value.add(i);
+//        }
+//
+//        JSONObject json = new JSONObject();
+//        json.put("title" , lastSevenDays);
+//        json.put("value" , value);
+//        return json;
+//    }
 
     public List<DppQualityTaskObjRespVO> buildTaskObjRespList(DppQualityLogDO dppQualityLogById) {
         if (dppQualityLogById == null || dppQualityLogById.getQualityId() == null) {
@@ -501,27 +648,34 @@ public class DppEvaluateLogServiceImpl  extends ServiceImpl<DppEvaluateLogMapper
     }
 
     @Override
-    public JSONObject pageErrorData(CheckErrorDataReqDTO checkErrorDataReqDTO) {
-        List<HeaderEntity> headers = new ArrayList<>();
-        HeaderEntity headerEntity = new HeaderEntity();
-        headerEntity.setKey("Content-Type");
-        headerEntity.setValue("application/json");
-        headers.add(headerEntity);  // Set request headers
-        try {
-            String fullUrl = url + "/pageErrorData";
-
-            // Convert object to JSON Map and send POST request (RequestBody)
-            Map<String, Object> paramMap = JSONObject.parseObject(JSONObject.toJSONString(checkErrorDataReqDTO), Map.class);
-
-            HttpUtils.ResponseObject responseObject = HttpUtils.sendPost(fullUrl, paramMap, headers);
-
-            System.out.println(responseObject.toString());
-            JSONObject json = JSONObject.parseObject(String.valueOf(responseObject.getBody()));
-            JSONObject data = json.getJSONObject("data");
-            System.out.println(data.toString());
-            return data;
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public JSONObject pageErrorData(CheckErrorDataReqDTO request) {
+        try (HttpResponse response = HttpRequest.post(url + "/pageErrorData")
+                .setConnectionTimeout(3_000)
+                .setReadTimeout(15_000)
+                .body(JSONObject.toJSONString(request), "application/json")
+                .execute()) {
+            if (response.isOk()) {
+                JSONObject result = JSONObject.parseObject(response.body());
+                if (result != null && Integer.valueOf(200).equals(result.getInteger("code"))) {
+                    JSONObject data = result.getJSONObject("data");
+                    if (data != null) {
+                        return data;
+                    }
+                }
+                log.warn("质量服务查询问题明细失败，reportId={}, serviceCode={}",
+                        request.getReportId(), result == null ? null : result.get("code"));
+            } else {
+                log.warn("质量服务查询问题明细失败，reportId={}, httpStatus={}",
+                        request.getReportId(), response.getStatus());
+            }
+            throw new ServiceException("问题明细查询失败，请查看质量服务日志");
+        } catch (HttpException e) {
+            log.warn("请求质量服务失败，reportId={}", request.getReportId(), e);
+            throw new ServiceException("质量服务连接失败或查询超时，请稍后重试");
+        } catch (JSONException e) {
+            log.warn("质量服务响应格式异常，reportId={}", request.getReportId(), e);
+            throw new ServiceException("质量服务响应异常，请查看质量服务日志");
         }
     }
 
@@ -539,12 +693,17 @@ public class DppEvaluateLogServiceImpl  extends ServiceImpl<DppEvaluateLogMapper
 
             // Send POST request (with JSON request body)
             HttpUtils.ResponseObject responseObject = HttpUtils.sendPost(fullUrl, paramMap, headers);
-            System.out.println("Update response: " + responseObject);
+            System.out.println("修改响应：" + responseObject);
 
             JSONObject result = JSONObject.parseObject(String.valueOf(responseObject.getBody()));
             return result.getBoolean("data"); // CommonResult.data is true/false
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    @Override
+    public List<Map<String, Object>> getEvaluateTrend7d() {
+        return dppEvaluateLogMapper.getEvaluateTrend7d();
     }
 }

@@ -23,181 +23,183 @@
 -->
 
 <template>
-  <!-- Add or modify data asset map task dialog box -->
+  <!-- 新增或修改数据资产地图任务对话框 -->
   <el-dialog
-      :title="dialogTitle"
-      v-model="visibleDialog"
-      class="medium-dialog"
-      draggable
-      destroy-on-close
+    :title="title"
+    v-model="visibleDialog"
+    class="medium-dialog"
+    draggable
+    destroy-on-close
   >
     <el-form
-        ref="daDiscoveryTaskRef"
-        :model="form"
-        label-width="110px"
-        @submit.prevent
-        class="column-form"
-     :label-position="labelPosition">
-      <el-form-item :label="td('dpp.asset.add.assetType')" prop="type" :label-position="labelPosition">
+      ref="daDiscoveryTaskRef"
+      :model="form"
+      label-width="110px"
+      @submit.prevent
+      class="column-form"
+    >
+      <el-form-item label="资产类型" prop="type">
         <el-select
-            v-model="form.type"
-            :placeholder="td('dpp.asset.add.assetTypePlaceholder')"
-            filterable
-            disabled
-            style="width: 100%"
+          v-model="form.type"
+          placeholder="请输入类型"
+          filterable
+          style="width: 100%"
+          :disabled="!props.isRegister"
         >
           <el-option
-              v-for="dict in da_asset_type"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
+            v-for="dict in da_asset_type"
+            :key="dict.value"
+            :label="dict.label"
+            :value="dict.value"
           ></el-option>
         </el-select>
       </el-form-item>
       <component
-          :is="currentFormComponent"
-          v-model:form="form"
-          ref="ApiConfigRef"
-          v-if="form.createType == '2'"
-          :isRegister="props.isRegister"
-          :type="props.type"
+        :is="currentFormComponent"
+        v-model:form="form"
+        ref="ApiConfigRef"
+        v-if="form.createType == '2'"
+        :isRegister="props.isRegister"
+        :type="props.type"
       />
-
-      <qt-form-item
-          :label="td('dpp.asset.add.assetStatus')"
+      <template>
+        <qt-form-item
+          label="资产状态"
           prop="status"
           :rules="[
-          {
-            required: true,
-            message: td('dpp.asset.add.assetStatusRequired'),
-            trigger: 'change',
-          },
-        ]"
+            {
+              required: true,
+              message: '请选择资产状态',
+              trigger: 'change',
+            },
+          ]"
           :tip="{
-          content: td('dpp.asset.add.assetStatusTip'),
-          custom: true,
-        }"
-      >
-        <el-radio-group v-model="form.status">
-          <el-radio value="1">{{ td('dpp.asset.add.assetStatusUnpublished') }}</el-radio>
-          <el-radio value="2">{{ td('dpp.asset.add.assetStatusPublished') }}</el-radio>
-        </el-radio-group>
-      </qt-form-item>
-<!--      <el-form-item-- :label-position="labelPosition">
-<!--          v-if="!props.isRegister"-->
-<!--          label="Creation type"-->
-<!--          prop="status"-->
-<!--          :rules="[-->
-<!--          {-->
-<!--            required: true,-->
-<!--            message: 'Please select the creation type',-->
-<!--            trigger: 'change',-->
-<!--          },-->
-<!--        ]"-->
-<!--          :tip="{-->
-<!--          content: `Registered assets: formally included in asset management, supporting subsequent governance, quality monitoring, and authority control<br/> Temporarily not registering assets: only recording information, not participating in subsequent processes, suitable for temporary testing or non-core assets [uncertain]`,-->
-<!--          custom: true,-->
-<!--        }"-->
-<!--      >-->
-<!--        <el-radio-group-->
-<!--            v-model="form.createType"-->
-<!--            :disabled="form.id"-->
-<!--            @change="handleCreateChange"-->
-<!--        >-->
-<!--          <el-radio value="1">No asset registration yet</el-radio>-->
-<!--          <el-radio value="2">Registered assets</el-radio>-->
-<!--        </el-radio-group>-->
-<!--      </el-form-item>-->
-
-      <template
-          v-if="
-          form.type == '111' && (form.id != undefined || form.createType == '2')
-        "
-      >
+            content: `未发布：仅在开发或测试环境中使用，不可被下游调用<br/>已发布：已在生产环境上线，可供其他系统或用户访问`,
+            custom: true,
+          }"
+        >
+          <el-radio-group v-model="form.status">
+            <el-radio value="1">未发布</el-radio>
+            <el-radio value="2">已发布</el-radio>
+          </el-radio-group>
+        </qt-form-item>
         <el-form-item
-            :label="td('dpp.asset.add.serviceType')"
+          v-if="!props.isRegister"
+          label="创建类型"
+          prop="status"
+          :rules="[
+            {
+              required: true,
+              message: '请选择创建类型',
+              trigger: 'change',
+            },
+          ]"
+          :tip="{
+            content: `注册资产：正式纳入资产管理，支持后续治理、质量监控、权限控制<br/>暂不注册资产：仅记录信息，不参与后续流程，适用于临时测试或非核心资产【不确定】`,
+            custom: true,
+          }"
+        >
+          <el-radio-group
+            v-model="form.createType"
+            :disabled="form.id"
+            @change="handleCreateChange"
+          >
+            <el-radio value="1">暂不注册资产</el-radio>
+            <el-radio value="2">注册资产</el-radio>
+          </el-radio-group>
+        </el-form-item>
+
+        <template
+          v-if="
+            form.type == '111' &&
+            (form.id != undefined || form.createType == '2')
+          "
+        >
+          <el-form-item
+            label="服务类型"
             prop="daAssetGis.type"
             :rules="[
-            { required: true, message: td('dpp.asset.add.serviceTypeRequired'), trigger: 'blur' },
-          ]"
-         :label-position="labelPosition">
-          <el-select
-              v-model="form.daAssetGis.type"
-              :placeholder="td('dpp.asset.add.paramTypePlaceholder')"
+              { required: true, message: '请输入服务类型', trigger: 'blur' },
+            ]"
           >
-            <el-option
+            <el-select
+              v-model="form.daAssetGis.type"
+              placeholder="请选择参数类型"
+            >
+              <el-option
                 v-for="dict in da_asset_gis_type"
                 :key="dict.value"
                 :label="dict.label"
                 :value="dict.value"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item
-            :label="td('dpp.asset.add.serviceUrl')"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item
+            label="服务地址"
             prop="daAssetGis.url"
             :rules="[
-            { required: true, message: td('dpp.asset.add.serviceUrlRequired'), trigger: 'blur' },
-          ]"
-         :label-position="labelPosition">
-          <el-input
+              { required: true, message: '请输入服务地址', trigger: 'blur' },
+            ]"
+          >
+            <el-input
               v-model="form.daAssetGis.url"
-              :placeholder="td('dpp.asset.add.serviceUrlPlaceholder')"
-          />
-        </el-form-item>
-        <el-form-item
-            :label="td('dpp.asset.add.httpMethod')"
+              placeholder="请输入服务地址"
+            />
+          </el-form-item>
+          <el-form-item
+            label="请求类型"
             prop="daAssetGis.type"
             :rules="[
-            { required: true, message: td('dpp.asset.add.httpMethodRequired'), trigger: 'blur' },
-          ]"
-         :label-position="labelPosition">
-          <el-select
-              v-model="form.daAssetGis.httpMethod"
-              :placeholder="td('dpp.asset.add.httpMethodPlaceholder')"
+              { required: true, message: '请选择请求类型', trigger: 'blur' },
+            ]"
           >
-            <el-option
+            <el-select
+              v-model="form.daAssetGis.httpMethod"
+              placeholder="请选择请求类型"
+            >
+              <el-option
                 v-for="dict in da_asset_api_method"
                 :key="dict.value"
                 :label="dict.label"
                 :value="dict.value"
-            />
-          </el-select>
-        </el-form-item>
-      </template>
+              />
+            </el-select>
+          </el-form-item>
+        </template>
 
-      <template
+        <template
           v-if="
-          form.type == '111' && (form.id != undefined || form.createType == '2')
-        "
-      >
-        <el-form-item
-            :label="td('dpp.asset.add.fileType')"
+            form.type == '111' &&
+            (form.id != undefined || form.createType == '2')
+          "
+        >
+          <el-form-item
+            label="文件类型"
             prop="daAssetGeo.fileType"
             :rules="[
-            { required: true, message: td('dpp.asset.add.fileTypeRequired'), trigger: 'blur' },
-          ]"
-         :label-position="labelPosition">
-          <el-select
-              v-model="form.daAssetGeo.fileType"
-              :placeholder="td('dpp.asset.add.paramTypePlaceholder')"
+              { required: true, message: '请输入文件类型', trigger: 'blur' },
+            ]"
           >
-            <el-option
+            <el-select
+              v-model="form.daAssetGeo.fileType"
+              placeholder="请选择参数类型"
+            >
+              <el-option
                 v-for="dict in da_asset_geo_file_type"
                 :key="dict.value"
                 :label="dict.label"
                 :value="dict.value"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item
-            :label="td('dpp.asset.add.uploadFile')"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item
+            label="上传文件"
             prop="daAssetGeo.fileUrl"
             :rules="[
-            { required: true, message: td('dpp.asset.add.uploadFileRequired'), trigger: 'fileUrl' },
-          ]"
-         :label-position="labelPosition">
-          <FileUploadbtn
+              { required: true, message: '请上传文件', trigger: 'fileUrl' },
+            ]"
+          >
+            <qt-file-upload-button
               :limit="1"
               v-model="form.daAssetGeo.fileUrl"
               :dragFlag="false"
@@ -206,40 +208,29 @@
               :isShowTip="false"
               v-model:fileSize="form.fileSize"
               v-model:fileExt="form.fileType"
-          />
-        </el-form-item>
+            />
+          </el-form-item>
+        </template>
       </template>
 
-      <excelAdd ref="excelAddRef" class="row-full" />
-
-      <el-form-item :label="td('common.texts.description')" prop="description" class="row-full" :label-position="labelPosition">
+      <el-form-item label="描述" prop="description" class="row-full">
         <el-input
-            type="textarea"
-            :maxlength="500"
-            show-word-limit
-            :min-height="192"
-            v-model="form.description"
-            :placeholder="td('common.form.descriptionPlaceholder')"
-        />
-      </el-form-item>
-      <el-form-item :label="td('common.texts.remark')" prop="remark" class="row-full" :label-position="labelPosition">
-        <el-input
-            type="textarea"
-            :maxlength="500"
-            show-word-limit
-            :min-height="192"
-            v-model="form.remark"
-            :placeholder="td('common.form.remarkPlaceholder')"
+          type="textarea"
+          maxlength="256个字符"
+          show-word-limit
+          :min-height="192"
+          v-model="form.description"
+          placeholder="请输入描述"
         />
       </el-form-item>
     </el-form>
     <template #footer>
       <div class="dialog-footer">
-        <!-- close button -->
-        <el-button @click="closeDialog">{{ td('common.button.cancel') }}</el-button>
-        <!-- save button -->
+        <!-- 关闭按钮 -->
+        <el-button @click="closeDialog">取消</el-button>
+        <!-- 保存按钮 -->
         <el-button type="primary" @click="saveData" :loading="loading"
-        >{{ td('common.button.confirm') }}</el-button
+          >确定</el-button
         >
       </div>
     </template>
@@ -247,19 +238,14 @@
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang"
 import { defineProps, defineEmits, ref, computed, watch } from "vue";
 // import Crontab from "@/components/Crontab/ruleBase.vue";
 // import { getDaDiscoveryTask } from "@/api/da/discovery/discoveryTask";
-// database table
+// 数据库表
 import tableConfigForm from "./tableAdd.vue";
-// external api
+// 外部api
 import apiConfigForm from "./apiAdd.vue";
-// video
-import daAssetVideo from "./videoAdd.vue";
-// Vector data upload
-import excelAdd from "./excelAdd.vue";
-// unstructured data
+// 非结构化数据
 import Unstructured from "./unstructuredAdd.vue";
 import { getThemeList } from "@/api/att/theme/theme.js";
 import useUserStore from "@/store/system/user";
@@ -271,28 +257,23 @@ const {
   da_asset_geo_file_type,
   da_asset_api_method,
 } = proxy.useDict(
-    "da_asset_type",
-    "da_asset_gis_type",
-    "da_asset_geo_file_type",
-    "da_asset_api_method"
+  "da_asset_type",
+  "da_asset_gis_type",
+  "da_asset_geo_file_type",
+  "da_asset_api_method"
 );
 import { addDaAsset, updateDaAsset, bindResources } from "@/api/da/asset/asset";
-
-const { td } = useDefaultLang();
 // import ExcelUploadDialog from "@/views/dpp/etl/components/formComponents/components/ExcelUploadDialog.vue";
 const props = defineProps({
   visible: { type: Boolean, default: true },
-  title: { type: String, default: '' },
+  title: { type: String, default: "表单标题" },
   data: { type: Object, default: () => ({}) },
   deptOptions: { type: Object, default: () => ({}) },
   type: { type: Boolean, default: false },
   isEdit: { type: Boolean, default: false },
   isRegister: { type: Boolean, default: false },
 });
-
-const dialogTitle = computed(() => props.title || td('dpp.asset.add.formTitle'));
-const excelAddRef = ref(null);
-let loading = ref(false); // Loading status (global)
+let loading = ref(false); // 加载状态（全局）
 const isInitializing = ref(false);
 const isResetting = ref(false);
 
@@ -301,7 +282,7 @@ const emit = defineEmits(["update:visible", "confirm"]);
 const daDiscoveryTaskRef = ref(null);
 let ApiConfigRef = ref();
 
-// Create a local responsive data to modify the form content
+// 创建一个本地响应式数据，用来修改表单内容
 const form = ref({
   type: "1",
   createType: "2",
@@ -314,19 +295,25 @@ const form = ref({
   source: "3",
   // 1
   tableName: "",
+  sourceTableName: "",
   datasourceId: "",
   tableComment: "",
+  sourceTableComment: "",
   datasourceType: "",
   dbname: "",
 
-  // Add new field
+  // 新增字段
   tableType: "1",
   dataLayerId: null,
+  dataSectionId: null,
   businessDomainId: null,
+  entityId: null,
   businessCategoryCode: "",
   dataDomainId: null,
   themeDomainId: null,
   themeDomainCode: "",
+  dataTimeliness: null,
+  statisticsGranularity: "",
   tableCase: 1,
   namingSpec: "",
 
@@ -354,29 +341,15 @@ const form = ref({
     coordinateSystem: "",
     remark: "",
   },
-  daAssetVideo: {
-    ip: "",
-    port: "",
-    protocol: "",
-    platform: "",
-
-    config: {
-      cameraName: "",
-      cameraCode: "",
-      appkey: "",
-      appSecret: "",
-      artemisPath: "",
-    },
-  },
-  daAssetFiles: {
-    url: null,
-    startData: "",
-    tableFields: [],
-    startColumn: "",
-  },
   //   7
   fileInfo: {},
   filePath: "",
+  fileName: "",
+  fileType: "",
+  fileSize: null,
+  fileUpdateTime: "",
+  datasourceType: "",
+  datasourceName: "",
 });
 
 const currentFormComponent = computed(() => {
@@ -385,10 +358,6 @@ const currentFormComponent = computed(() => {
       return tableConfigForm;
     case "2":
       return apiConfigForm;
-      // case "5":
-      //   return daAssetVideo;
-      // case "6":
-      //   return excelAdd;
     case "7":
       return Unstructured;
     default:
@@ -400,10 +369,9 @@ let themeList = ref([]);
 async function getAssetThemeList() {
   const response = await getThemeList();
   themeList.value = response.data;
-  excelAddRef.value.show(form.value);
 }
 // eslint-disable-next-line no-unused-vars
-const createTypeList = ref([]); // Data source list
+const createTypeList = ref([]); // 数据源列表
 // const getDatasourceList = async () => {
 //   try {
 //     loading.value = true;
@@ -418,37 +386,37 @@ const createTypeList = ref([]); // Data source list
 // };
 let openCron = ref(false);
 const expression = ref("");
-/** Scheduling cycle button operation */
+/** 调度周期按钮操作 */
 // eslint-disable-next-line no-unused-vars
 function handleShowCron() {
   expression.value = form.value.cronExpression;
   openCron.value = true;
 }
-/** Return value after confirmation */
+/** 确定后回传值 */
 // eslint-disable-next-line no-unused-vars
 function crontabFill(value) {
   form.value.cronExpression = value;
 }
 watch(
-    () => props.visible,
-    async (newVal) => {
-      if (newVal) {
-        isInitializing.value = true;
-        getAssetThemeList();
-        if (props.data.id) {
-          // props.data.id
-        } else {
-          form.value.catCode = props.data.catCode || "";
-          console.log("🚀 ~ props.data:", props.data.catCode);
-        }
-        isInitializing.value = false;
+  () => props.visible,
+  async (newVal) => {
+    if (newVal) {
+      isInitializing.value = true;
+      getAssetThemeList();
+      if (props.data.id) {
+        // props.data.id
       } else {
-        clearForm();
+        form.value.catCode = props.data.catCode || "";
+        console.log("🚀 ~ props.data:", props.data.catCode);
       }
+      isInitializing.value = false;
+    } else {
+      clearForm();
     }
+  }
 );
 const handleTypeChange = () => {
-  // Clear form fields
+  // 清空表格字段
   form.value.tableName = "";
   form.value.datasourceId = "";
   form.value.tableComment = "";
@@ -476,33 +444,8 @@ const handleTypeChange = () => {
     coordinateSystem: "",
     remark: "",
   };
-  form.value.daAssetVideo = {
-    ip: "",
-    port: "",
-    protocol: "",
-    platform: "",
-    cameraName: "",
-    cameraCode: "",
-    artemisPath: "",
-    config: {
-      cameraName: "",
-      cameraCode: "",
-      appkey: "",
-      appSecret: "",
-      artemisPath: "",
-    },
-  };
-  form.value.daAssetFiles = {
-    url: null,
-    startData: "",
-    tableFields: [],
-    startColumn: "",
-  };
-  excelAddRef.value && excelAddRef.value.show(form.value);
 };
-const handleCreateChange = () => {
-  excelAddRef.value && excelAddRef.value.show(form.value);
-};
+const handleCreateChange = () => {};
 const visibleDialog = computed({
   get() {
     return props.visible;
@@ -512,115 +455,122 @@ const visibleDialog = computed({
   },
 });
 
-// How to close a dialog box
+// 关闭对话框的方法
 const closeDialog = async () => {
   emit("update:visible", false);
 };
 
 watch(
-    () => props.data,
-    (newVal) => {
-      if (newVal && Object.keys(newVal).length > 0) {
-        isInitializing.value = true;
-        if (props.data.id) {
-          form.value = JSON.parse(JSON.stringify(newVal));
-          form.value.datasourceId = Number(form.value.datasourceId) || "";
-          form.value.misfirePolicy = Number(form.value.misfirePolicy) || "";
-          form.value.concurrent = Number(form.value.concurrent) || "";
-          // form.value.status = Number(form.value.status) || "";
-          form.value.themeIdList =
-              form.value?.daAssetThemeRelList?.map((item) =>
-                  Number(item.themeId)
-              ) || [];
-          form.value.createType = props.isRegister ? "2" : form.value.createType;
+  () => props.data,
+  (newVal) => {
+    if (newVal && Object.keys(newVal).length > 0) {
+      isInitializing.value = true;
+      if (props.data.id) {
+        form.value = JSON.parse(JSON.stringify(newVal));
+        form.value.datasourceId = Number(form.value.datasourceId) || "";
+        form.value.misfirePolicy = Number(form.value.misfirePolicy) || "";
+        form.value.concurrent = Number(form.value.concurrent) || "";
+        // form.value.status = Number(form.value.status) || "";
+        form.value.themeIdList =
+          form.value?.daAssetThemeRelList?.map((item) =>
+            Number(item.themeId)
+          ) || [];
+        form.value.createType = props.isRegister ? "2" : form.value.createType;
 
-          // Echo new fields
-          form.value.tableType = form.value.tableType || "1";
-          form.value.dataLayerId = form.value.dataLayerId
-              ? Number(form.value.dataLayerId)
-              : null;
-          form.value.businessDomainId = form.value.businessDomainId
-              ? Number(form.value.businessDomainId)
-              : form.value.businessCategoryId
-                  ? Number(form.value.businessCategoryId)
-                  : null;
-          form.value.dataDomainId = form.value.dataDomainId
-              ? Number(form.value.dataDomainId)
-              : null;
-          form.value.themeDomainId = form.value.themeDomainId
-              ? Number(form.value.themeDomainId)
-              : null;
-          form.value.tableCase =
-              form.value.tableCase !== undefined ? Number(form.value.tableCase) : 1;
+        // 回显新增字段
+        form.value.tableType = form.value.tableType || "1";
+        form.value.dataLayerId = form.value.dataLayerId
+          ? Number(form.value.dataLayerId)
+          : null;
+        form.value.entityId = form.value.entityId
+          ? Number(form.value.entityId)
+          : form.value.businessDomainId
+          ? Number(form.value.businessDomainId)
+          : null;
+        form.value.businessDomainId = form.value.entityId;
+        form.value.dataDomainId = form.value.dataDomainId
+          ? Number(form.value.dataDomainId)
+          : null;
+        form.value.themeDomainId = form.value.themeDomainId
+          ? Number(form.value.themeDomainId)
+          : null;
+        form.value.dataTimeliness = form.value.dataTimeliness
+          ? String(form.value.dataTimeliness)
+          : null;
+        form.value.statisticsGranularity =
+          form.value.statisticsGranularity || "";
+        form.value.tableCase =
+          form.value.tableCase !== undefined ? Number(form.value.tableCase) : 1;
 
-          // Video configuration processing
-          if (props.data.type == "5") {
-            if (form.value.daAssetVideo == null) {
-              form.value.daAssetVideo = {
-                ip: "",
-                port: "",
-                protocol: "",
-                platform: "",
-                cameraName: "",
-                cameraCode: "",
-                artemisPath: "", //service context
-                config: JSON.stringify({
-                  cameraName: "",
-                  cameraCode: "",
-                  artemisPath: "",
-                }),
-              };
-            } else {
-              form.value.daAssetVideo.config = JSON.parse(
-                  props.data?.daAssetVideo?.config
-              );
-            }
+        if (form.value.daAssetGis == null) {
+          form.value.daAssetGis = {
+            url: "",
+            type: "",
+            httpMethod: "",
+            coordinateSystem: "",
+            remark: "",
+          };
+        }
+        if (form.value.daAssetApi == null) {
+          form.value.daAssetApi = {
+            appName: "",
+            url: "",
+            httpMethod: "",
+            developerName: "",
+          };
+        }
+        if (form.value.daAssetGeo == null) {
+          form.value.daAssetGeo = {
+            fileUrl: "",
+            fileType: "",
+            elementType: "",
+            coordinateSystem: "",
+            example: "",
+            fileName: "",
+          };
+        }
+        // 非结构化数据字段处理
+        if (props.data.type == "7") {
+          if (!form.value.fileInfo) {
+            form.value.fileInfo = {};
           }
-          if (form.value.daAssetGis == null) {
-            form.value.daAssetGis = {
-              url: "",
-              type: "",
-              httpMethod: "",
-              coordinateSystem: "",
-              remark: "",
-            };
+          if (!form.value.fileName) {
+            form.value.fileName = "";
           }
-          if (form.value.daAssetApi == null) {
-            form.value.daAssetApi = {
-              appName: "",
-              url: "",
-              httpMethod: "",
-              developerName: "",
-            };
+          if (!form.value.fileType) {
+            form.value.fileType = "";
           }
-          if (form.value.daAssetGeo == null) {
-            form.value.daAssetGeo = {
-              fileUrl: "",
-              fileType: "",
-              elementType: "",
-              coordinateSystem: "",
-              example: "",
-              fileName: "",
-            };
+          if (!form.value.fileSize) {
+            form.value.fileSize = null;
           }
-        } else {
-          // Add a new mode. If type is passed in, it will be synchronized to form.
-          if (newVal.type) {
-            form.value.type = newVal.type;
+          if (!form.value.fileUpdateTime) {
+            form.value.fileUpdateTime = "";
           }
-          if (newVal.catCode) {
-            form.value.catCode = newVal.catCode;
+          if (!form.value.datasourceType) {
+            form.value.datasourceType = "";
+          }
+          if (!form.value.datasourceName) {
+            form.value.datasourceName = "";
           }
         }
-        setTimeout(() => {
-          isInitializing.value = false;
-        }, 200);
+      } else {
+        // 新增模式，如果传入了 type，则同步到 form 中
+        if (newVal.type) {
+          form.value.type = newVal.type;
+        }
+        if (newVal.catCode) {
+          form.value.catCode = newVal.catCode;
+        }
       }
-    },
-    {
-      immediate: true,
-      deep: true,
+      setTimeout(() => {
+        isInitializing.value = false;
+      }, 200);
     }
+  },
+  {
+    immediate: true,
+    deep: true,
+  }
 );
 function removeIdFields(data) {
   if (!Array.isArray(data)) return [];
@@ -638,6 +588,28 @@ function removeIdFields(data) {
   });
 }
 
+function removeEmptyFields(obj) {
+  const newObj = {};
+  for (const key in obj) {
+    const value = obj[key];
+    if (value !== null && value !== undefined && value !== "") {
+      if (typeof value === "object" && !Array.isArray(value)) {
+        const nestedObj = removeEmptyFields(value);
+        if (Object.keys(nestedObj).length > 0) {
+          newObj[key] = nestedObj;
+        }
+      } else if (Array.isArray(value)) {
+        if (value.length > 0) {
+          newObj[key] = value;
+        }
+      } else {
+        newObj[key] = value;
+      }
+    }
+  }
+  return newObj;
+}
+
 function getFormDataByType(type) {
   const commonFields = {
     type: form.value.type,
@@ -651,144 +623,107 @@ function getFormDataByType(type) {
     id: form.value.id,
     themeIdList: form.value.themeIdList,
 
-    // Add new field
+    // 新增字段
     tableType: form.value.tableType,
     dataLayerId: form.value.dataLayerId,
+    dataSectionId: form.value.dataSectionId,
     businessDomainId: form.value.businessDomainId,
-    businessCategoryId: form.value.businessDomainId, // Compatibility mapping
+    entityId: form.value.entityId,
     businessCategoryCode: form.value.businessCategoryCode,
     dataDomainId: form.value.dataDomainId,
     themeDomainId: form.value.themeDomainId,
     themeDomainCode: form.value.themeDomainCode,
+    dataTimeliness: form.value.dataTimeliness,
+    statisticsGranularity: Array.isArray(form.value.statisticsGranularity)
+      ? form.value.statisticsGranularity.join(",")
+      : form.value.statisticsGranularity,
     tableCase: form.value.tableCase,
     namingSpec: form.value.namingSpec,
   };
 
+  let result;
   switch (type) {
     case "1":
-      return {
+      result = {
         ...commonFields,
         tableName: form.value.tableName,
-        datasourceId: form.value.datasourceId,
+        sourceTableName: form.value.sourceTableName,
         tableComment: form.value.tableComment,
+        sourceTableComment: form.value.sourceTableComment,
+        datasourceId: form.value.datasourceId,
         datasourceType: form.value.datasourceType,
         dbname: form.value.dbname,
       };
+      break;
     case "2":
-      return {
+      result = {
         ...commonFields,
         daAssetApi: { ...form.value.daAssetApi },
         daAssetApiParamList: form.value.daAssetApiParamList,
       };
+      break;
     case "3":
-      return {
+      result = {
         ...commonFields,
         daAssetGis: { ...form.value.daAssetGis },
       };
+      break;
     case "4":
-      return {
+      result = {
         ...commonFields,
         daAssetGeo: { ...form.value.daAssetGeo },
       };
-    case "5":
-      return {
-        ...commonFields,
-        daAssetVideo: {
-          ip: form.value.daAssetVideo.ip,
-          port: form.value.daAssetVideo.port,
-          protocol: form.value.daAssetVideo.protocol,
-          platform: form.value.daAssetVideo.platform,
-          cameraName: form.value.daAssetVideo.config.cameraName,
-          cameraCode: form.value.daAssetVideo.config.cameraCode,
-          artemisPath: form.value.daAssetVideo.config.artemisPath,
-          config: JSON.stringify({
-            cameraName: form.value.daAssetVideo.config.cameraName,
-            cameraCode: form.value.daAssetVideo.config.cameraCode,
-            artemisPath: form.value.daAssetVideo.config.artemisPath,
-          }),
-        },
-      };
-    case "6":
-      return {
-        ...commonFields,
-
-        daAssetFiles: {
-          url: proxy.$refs.excelAddRef.form.daAssetFiles.url,
-          startData: proxy.$refs.excelAddRef.form.daAssetFiles.startData,
-          startColumn: proxy.$refs.excelAddRef.form.daAssetFiles.startColumn,
-          type: proxy.$refs.excelAddRef.form.daAssetFiles.type,
-          name: proxy.$refs.excelAddRef.form.daAssetFiles.name,
-        },
-      };
+      break;
     case "7": {
-      const fileInfo = ApiConfigRef.value
-          ? Object.fromEntries(
-              ApiConfigRef.value.fileDesc.map((item) => [item.key, item.value])
-          )
-          : {};
-      return {
+      result = {
         ...commonFields,
         datasourceId: form.value.datasourceId,
-        fileInfo: fileInfo,
-        filePath: fileInfo.path,
+        datasourceType: form.value.datasourceType,
+        datasourceName: form.value.datasourceName,
+        fileInfo: form.value.fileInfo,
+        filePath: form.value.filePath,
+        fileName: form.value.fileName,
+        fileType: form.value.fileType,
+        fileSize: form.value.fileSize,
+        fileUpdateTime: form.value.fileUpdateTime,
       };
+      break;
     }
     default:
-      return commonFields;
+      result = commonFields;
   }
+  return removeEmptyFields(result);
 }
 
 const saveData = async () => {
-  loading.value = true; // Start loading
+  loading.value = true; // 开始加载
   try {
     if (form.value.type === "2" && form.value.createType == "2") {
       const valid = await ApiConfigRef.value.validateForms();
       if (!valid) {
-        proxy.$message.warning(td('dpp.asset.add.validateIncomplete'));
+        proxy.$message.warning("校验未通过，请完善表格信息");
         return;
       }
     }
     const valid = await proxy.$refs["daDiscoveryTaskRef"].validate();
     if (valid) {
-      if (props.data.type == "5") {
-        if (form.value.daAssetVideo == null) {
-          form.value.daAssetVideo = {
-            ip: "",
-            port: "",
-            protocol: "",
-            platform: "",
-            cameraName: "",
-            cameraCode: "",
-            artemisPath: "", //service context
-            config: JSON.stringify({
-              cameraName: "",
-              cameraCode: "",
-              artemisPath: "",
-            }),
-          };
-        } else {
-          form.value.daAssetVideo.config = JSON.stringify(
-              form.value?.daAssetVideo?.config
-          );
-        }
-      }
-      form.value = getFormDataByType(form.value.type);
+      const formData = getFormDataByType(form.value.type);
       if (form.value.id != null) {
         if (form.value.createType == "1") {
-          await bindResources(form.value);
-          proxy.$modal.msgSuccess(td('common.message.operationSuccess'));
+          await bindResources(formData);
+          proxy.$modal.msgSuccess("配置成功");
         } else {
-          await updateDaAsset(form.value);
-          proxy.$modal.msgSuccess(td('common.message.editSuccess'));
+          await updateDaAsset(formData);
+          proxy.$modal.msgSuccess("修改成功");
         }
       } else {
-        if (form.value.type == 2) {
-          form.value.daAssetApiParamList = removeIdFields(
-              form.value.daAssetApiParamList
+        if (formData.type == 2) {
+          formData.daAssetApiParamList = removeIdFields(
+            formData.daAssetApiParamList
           );
         }
         let payload = {
-          ...form.value,
+          ...formData,
         };
         if (props.type == 1) {
           payload.projectCode = userStore.projectCode;
@@ -797,19 +732,19 @@ const saveData = async () => {
         await addDaAsset({
           ...payload,
         });
-        proxy.$modal.msgSuccess(td('common.message.addSuccess'));
+        proxy.$modal.msgSuccess("新增成功");
       }
       emit("update:visible", false);
-      emit("confirm", form.value);
+      emit("confirm", formData);
     } else {
-      proxy.$message.warning(td('dpp.asset.add.validateFormFailed'));
+      proxy.$message.warning("验证失败，请检查表单信息");
     }
   } finally {
-    loading.value = false; // end loading
+    loading.value = false; // 结束加载
   }
 };
 
-// Clear form data
+// 清空表单数据
 const clearForm = () => {
   form.value = {
     type: "1",
@@ -822,21 +757,27 @@ const clearForm = () => {
     description: "",
     source: "3",
 
-    // Add new field
+    // 新增字段
     tableType: "1",
     dataLayerId: null,
+    dataSectionId: null,
     businessDomainId: null,
+    entityId: null,
     businessCategoryCode: "",
     dataDomainId: null,
     themeDomainId: null,
     themeDomainCode: "",
+    dataTimeliness: null,
+    statisticsGranularity: "",
     tableCase: 1,
     namingSpec: "",
 
     // 1
     tableName: "",
+    sourceTableName: "",
     datasourceId: "",
     tableComment: "",
+    sourceTableComment: "",
     datasourceType: "",
     dbname: "",
     // 2
@@ -863,35 +804,20 @@ const clearForm = () => {
       coordinateSystem: "",
       remark: "",
     },
-    // 5
-    daAssetVideo: {
-      ip: "",
-      port: "",
-      protocol: "",
-      platform: "",
-      cameraName: "",
-      cameraCode: "",
-      artemisPath: "", //service context
-      config: JSON.stringify({
-        cameraName: "",
-        cameraCode: "",
-        artemisPath: "",
-      }),
-    },
-    daAssetFiles: {
-      url: null,
-      startData: "",
-      startColumn: "",
-      tableFields: [],
-    },
     //   7
     filePath: "",
+    fileName: "",
+    fileType: "",
+    fileSize: null,
+    fileUpdateTime: "",
+    datasourceType: "",
+    datasourceName: "",
   };
 };
 </script>
 
 <style scoped lang="less">
 .blue-text {
-  color: #2666fb;
+  color: var(--qt-primary);
 }
 </style>

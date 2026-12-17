@@ -23,21 +23,24 @@
 -->
 
 <template>
-  <div class="qt-wrap">
+  <div class="qt-wrap" >
     <div
-      :class="[config.search ? '' : 'qt-wrap--search']"
+      :class="[config.search ? '' : 'qt-wrap--search', config.searchShadow ? '' : 'no-shadow', config.searchPadding ? '' : 'no-padding']"
       v-if="$slots.search"
       v-show="store.search"
     >
       <slot name="search"></slot>
     </div>
     <div :class="['qt-wrap--content', config.fullContent ? 'full' : '']">
+      <div class="qt-wrap--tabs" v-if="$slots.tabs">
+        <slot name="tabs"></slot>
+      </div>
       <div class="qt-wrap--actions" v-if="config.actions.show">
-        <div class="data-actions">
+        <div class="data-actions qt-actions-sm">
           <slot name="actions-data"></slot>
         </div>
         <div class="table-actions" v-if="config.actions.table.show">
-          <el-tooltip effect="dark" :content="t('components.qtWrap.hideSearch')" placement="top">
+          <el-tooltip effect="dark" content="隐藏搜索" placement="top">
             <el-button
               circle
               @click="store.search = !store.search"
@@ -47,7 +50,7 @@
             </el-button>
           </el-tooltip>
 
-          <el-tooltip effect="dark" :content="t('common.button.refresh')" placement="top">
+          <el-tooltip effect="dark" content="刷新" placement="top">
             <el-button
               circle
               v-show="config.actions.table.refresh"
@@ -57,7 +60,7 @@
             </el-button>
           </el-tooltip>
 
-          <el-tooltip effect="dark" :content="t('components.qtWrap.showHideColumns')" placement="top">
+          <el-tooltip effect="dark" content="显隐列" placement="top">
             <el-dropdown
               trigger="click"
               :hide-on-click="false"
@@ -92,13 +95,13 @@
 </template>
 
 <script setup name="QtWrap">
-import { useI18n } from 'vue-i18n'
 import { computed, reactive } from "vue";
 import { merge } from "lodash-es";
 
-const { t } = useI18n();
 const DEFAULT_CONFIG = {
-  fullContent: true,
+  fullContent: true, // 是否撑满全屏高度
+  searchShadow: true, // 搜索区域是否有阴影及底部边距
+  searchPadding: true, // 搜索区域是否有内边距，传false可去除padding
   actions: {
     show: true,
     table: {
@@ -144,7 +147,7 @@ function handleRefreshClick() {
   props.tableRef.getList();
 }
 
-// Display and hide columns
+// Configured columns and controlled lists use different visibility fields.
 function handleCheckboxChange(checked, item) {
   item.hide = !checked;
 }
@@ -153,19 +156,39 @@ function handleCheckboxChange(checked, item) {
 <style lang="scss" scoped>
 .qt-wrap {
   width: 100%;
-  height: 100%;
+  // height: 100%;
 }
 .qt-wrap--search {
   padding: 15px 15px 1px;
-  background-color: #fff;
-  border-radius: 2px;
+  background-color: var(--qt-surface-background);
+  border-radius: var(--qt-radius-small);
   box-shadow: 0 5px 8px #8091a51a;
   margin-bottom: 15px;
+
+  &.no-shadow {
+    box-shadow: none;
+    margin-bottom: 0px;
+  }
+
+  &.no-padding {
+    padding: 0;
+    height: 35px;
+   }
 }
 
 .qt-wrap--content {
-  background-color: #ffffff;
-  border-radius: 2px;
+  background-color: var(--qt-surface-background);
+  border-radius: var(--qt-radius-small);
+}
+
+.qt-wrap--tabs {
+  padding-top: 0;
+  margin-bottom: var(--qt-space-1);
+}
+
+// 内容区撑满时顶部有 13px 内边距, 抵消掉使页签与搜索卡片的间距保持 15px (搜索卡片自带 margin-bottom 15px)
+.qt-wrap--content.full .qt-wrap--tabs {
+  margin-top: -13px;
 }
 
 .qt-wrap--content.full {
@@ -182,22 +205,20 @@ function handleCheckboxChange(checked, item) {
   margin-bottom: 15px;
 }
 
-.data-actions {
-  ::v-deep(.el-button) {
-    height: 28px;
-    padding: 8px 11px;
-    font-size: 12px;
-  }
-}
-
+// 小按钮尺寸走全局公共类 qt-actions-sm, 这里只保留布局
 .data-actions,
 .table-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--qt-space-3);
   ::v-deep(.el-button + .el-button) {
     margin-left: 0;
   }
+}
+
+// 左侧操作区撑满工具栏行, 靠右的筛选/搜索控件才能贴到右侧图标组旁
+.data-actions {
+  flex: 1;
 }
 </style>
 

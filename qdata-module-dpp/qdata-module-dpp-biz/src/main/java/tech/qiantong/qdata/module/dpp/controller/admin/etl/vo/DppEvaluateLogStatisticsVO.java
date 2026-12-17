@@ -26,9 +26,11 @@ package tech.qiantong.qdata.module.dpp.controller.admin.etl.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
+import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 import javax.validation.constraints.Size;
 import java.math.BigDecimal;
+import java.util.Date;
 
 /**
  * Evaluate Rule Result Statistics VO DPP_EVALUATE_LOG
@@ -36,20 +38,20 @@ import java.math.BigDecimal;
  * @author qdata
  * @date 2025-07-21
  */
-@Schema(description = "Evaluate Rule Result Response VO")
+@Schema(description = "评测规则结果 Response VO")
 @Data
 public class DppEvaluateLogStatisticsVO {
 
 
-    @Schema(description = "Quality Dimension", example = "")
-    @Size(max = 256, message = "Quality Dimension length cannot exceed 256 characters")
+    @Schema(description = "质量维度", example = "")
+    @Size(max = 256, message = "质量维度长度不能超过256个字符")
     private String dimensionType;
 
 
-    @Schema(description = "Total", example = "")
+    @Schema(description = "总数", example = "")
     private Long total;
 
-    @Schema(description = "Problem Total", example = "")
+    @Schema(description = "问题总数", example = "")
     private Long problemTotal;
 
     /**
@@ -63,6 +65,10 @@ public class DppEvaluateLogStatisticsVO {
     // Trend 0: Down, 1: Up
     private Long trendType;
 
-
+    /**
+     * 同比上期上涨数
+     */
+    @Schema(description = "同比上期上涨数")
+    private Long yoyIncrease;
 
 }

@@ -25,6 +25,14 @@
 export default {
   task: {
     structured: {
+      deleteSelected: 'Delete selected',
+      taskInfo: 'Task information',
+      collectionSource: 'Collection source',
+      taskScheduleStatus: 'Task / schedule status',
+      scheduleAndLastRun: 'Schedule / last run time',
+      collectionInfo: 'Collection details',
+      tableCountValue: 'Tables: {count}',
+      durationValue: 'Duration: {seconds} s',
       taskName: 'Task Name',
       taskNamePlaceholder: 'Please enter task name',
       sourceSystem: 'Source System',
@@ -39,7 +47,6 @@ export default {
       portPlaceholder: 'Please enter port',
       username: 'Account',
       usernamePlaceholder: 'Please enter account',
-      scheduler: 'Scheduler System',
       cronExpression: 'Schedule Period',
       cronExpressionPlaceholder: 'Please configure schedule period',
       cronConfig: 'Configure',
@@ -107,7 +114,6 @@ export default {
       ipRequired: 'Please enter database IP',
       portRequired: 'Please enter database port',
       usernameRequired: 'Please enter database username',
-      schedulerRequired: 'Please select scheduler',
       cronRequired: 'Please configure schedule period',
       collectionModeRequired: 'Please select collection mode',
       collectionScopeRequired: 'Please select collection scope',

@@ -25,7 +25,7 @@
 <template>
   <div class="app-container" ref="app-container">
     <el-container>
-      <DeptTree
+      <qt-tree
         ref="DeptTreeRef"
         :leftWidth="leftWidth"
         :title="td('dg.dataCategory.treeTitle')"
@@ -107,7 +107,7 @@
               <span v-else>-</span>
             </template>
             <template #priority="{ row }">
-              <dict-tag :options="dg_data_priority" :value="row.priority" />
+              <qt-dict-tag :options="dg_data_priority" :value="row.priority" />
             </template>
             <template #desensitizationRulesFlag="{ row }">
               <el-tag
@@ -121,10 +121,8 @@
               </el-tag>
             </template>
             <template #status="scope">
-              <el-switch
+              <el-switch style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949;"
                 v-model="scope.row.validFlag"
-                active-color="#13ce66"
-                inactive-color="#ff4949"
                 :active-value="true"
                 :inactive-value="false"
                 @change="(e) => handleStatusChange(scope.row.id, scope.row, e)"
@@ -204,7 +202,8 @@
         :rules="rules"
         label-width="110px"
         @submit.prevent
-       :label-position="labelPosition">
+        :label-position="labelPosition"
+      >
         <el-row :gutter="20">
           <el-col :span="24">
             <el-form-item :label="td('dg.dataCategory.catCode')" prop="catCode" :label-position="labelPosition">
@@ -284,8 +283,8 @@
               }"
             >
               <el-radio-group v-model="form.validFlag">
-                <el-radio :label="false">{{ td('dg.dataCategory.disabledLabel') }}</el-radio>
-                <el-radio :label="true">{{ td('dg.dataCategory.enabledLabel') }}</el-radio>
+                <el-radio :value="false">{{ td('dg.dataCategory.disabledLabel') }}</el-radio>
+                <el-radio :value="true">{{ td('dg.dataCategory.enabledLabel') }}</el-radio>
               </el-radio-group>
             </qt-form-item>
           </el-col>
@@ -322,8 +321,13 @@
 
       <template #footer>
         <div class="dialog-footer">
-          <el-button size="mini" @click="cancel">{{ td('common.button.cancel') }}</el-button>
-          <el-button type="primary" size="mini" :loading="submitLoading" @click="submitForm">
+          <el-button size="default" @click="cancel">{{ td('common.button.cancel') }}</el-button>
+          <el-button
+            type="primary"
+            size="default"
+            :loading="submitLoading"
+            @click="submitForm"
+          >
             {{ td('common.button.confirm') }}
           </el-button>
         </div>
@@ -346,8 +350,9 @@
         ref="DataCategoryDetailRef"
         :model="form"
         label-width="110px"
+        :label-position="labelPosition"
         class="column-form"
-       :label-position="labelPosition">
+      >
         <el-form-item :label="td('common.texts.number') + ':'" prop="id" :label-position="labelPosition">
           <div class="form-readonly">{{ form.id ?? "-" }}</div>
         </el-form-item>
@@ -367,14 +372,14 @@
           <div class="form-readonly" v-else>-</div>
         </el-form-item>
         <el-form-item :label="td('dg.dataCategory.priority')" prop="priority" :label-position="labelPosition">
-          <dict-tag :options="dg_data_priority" :value="form.priority" />
+          <qt-dict-tag :options="dg_data_priority" :value="form.priority" />
         </el-form-item>
         <el-form-item :label="td('dg.dataCategory.desensitizationConfig')" prop="desensitizationRulesFlag" :label-position="labelPosition">
           <el-tag
             v-if="form.desensitizationRulesFlag == 1"
             type="primary"
-            style="cursor: pointer"
             @click="handleViewRule(form)"
+            style="cursor: pointer"
           >
             {{ td('dg.dataCategory.configured') }}
           </el-tag>
@@ -382,17 +387,25 @@
         </el-form-item>
         <el-form-item :label="td('common.texts.status')" prop="validFlag" :label-position="labelPosition">
           <el-tag v-if="form.validFlag === true" type="primary">{{ td('dg.dataCategory.enabledLabel') }}</el-tag>
-          <el-tag v-else-if="form.validFlag === false" type="danger"
-            >{{ td('dg.dataCategory.disabledLabel') }}</el-tag
-          >
+          <el-tag v-else-if="form.validFlag === false" type="danger">{{ td('dg.dataCategory.disabledLabel') }}</el-tag>
         </el-form-item>
 
-        <el-form-item :label="td('common.texts.description')" prop="description" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.description')"
+          prop="description"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <div class="form-readonly textarea">
             {{ form.description ?? "-" }}
           </div>
         </el-form-item>
-        <el-form-item :label="td('common.texts.remark')" prop="remark" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.remark')"
+          prop="remark"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <div class="form-readonly textarea">{{ form.remark ?? "-" }}</div>
         </el-form-item>
         <el-form-item :label="td('common.texts.createdBy')" prop="createBy" :label-position="labelPosition">
@@ -442,10 +455,10 @@
         </el-select>
         <el-button
           type="primary"
-          style="margin-left: 14px"
           plain
           @click="openDataLevelDialog"
           @mousedown="(e) => e.preventDefault()"
+          style="margin-left: 14px"
         >
           <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('dg.dataCategory.addLevel') }}
         </el-button>
@@ -486,7 +499,7 @@ import {
   updateDataCategory,
   batchDataLevel as batchDataLevelApi,
 } from "@/api/dg/safety/dataCategory/dataCategory.js";
-import DeptTree from "@/components/DeptTree/index.vue";
+import QtTree from "@/components/QtTree/index.vue";
 import {
   listDataCategoryCat,
   getDataCategoryCat,
@@ -494,8 +507,8 @@ import {
   updateDataCategoryCat,
   delDataCategoryCat,
 } from "@/api/dg/safety/dataCategory/dataCategoryCat.js";
-import LevelBadge from "@/views/dg/safety/dataLevel/components/LevelBadge.vue";
-import DataLevelDialog from "@/views/dg/safety/dataLevel/components/DataLevelDialog.vue";
+import LevelBadge from "@/views/dg/safety/dataLevel/components/levelBadge.vue";
+import DataLevelDialog from "@/views/dg/safety/dataLevel/components/dataLevelDialog.vue";
 import { listAllDataLevel } from "@/api/dg/dataLevel/dataLevel";
 import {
   listDesensitizeRules,
@@ -505,6 +518,7 @@ import {
   delDesensitizeRules,
 } from "@/api/dg/safety/desensitizeRules";
 import RuleFormDialog from "@/views/dg/safety/desensitizationRules/components/ruleFormDialog.vue";
+
 import { getCurrentInstance, ref, reactive, toRefs, onMounted } from "vue";
 
 const { td } = useDefaultLang();
@@ -690,7 +704,7 @@ function handleNodeClick(data) {
 }
 
 function handleQueryClick() {
-  tableRef.value.getList();
+  tableRef.value?.resetQuery();
 }
 let DeptTreeRef = ref(null);
 function handleResetQueryClick() {

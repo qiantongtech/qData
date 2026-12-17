@@ -24,15 +24,15 @@
 
 package tech.qiantong.qdata.module.dpp.dal.mapper.etl;
 
-import tech.qiantong.qdata.common.core.page.PageResult;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlSchedulerPageReqVO;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlSchedulerDO;
-import tech.qiantong.qdata.mybatis.core.mapper.BaseMapperX;
-import tech.qiantong.qdata.mybatis.core.query.LambdaQueryWrapperX;
-
 import java.util.Arrays;
+import com.github.yulichang.base.MPJBaseMapper;
+import tech.qiantong.qdata.common.core.page.PageResult;
 import java.util.HashSet;
 import java.util.Set;
+import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlSchedulerPageReqVO;
+import tech.qiantong.qdata.mybatis.core.mapper.BaseMapperX;
+import tech.qiantong.qdata.mybatis.core.query.LambdaQueryWrapperX;
 
 /**
  * Data Integration Scheduler Info Mapper

@@ -24,9 +24,13 @@
 
 package tech.qiantong.qdata.module.dpp.dal.dataobject.qa;
 
-import com.baomidou.mybatisplus.annotation.*;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableLogic;
+import com.baomidou.mybatisplus.annotation.TableName;
 import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 /**
@@ -66,7 +70,7 @@ public class DppQualityTaskDO extends BaseEntity {
     /** Contact number */
     private String contactNumber;
 
-    /** Task status 0: offline, 1: online */
+    /** Task status 0: offline, 1: online*/
     private String status;
 
     /** Task description */
@@ -109,7 +113,7 @@ public class DppQualityTaskDO extends BaseEntity {
     @TableField(exist = false)
     private String catName;
 
-   /** System job ID */
+   /*System job ID*/
     private Long systemJobId;
 
     /** Node ID */
@@ -125,9 +129,9 @@ public class DppQualityTaskDO extends BaseEntity {
     private String taskCode;
 
 
-    @Schema(description = "Whether it is an asset quality task; 0: No, 1: Yes")
+    @Schema(description = "是否是资产质量任务;0：否。1是")
     private String assetFlag;
 
-    @Schema(description = "Asset ID")
+    @Schema(description = "资产id")
     private Long assetId;
 }

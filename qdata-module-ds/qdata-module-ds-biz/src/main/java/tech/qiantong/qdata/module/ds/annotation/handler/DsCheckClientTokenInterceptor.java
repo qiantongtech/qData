@@ -28,6 +28,7 @@ import cn.dev33.satoken.context.SaHolder;
 import cn.dev33.satoken.oauth2.consts.SaOAuth2Consts;
 import cn.dev33.satoken.oauth2.data.model.ClientTokenModel;
 import cn.dev33.satoken.oauth2.template.SaOAuth2Util;
+import cn.hutool.core.util.StrUtil;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -50,8 +51,20 @@ public class DsCheckClientTokenInterceptor implements HandlerInterceptor {
             HandlerMethod handlerMethod = (HandlerMethod) handler;
             DsCheckClientToken annotation = handlerMethod.getMethodAnnotation(DsCheckClientToken.class);
             if (annotation != null) {
-                // Execute the validation logic.
+                //请求头 apiToken 表示用户 apiToken，后续由 RequestInterceptor 做权限校验。
+                String apiToken = request.getHeader("apiToken");
+                if (StrUtil.isNotBlank(apiToken)) {
+                    SaHolder.getStorage().set("apiToken", apiToken);
+                    return true;
+                }
+
+                // 执行检查逻辑
                 ClientTokenModel clientTokenModel = SaOAuth2Util.checkClientToken(SaHolder.getRequest().getParam(SaOAuth2Consts.Param.client_token));
+                if(clientTokenModel == null){
+                    return clientTokenModel != null;
+                }
+                // 存到 Sa-Token 的线程存储中
+                SaHolder.getStorage().set("clientTokenModel", clientTokenModel);
                 return clientTokenModel != null;
             }
         }

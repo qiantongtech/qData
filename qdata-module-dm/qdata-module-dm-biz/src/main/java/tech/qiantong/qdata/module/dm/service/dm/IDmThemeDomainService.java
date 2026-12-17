@@ -24,19 +24,21 @@
 
 package tech.qiantong.qdata.module.dm.service.dm;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Collection;
-
 import com.baomidou.mybatisplus.extension.service.IService;
 import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.module.dm.api.dm.dto.DmThemeDomainRespDTO;
+import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmThemeDomainPageReqVO;
 import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmThemeDomainRespVO;
 import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmThemeDomainSaveReqVO;
-import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmThemeDomainPageReqVO;
+import tech.qiantong.qdata.module.dm.dal.dataobject.dataSection.DmDataSectionDO;
 import tech.qiantong.qdata.module.dm.dal.dataobject.dm.DmThemeDomainDO;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+
 /**
- * Theme Domain Service Interface
+ * 主题域管理Service接口
  *
  * @author FXB
  * @date 2026-03-24
@@ -44,70 +46,77 @@ import tech.qiantong.qdata.module.dm.dal.dataobject.dm.DmThemeDomainDO;
 public interface IDmThemeDomainService extends IService<DmThemeDomainDO> {
 
     /**
-     * Get theme domain page list
+     * 查询主题域可用的数据板块选项。
      *
-     * @param pageReqVO Page request
-     * @return Theme domain page list
+     * @return 启用的数据板块列表
+     */
+    List<DmDataSectionDO> getAvailableDataSections();
+
+    /**
+     * 获得主题域管理分页列表
+     *
+     * @param pageReqVO 分页请求
+     * @return 主题域管理分页列表
      */
     PageResult<DmThemeDomainDO> getDmThemeDomainPage(DmThemeDomainPageReqVO pageReqVO);
 
     /**
-     * Create theme domain
+     * 创建主题域管理
      *
-     * @param createReqVO Theme domain information
-     * @return Theme domain ID
+     * @param createReqVO 主题域管理信息
+     * @return 主题域管理编号
      */
     Long createDmThemeDomain(DmThemeDomainSaveReqVO createReqVO);
 
     /**
-     * Update theme domain
+     * 更新主题域管理
      *
-     * @param updateReqVO Theme domain information
+     * @param updateReqVO 主题域管理信息
      */
     int updateDmThemeDomain(DmThemeDomainSaveReqVO updateReqVO);
 
     /**
-     * Delete theme domain
+     * 删除主题域管理
      *
-     * @param idList Theme domain IDs
+     * @param idList 主题域管理编号
      */
     int removeDmThemeDomain(Collection<Long> idList);
 
     /**
-     * Get theme domain details
+     * 获得主题域管理详情
      *
-     * @param id Theme domain ID
-     * @return Theme domain
+     * @param id 主题域管理编号
+     * @return 主题域管理
      */
     DmThemeDomainDO getDmThemeDomainById(Long id);
 
     /**
-     * Get all theme domains
+     * 获得全部主题域管理列表
      *
-     * @return Theme domain list
+     * @return 主题域管理列表
      */
     List<DmThemeDomainDO> getDmThemeDomainList();
 
     /**
-     * Get all theme domains as Map
+     * 获得全部主题域管理 Map
      *
-     * @return Theme domain Map
+     * @return 主题域管理 Map
      */
     Map<Long, DmThemeDomainDO> getDmThemeDomainMap();
 
 
     /**
-     * Import theme domain data
+     * 导入主题域管理数据
      *
-     * @param importExcelList Theme domain data list
-     * @param isUpdateSupport Whether to support update, if exists, update the data
-     * @param operName        Operation user
-     * @return Result
+     * @param importExcelList 主题域管理数据列表
+     * @param isUpdateSupport 是否更新支持，如果已存在，则进行更新数据
+     * @param operName        操作用户
+     * @return 结果
      */
     String importDmThemeDomain(List<DmThemeDomainRespVO> importExcelList, boolean isUpdateSupport, String operName);
 
     /**
-     * Get theme domain list
+     * 获取主题域管理列表
      *
      * @param reqVO
      * @return
@@ -115,7 +124,7 @@ public interface IDmThemeDomainService extends IService<DmThemeDomainDO> {
     List<DmThemeDomainDO> getDmThemeDomainList(DmThemeDomainPageReqVO reqVO);
 
     /**
-     * Generate code
+     * 生成code
      *
      * @param parentId
      * @param parentCode
@@ -124,9 +133,15 @@ public interface IDmThemeDomainService extends IService<DmThemeDomainDO> {
     String createCode(Long parentId, String parentCode);
 
     /**
-     * Update all codes under the specified parent ID
+     * 更改指定pid下的所有code
      *
      * @param pid
      */
     void changeCodeByPid(Long pid, String parentCode);
+
+    /**
+     * 获取所有有效的列表
+     * @return
+     */
+    List<DmThemeDomainRespDTO> listValid();
 }

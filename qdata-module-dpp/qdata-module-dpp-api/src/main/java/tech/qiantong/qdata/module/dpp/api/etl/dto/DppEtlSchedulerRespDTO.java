@@ -24,11 +24,10 @@
 
 package tech.qiantong.qdata.module.dpp.api.etl.dto;
 
+import java.util.Date;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Data;
-
-import java.util.Date;
+import lombok.*;
 
 /**
  * Data Integration Scheduler DTO - DPP_ETL_SCHEDULER
@@ -61,7 +60,7 @@ public class DppEtlSchedulerRespDTO {
     /** Timezone */
     private String timezoneId;
 
-    @Schema(description = "Task Status", example = "")
+    @Schema(description = "任务状态", example = "")
     private String status;
 
     /** Cron Expression */
@@ -73,13 +72,11 @@ public class DppEtlSchedulerRespDTO {
     /** DolphinScheduler ID */
     private Long dsId;
 
-    /** Quartz id */
-    private Long quartzId;
-
     /** Whether the record is active */
     private Boolean validFlag;
 
     /** Delete Flag */
     private Boolean delFlag;
+
 
 }

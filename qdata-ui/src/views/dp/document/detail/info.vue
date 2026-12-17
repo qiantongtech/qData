@@ -23,10 +23,15 @@
 -->
 
 <template>
-  <div class="basicInfo">
+  <div class="basic-info">
     <el-descriptions title="" :column="2" border>
-      <el-descriptions-item v-for="(item, index) in fileDesc" :key="index" label-class-name="base-label"
-        :span="item.span || 1" class-name="base-content">
+      <el-descriptions-item
+        v-for="(item, index) in fileDesc"
+        :key="index"
+        label-class-name="base-label"
+        :span="item.span || 1"
+        class-name="base-content"
+      >
         <template #label>
           <div class="cell-item">{{ item.label }}</div>
         </template>
@@ -39,7 +44,7 @@
           <template v-else>-</template>
         </span>
         <span v-else-if="item.key == 'status'">
-          <dict-tag :options="dp_document_status" :value="getDescValue(item)" />
+          <qt-dict-tag :options="dp_document_status" :value="getDescValue(item)" />
         </span>
         <div v-else-if="item.key == 'updateTime'">
           {{
@@ -90,6 +95,7 @@
     </el-descriptions>
   </div>
 </template>
+
 <script setup name="BasicInfo">
 import useDefaultLang from "@/composables/useDefaultLang"
 
@@ -151,12 +157,13 @@ const getDescValue = (row) => {
   return row.value !== null && row.value !== undefined ? row.value : "-";
 };
 </script>
+
 <style lang="scss" scoped>
 :deep(.base-label) {
   width: 200px;
 
   .cell-item {
-    font-weight: 500;
+    font-weight: var(--qt-font-weight-medium);
   }
 }
 </style>

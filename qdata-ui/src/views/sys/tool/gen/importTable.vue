@@ -24,42 +24,68 @@
 
 <template>
   <!-- Import table -->
-  <el-dialog :title="td('sys.tool.genImport.title')" v-model="visible" width="800px" top="5vh" :append-to="$refs['app-container']"  draggable destroy-on-close>
-    <el-form :model="queryParams" ref="queryRef" :inline="true" :label-position="labelPosition">
-      <el-form-item :label="td('sys.tool.genImport.tableName')" prop="tableName" :label-position="labelPosition">
-        <el-input
-          v-model="queryParams.tableName"
-          :placeholder="td('sys.tool.genImport.tableNamePlaceholder')"
-          clearable
-          class="el-form-input-width"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item :label-position="labelPosition">
-        <!-- <el-button type="primary" icon="Search" @click="handleQuery">Search</el-button>
-        <el-button icon="Refresh" @click="resetQuery">{{ td('common.button.reset') }}</el-button> -->
-        <el-button plain type="primary" @click="handleQuery">
-            <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-        </el-button>
-        <el-button @click="resetQuery">
-            <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-        </el-button>
-      </el-form-item>
-    </el-form>
-      <el-table @row-click="clickRow" ref="table" :data="dbTableList" @selection-change="handleSelectionChange" height="380px">
-        <el-table-column type="selection" width="55"></el-table-column>
-        <el-table-column prop="tableName" :label="td('sys.tool.genImport.tableName')" :show-overflow-tooltip="true"></el-table-column>
-        <el-table-column prop="tableComment" :label="td('sys.tool.genImport.tableDesc')" :show-overflow-tooltip="true"></el-table-column>
-        <el-table-column prop="createTime" :label="td('common.texts.createdTime')"></el-table-column>
-        <el-table-column prop="updateTime" :label="td('common.texts.updatedTime')"></el-table-column>
-      </el-table>
-      <pagination
-        v-show="total>0"
-        :total="total"
+  <el-dialog
+    :title="td('sys.tool.genImport.title')"
+    v-model="visible"
+    width="800px"
+    top="5vh"
+    :append-to="$refs['app-container']"
+    draggable
+    destroy-on-close
+  >
+    <qt-wrap
+      :columns="tableColumns"
+      :table-ref="table"
+      :config="{ fullContent: false, search: true, actions: { table: { columns: false } } }"
+    >
+      <template #search>
+        <qt-search-bar
+          :params="queryParams"
+          ref="queryRef"
+          :config="{ form: { labelPosition: labelPosition } }"
+        >
+          <template #fields>
+            <el-form-item :label="td('sys.tool.genImport.tableName')" prop="tableName" :label-position="labelPosition">
+              <el-input
+                v-model="queryParams.tableName"
+                :placeholder="td('sys.tool.genImport.tableNamePlaceholder')"
+                clearable
+                class="el-form-input-width"
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+          </template>
+          <template #actions>
+            <el-form-item :label-position="labelPosition">
+              <!-- <el-button type="primary" icon="Search" @click="handleQuery">Search</el-button>
+              <el-button icon="Refresh" @click="resetQuery">{{ td('common.button.reset') }}</el-button> -->
+              <el-button plain type="primary" @click="handleQuery">
+                  <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
+              </el-button>
+              <el-button @click="resetQuery">
+                  <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
+              </el-button>
+            </el-form-item>
+          </template>
+        </qt-search-bar>
+      </template>
+      <qt-table
+        :columns="tableColumns"
+        @row-click="clickRow"
+        ref="table"
+        :data="dbTableList"
+        @selection-change="handleSelectionChange"
+        height="380px"
+        :refresh="getList"
         v-model:page="queryParams.pageNum"
         v-model:limit="queryParams.pageSize"
+        :total="total"
         @pagination="getList"
-      />
+      >
+
+      </qt-table>
+    </qt-wrap>
+
     <template #footer>
       <div class="dialog-footer">
         <el-button @click="visible = false">{{ td('common.button.cancel') }}</el-button>
@@ -97,7 +123,7 @@ function show() {
 
 /** Click to select row */
 function clickRow(row) {
-  proxy.$refs.table.toggleRowSelection(row);
+  proxy.$refs.table.elTableRef.toggleRowSelection(row);
 }
 
 /** Multiple selection box selected data */
@@ -144,4 +170,34 @@ function handleImportTable() {
 defineExpose({
   show,
 });
+
+// Table instances and pagination state for the shared list components.
+const table = ref(null);
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableColumns = computed(() => reactive([
+  {
+    type: "selection",
+    width: 55,
+    minWidth: 55,
+  },
+  {
+    prop: "tableName",
+    label: unref(td)('sys.tool.genImport.tableName'),
+    showOverflowTooltip: true,
+  },
+  {
+    prop: "tableComment",
+    label: unref(td)('sys.tool.genImport.tableDesc'),
+    showOverflowTooltip: true,
+  },
+  {
+    prop: "createTime",
+    label: unref(td)('common.texts.createdTime'),
+  },
+  {
+    prop: "updateTime",
+    label: unref(td)('common.texts.updatedTime'),
+  }
+]));
 </script>

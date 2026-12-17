@@ -24,12 +24,12 @@
 
 package tech.qiantong.qdata.module.dpp.controller.admin.etl.vo;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.*;
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Data;
 import tech.qiantong.qdata.common.annotation.Excel;
-
-import java.io.Serializable;
 import java.util.Date;
+import java.io.Serializable;
 
 /**
  * Data Integration Task-Log Response VO Object DPP_ETL_TASK_LOG
@@ -37,7 +37,7 @@ import java.util.Date;
  * @author qdata
  * @date 2025-02-13
  */
-@Schema(description = "Data Integration Task-Log Response VO")
+@Schema(description = "数据集成任务-日志 Response VO")
 @Data
 public class DppEtlTaskLogRespVO implements Serializable {
 
@@ -102,10 +102,6 @@ public class DppEtlTaskLogRespVO implements Serializable {
     @Excel(name = "DolphinScheduler的id")
     @Schema(description = "DolphinScheduler的id", example = "")
     private Long dsId;
-
-    @Excel(name = "Quartz的id")
-    @Schema(description = "Quartz的id", example = "")
-    private Long quartzId;
 
     @Excel(name = "是否有效")
     @Schema(description = "是否有效", example = "")

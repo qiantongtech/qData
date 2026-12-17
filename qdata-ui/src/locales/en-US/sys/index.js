@@ -23,6 +23,14 @@
  */
 
 export default {
+  showroom: {
+    menu: 'Product guide',
+    overview: 'Overview',
+    manual: 'User manual',
+    source: 'Source code',
+    compare: 'Compare editions',
+    contact: 'Contact sales'
+  },
   dashboard: {
     admin: 'System Admin',
     personalCenter: 'Personal Center',
@@ -63,7 +71,10 @@ export default {
     dataConnection: 'Data Connection',
     assetMap: 'Asset Map',
     dataIntegration: 'Data Integration',
+    dataQuality: 'Data Quality',
+    jobManagement: 'Job Management',
     apiManagement: 'API Management',
+    assetMart: 'Data Marketplace',
     quote1: 'In orderly data, may you also find inner peace.',
     quote2: 'Clear data, clear mind; a relaxed mood makes work flow naturally.',
     quote3: 'Every data governance effort paves the way for the future; move forward with confidence.',
@@ -850,6 +861,8 @@ export default {
     },
     userInfo: {
       userNickName: 'User Nickname',
+      updateToken: 'Update',
+      updateTokenSuccess: 'Updated successfully',
       phone: 'Phone',
       email: 'Email',
       gender: 'Gender',
@@ -859,7 +872,11 @@ export default {
       emailRequired: 'Email is required',
       emailFormat: 'Please enter a valid email address',
       phoneRequired: 'Phone number is required',
-      phoneFormat: 'Please enter a valid phone number'
+      phoneFormat: 'Please enter a valid phone number',
+      token: 'Token',
+      tokenPlaceholder: 'Please enter Token',
+      tokenUpdate: 'Update',
+      tokenUpdateSuccess: 'Updated successfully'
     }
   },
   tool: {

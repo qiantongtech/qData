@@ -24,7 +24,7 @@
 
 package tech.qiantong.qdata.module.dpp.api.etl.dto;
 
-import lombok.Data;
+import lombok.*;
 
 /**
  * Data Integration Node DTO - DPP_ETL_NODE
@@ -40,7 +40,7 @@ public class DppEtlNodeRespDTO {
     /** ID */
     private Long id;
 
-    /** Task Type; 1: Offline Task 2: Real-time Task 3: Data Development Task 4: Job Task */
+    /** Task Type; 1: Offline Task 2: Real-time Task 3: Data Development Task 4: Job Task 5：整库同步*/
     private String taskType;
 
     /** Node Type */

@@ -24,7 +24,6 @@
 
 package tech.qiantong.qdata.module.dm.convert.dm;
 
-import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
 import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataDomainPageReqVO;
@@ -32,8 +31,10 @@ import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataDomainRespVO;
 import tech.qiantong.qdata.module.dm.controller.admin.dm.vo.DmDataDomainSaveReqVO;
 import tech.qiantong.qdata.module.dm.dal.dataobject.dm.DmDataDomainDO;
 
+import java.util.List;
+
 /**
- * Data Domain Convert
+ * 数据域管理 Convert
  *
  * @author FXB
  * @date 2026-03-24
@@ -43,29 +44,29 @@ public interface DmDataDomainConvert {
     DmDataDomainConvert INSTANCE = Mappers.getMapper(DmDataDomainConvert.class);
 
     /**
-     * Convert PageReqVO to DO
-     * @param dmDataDomainPageReqVO Request params
+     * PageReqVO 转换为 DO
+     * @param dmDataDomainPageReqVO 请求参数
      * @return DmDataDomainDO
      */
      DmDataDomainDO convertToDO(DmDataDomainPageReqVO dmDataDomainPageReqVO);
 
     /**
-     * Convert SaveReqVO to DO
-     * @param dmDataDomainSaveReqVO Save request params
+     * SaveReqVO 转换为 DO
+     * @param dmDataDomainSaveReqVO 保存请求参数
      * @return DmDataDomainDO
      */
      DmDataDomainDO convertToDO(DmDataDomainSaveReqVO dmDataDomainSaveReqVO);
 
     /**
-     * Convert DO to RespVO
-     * @param dmDataDomainDO Entity object
+     * DO 转换为 RespVO
+     * @param dmDataDomainDO 实体对象
      * @return DmDataDomainRespVO
      */
      DmDataDomainRespVO convertToRespVO(DmDataDomainDO dmDataDomainDO);
 
     /**
-     * Convert DO List to RespVO List
-     * @param dmDataDomainDOList Entity object list
+     * DOList 转换为 RespVOList
+     * @param dmDataDomainDOList 实体对象列表
      * @return List<DmDataDomainRespVO>
      */
      List<DmDataDomainRespVO> convertToRespVOList(List<DmDataDomainDO> dmDataDomainDOList);

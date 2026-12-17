@@ -34,13 +34,13 @@ import tech.qiantong.qdata.common.core.page.PageParam;
  * @author Chaos
  * @date 2025-07-21
  */
-@Schema(description = "Data Quality Task - Audit Object Page Request VO")
+@Schema(description = "数据质量任务-稽查对象 Request VO")
 @Data
 public class DppQualityTaskObjPageReqVO extends PageParam {
 
     private static final long serialVersionUID = 1L;
-    @Schema(description = "ID", example = "")
-    private Long id;
+        @Schema(description = "ID", example = "")
+        private Long id;
 
     @Schema(description = "稽查对象名称", example = "")
     private String name;

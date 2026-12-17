@@ -26,10 +26,10 @@
   <div class="wscn-http404-container">
     <div class="wscn-http404">
       <div class="pic-404">
-        <img class="pic-404__parent" src="../../../assets/images/system/img-no-page.png" alt="404">
-        <img class="pic-404__child left" src="../../../assets/images/system/img-no-page-cloud.png" alt="404">
-        <img class="pic-404__child mid" src="../../../assets/images/system/img-no-page-cloud.png" alt="404">
-        <img class="pic-404__child right" src="../../../assets/images/system/img-no-page-cloud.png" alt="404">
+        <img class="pic-404__parent" src="@/assets/common/images/error/img-no-page.png" alt="404">
+        <img class="pic-404__child left" src="@/assets/common/images/error/img-no-page-cloud.png" alt="404">
+        <img class="pic-404__child mid" src="@/assets/common/images/error/img-no-page-cloud.png" alt="404">
+        <img class="pic-404__child right" src="@/assets/common/images/error/img-no-page-cloud.png" alt="404">
       </div>
       <div class="bullshit">
         <div class="bullshit__oops">
@@ -188,11 +188,11 @@ const { td } = useDefaultLang();let message = computed(() => {
     overflow: hidden;
     &__oops {
       font-size: 32px;
-      font-weight: bold;
+      font-weight: var(--qt-font-weight-bold);
       line-height: 40px;
       color: #1482f0;
       opacity: 0;
-      margin-bottom: 20px;
+      margin-bottom: var(--qt-space-5);
       animation-name: slideUp;
       animation-duration: 0.5s;
       animation-fill-mode: forwards;
@@ -201,7 +201,7 @@ const { td } = useDefaultLang();let message = computed(() => {
       font-size: 20px;
       line-height: 24px;
       color: #222;
-      font-weight: bold;
+      font-weight: var(--qt-font-weight-bold);
       opacity: 0;
       margin-bottom: 10px;
       animation-name: slideUp;
@@ -228,9 +228,9 @@ const { td } = useDefaultLang();let message = computed(() => {
       background: #1482f0;
       border-radius: 100px;
       text-align: center;
-      color: #ffffff;
+      color: var(--qt-text-inverse);
       opacity: 0;
-      font-size: 14px;
+      font-size: var(--qt-font-size-base);
       line-height: 36px;
       cursor: pointer;
       animation-name: slideUp;

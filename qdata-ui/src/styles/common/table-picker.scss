@@ -1,0 +1,302 @@
+/*
+ * This file is part of qData.
+ *
+ * Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * Use, reproduction, modification, and distribution of this file are
+ * subject to the terms of the LICENSE file in the project root directory.
+ *
+ * For both commercial and non-commercial use, you must comply with the
+ * requirements in LICENSE to retain the qData logo, copyright notices,
+ * license notices, and attribution information. Any removal, concealment,
+ * obscuring, replacement, or modification of such marks or notices requires
+ * a separate commercial license obtained in advance from
+ * Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * When reproducing, modifying, or distributing this file or derivative
+ * source code, you must retain this file header notice in its entirety.
+ *
+ * This notice is a summary of the license terms. The LICENSE file governs
+ * the specific rights and obligations.
+ *
+ * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+ */
+
+/*
+ * 选表弹窗公共样式。
+ *
+ * 适用于:
+ *   - realtimeTablePicker.vue      (dpp/task 实时同步)
+ *   - sourceTablePicker.vue         (dm/model 选源表)
+ *   - MetadataSelectModal.vue       (dpp 元数据选择)
+ *
+ * 项目全局 .el-dialog 样式（anivia.scss/system-components.scss）无法覆盖
+ * append 后的 dialog 外壳，因此在此统一封装。
+ *
+ * 使用方式:
+ *   <el-dialog class="qt-table-picker-dialog">
+ *     <div class="qt-tp-search-bar">...</div>
+ *     <el-container class="qt-tp-picker">
+ *       <el-aside class="qt-tp-aside">...</el-aside>
+ *       <el-main class="qt-tp-main">...</el-main>
+ *     </el-container>
+ *   </el-dialog>
+ */
+
+/* ==================== Dialog 外壳 ==================== */
+.qt-table-picker-dialog.el-dialog {
+  padding: 0 !important;
+  border-radius: 0;
+}
+
+.qt-table-picker-dialog .el-dialog__header {
+  padding: 9px var(--qt-space-5) !important;
+  background: #f8f8f8 !important;
+}
+
+.qt-table-picker-dialog .el-dialog__title {
+  display: flex;
+  align-items: center;
+  color: #3f3f3f;
+  font-family: Microsoft YaHei, Microsoft YaHei, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.qt-table-picker-dialog .el-dialog__headerbtn {
+  top: 0 !important;
+  height: 42px;
+}
+
+.qt-table-picker-dialog .el-dialog__body {
+  box-sizing: border-box;
+  height: var(--qt-tp-body-height, 78vh);
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--qt-font-family);
+  font-size: var(--qt-font-size-base);
+  color: var(--qt-text-regular);
+}
+
+.qt-table-picker-dialog .el-dialog__footer {
+  padding: 15px var(--qt-space-5);
+}
+
+.qt-table-picker-dialog .el-dialog__footer .el-button {
+  border-radius: var(--qt-radius-small);
+}
+
+/* ==================== 搜索栏 ==================== */
+.qt-table-picker-dialog .qt-tp-search-bar {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  padding: 15px 15px 10px;
+  background-color: var(--qt-element-fixed-table-background);
+}
+
+.qt-table-picker-dialog .content-search-input {
+  width: 320px;
+
+  .el-input__wrapper {
+    border-radius: var(--qt-radius-small);
+    box-shadow: 0 0 0 1px var(--qt-border-color) inset !important;
+
+    &.is-focus {
+      box-shadow: 0 0 0 1px var(--el-color-primary) inset !important;
+    }
+  }
+}
+
+/* ==================== 已选计数 ==================== */
+/* 搜索栏左侧的「已选 N 张」计数，flex:1 将搜索框推到右侧；
+   颜色/字号由系统提示类 .qt-hint 提供 */
+.qt-table-picker-dialog .qt-tp-selected-count {
+  flex: 1;
+  align-self: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==================== 两栏 flex 容器 ==================== */
+.qt-table-picker-dialog .qt-tp-picker {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  margin: 0 15px 15px;
+  border: 1px solid #e6e6e6;
+}
+
+/* MetadataSelectModal 不用 el-aside/el-main，改用 .qt-tp-aside/.qt-tp-main */
+.qt-table-picker-dialog .qt-tp-aside {
+  display: flex;
+  flex-direction: column;
+  width: 350px !important;
+  padding: 0;
+  overflow: hidden;
+  border-right: 1px solid #e6e6e6;
+}
+
+.qt-table-picker-dialog .qt-tp-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+/* 左侧搜索输入框（树搜索） */
+.qt-table-picker-dialog .qt-tp-aside-search {
+  width: auto;
+  margin: 10px 10px 15px;
+
+  .el-input__wrapper {
+    border-radius: var(--qt-radius-small);
+    box-shadow: 0 0 0 1px var(--qt-border-color) inset !important;
+
+    &.is-focus {
+      box-shadow: 0 0 0 1px var(--el-color-primary) inset !important;
+    }
+  }
+}
+
+/* ==================== 栏目标题 ==================== */
+.qt-table-picker-dialog .qt-tp-pane-title {
+  flex: 0 0 32px;
+  height: 32px;
+  padding: 0 var(--qt-space-5);
+  overflow: hidden;
+  box-sizing: border-box;
+  font-size: var(--qt-font-size-base);
+  font-weight: 600;
+  line-height: 32px;
+  color: #747678;
+  background-color: #f6f8fa;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==================== 库/模式树 ==================== */
+.qt-table-picker-dialog .qt-tp-tree {
+  flex: 1;
+  min-height: 0;
+  padding: 0 10px var(--qt-space-3);
+  overflow: auto;
+
+  .el-tree-node__content:hover {
+    background-color: var(--qt-element-fixed-table-row-hover-background);
+  }
+
+  .el-tree-node.is-current > .el-tree-node__content {
+    border: 0;
+    background-color: var(--qt-primary-light);
+  }
+
+  .el-tree-node.is-current > .el-tree-node__content .qt-tp-tree-node {
+    color: var(--el-color-primary);
+  }
+}
+
+.qt-table-picker-dialog .qt-tp-tree-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--qt-font-size-base);
+  color: var(--qt-element-fixed-table-text);
+}
+
+.qt-table-picker-dialog .qt-tp-tree-icon {
+  flex: none;
+  font-size: 16px;
+  color: var(--el-color-primary);
+}
+
+/* ==================== 右侧表格区 ==================== */
+.qt-table-picker-dialog .qt-tp-table-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.qt-table-picker-dialog .qt-tp-table-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px;
+  overflow: hidden;
+
+  .el-table {
+    flex: 1;
+    min-height: 0;
+    font-size: var(--qt-font-size-base);
+    border: 0;
+  }
+
+  .el-table__inner-wrapper::before {
+    display: none;
+  }
+
+  .el-table__header-wrapper th.el-table__cell {
+    background-color: var(--qt-element-fixed-qt-table-header-background) !important;
+  }
+
+  .el-table .el-table__header-wrapper .el-table__cell {
+    padding: 7px 0;
+  }
+
+  .el-table .el-table__body-wrapper .el-table__cell {
+    padding: 10px 0;
+  }
+}
+
+/* ==================== 分页条 ==================== */
+.qt-table-picker-dialog .qt-tp-pager {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  padding: var(--qt-space-5) 10px;
+}
+
+/* 整库同步的库/模式下拉和同步表清单 */
+.db-sync-editor .db-sync-database-icon,
+.db-sync-database-tree .database-scope-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--qt-primary);
+}
+
+.db-sync-database-tree.is-flat .el-tree-node__expand-icon.is-leaf {
+  display: none;
+}
+
+.db-sync-database-tree.is-flat .option-content,
+.db-sync-database-options .el-select-dropdown__item,
+.el-table .db-sync-table-column > .cell {
+  padding-inline-start: var(--qt-space-5);
+}
+
+.db-sync-database-options .el-select-dropdown__item > span::before,
+.el-table td.db-sync-table-column > .cell::before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-inline-end: var(--qt-space-2);
+  vertical-align: middle;
+  background-color: var(--qt-primary);
+  mask: url('@/assets/common/icons/svg/zbzc.svg') center / contain no-repeat;
+}
+
+/* 表格内前缀图标: 尺寸与间距对齐 QtTable 内置图标 (info-icon 16px / gap 6px) */
+.el-table td.db-sync-table-column > .cell::before {
+  width: 16px;
+  height: 16px;
+  margin-inline-end: 6px;
+  mask-image: url('@/assets/modules/dpp/icons/developTask/query-table.svg');
+}

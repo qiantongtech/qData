@@ -142,7 +142,10 @@ public class AttDataDevCatServiceImpl extends ServiceImpl<AttDataDevCatMapper, A
     public List<AttDataDevCatRespDTO> getAttDataDevCatApiList(AttDataDevCatReqDTO reqVO) {
         MPJLambdaWrapper<AttDataDevCatDO> wrapper = new MPJLambdaWrapper<>();
         wrapper.selectAll(AttDataDevCatDO.class)
-                .like(StringUtils.isNotBlank(reqVO.getName()), AttDataDevCatDO::getName, reqVO.getName());
+                .like(StringUtils.isNotBlank(reqVO.getName()), AttDataDevCatDO::getName, reqVO.getName())
+                .eq(reqVO.getProjectId() != null, AttDataDevCatDO::getProjectId, reqVO.getProjectId())
+                .eq(StringUtils.isNotBlank(reqVO.getProjectCode()), AttDataDevCatDO::getProjectCode, reqVO.getProjectCode())
+                .orderByAsc(AttTaskCatDO::getSortOrder);
         List<AttDataDevCatDO> attTaskCatDOS = attDataDevCatMapper.selectList(wrapper);
         return BeanUtils.toBean(attTaskCatDOS, AttDataDevCatRespDTO.class);
     }

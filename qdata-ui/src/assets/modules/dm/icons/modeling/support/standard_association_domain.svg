@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="48px" height="48px" viewBox="0 0 48 48" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>标准关联域</title>
+    <defs>
+        <linearGradient x1="65.9519402%" y1="72.1796628%" x2="21.5549266%" y2="3.05660143%" id="linearGradient-1">
+            <stop stop-color="#64ABFF" offset="0%"></stop>
+            <stop stop-color="#348CF2" offset="100%"></stop>
+        </linearGradient>
+    </defs>
+    <g id="后台管理系统" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="qDate-建模预览" transform="translate(-1628, -287)">
+            <g id="标准关联域" transform="translate(1628, 287)">
+                <rect id="Rectangle-19-Copy-10" fill="url(#linearGradient-1)" x="0" y="0" width="48" height="48" rx="6"></rect>
+                <circle id="Oval-28" fill="#FFFFFF" opacity="0.3" cx="24" cy="24" r="16"></circle>
+                <path d="M24,11 C31.1797017,11 37,16.8202983 37,24 C37,31.1797017 31.1797017,37 24,37 C16.8202983,37 11,31.1797017 11,24 C11,16.8202983 16.8202983,11 24,11 Z M28,17 L26,17 L26,29 L28,29 L28,17 Z M18,20 L16,20 L16,29 L18,29 L18,20 Z M23,23 L21,23 L21,29 L23,29 L23,23 Z M33,20 L31,20 L31,29 L33,29 L33,20 Z" id="Combined-Shape" fill="#FFFFFF" fill-rule="nonzero"></path>
+            </g>
+        </g>
+    </g>
+</svg>

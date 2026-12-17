@@ -24,6 +24,7 @@
 
 package tech.qiantong.qdata.module.da.controller.admin.assetColumn.vo;
 
+import java.util.List;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -108,6 +109,14 @@ public class DaAssetColumnRespVO implements Serializable {
     @Schema(description = "敏感等级名称", example = "")
     @TableField(exist = false)
     private String sensitiveLevelName;
+
+    private Long dataCategoryId;
+
+    private String dataCategoryName;
+
+    private List<String> termIds;
+
+    private List<String> terms;
 
 
     @Excel(name = "关联数据元")

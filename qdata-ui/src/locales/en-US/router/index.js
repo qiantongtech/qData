@@ -118,6 +118,7 @@ export default {
     login: 'Login',
     home: 'Home',
     tagDetail: 'Tag Detail',
+    projectDetail: 'Project Detail',
     assetMapDetail: 'Asset Map Detail',
     dataQualityAdd: 'Add Data Quality',
     dataQualityConfig: 'Data Quality Config',

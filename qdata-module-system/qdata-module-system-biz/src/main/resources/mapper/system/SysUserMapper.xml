@@ -428,6 +428,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  		update system_user set password = #{password} where user_name = #{userName}
 	</update>
 
+	<update id="resetUserApiToken">
+		update system_user set api_token = #{token} where user_name = #{userName}
+	</update>
+
 	<delete id="deleteUserById" parameterType="Long">
  		update system_user set del_flag = '2' where user_id = #{userId}
  	</delete>

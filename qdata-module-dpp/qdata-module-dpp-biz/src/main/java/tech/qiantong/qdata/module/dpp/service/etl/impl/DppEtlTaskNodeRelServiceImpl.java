@@ -24,31 +24,26 @@
 
 package tech.qiantong.qdata.module.dpp.service.etl.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import java.util.*;
+import java.util.stream.Collectors;
+
 import com.github.yulichang.wrapper.MPJLambdaWrapper;
 import lombok.extern.slf4j.Slf4j;
+import javax.annotation.Resource;
+import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.common.utils.object.BeanUtils;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import tech.qiantong.qdata.common.exception.ServiceException;
+import tech.qiantong.qdata.common.utils.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tech.qiantong.qdata.common.core.page.PageResult;
-import tech.qiantong.qdata.common.exception.ServiceException;
-import tech.qiantong.qdata.common.utils.MessageUtils;
-import tech.qiantong.qdata.common.utils.StringUtils;
-import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskNodeRelPageReqVO;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskNodeRelRespVO;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskNodeRelSaveReqVO;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskNodeRelDO;
 import tech.qiantong.qdata.module.dpp.dal.mapper.etl.DppEtlTaskNodeRelMapper;
 import tech.qiantong.qdata.module.dpp.service.etl.IDppEtlTaskNodeRelService;
-
-import javax.annotation.Resource;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-
 /**
  * Data Integration Task-Node Relation Service business layer processing
  *
@@ -84,6 +79,9 @@ public class DppEtlTaskNodeRelServiceImpl  extends ServiceImpl<DppEtlTaskNodeRel
         wrapper.selectAll(DppEtlTaskNodeRelDO.class)
                 .eq(StringUtils.isNotBlank(code), DppEtlTaskNodeRelDO::getTaskCode, code);
         List<DppEtlTaskNodeRelDO> dppEtlTaskNodeRelDOS = dppEtlTaskNodeRelMapper.selectList(wrapper);
+        if(dppEtlTaskNodeRelDOS.isEmpty()) {
+            return Collections.emptyList();
+        }
         this.removeDppEtlTaskNodeRel(getIdListFromTaskNodeRel(dppEtlTaskNodeRelDOS));
         return BeanUtils.toBean(dppEtlTaskNodeRelDOS, DppEtlTaskNodeRelRespVO.class);
     }
@@ -94,9 +92,6 @@ public class DppEtlTaskNodeRelServiceImpl  extends ServiceImpl<DppEtlTaskNodeRel
      * @return Collection<Long> list of IDs
      */
     public static Collection<Long> getIdListFromTaskNodeRel(List<DppEtlTaskNodeRelDO> dppEtlTaskNodeRelDOS) {
-        if (dppEtlTaskNodeRelDOS == null || dppEtlTaskNodeRelDOS.isEmpty()) {
-            return new ArrayList<>();
-        }
         return dppEtlTaskNodeRelDOS.stream()
                 .map(DppEtlTaskNodeRelDO::getId) // Extract ID
                 .collect(Collectors.toList());   // Collect into List
@@ -126,9 +121,6 @@ public class DppEtlTaskNodeRelServiceImpl  extends ServiceImpl<DppEtlTaskNodeRel
     }
     @Override
     public int removeDppEtlTaskNodeRel(Collection<Long> idList) {
-        if (idList == null || idList.isEmpty()) {
-            return 0;
-        }
         // Batch delete Data Integration Task-Node Relation
         return dppEtlTaskNodeRelMapper.deleteBatchIds(idList);
     }
@@ -167,7 +159,7 @@ public class DppEtlTaskNodeRelServiceImpl  extends ServiceImpl<DppEtlTaskNodeRel
         @Override
         public String importDppEtlTaskNodeRel(List<DppEtlTaskNodeRelRespVO> importExcelList, boolean isUpdateSupport, String operName) {
             if (StringUtils.isNull(importExcelList) || importExcelList.size() == 0) {
-                throw new ServiceException("dpp.error.import.empty", "Import data cannot be empty!");
+                throw new ServiceException("导入数据不能为空！");
             }
 
             int successNum = 0;
@@ -185,17 +177,14 @@ public class DppEtlTaskNodeRelServiceImpl  extends ServiceImpl<DppEtlTaskNodeRel
                             if (existingDppEtlTaskNodeRel != null) {
                                 dppEtlTaskNodeRelMapper.updateById(dppEtlTaskNodeRelDO);
                                 successNum++;
-                                successMessages.add(MessageUtils.messageWithFallback("dpp.import.update.success",
-                                        "Data update successful, ID {0} {1} record.", dppEtlTaskNodeRelId, MessageUtils.messageWithFallback("dpp.entity.etl.task.node.relation", "Data integration task-node relation")));
+                                successMessages.add("数据更新成功，ID为 " + dppEtlTaskNodeRelId + " 的数据集成任务节点关系记录。");
                             } else {
                                 failureNum++;
-                                failureMessages.add(MessageUtils.messageWithFallback("dpp.import.update.fail",
-                                        "Data update failed, ID {0} {1} record does not exist.", dppEtlTaskNodeRelId, MessageUtils.messageWithFallback("dpp.entity.etl.task.node.relation", "Data integration task-node relation")));
+                                failureMessages.add("数据更新失败，ID为 " + dppEtlTaskNodeRelId + " 的数据集成任务节点关系记录不存在。");
                             }
                         } else {
                             failureNum++;
-                            failureMessages.add(MessageUtils.messageWithFallback("dpp.import.update.id.missing",
-                                    "Data update failed, record ID does not exist."));
+                            failureMessages.add("数据更新失败，某条记录的ID不存在。");
                         }
                     } else {
                         QueryWrapper<DppEtlTaskNodeRelDO> queryWrapper = new QueryWrapper<>();
@@ -204,32 +193,26 @@ public class DppEtlTaskNodeRelServiceImpl  extends ServiceImpl<DppEtlTaskNodeRel
                         if (existingDppEtlTaskNodeRel == null) {
                             dppEtlTaskNodeRelMapper.insert(dppEtlTaskNodeRelDO);
                             successNum++;
-                            successMessages.add(MessageUtils.messageWithFallback("dpp.import.insert.success",
-                                    "Data insert successful, ID {0} {1} record.", dppEtlTaskNodeRelId, MessageUtils.messageWithFallback("dpp.entity.etl.task.node.relation", "Data integration task-node relation")));
+                            successMessages.add("数据插入成功，ID为 " + dppEtlTaskNodeRelId + " 的数据集成任务节点关系记录。");
                         } else {
                             failureNum++;
-                            failureMessages.add(MessageUtils.messageWithFallback("dpp.import.insert.fail",
-                                    "Data insert failed, ID {0} {1} record already exists.", dppEtlTaskNodeRelId, MessageUtils.messageWithFallback("dpp.entity.etl.task.node.relation", "Data integration task-node relation")));
+                            failureMessages.add("数据插入失败，ID为 " + dppEtlTaskNodeRelId + " 的数据集成任务节点关系记录已存在。");
                         }
                     }
                 } catch (Exception e) {
                     failureNum++;
-                    String errorMsg = MessageUtils.messageWithFallback("dpp.import.error.detail",
-                "Data import failed, error: {0}", e.getMessage());
+                    String errorMsg = "数据导入失败，错误信息：" + e.getMessage();
                     failureMessages.add(errorMsg);
                     log.error(errorMsg, e);
                 }
             }
             StringBuilder resultMsg = new StringBuilder();
             if (failureNum > 0) {
-                String failureDetails = String.join("<br/>", failureMessages);
-                resultMsg.append(MessageUtils.messageWithFallback("dpp.import.result.fail",
-                        "Import failed! {0} records have incorrect format, errors:<br/>{1}",
-                        failureNum, failureDetails));
-                throw new ServiceException("dpp.error.import.fail", resultMsg.toString(), resultMsg.toString());
+                resultMsg.append("很抱歉，导入失败！共 ").append(failureNum).append(" 条数据格式不正确，错误如下：");
+                resultMsg.append("<br/>").append(String.join("<br/>", failureMessages));
+                throw new ServiceException(resultMsg.toString());
             } else {
-                resultMsg.append(MessageUtils.messageWithFallback("dpp.import.result.success",
-                        "Congratulations! All data imported! Total: {0} records.", successNum));
+                resultMsg.append("恭喜您，数据已全部导入成功！共 ").append(successNum).append(" 条。");
             }
             return resultMsg.toString();
         }

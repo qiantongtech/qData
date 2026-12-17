@@ -38,7 +38,7 @@ public class DppEtlTaskStatisticsRespVO {
     @Schema(description = "运行中的任务数")
     private Long runningCount;
 
-    @Schema(description = "最近一次执行结果为失败的任务数")
+    @Schema(description = "今日执行失败的实例数")
     private Long todayErrorCount;
 
     @Schema(description = "今日执行次数")
@@ -51,4 +51,3 @@ public class DppEtlTaskStatisticsRespVO {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date statisticsTime;
 }
-

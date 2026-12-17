@@ -24,7 +24,7 @@
 
 <template>
   <div class="app-container" ref="app-container">
-    <DetailInfo
+    <qt-detail-header
       :show="showSearch"
       :data="dpModelDetail"
       :header="{
@@ -60,7 +60,9 @@
 <script setup name="DpModel">
 import useDefaultLang from "@/composables/useDefaultLang";
 import { getDpModel } from "@/api/dp/model/model";
+
 import { useRoute, useRouter } from "vue-router";
+
 import { deptUserTree } from "@/api/system/system/user.js";
 import modelColumn from "@/views/dp/model/detail/modelColumn.vue";
 import modelMaterialized from "@/views/dp/model/detail/materializationLog.vue";

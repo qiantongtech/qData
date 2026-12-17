@@ -25,169 +25,166 @@
 <template>
   <div class="app-container" ref="app-container">
 
-    <GuideTip tip-id="ds/dsApi.list" />
+    <qt-guide-tip tip-id="ds/dsApi.list" />
 
     <el-container style="90%">
-      <DeptTree :deptOptions="deptOptions" :leftWidth="leftWidth" :placeholder="td('ds.api.apiCategoryPlaceholder')" ref="DeptTreeRef"
-        @node-click="handleNodeClick" />
+      <qt-tree
+        :deptOptions="deptOptions"
+        :leftWidth="leftWidth"
+        :placeholder="td('ds.api.apiCategoryPlaceholder')"
+        ref="DeptTreeRef"
+        @node-click="handleNodeClick"
+      />
 
       <el-main>
-        <div class="pagecont-top" v-show="showSearch">
-          <el-form class="btn-style" :model="queryParams" ref="queryRef" :inline="true"
-            v-show="showSearch" @submit.prevent>
-            <el-form-item :label="td('ds.api.apiName')" prop="name" :label-position="labelPosition">
-              <el-input class="el-form-input-width" v-model="queryParams.name" :placeholder="td('ds.api.apiNamePlaceholder')" clearable
-                @keyup.enter="handleQuery" />
-            </el-form-item>
-            <el-form-item :label="td('common.texts.status')" prop="status" :label-position="labelPosition">
-              <el-select class="el-form-input-width" v-model="queryParams.status" :placeholder="td('ds.api.statusPlaceholder')" clearable>
-                <el-option v-for="dict in ds_api_log_status" :key="dict.value" :label="dict.label"
-                  :value="dict.value" />
-              </el-select>
-            </el-form-item>
-            <el-form-item :label="td('common.texts.createdTime')">
-              <el-date-picker class="el-form-input-width" v-model="daterangeCreateTime" value-format="YYYY-MM-DD"
-                type="daterange" range-separator="-" :start-placeholder="td('common.form.startDatePlaceholder')" :end-placeholder="td('common.form.endDatePlaceholder')"></el-date-picker>
-            </el-form-item>
-
-            <el-form-item>
-              <el-button plain type="primary" @click="handleQuery" @mousedown="(e) => e.preventDefault()">
-                <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ td('common.button.query') }}
-              </el-button>
-              <el-button @click="resetQuery" @mousedown="(e) => e.preventDefault()">
-                <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ td('common.button.reset') }}
-              </el-button>
-            </el-form-item>
-          </el-form>
-        </div>
-
-        <div class="pagecont-bottom">
-          <div class="justify-between mb15">
-            <el-row :gutter="15" class="btn-style">
-              <el-col :span="1.5">
-                <el-button type="primary" plain @click="routeToAdd('/ds/api/add')" v-hasPermi="['ds:api:add']"
-                  @mousedown="(e) => e.preventDefault()">
-                  <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
-                </el-button>
-              </el-col>
-            </el-row>
-            <div class="justify-end top-right-btn">
-              <right-toolbar v-model:showSearch="showSearch" @queryTable="getList" :columns="columns"></right-toolbar>
-            </div>
-          </div>
-          <el-table stripe v-loading="loading" :data="dsApiList" @selection-change="handleSelectionChange"
-            :default-sort="defaultSort" @sort-change="handleSortChange">
-            <!--            <el-table-column type="selection" width="55" align="center" />-->
-            <el-table-column v-if="getColumnVisibility(0)" :label="td('common.texts.number')" align="center" prop="id" width="80px" />
-            <el-table-column :show-overflow-tooltip="{ effect: 'light' }" v-if="getColumnVisibility(1)" :label="td('ds.api.apiName')"
-              width="300px" align="left" prop="name">
-              <template #default="scope">
-                {{ scope.row.name || "-" }}
+        <qt-wrap
+          :table-ref="listTableRef"
+          :columns="columns"
+          v-model:show-search="showSearch"
+        >
+          <template #search>
+            <qt-search-bar
+              :params="queryParams"
+              ref="queryRef"
+              :config="{ form: { class: 'btn-style' } }"
+              @query="handleQuery"
+              @reset="resetQuery"
+            >
+              <template #fields>
+                <el-form-item :label="td('ds.api.apiName')" prop="name" :label-position="labelPosition">
+                  <el-input
+                    class="el-form-input-width"
+                    v-model="queryParams.name"
+                    :placeholder="td('ds.api.apiNamePlaceholder')"
+                    clearable
+                    @keyup.enter="handleQuery"
+                  />
+                </el-form-item>
+                <el-form-item :label="td('common.texts.status')" prop="status" :label-position="labelPosition">
+                  <el-select
+                    class="el-form-input-width"
+                    v-model="queryParams.status"
+                    :placeholder="td('ds.api.statusPlaceholder')"
+                    clearable
+                  >
+                    <el-option
+                      v-for="dict in ds_api_log_status"
+                      :key="dict.value"
+                      :label="dict.label"
+                      :value="dict.value"
+                    />
+                  </el-select>
+                </el-form-item>
+                <el-form-item :label="td('common.texts.createdTime')">
+                  <el-date-picker
+                    class="el-form-input-width"
+                    v-model="daterangeCreateTime"
+                    value-format="YYYY-MM-DD"
+                    type="daterange"
+                    range-separator="-"
+                    :start-placeholder="td('common.form.startDatePlaceholder')"
+                    :end-placeholder="td('common.form.endDatePlaceholder')"
+                  ></el-date-picker>
+                </el-form-item>
               </template>
-            </el-table-column>
-            <el-table-column :show-overflow-tooltip="{ effect: 'light' }" v-if="getColumnVisibility(2)" :label="td('ds.api.serviceCategory')"
-              min-width="160px" align="left" prop="catName">
-              <template #default="scope">
-                {{ scope.row.catName || "-" }}
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(3)" :label="td('common.texts.description')" width="200" align="left" prop="description"
-              :show-overflow-tooltip="{ effect: 'light' }">
-              <template #default="scope">
-                {{ scope.row.description || '-' }}
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(4)" width="80" :label="td('ds.api.apiVersion')" align="center" prop="apiVersion">
-              <template #default="scope">
-                {{ scope.row.apiVersion || "-" }}
-              </template>
-            </el-table-column>
-            <el-table-column :show-overflow-tooltip="{ effect: 'light' }" v-if="getColumnVisibility(5)" :label="td('ds.api.apiPath')"
-              min-width="200px" align="left" prop="apiUrl">
-              <template #default="scope">
-                {{ scope.row.apiUrl || "-" }}
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(6)" width="120" :label="td('ds.api.requestType')" align="center" prop="reqMethod">
-              <template #default="scope">
-                <dict-tag :options="ds_api_bas_info_api_method_type" :value="scope.row.reqMethod" />
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(7)" width="120" :label="td('ds.api.returnFormat')" align="center" prop="resDataType">
-              <template #default="scope">
-                <dict-tag :options="ds_api_bas_info_res_data_type" :value="scope.row.resDataType" />
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(8)" width="120" :label="td('common.texts.createdBy')" align="center" prop="createBy"
-              :show-overflow-tooltip="{ effect: 'light' }">
-              <template #default="scope">
-                {{ scope.row.createBy || '-' }}
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(9)" :label="td('common.texts.createdTime')" align="center" prop="createTime" width="150"
-              sortable="custom" column-key="create_time" :sort-orders="['descending', 'ascending']">
-              <template #default="scope">
-                <span>{{
-                  parseTime(scope.row.createTime, "{y}-{m}-{d} {h}:{i}") || "-"
-                }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(10)" :label="td('common.texts.status')" align="center" prop="status" width="80">
-              <template #header>
-                <div class="justify-center">
-                  <span style="margin-right: 5px;">{{td('common.texts.status')}}</span>
-                  <el-tooltip effect="light" :content="td('ds.api.statusTip')" placement="top">
-                    <el-icon class="tip-icon">
-                      <InfoFilled />
-                    </el-icon>
-                  </el-tooltip>
-                </div>
-              </template>
-              <template #default="scope">
-                <el-switch v-model="scope.row.status" active-color="#13ce66" inactive-color="#ff4949" active-value="1"
-                  inactive-value="0" @change="handleStatusChange(scope.row)" />
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(11)" :label="td('common.texts.remark')" width="200" align="left" prop="remark"
-              :show-overflow-tooltip="{ effect: 'light' }">
-              <template #default="scope">
-                {{ scope.row.remark || '-' }}
-              </template>
-            </el-table-column>
-            <el-table-column v-if="getColumnVisibility(12)" :label="td('common.texts.operation')" align="center"
-              class-name="small-padding fixed-width" fixed="right" width="220">
-              <template #default="scope">
-                <el-button link type="primary" icon="Edit" @click="routeTo('/ds/api/edit', scope.row)"
-                  v-hasPermi="['ds:api:edit']">{{td('common.button.update')}}</el-button>
-                <el-button link type="primary" icon="view" @click="routeTo('/ds/api/detail', scope.row)"
-                  v-hasPermi="['ds:api:edit']">{{td('common.button.details')}}</el-button>
-                <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)"
-                  v-hasPermi="['ds:api:remove']">{{td('common.button.delete')}}</el-button>
-              </template>
-            </el-table-column>
-
+            </qt-search-bar>
+          </template>
+          <template #actions-data>
+            <el-button
+              type="primary"
+              plain
+              @click="routeToAdd('/ds/api/add')"
+              v-hasPermi="['ds:api:add']"
+              @mousedown="(e) => e.preventDefault()"
+            >
+              <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
+            </el-button>
+          </template>
+          <qt-table
+            :columns="columns"
+            ref="listTableRef"
+            stripe
+            :data="dsApiList"
+            @selection-change="handleSelectionChange"
+            :default-sort="defaultSort"
+            @sort-change="handleSortChange"
+            :refresh="getList"
+            :loading="loading"
+            v-model:page="queryParams.pageNum"
+            v-model:limit="queryParams.pageSize"
+            :total="total"
+            @pagination="getList"
+          >
+            <template #status="scope">
+              <el-switch style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949;"
+                v-model="scope.row.status"
+                active-value="1"
+                inactive-value="0"
+                @change="handleStatusChange(scope.row)"
+              />
+            </template>
+            <template #actions="scope">
+              <el-button
+                link
+                type="primary"
+                icon="Edit"
+                @click="routeTo('/ds/api/edit', scope.row)"
+                v-hasPermi="['ds:api:edit']"
+              >{{td('common.button.update')}}</el-button>
+              <el-button
+                link
+                type="primary"
+                icon="view"
+                @click="routeTo('/ds/api/detail', scope.row)"
+                v-hasPermi="['ds:api:edit']"
+              >{{td('common.button.details')}}</el-button>
+              <el-button
+                link
+                type="danger"
+                icon="Delete"
+                @click="handleDelete(scope.row)"
+                v-hasPermi="['ds:api:remove']"
+              >{{td('common.button.delete')}}</el-button>
+            </template>
             <template #empty>
-              <div class="emptyBg">
-                <img src="@/assets/images/system/no_data/empty-nodata.png" alt="" />
+              <div class="empty-bg">
+                <span class="empty-bg-image" aria-hidden="true"></span>
                 <p>{{td('common.noData')}}</p>
               </div>
             </template>
-          </el-table>
 
-          <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum"
-            v-model:limit="queryParams.pageSize" @pagination="getList" />
-        </div>
+            <template #dictReqMethod="{ row }">
+              <qt-dict-tag :options="ds_api_bas_info_api_method_type" :value="row.reqMethod" />
+            </template>
+            <template #dictResDataType="{ row }">
+              <qt-dict-tag :options="ds_api_bas_info_res_data_type" :value="row.resDataType" />
+            </template>
+          </qt-table>
+        </qt-wrap>
       </el-main>
     </el-container>
 
     <!-- Add or modify API service dialog -->
-    <el-dialog :title="title" v-model="open" width="800px" :append-to="$refs['app-container']" draggable>
+    <el-dialog
+      :title="title"
+      v-model="open"
+      width="800px"
+      :append-to="$refs['app-container']"
+      draggable
+    >
       <template #header="{ close, titleId, titleClass }">
         <span role="heading" aria-level="2" class="el-dialog__title">
           {{ title }}
         </span>
       </template>
-      <el-form ref="dsApiRef" :model="form" :rules="rules" label-width="80px" @submit.prevent :label-position="labelPosition">
+      <el-form
+        ref="dsApiRef"
+        :model="form"
+        :rules="rules"
+        label-width="80px"
+        @submit.prevent
+        :label-position="labelPosition"
+      >
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('ds.api.apiName')" prop="name" :label-position="labelPosition">
@@ -209,7 +206,7 @@
           <el-col :span="12">
             <el-form-item :label="td('ds.api.requestMethod')" prop="reqMethod" :label-position="labelPosition">
               <el-radio-group v-model="form.reqMethod">
-                <el-radio v-for="dict in ds_api_bas_info_api_method_type" :key="dict.value" :label="dict.value">{{
+                <el-radio v-for="dict in ds_api_bas_info_api_method_type" :key="dict.value" :value="dict.value">{{
                   dict.label }}</el-radio>
               </el-radio-group>
             </el-form-item>
@@ -219,7 +216,7 @@
           <el-col :span="12">
             <el-form-item :label="td('ds.api.apiServiceType')" prop="apiServiceType" :label-position="labelPosition">
               <el-radio-group v-model="form.apiServiceType">
-                <el-radio v-for="dict in ds_api_bas_info_api_service_type" :key="dict.value" :label="dict.value">{{
+                <el-radio v-for="dict in ds_api_bas_info_api_service_type" :key="dict.value" :value="dict.value">{{
                   dict.label }}</el-radio>
               </el-radio-group>
             </el-form-item>
@@ -227,8 +224,12 @@
           <el-col :span="12">
             <el-form-item :label="td('ds.api.returnResultType')" prop="resDataType" :label-position="labelPosition">
               <el-select v-model="form.resDataType" :placeholder="td('ds.api.returnResultType')">
-                <el-option v-for="dict in ds_api_bas_info_res_data_type" :key="dict.value" :label="dict.label"
-                  :value="dict.value"></el-option>
+                <el-option
+                  v-for="dict in ds_api_bas_info_res_data_type"
+                  :key="dict.value"
+                  :label="dict.label"
+                  :value="dict.value"
+                ></el-option>
               </el-select>
             </el-form-item>
           </el-col>
@@ -273,7 +274,7 @@
           <el-col :span="12">
             <el-form-item :label="td('common.texts.status')" prop="status" :label-position="labelPosition">
               <el-radio-group v-model="form.status">
-                <el-radio v-for="dict in ds_api_log_status" :key="dict.value" :label="dict.value">{{ dict.label
+                <el-radio v-for="dict in ds_api_log_status" :key="dict.value" :value="dict.value">{{ dict.label
                 }}</el-radio>
               </el-radio-group>
             </el-form-item>
@@ -287,20 +288,36 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button size="mini" @click="cancel">{{td('common.button.cancel')}}</el-button>
-          <el-button type="primary" size="mini" :loading="submitLoading" @click="submitForm">{{td('common.button.confirm')}}</el-button>
+          <el-button size="default" @click="cancel">{{td('common.button.cancel')}}</el-button>
+          <el-button
+            type="primary"
+            size="default"
+            :loading="submitLoading"
+            @click="submitForm"
+          >{{td('common.button.confirm')}}</el-button>
         </div>
       </template>
     </el-dialog>
 
     <!-- API service details dialog box -->
-    <el-dialog :title="title" v-model="openDetail" width="800px" :append-to="$refs['app-container']" draggable>
+    <el-dialog
+      :title="title"
+      v-model="openDetail"
+      width="800px"
+      :append-to="$refs['app-container']"
+      draggable
+    >
       <template #header="{ close, titleId, titleClass }">
         <span role="heading" aria-level="2" class="el-dialog__title">
           {{ title }}
         </span>
       </template>
-      <el-form ref="dsApiRef" :model="form" label-width="80px" :label-position="labelPosition">
+      <el-form
+        ref="dsApiRef"
+        :model="form"
+        label-width="80px"
+        :label-position="labelPosition"
+      >
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('ds.api.apiName')" prop="name">
@@ -327,19 +344,19 @@
           </el-col>
           <el-col :span="12">
             <el-form-item :label="td('ds.api.requestMethod')" prop="reqMethod" :label-position="labelPosition">
-              <dict-tag :options="ds_api_bas_info_api_method_type" :value="form.reqMethod" />
+              <qt-dict-tag :options="ds_api_bas_info_api_method_type" :value="form.reqMethod" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('ds.api.apiServiceType')" prop="apiServiceType" :label-position="labelPosition">
-              <dict-tag :options="ds_api_bas_info_api_service_type" :value="form.apiServiceType" />
+              <qt-dict-tag :options="ds_api_bas_info_api_service_type" :value="form.apiServiceType" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item :label="td('ds.api.returnResultType')" prop="resDataType" :label-position="labelPosition">
-              <dict-tag :options="ds_api_bas_info_res_data_type" :value="form.resDataType" />
+              <qt-dict-tag :options="ds_api_bas_info_res_data_type" :value="form.resDataType" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -394,7 +411,7 @@
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item :label="td('common.texts.status')" prop="status">
-              <dict-tag :options="ds_api_log_status" :value="form.status" />
+              <qt-dict-tag :options="ds_api_log_status" :value="form.status" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -408,17 +425,32 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button size="mini" @click="cancel">{{td('common.button.close')}}</el-button>
+          <el-button size="default" @click="cancel">{{td('common.button.close')}}</el-button>
         </div>
       </template>
     </el-dialog>
 
     <!-- User import dialog -->
-    <el-dialog :title="upload.title" v-model="upload.open" width="800px" :append-to="$refs['app-container']" draggable
-      destroy-on-close>
-      <el-upload ref="uploadRef" :limit="1" accept=".xlsx, .xls" :headers="upload.headers"
-        :action="upload.url + '?updateSupport=' + upload.updateSupport" :disabled="upload.isUploading"
-        :on-progress="handleFileUploadProgress" :on-success="handleFileSuccess" :auto-upload="false" drag>
+    <el-dialog
+      :title="upload.title"
+      v-model="upload.open"
+      width="800px"
+      :append-to="$refs['app-container']"
+      draggable
+      destroy-on-close
+    >
+      <el-upload
+        ref="uploadRef"
+        :limit="1"
+        accept=".xlsx, .xls"
+        :headers="upload.headers"
+        :action="upload.url + '?updateSupport=' + upload.updateSupport"
+        :disabled="upload.isUploading"
+        :on-progress="handleFileUploadProgress"
+        :on-success="handleFileSuccess"
+        :auto-upload="false"
+        drag
+      >
         <el-icon class="el-icon--upload"><upload-filled /></el-icon>
         <div class="el-upload__text" v-html="td('common.upload.dragOrClick')"></div>
         <template #tip>
@@ -427,8 +459,12 @@
               <el-checkbox v-model="upload.updateSupport" />{{td('ds.api.importTip')}}
             </div>
             <span>{{td('ds.apiCat.uploadFormat')}}</span>
-            <el-link type="primary" :underline="false" style="font-size: 12px; vertical-align: baseline"
-              @click="importTemplate">{{ td('common.upload.downloadTemplate') }}</el-link>
+            <el-link
+              type="primary"
+              :underline="false"
+              @click="importTemplate"
+              style="font-size: 12px; vertical-align: baseline"
+            >{{ td('common.upload.downloadTemplate') }}</el-link>
           </div>
         </template>
       </el-upload>
@@ -453,9 +489,11 @@ import {
   cancelDataApi,
 } from "@/api/ds/api/api.js";
 import { getToken } from "@/utils/auth.js";
-import DeptTree from "@/components/DeptTree";
+import QtTree from "@/components/QtTree";
 import { listAttApiCat } from "@/api/ds/apiCat/apiCat";
 import useDefaultLang from "@/composables/useDefaultLang";
+
+const listTableRef = ref(null);
 
 const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
@@ -475,29 +513,120 @@ const {
 const dsApiList = ref([]);
 
 // Show hidden information
-const columns = ref([
-  { key: 0, label: td('common.texts.number'), visible: true },
-  { key: 1, label: td('ds.api.apiName'), visible: true },
-  { key: 2, label: td('ds.apiCat.title'), visible: true },
-  { key: 3, label: td('common.texts.description'), visible: true },
-  { key: 4, label: td('ds.api.apiVersion'), visible: true },
-  { key: 5, label: td('ds.api.apiPath'), visible: true },
-  { key: 6, label: td('ds.api.requestType'), visible: true },
-  { key: 7, label: td('ds.api.returnFormat'), visible: true },
-  { key: 8, label: td('common.texts.createdBy'), visible: true },
-  { key: 9, label: td('common.texts.createdTime'), visible: true },
-  { key: 10, label: td('common.texts.status'), visible: true },
-  { key: 11, label: td('common.texts.remark'), visible: true },
-  { key: 12, label: td('common.texts.operation'), visible: true },
-]);
-
-const getColumnVisibility = (key) => {
-  const column = columns.value.find((col) => col.key === key);
-  // If the corresponding column configuration is not found, it will be displayed by default.
-  if (!column) return true;
-  // If the corresponding column configuration is found, the display is controlled based on the visible attribute.
-  return column.visible;
-};
+const columns = computed(() => reactive([
+  {
+    label: unref(td)('common.texts.number'),
+    align: "center",
+    prop: "id",
+    width: "80px",
+    minWidth: "80px",
+  },
+  {
+    showOverflowTooltip: { effect: 'light' },
+    label: unref(td)('ds.api.apiName'),
+    width: "300px",
+    align: "left",
+    prop: "name",
+    formatter: formatTableCell,
+    minWidth: "300px",
+  },
+  {
+    showOverflowTooltip: { effect: 'light' },
+    label: unref(td)('ds.api.serviceCategory'),
+    minWidth: "160px",
+    align: "left",
+    prop: "catName",
+    formatter: formatTableCell,
+  },
+  {
+    label: unref(td)('common.texts.description'),
+    width: 200,
+    align: "left",
+    prop: "description",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+    minWidth: 200,
+  },
+  {
+    width: 80,
+    label: unref(td)('ds.api.apiVersion'),
+    align: "center",
+    prop: "apiVersion",
+    formatter: formatTableCell,
+    minWidth: 80,
+  },
+  {
+    showOverflowTooltip: { effect: 'light' },
+    label: unref(td)('ds.api.apiPath'),
+    minWidth: "200px",
+    align: "left",
+    prop: "apiUrl",
+    formatter: formatTableCell,
+  },
+  {
+    width: 120,
+    label: unref(td)('ds.api.requestType'),
+    align: "center",
+    columnKey: "reqMethod",
+    slot: "dictReqMethod",
+    minWidth: 120,
+  },
+  {
+    width: 120,
+    label: unref(td)('ds.api.returnFormat'),
+    align: "center",
+    columnKey: "resDataType",
+    slot: "dictResDataType",
+    minWidth: 120,
+  },
+  {
+    width: 120,
+    label: unref(td)('common.texts.createdBy'),
+    align: "center",
+    prop: "createBy",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+    minWidth: 120,
+  },
+  {
+    label: unref(td)('common.texts.createdTime'),
+    align: "center",
+    prop: "createTime",
+    width: 150,
+    sortable: "custom",
+    columnKey: "create_time",
+    sortOrders: ['descending', 'ascending'],
+    date: "{y}-{m}-{d} {h}:{i}",
+    minWidth: 150,
+  },
+  {
+    label: unref(td)('common.texts.status'),
+    align: "center",
+    width: 80,
+    columnKey: "status",
+    slot: "status",
+    tip: { content: unref(td)('ds.api.statusTip'), effect: "light", placement: "top" },
+    minWidth: 80,
+  },
+  {
+    label: unref(td)('common.texts.remark'),
+    width: 200,
+    align: "left",
+    prop: "remark",
+    showOverflowTooltip: { effect: 'light' },
+    formatter: formatTableCell,
+    minWidth: 200,
+  },
+  {
+    label: unref(td)('common.texts.operation'),
+    align: "center",
+    className: "small-padding fixed-width",
+    fixed: "right",
+    width: 220,
+    slot: "actions",
+    minWidth: 220,
+  }
+]));
 
 const deptOptions = ref(undefined);
 const leftWidth = ref(300); // Initial left width
@@ -568,7 +697,7 @@ function getApiCatList() {
 function getList() {
   loading.value = true;
   queryParams.value.params = {};
-  if (null != daterangeCreateTime && "" != daterangeCreateTime) {
+  if (daterangeCreateTime.value?.length === 2) {
     queryParams.value.params["beginCreateTime"] = daterangeCreateTime.value[0];
     queryParams.value.params["endCreateTime"] = daterangeCreateTime.value[1];
   }
@@ -874,15 +1003,21 @@ onActivated(() => {
 });
 getList();
 getApiCatList();
+
+// 表格列配置；交互列通过具名插槽渲染。
+/** 普通文本列沿用空值占位。 */
+function formatTableCell(row, column) {
+  return row[column.property] || "-";
+}
 </script>
+
 <style scoped lang="scss">
-::v-deep {
-  .selectlist .el-tag.el-tag--info {
+
+  :deep(.selectlist .el-tag.el-tag--info) {
     background: #f3f8ff !important;
     border: 0px solid #6ba7ff !important;
-    color: #2666fb !important;
+    color: var(--qt-primary) !important;
   }
-}
 
 .app-container {
   margin: 13px 15px;
@@ -894,14 +1029,13 @@ getApiCatList();
 }
 
 //Upload attachment style adjustment
-::v-deep {
 
   // .el-upload-list{
   //    display: flex;
   // }
-  .el-upload-list__item {
+  :deep(.el-upload-list__item) {
     width: 100%;
     height: 25px;
   }
-}
+
 </style>

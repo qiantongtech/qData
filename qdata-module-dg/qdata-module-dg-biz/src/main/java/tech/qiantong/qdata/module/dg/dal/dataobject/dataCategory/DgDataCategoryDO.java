@@ -34,14 +34,14 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 /**
- * Data Category DO entity DG_DATA_CATEGORY
+ * 数据分类 DO 对象 DG_DATA_CATEGORY
  *
  * @author qdata
  * @date 2026-04-07
  */
 @Data
 @TableName(value = "DG_DATA_CATEGORY")
-// Used for auto-increment primary keys in Oracle, PostgreSQL, Kingbase, DB2, H2 databases. Can be omitted for MySQL and similar databases.
+// 用于 Oracle、PostgreSQL、Kingbase、DB2、H2 数据库的主键自增。如果是 MySQL 等数据库，可不写。
 // @KeySequence("DG_DATA_CATEGORY_seq")
 @Builder
 @NoArgsConstructor
@@ -58,69 +58,69 @@ public class DgDataCategoryDO extends BaseEntity {
     private Long id;
 
     /**
-     * Category ID
+     * 类目id
      */
     private Long catId;
 
     /**
-     * Category Code
+     * 类目编码
      */
     private String catCode;
 
     /**
-     * Category Name
+     * 分类名称
      */
     private String name;
 
-    /** Category Short Name */
+    /** 分类名称缩写名 */
     private String shortName;
 
     /**
-     * Data Level ID
+     * 数据分级
      */
     private Long dataLevelId;
 
     /**
-     * Task Priority; HIGHEST, HIGH, MEDIUM, LOW, LOWEST
+     * 任务优先级;HIGHEST,HIGH,MEDIUM,LOW,LOWEST
      */
     private String priority;
 
     /**
-     * Description
+     * 描述
      */
     private String description;
 
     /**
-     * Valid Flag; 0: invalid, 1: valid
+     * 是否有效;0：无效，1：有效
      */
     private Boolean validFlag;
 
     /**
-     * Delete Flag; 1: deleted, 0: not deleted
+     * 删除标志;1：已删除，0：未删除
      */
     @TableLogic
     private Boolean delFlag;
 
     /**
-     * Category Name
+     * 类目名称
      */
     @TableField(exist = false)
     private String catName;
 
     /**
-     * Data Level Short Name
+     * 数据分级缩写
      */
     @TableField(exist = false)
     private String dataLevelShortName;
 
     /**
-     * Desensitization Rules Flag (0: No, 1: Yes)
+     * 脱敏配置（0:否 1:是）
      */
     @TableField(exist = false)
     private String desensitizationRulesFlag;
 
     @TableField(exist = false)
-    @Schema(description = "Desensitization Rule ID")
+    @Schema(description = "脱敏规则id")
     private Long desensitizationRulesId;
 
 }

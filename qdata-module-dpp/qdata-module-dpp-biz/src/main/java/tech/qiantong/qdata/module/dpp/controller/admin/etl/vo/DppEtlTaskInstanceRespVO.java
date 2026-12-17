@@ -24,13 +24,18 @@
 
 package tech.qiantong.qdata.module.dpp.controller.admin.etl.vo;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
-import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Data;
-import tech.qiantong.qdata.common.annotation.Excel;
-
-import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.*;
+import io.swagger.v3.oas.annotations.media.Schema;
+import tech.qiantong.qdata.common.annotation.Excel;
+import java.util.Date;
+import java.io.Serializable;
 
 /**
  * Data Integration Task Instance Response VO Object DPP_ETL_TASK_INSTANCE
@@ -38,7 +43,7 @@ import java.util.Date;
  * @author qdata
  * @date 2025-02-13
  */
-@Schema(description = "Data Integration Task Instance Response VO")
+@Schema(description = "数据集成任务实例 Response VO")
 @Data
 public class DppEtlTaskInstanceRespVO implements Serializable {
 
@@ -51,6 +56,31 @@ public class DppEtlTaskInstanceRespVO implements Serializable {
     @Excel(name = "任务实例名称")
     @Schema(description = "任务实例名称", example = "")
     private String name;
+
+    @Schema(description = "所属类目名称")
+    private String catName;
+
+    @Schema(description = "来源数据源名称")
+    private String sourceLabel;
+
+    @Schema(description = "来源数据源类型")
+    private String sourceType;
+
+    @Schema(description = "目标数据源名称")
+    private String sinkLabel;
+
+    @Schema(description = "目标数据源类型")
+    private String sinkType;
+
+    @Schema(description = "实例执行版本配置的来源表总数，无法确定时为空")
+    private Integer sourceTableTotal;
+
+    @Schema(description = "实例执行版本配置的目标表总数，无法确定时为空")
+    private Integer targetTableTotal;
+
+    @Schema(description = "来源表与目标表对照，包含 source 和 target 表路径")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private List<Map<String, String>> tableMappings;
 
     @Excel(name = "任务id")
     @Schema(description = "任务id", example = "")
@@ -117,21 +147,81 @@ public class DppEtlTaskInstanceRespVO implements Serializable {
     @Schema(description = "状态", example = "")
     private String status;
 
-    @Schema(description = "Current status name", example = "")
+    @Schema(description = "当前状态名称", example = "")
     private String currentStatusName;
 
-    @Schema(description = "Current status: running, success, failed or idle", example = "failed")
+    @Schema(description = "当前状态：waiting 等待，running 运行中，success 成功，failed 失败，stopped 停止，idle 空闲", example = "failed")
     private String currentStatus;
 
-    @Schema(description = "Current node", example = "")
+    @Schema(description = "当前节点", example = "")
     private String currentNode;
 
-    @Schema(description = "Execution duration", example = "")
+    @Schema(description = "运行时长", example = "")
     private String duration;
 
     @Excel(name = "DolphinScheduler的id")
     @Schema(description = "DolphinScheduler的id", example = "")
     private Long dsId;
+
+    /** job-id */
+    @Schema(description = "job-id")
+    private String jobId;
+
+    /** 读取字节数 */
+    @Schema(description = "读取字节数")
+    private Long receivedBytes;
+
+    /** 写入字节数 */
+    @Schema(description = "写入字节数")
+    private Long writeBytes;
+
+    /** 读取条数 */
+    @Schema(description = "读取条数")
+    private Long receivedCount;
+
+    /** 写入条数 */
+    @Schema(description = "写入条数")
+    private Long writeCount;
+
+    /** 读取QPS */
+    @Schema(description = "读取QPS")
+    private BigDecimal receivedQps;
+
+    /** 写入QPS */
+    @Schema(description = "写入QPS")
+    private BigDecimal writeQps;
+
+    /** 读取字节/秒 */
+    @Schema(description = "读取字节/秒")
+    private BigDecimal receivedBytesPerSecond;
+
+    /** 写入字节/秒 */
+    @Schema(description = "写入字节/秒")
+    private BigDecimal writeBytesPerSecond;
+
+    /** Sink 已提交行数 */
+    @Schema(description = "Sink 已提交行数")
+    private Long committedCount;
+
+    /** Sink 已提交速率（行/秒） */
+    @Schema(description = "Sink 已提交速率（行/秒）")
+    private BigDecimal committedQps;
+
+    /** Sink 已提交字节数 */
+    @Schema(description = "Sink 已提交字节数")
+    private Long committedBytes;
+
+    /** Sink 已提交速率（字节/秒） */
+    @Schema(description = "Sink 已提交速率（字节/秒）")
+    private BigDecimal committedBytesPerSecond;
+
+    /** 中间队列积压条数 */
+    @Schema(description = "中间队列积压条数")
+    private Long intermediateQueueSize;
+
+    /** SeaTunnel 分表指标快照，保存为 JSON 数组字符串。 */
+    @Schema(description = "SeaTunnel 分表指标 JSON 数组字符串")
+    private String tableMetricsJson;
 
     @Excel(name = "是否有效")
     @Schema(description = "是否有效", example = "")
@@ -144,6 +234,9 @@ public class DppEtlTaskInstanceRespVO implements Serializable {
     @Excel(name = "创建人")
     @Schema(description = "创建人", example = "")
     private String createBy;
+
+    @Schema(description = "创建人手机号")
+    private String createPhone;
 
     @Excel(name = "创建人id")
     @Schema(description = "创建人id", example = "")

@@ -48,16 +48,6 @@ spring:
         max-active: 8
         # Maximum blocking wait time for the connection pool (use a negative value for no limit)
         max-wait: -1ms
-  rabbitmq:
-    host: 127.0.0.1
-    port: 5672
-    username: username
-    password: password
-    listener:
-      simple:
-        acknowledge-mode: manual
-        concurrency: 1
-        max-concurrency: 10
   data:
     neo4j:
       uri: bolt:/127.0.0.1:7687
@@ -180,18 +170,7 @@ ds:
   token: b07f0e57c4818043a57ba05a28da291a
   # Resource center path
   resource_url: /dolphinscheduler/
-  # Spark-related configuration
-  spark:
-    # Spark master address
-    master_url: spark://127.0.0.1:7077
-    # JAR package path in DolphinScheduler
-    main_jar: file:/dolphinscheduler/default/resources/spark-jar/qdata-executor-etl-3.8.8.jar
-    # JAR main entry point
-    main_class: tech.qiantong.qdata.spark.etl.EtlApplication
-  # HDFS-related configuration
-  hdfs:
-    # NameNode RPC address (client entry address for connecting to HDFS)
-    url: hdfs://127.0.0.1:8020
+
   # Scheduler Redis configuration (used to obtain the latest data source information and ensure task execution)
   redis:
     # Address
@@ -203,19 +182,16 @@ ds:
     # Password
     password:
 
-datax:
-  # DataX root directory, can be overridden by QDATA_DATAX_HOME
-  home: ${user.dir}/datax
-  # Python command
-  python-command: python3
-  # Path to the datax.py invocation file
-  datax-py-path: ${user.dir}/datax/bin/datax.py
-  # DataX lib directory
-  lib-dir: ${user.dir}/datax/lib
-  # Directory where qData generates DataX Job JSON files
-  job-dir: ${user.dir}/upload/datax/job
-
 path:
   # Data quality service prefix
   quality_url: http://127.0.0.1:8083/quality/qualityTaskExecutor
   mc_url: http://localhost:8080/mc/taskExecutor
+
+
+#seatunnel相关配置
+seatunnel:
+  baseUrl: http://seatunnel_master:8080
+  #账号，可空
+  username:
+  #账号，可空
+  password:

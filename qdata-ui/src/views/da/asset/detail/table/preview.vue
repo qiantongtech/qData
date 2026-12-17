@@ -23,11 +23,11 @@
 -->
 
 <template>
-  <!-- Asset preview tab -->
+  <!-- 资产预览tab -->
   <div style="padding: 5px">
     <div class="justify-between mb15">
       <el-row :gutter="15" class="btn-style">
-        <el-col :span="1.5" v-if="form1.type != '6'">
+        <el-col :span="1.5" v-if="form1.type != '6' && !isFromMart">
           <el-button
             type="primary"
             plain
@@ -36,8 +36,7 @@
             :loading="loading"
             @mousedown="(e) => e.preventDefault()"
           >
-            <i class="iconfont-mini icon-xinzeng mr5"></i
-            >{{ td("common.button.add", "Add") }}
+            <i class="iconfont-mini icon-xinzeng mr5"></i>新增
           </el-button>
         </el-col>
         <el-button
@@ -48,12 +47,10 @@
           @click="handleQuery"
           @mousedown="(e) => e.preventDefault()"
         >
-          <i class="iconfont-mini icon-a-zu22377 mr5"></i
-          >{{ td("common.button.query", "Search") }}
+          <i class="iconfont-mini icon-a-zu22377 mr5"></i>查询
         </el-button>
         <el-button @click="handleReset" @mousedown="(e) => e.preventDefault()">
-          <i class="iconfont-mini icon-a-zu22378 mr5"></i
-          >{{ td("common.button.reset", "Reset") }}
+          <i class="iconfont-mini icon-a-zu22378 mr5"></i>重置
         </el-button>
       </el-row>
     </div>
@@ -70,7 +67,7 @@
       <el-col :span="7">
         <el-alert
           style="height: 24px"
-          :title="td('dpp.asset.addFilterTip')"
+          title="点击“+”以添加筛选准则"
           type="info"
           :closable="false"
         />
@@ -98,7 +95,7 @@
                 :class="item.checked ? 'select' : ''"
                 style="margin: 0; width: 100px; border: none; color: red"
                 v-model="item.field"
-                :placeholder="td('dpp.asset.selectField', 'Select Field')"
+                placeholder="选择字段"
               >
                 <el-option
                   v-for="field in tableColumns"
@@ -130,7 +127,7 @@
                 v-if="item.operator === '='"
                 :disabled="!item.checked"
                 v-model="item.value"
-                :placeholder="td('dpp.asset.enterValue', 'Please enter value')"
+                placeholder="请输入值"
               ></el-input>
 
               <el-input
@@ -138,7 +135,7 @@
                 :disabled="!item.checked"
                 v-model="item.value"
                 type="number"
-                :placeholder="td('dpp.asset.enterValue', 'Please enter value')"
+                placeholder="请输入值"
               ></el-input>
             </div>
           </el-form-item>
@@ -151,7 +148,7 @@
               v-if="index < formData.rows.length - 1"
               style="margin: 0; width: 80px; display: block"
               v-model="item.logic"
-              :placeholder="td('dpp.asset.selectLogic', 'Select Logic')"
+              placeholder="选择逻辑"
             >
               <el-option value="AND" style="text-align: center">AND</el-option>
               <el-option value="OR" style="text-align: center">OR</el-option>
@@ -180,16 +177,16 @@
   </div>
   <qt-table v-bind="tableStore" ref="tableRef">
     <template #cellText="{ row, column_data }">
-      {{ row?.[column_data?.prop] ?? "-" }}
+      {{ formatCellValue(row?.[column_data?.prop], column_data?.prop) }}
     </template>
-    <template #handle="{ row }" v-if="tableColumns && form1.type != '6'">
+    <template #handle="{ row }" v-if="tableColumns && canShowHandle">
       <el-button
         link
         type="primary"
         icon="Edit"
         @click="handleUpdate(row)"
         v-hasPermi="['da:asset:edit']"
-        >{{ td("common.button.update", "Edit") }}</el-button
+        >修改</el-button
       >
       <el-button
         link
@@ -197,7 +194,7 @@
         icon="view"
         @click="openHistory(row)"
         v-hasPermi="['da:asset:edit']"
-        >{{ td("dpp.asset.updateRecord", "Update Record") }}</el-button
+        >修改记录</el-button
       >
     </template>
   </qt-table>
@@ -214,23 +211,32 @@
 </template>
 
 <script setup>
-import useDefaultLang from "@/composables/useDefaultLang";
-import { ref, reactive, watch } from "vue";
+import { ref, reactive, watch, computed } from "vue";
 import { useRoute } from "vue-router";
 import { preview } from "@/api/da/asset/assetColumn.js";
 import updateDataDialog from "../components/previewEdit.vue";
 import UpdateHistory from "../components/previewEditLog.vue";
-
-const { td } = useDefaultLang();
+import {
+  formatTDengineCellValue,
+  isTDengineType,
+} from "@/utils/tdengineFormat";
 const props = defineProps({
   form1: {
     type: Object,
     default: {},
   },
+  isFromMart: {
+    type: Boolean,
+    default: false,
+  },
+  assetId: {
+    type: [String, Number],
+    default: null,
+  },
 });
 let tableRef = ref(null);
 const route = useRoute();
-let assetId = route.query.id || 1;
+let assetId = ref(props.assetId || props.form1?.id || route.query.id || 1);
 const { proxy } = getCurrentInstance();
 const tableColumns = ref([]);
 const loading = ref(false);
@@ -240,12 +246,40 @@ const formData = ref({
   rows: [],
 });
 const formVisible = ref(false);
-const updateDialogRef = ref(null); // ref reference to the component
+const updateDialogRef = ref(null);
+const isTDengineAsset = computed(() => {
+  const datasourceType =
+    props.form1?.datasourceType || props.form1?.dataSourceType;
+  return isTDengineType(datasourceType);
+});
+const canShowHandle = computed(
+  () => props.form1?.type != "6" && !props.isFromMart && !isTDengineAsset.value
+);
+const formatCellValue = (value, column) => {
+  if (isTDengineAsset.value) {
+    return formatTDengineCellValue(value, column);
+  }
+  return value ?? "-";
+};
+watch(
+  () => [props.assetId, props.form1?.id, route.query.id],
+  ([newPropId, newForm1Id, newRouteId]) => {
+    const newId = newPropId || newForm1Id || newRouteId;
+    if (newId) {
+      assetId.value = newId;
+      tableRef.value?.getList();
+    }
+  },
+  { immediate: true }
+);
 watch(
   () => route.query.id,
   (newId) => {
-    if (route.path == "/da/asset/detail") {
-      assetId = newId || 1;
+    if (
+      route.path == "/da/asset/detail" &&
+      !props.form1?.id
+    ) {
+      assetId.value = newId || 1;
       tableRef.value?.getList();
     }
   },
@@ -276,7 +310,7 @@ const generateSqlQuery = () => {
   return sql;
 };
 
-// Query button click event
+// 查询按钮点击事件
 const handleQuery = () => {
   let falg = validateFields();
   if (!falg) return false;
@@ -286,9 +320,7 @@ const handleQuery = () => {
 const validateFields = () => {
   for (let row of formData.value.rows) {
     if (!row.field || !row.operator) {
-      ElMessage.warning(
-        td("dpp.asset.validateIncomplete", "Validation failed, please complete query criteria")
-      );
+      ElMessage.warning("校验未通过，查询条件请输入完整");
       return false;
     }
   }
@@ -338,7 +370,7 @@ function openHistory(row) {
   }
 }
 function handleDelete() {
-  proxy.$message.warning(td("dpp.asset.funcDeveloping", "Feature under development..."));
+  proxy.$message.warning("功能开发中....");
 }
 
 const handleReset = () => {
@@ -353,6 +385,7 @@ const tableStore = reactive({
     sort: true,
     table: {
       stripe: true,
+      fit: true,
       defaultSort: { prop: "", order: "" },
     },
   },
@@ -360,7 +393,7 @@ const tableStore = reactive({
   func: (params) => {
     loading.value = true;
     const payload = {
-      id: assetId,
+      id: assetId.value,
       filter: query.value || generateSqlQuery(),
       orderBy:
         params.orderByColumn && params.isAsc
@@ -382,13 +415,13 @@ const tableStore = reactive({
           minWidth: 230,
         }));
         const handleCol = {
-          label: td("common.texts.operation", "Operation"),
+          label: "操作",
           fixed: "right",
           slot: "handle",
-          width: 200,
+          minWidth: 200,
         };
         tableStore.columns =
-          props.form1 && props.form1.type != "6"
+          props.form1 && canShowHandle.value
             ? [...dynamicCols, handleCol]
             : dynamicCols;
         loading.value = false;
@@ -404,10 +437,7 @@ const tableStore = reactive({
         return { data: { rows: [], total: 0 } };
       });
   },
-  params: {
-    pageNum: 1,
-    pageSize: 10,
-  },
+  params: {},
   events: {
     formatParams(params) {
       if (params.isAsc === "descending") params.isAsc = "desc";
@@ -464,7 +494,7 @@ const tableStore = reactive({
 
   .inner {
     ::v-deep .el-input__inner {
-      color: #2666fb;
+      color: var(--qt-primary);
     }
   }
 
@@ -476,12 +506,12 @@ const tableStore = reactive({
 
   .select {
     ::v-deep .el-select__placeholder {
-      color: #2666fb;
+      color: var(--qt-primary);
     }
   }
 
   :deep .el-select__wrapper.is-disabled {
-    background-color: #fff;
+    background-color: var(--qt-surface-background);
   }
 
   .select-text {
@@ -491,7 +521,7 @@ const tableStore = reactive({
   }
 
   :deep .el-input.is-disabled .el-input__wrapper {
-    background-color: #fff;
+    background-color: var(--qt-surface-background);
   }
 }
 ::v-deep(.el-table .el-table__header-wrapper th) {
@@ -502,7 +532,7 @@ const tableStore = reactive({
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: var(--qt-space-1);
   white-space: nowrap;
 }
 ::v-deep(.el-table .el-table__header-wrapper th .caret-wrapper) {

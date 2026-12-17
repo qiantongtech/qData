@@ -53,11 +53,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <select id="selectDmDataLayerList" parameterType="DmDataLayerDO" resultMap="DmDataLayerResult">
         <include refid="selectDmDataLayerVo"/>
         <where>
-            <if test="name != null  and name != ''"> and NAME like concat('%', #{name}, '%')</if>
-            <if test="engName != null  and engName != ''"> and ENG_NAME like concat('%', #{engName}, '%')</if>
+            <if test="name != null  and name != ''"> and NAME like concat(concat('%', #{name}), '%')</if>
+            <if test="engName != null  and engName != ''"> and ENG_NAME like concat(concat('%', #{engName}), '%')</if>
             <if test="ownerUserId != null "> and OWNER_USER_ID = #{ownerUserId}</if>
             <if test="category != null  and category != ''"> and CATEGORY = #{category}</if>
-            <if test="description != null  and description != ''"> and DESCRIPTION like concat('%', #{description}, '%')</if>
+            <if test="description != null  and description != ''"> and DESCRIPTION like concat(concat('%', #{description}), '%')</if>
             <if test="createTime != null "> and CREATE_TIME = #{createTime}</if>
         </where>
     </select>

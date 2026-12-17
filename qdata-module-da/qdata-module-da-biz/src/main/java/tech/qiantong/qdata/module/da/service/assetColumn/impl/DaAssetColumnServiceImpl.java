@@ -24,6 +24,13 @@
 
 package tech.qiantong.qdata.module.da.service.assetColumn.impl;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import tech.qiantong.qdata.module.da.dal.mapper.termColumnRel.DaTermColumnRelMapper;
+import tech.qiantong.qdata.module.da.dal.mapper.term.DaTermMapper;
+import tech.qiantong.qdata.module.da.dal.dataobject.term.DaTermDO;
+import tech.qiantong.qdata.module.da.dal.dataobject.termColumnRel.DaTermColumnRelDO;
+import tech.qiantong.qdata.module.dg.dal.dataobject.desensitizeList.DgDesensitizeAssetcolumnDO;
+import tech.qiantong.qdata.module.dg.service.desensitizeList.IDgDesensitizeAssetcolumnService;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.github.yulichang.wrapper.MPJLambdaWrapper;
@@ -71,6 +78,43 @@ public class DaAssetColumnServiceImpl extends ServiceImpl<DaAssetColumnMapper, D
     private IDataElemRuleRelService dataElemRuleRelService;
     @Resource
     private IDaAssetService daAssetService;
+    @Resource
+    private DaTermColumnRelMapper termRelationMapper;
+    @Resource
+    private DaTermMapper termMapper;
+    @Resource
+    private IDgDesensitizeAssetcolumnService categoryRelations;
+
+    @Override
+    public void replaceTerms(String columnId, List<String> termIds) {
+        if (StringUtils.isBlank(columnId) || termIds == null) {
+            throw new ServiceException("请指定资产字段和术语");
+        }
+        DaAssetColumnDO column = daAssetColumnMapper.selectOne(Wrappers.<DaAssetColumnDO>lambdaQuery()
+                .eq(DaAssetColumnDO::getId, Long.valueOf(columnId)).last("FOR UPDATE"));
+        if (column == null) {
+            throw new ServiceException("资产字段不存在");
+        }
+        Set<Long> requested = termIds.stream().map(Long::valueOf).collect(Collectors.toSet());
+        List<DaTermColumnRelDO> previous = termRelationMapper.selectList("column_id", columnId);
+        Set<Long> affected = previous.stream().map(rel -> Long.valueOf(rel.getTermId())).collect(Collectors.toSet());
+        affected.addAll(requested);
+        if (!affected.isEmpty()) {
+            List<DaTermDO> terms = termMapper.selectForUpdate(affected);
+            if (!terms.stream().map(DaTermDO::getId).collect(Collectors.toSet()).containsAll(requested)) {
+                throw new ServiceException("所选术语不存在");
+            }
+        }
+        termRelationMapper.delete(Wrappers.<DaTermColumnRelDO>lambdaQuery().eq(DaTermColumnRelDO::getColumnId, columnId));
+        for (Long termId : requested) {
+            DaTermColumnRelDO relation = new DaTermColumnRelDO();
+            relation.setAssetId(String.valueOf(column.getAssetId()));
+            relation.setColumnId(columnId);
+            relation.setTermId(termId.toString());
+            termRelationMapper.insert(relation);
+        }
+        affected.forEach(termMapper::refreshColumnCount);
+    }
 
 
     @Override
@@ -103,20 +147,34 @@ public class DaAssetColumnServiceImpl extends ServiceImpl<DaAssetColumnMapper, D
     }
 
     @Override
+    public PageResult<DaAssetColumnDO> getDaAssetColumnPageByTermId(DaAssetColumnPageReqVO query) {
+        if (query.getTermId() == null) {
+            return PageResult.empty();
+        }
+        return daAssetColumnMapper.selectPageByTermId(query);
+    }
+
+    @Override
     public PageResult<DaAssetColumnDO> getDaAssetColumnPage(DaAssetColumnPageReqVO pageReqVO) {
         if (StringUtils.isEmpty(pageReqVO.getAssetId())) {
             return PageResult.empty();
         }
         PageResult<DaAssetColumnDO> daAssetColumnDOPageResult = daAssetColumnMapper.selectPage(pageReqVO);
-        Set<Long> ids = new HashSet<>();
-        List<?> rows = daAssetColumnDOPageResult.getRows();
-        for (Object row : rows) {
-            DaAssetColumnDO daAssetColumnDO = (DaAssetColumnDO) row;
-            ids.add(daAssetColumnDO.getDataElemCodeId());
+        List<DaAssetColumnDO> rows = daAssetColumnDOPageResult.getRows();
+        if (rows.isEmpty()) {
+            return daAssetColumnDOPageResult;
         }
+        List<Long> columnIds = rows.stream().map(DaAssetColumnDO::getId).collect(Collectors.toList());
+        Map<String, List<DaTermColumnRelDO>> terms = termRelationMapper.selectTerms(columnIds).stream()
+                .collect(Collectors.groupingBy(DaTermColumnRelDO::getColumnId));
+        for (DaAssetColumnDO column : rows) {
+            List<DaTermColumnRelDO> relations = terms.getOrDefault(column.getId().toString(), Collections.emptyList());
+            column.setTermIds(relations.stream().map(DaTermColumnRelDO::getTermId).collect(Collectors.toList()));
+            column.setTerms(relations.stream().map(DaTermColumnRelDO::getTermName).collect(Collectors.toList()));
+        }
+        Set<Long> ids = rows.stream().map(DaAssetColumnDO::getDataElemCodeId).collect(Collectors.toSet());
         List<DpDataElemRespDTO> dpDataElemListByAssetId = iDpModelApiService.getDpDataElemListByAssetId(Long.valueOf(pageReqVO.getAssetId()), ids);
-        for (Object row : rows) {
-            DaAssetColumnDO daAssetColumnDO = (DaAssetColumnDO) row;
+        for (DaAssetColumnDO daAssetColumnDO : rows) {
             String elementName = "";
             for (DpDataElemRespDTO dpDataElemRespDTO : dpDataElemListByAssetId) {
                 if (dpDataElemRespDTO.getId().equals(daAssetColumnDO.getDataElemCodeId())) {
@@ -134,9 +192,18 @@ public class DaAssetColumnServiceImpl extends ServiceImpl<DaAssetColumnMapper, D
 
     @Override
     public Long createDaAssetColumn(DaAssetColumnSaveReqVO createReqVO) {
-        DaAssetColumnDO dictType = BeanUtils.toBean(createReqVO, DaAssetColumnDO.class);
-        daAssetColumnMapper.insert(dictType);
-        return dictType.getId();
+        DaAssetColumnDO column = BeanUtils.toBean(createReqVO, DaAssetColumnDO.class);
+        normalizeCodeTableBinding(column);
+        daAssetColumnMapper.insert(column);
+        if (column.getDataElemCodeId() != null
+                || ("1".equals(column.getRelDataElmeFlag()) && createReqVO.getElementId() != null)) {
+            DaAssetDO asset = daAssetService.getById(column.getAssetId());
+            if (asset == null) {
+                throw new ServiceException("da.error.asset.notfound", "Data asset does not exist");
+            }
+            syncElementAssetRelation(createReqVO, asset, column);
+        }
+        return column.getId();
     }
 
     @Override
@@ -146,23 +213,52 @@ public class DaAssetColumnServiceImpl extends ServiceImpl<DaAssetColumnMapper, D
         if (daAssetDO == null) {
             throw new ServiceException("da.error.asset.notfound", "Data asset does not exist");
         }
-        // Maintain data element asset relation info table
-        DpDataElemAssetRelReqDTO dpDataElemAssetRelReqDTO = new DpDataElemAssetRelReqDTO();
-        dpDataElemAssetRelReqDTO.setTableName(daAssetDO.getTableName());
-        dpDataElemAssetRelReqDTO.setColumnName(updateReqVO.getColumnName());
-        dpDataElemAssetRelReqDTO.setColumnId(updateReqVO.getId());
-        dpDataElemAssetRelReqDTO.setAssetId(daAssetDO.getId());
-        dpDataElemAssetRelReqDTO.setElementIds(updateReqVO.getElementId());
-        boolean b = iDpModelApiService.updateElementAssetRelation(dpDataElemAssetRelReqDTO);
-//        if(!b){
-//            throw new ServiceException("Data element and asset relation data update failed");
-//        }
-        // Not a code table, set the code table relation ID to null
-        DaAssetColumnDO updateObj = BeanUtils.toBean(updateReqVO, DaAssetColumnDO.class);
-        if (StringUtils.isEmpty(updateObj.getDataElemCodeFlag()) || "0".equals(updateObj.getDataElemCodeFlag())) {
-            updateObj.setDataElemCodeId(null);
+        DaAssetColumnDO existing = daAssetColumnMapper.selectById(updateReqVO.getId());
+        if (existing == null || !Objects.equals(existing.getAssetId(), daAssetDO.getId())) {
+            throw new ServiceException("资产字段不存在或不属于当前资产");
         }
-        return daAssetColumnMapper.updateDaAssetColumn(updateObj);
+        DaAssetColumnDO updateObj = BeanUtils.toBean(updateReqVO, DaAssetColumnDO.class);
+        if (updateObj.getColumnName() == null) {
+            updateObj.setColumnName(existing.getColumnName());
+        }
+        normalizeCodeTableBinding(updateObj);
+        int updated = daAssetColumnMapper.updateDaAssetColumn(updateObj);
+        if (updated > 0) {
+            syncElementAssetRelation(updateReqVO, daAssetDO, updateObj);
+        }
+        if (updated > 0 && updateReqVO.isDataCategorySpecified()) {
+            categoryRelations.remove(Wrappers.<DgDesensitizeAssetcolumnDO>lambdaQuery()
+                    .eq(DgDesensitizeAssetcolumnDO::getAssetcolumnId, updateObj.getId()));
+            if (updateReqVO.getDataCategoryId() != null) {
+                DgDesensitizeAssetcolumnDO relation = new DgDesensitizeAssetcolumnDO();
+                relation.setAssetId(daAssetDO.getId());
+                relation.setAssetcolumnId(updateObj.getId());
+                relation.setDataCategoryId(updateReqVO.getDataCategoryId());
+                categoryRelations.save(relation);
+            }
+        }
+        return updated;
+    }
+
+    private void normalizeCodeTableBinding(DaAssetColumnDO column) {
+        if (!"1".equals(column.getDataElemCodeFlag())) {
+            column.setDataElemCodeId(null);
+        } else if (column.getDataElemCodeId() == null || column.getDataElemCodeId() <= 0) {
+            throw new ServiceException("请选择有效的代码表");
+        }
+    }
+
+    private void syncElementAssetRelation(DaAssetColumnSaveReqVO request, DaAssetDO asset, DaAssetColumnDO column) {
+        DpDataElemAssetRelReqDTO relation = new DpDataElemAssetRelReqDTO();
+        relation.setAssetId(asset.getId());
+        relation.setTableName(asset.getTableName());
+        relation.setColumnId(column.getId());
+        relation.setColumnName(column.getColumnName());
+        relation.setDataElemCodeId(column.getDataElemCodeId());
+        relation.setElementIds("0".equals(request.getRelDataElmeFlag()) ? Collections.emptySet() : request.getElementId());
+        if (!iDpModelApiService.updateElementAssetRelation(relation)) {
+            throw new ServiceException("数据元和代码表资产关系更新失败");
+        }
     }
 
     @Override
@@ -174,6 +270,11 @@ public class DaAssetColumnServiceImpl extends ServiceImpl<DaAssetColumnMapper, D
     @Override
     public DaAssetColumnDO getDaAssetColumnById(Long id) {
         DaAssetColumnDO daAssetColumnDO = daAssetColumnMapper.selectById(id);
+        if (daAssetColumnDO == null) {
+            return null;
+        }
+        DgDesensitizeAssetcolumnDO relation = categoryRelations.getDgDesensitizeAssetcolumnByAid(id);
+        daAssetColumnDO.setDataCategoryId(relation == null ? null : relation.getDataCategoryId());
         // Query data element id
         Set<Long> dpDataElemListByAssetIdApi = iDpModelApiService.getDpDataElemListByAssetIdApi(daAssetColumnDO.getId());
         daAssetColumnDO.setElementId(dpDataElemListByAssetIdApi);

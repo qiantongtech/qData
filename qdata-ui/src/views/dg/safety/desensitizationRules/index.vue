@@ -73,19 +73,17 @@
           </div>
         </template>
         <template #applicationScene="{ row }">
-          <dict-tag
+          <qt-dict-tag
             :options="dg_application_scene"
             :value="row.applicationScene"
           />
         </template>
         <template #maskType="{ row }">
-          <dict-tag :options="dg_mask_type" :value="row.maskType" />
+          <qt-dict-tag :options="dg_mask_type" :value="row.maskType" />
         </template>
         <template #validFlag="scope">
-          <el-switch
+          <el-switch style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949;"
             v-model="scope.row.validFlag"
-            active-color="#13ce66"
-            inactive-color="#ff4949"
             :active-value="true"
             :inactive-value="false"
             @change="(e) => handleStatusChange(scope.row.id, scope.row, e)"
@@ -145,8 +143,11 @@ import {
   updateDesensitizeRules,
   delDesensitizeRules,
 } from "@/api/dg/safety/desensitizeRules";
+
 import { getCurrentInstance, ref, reactive, computed, onMounted } from "vue";
+
 import { useRouter } from "vue-router";
+
 import { selectTreeDataCategory } from "@/api/dg/safety/dataCategory/dataCategory";
 import RuleFormDialog from "@/views/dg/safety/desensitizationRules/components/ruleFormDialog.vue";
 import {delDesensitizeWhitelist} from "@/api/dg/safety/whitelist/desensitizeWhitelist.js";
@@ -294,7 +295,7 @@ const searchStore = reactive({
 });
 
 function handleQueryClick() {
-  tableRef.value.getList();
+  tableRef.value?.resetQuery();
 }
 
 function handleResetQueryClick() {
@@ -383,6 +384,7 @@ function handleDelete(row) {
 }
 
 </script>
+
 <style>
 
 </style>

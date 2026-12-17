@@ -48,7 +48,7 @@
             <div class="infotop-row border-top">
               <div class="infotop-row-lable">{{td('ds.client.details.appSecret')}}</div>
               <div class="infotop-row-value">
-                <image-preview :src="clientDetail.logo || noDataImg" :width="50" :height="50" />
+                <qt-image-preview :src="clientDetail.logo || noDataImg" :width="50" :height="50" />
               </div>
             </div>
           </el-col>
@@ -75,7 +75,12 @@
 
     <div class="pagecont-bottom">
       <el-tabs v-model="activeName" @tab-click="handleClick">
-        <el-tab-pane v-for="item in tabList" :key="item.name" :label="item.label" :name="item.name">
+        <el-tab-pane
+          v-for="item in tabList"
+          :key="item.name"
+          :label="item.label"
+          :name="item.name"
+        >
           <component :is="item.component" :clientDetail="clientDetail"></component>
         </el-tab-pane>
       </el-tabs>
@@ -87,12 +92,14 @@
 <script setup name="Client">
 import useDefaultLang from "@/composables/useDefaultLang";
 import { getClient } from "@/api/ds/client/client";
+
 import { useRoute } from 'vue-router';
+
 import info from "@/views/ds/client/detail/info.vue";
 import api from "@/views/ds/client/detail/api.vue";
+import noDataImg from "@/assets/common/images/empty-nodataimg.png";
 
 const { td } = useDefaultLang();
-const noDataImg = new URL('@/assets/images/system/D.png', import.meta.url).href
 
 const { proxy } = getCurrentInstance();
 const { auth_public, auth_app_type } = proxy.useDict('auth_public', 'auth_app_type');
@@ -152,6 +159,7 @@ const closeDialog = () => {
 getClientDetailById();
 
 </script>
+
 <style scoped lang="scss">
 .app-container {
   margin: 15px 15px 0px 15px;

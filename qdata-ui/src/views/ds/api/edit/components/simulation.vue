@@ -24,18 +24,27 @@
 
 <template>
     <div class="app-container">
-        <div slot="header" class="header-container">
+        <div class="header-container">
             <div class="header-left">
                 <div class="blue-bar"></div>
                 {{ td('ds.apiEdit.simulation.apiCall') }}
             </div>
-            <el-button  size="mini" style="border-radius: 30px !important" round
-                       @click="handleCall">
+            <el-button
+              size="small"
+              round
+              @click="handleCall"
+              style="border-radius: 30px !important"
+            >
                 {{td('ds.apiEdit.simulation.interfaceCall')}}
             </el-button>
         </div>
         <div class="body-wrapper">
-            <el-form v-if="isChange" ref="form" :model="form" :disabled="true" :label-position="labelPosition">
+            <el-form
+              v-if="isChange"
+              :model="form"
+              :disabled="true"
+              :label-position="labelPosition"
+            >
                 <el-row :gutter="20">
                     <el-col :span="12">
                         <el-form-item :label="td('ds.apiEdit.simulation.apiName')">
@@ -52,17 +61,17 @@
                     <el-col :span="12">
                         <el-form-item :label="td('ds.apiEdit.simulation.requestType')">
                             <!--                            <el-input v-model="form.reqMethod"/>-->
-                            <dict-tag :options="ds_api_bas_info_api_method_type" :value="form.reqMethod" />
+                            <qt-dict-tag :options="ds_api_bas_info_api_method_type" :value="form.reqMethod" />
                         </el-form-item>
                         <!--                        <el-table-column v-if="getColumnVisibility(4)" label="Request method" align="center" prop="reqMethod">-->
                         <!--                            <template #default="scope">-->
-                        <!--                                <dict-tag :options="ds_api_bas_info_api_method_type" :value="scope.row.reqMethod"/>-->
+                        <!--                                <qt-dict-tag :options="ds_api_bas_info_api_method_type" :value="scope.row.reqMethod"/>-->
                         <!--                            </template>-->
                         <!--                        </el-table-column>-->
                     </el-col>
                     <el-col :span="12">
                         <el-form-item :label="td('ds.apiEdit.simulation.returnFormat')" prop="resDataType">
-                            <dict-tag :options="ds_api_bas_info_res_data_type" :value="form.resDataType" />
+                            <qt-dict-tag :options="ds_api_bas_info_res_data_type" :value="form.resDataType" />
                         </el-form-item>
                     </el-col>
                 </el-row>
@@ -82,50 +91,56 @@
             </div>
             <el-row>
                 <el-col :span="24">
-                    <el-table class="tableStyle" :data="form.reqParams" stripe :max-height="250"
-                        style="width: 100%; margin: 15px 0">
-                        <el-table-column :label="td('common.display.index')" width="80" align="center">
-                            <template #default="scope">
-                                <span>{{ scope.$index + 1 }}</span>
-                            </template>
-                        </el-table-column>
-                        <el-table-column prop="paramName" :label="td('ds.apiEdit.simulation.paramName')" align="center" :show-overflow-tooltip="{effect: 'light'}" />
-                        <el-table-column prop="nullable" :label="td('ds.apiEdit.simulation.nullable')" align="center" :show-overflow-tooltip="{effect: 'light'}">
-                            <template #default="scope">
-                                <el-checkbox v-model="scope.row.nullable" true-label="1" false-label="0" disabled />
-                            </template>
-                        </el-table-column>
-                        <el-table-column prop="paramComment" :label="td('common.texts.description')" align="center" :show-overflow-tooltip="{effect: 'light'}" />
-                        <el-table-column prop="paramType" :label="td('ds.apiEdit.simulation.paramType')" align="center" :show-overflow-tooltip="{effect: 'light'}">
-                            <template #default="scope">
-                                <dict-tag :options="ds_api_param_type" :value="scope.row.paramType" />
-                                <!--                                <el-select v-model="scope.row.paramType" placeholder="Please select the parameter type" disabled>-->
-                                <!--                                    <el-option v-for="dict in paramTypeOptions" :key="dict.id" :label="dict.itemValue"-->
-                                <!--                                               :value="dict.itemText"/>-->
-                                <!--                                </el-select>-->
-                            </template>
-                        </el-table-column>
-                        <el-table-column prop="whereType" :label="td('ds.apiEdit.simulation.operator')" align="center" :show-overflow-tooltip="{effect: 'light'}">
-                            <template #default="scope">
-                                <el-select v-model="scope.row.whereType" :placeholder="td('ds.apiEdit.simulation.operatorPlaceholder')" disabled>
-                                  <el-option
-                                      v-for="dict in da_api_param_operator"
-                                      :key="dict.id"
-                                      :label="dict.label"
-                                      :value="dict.value"
-                                  />
-                                </el-select>
-                            </template>
-                        </el-table-column>
-                        <el-table-column prop="paramValue" :label="td('ds.apiEdit.simulation.paramValue')" align="center" :show-overflow-tooltip="{effect: 'light'}">
-                            <template #default="scope">
-                                <el-input v-if="scope.row.paramType != '2'" v-model="scope.row.paramValue"
-                                    :placeholder="td('ds.apiEdit.simulation.paramValuePlaceholder')" />
-                                <el-input v-else-if="scope.row.paramType === '2'" v-model="scope.row.paramValue"
-                                    :placeholder="td('ds.apiEdit.simulation.paramValuePlaceholder')" type="number" />
-                            </template>
-                        </el-table-column>
-                    </el-table>
+                    <qt-wrap
+                      :columns="tableColumns"
+                      :table-ref="sharedTableRef1"
+                      :config="{ fullContent: false, actions: { show: false } }"
+                    >
+                      <qt-table
+                        :columns="tableColumns"
+                        ref="sharedTableRef1"
+                        :data="form.reqParams"
+                        stripe
+                        :max-height="250"
+                        class="table-style"
+                        style="width: 100%; margin: 15px 0"
+                        :refresh="() => (form.reqParams)"
+                      >
+                        <template #nullable="scope">
+                            <el-checkbox
+                              v-model="scope.row.nullable"
+                              true-value="1"
+                              false-value="0"
+                              disabled
+                            />
+                        </template>
+                        <template #whereType="scope">
+                            <el-select v-model="scope.row.whereType" :placeholder="td('ds.apiEdit.simulation.operatorPlaceholder')" disabled>
+                              <el-option
+                                v-for="dict in da_api_param_operator"
+                                :key="dict.id"
+                                :label="dict.label"
+                                :value="dict.value"
+                              />
+                            </el-select>
+                        </template>
+                        <template #paramValue="scope">
+                            <el-input v-if="scope.row.paramType != '2'" v-model="scope.row.paramValue"
+                                :placeholder="td('ds.apiEdit.simulation.paramValuePlaceholder')"
+                            />
+                            <el-input
+                              v-else-if="scope.row.paramType === '2'"
+                              v-model="scope.row.paramValue"
+                              :placeholder="td('ds.apiEdit.simulation.paramValuePlaceholder')"
+                              type="number"
+                            />
+                        </template>
+
+                        <template #dictParamType="{ row }">
+                          <qt-dict-tag :options="ds_api_param_type" :value="row.paramType" />
+                        </template>
+                      </qt-table>
+                    </qt-wrap>
                 </el-col>
             </el-row>
             <div class="header-container">
@@ -137,26 +152,31 @@
             <el-row>
                 <el-col :span="24">
                     <div v-if="apiExecuting">
-                        <el-table :data="callData.dataList" stripe border :max-height="250"
-                            style="width: 100%; margin: 15px 0">
-                            <el-table-column :label="td('common.display.index')" width="80" align="center">
-                                <template #default="scope">
-                                    <span>{{ scope.$index + 1 }}</span>
-                                </template>
-                            </el-table-column>
-                            <template v-for="(column, index) in callData.columnList" :key="index">
-                                <el-table-column :prop="column" :label="column" align="center" :min-width="180"
-                                    :show-overflow-tooltip="{effect: 'light'}" />
-                            </template>
-                        </el-table>
-                        <div style="display: flex; justify-content: flex-end; margin-top: 20px;"
-                            v-if="callData.dataTotal">
-                            <el-pagination v-if="form.resDataType == '1' || form.resDataType == '3'"
-                                :page-sizes="[10, 20, 50, 100]" layout="total, sizes, prev, pager, next, jumper"
-                                v-model:current-page="callData.pageNum" v-model:page-size="callData.pageSize"
-                                :total="callData.dataTotal" @size-change="handleSizeChange"
-                                @current-change="handleCurrentChange" />
-                        </div>
+                        <qt-wrap
+                          :columns="tableColumns2"
+                          :table-ref="sharedTableRef2"
+                          :config="{ fullContent: false, actions: { show: false } }"
+                        >
+                          <qt-table
+                            :columns="tableColumns2"
+                            ref="sharedTableRef2"
+                            :data="callData.dataList"
+                            stripe
+                            border
+                            :max-height="250"
+                            style="width: 100%; margin: 15px 0"
+                            :refresh="() => (callData.dataList)"
+                            v-model:page="callData.pageNum"
+                            v-model:limit="callData.pageSize"
+                            :total="callData.dataTotal"
+                            @update:limit="qtPaginationSizeChanged2 = true"
+                            @pagination="({ page, limit }) => { if (qtPaginationSizeChanged2) { qtPaginationSizeChanged2 = false; handleSizeChange(limit); } else { handleCurrentChange(page); } }"
+                            :hide-empty-pagination="false"
+                            :config="{ pagination: { pageSizes: [10, 20, 50, 100], layout: 'total, sizes, prev, pager, next, jumper', hidden: !((form.resDataType == '1' || form.resDataType == '3') && (callData.dataTotal)), autoScroll: false } }"
+                          >
+
+                          </qt-table>
+                        </qt-wrap>
 
                     </div>
                     <div v-else class="no-data">{{td('common.noData')}}</div>
@@ -171,24 +191,15 @@ import useDefaultLang from "@/composables/useDefaultLang";
 const { td } = useDefaultLang();
 import { serviceTesting } from '@/api/ds/api/api.js';
 const { proxy } = getCurrentInstance();
-const { ds_api_bas_info_api_method_type, ds_api_param_type, ds_api_bas_info_res_data_type,  da_api_param_operator } =
-    proxy.useDict(
-        'ds_api_bas_info_api_method_type',
-        'ds_api_param_type',
-        'ds_api_bas_info_res_data_type',
-        "da_api_param_operator"
-    );
+const emit = defineEmits(['showCard']);
+const { ds_api_bas_info_api_method_type, ds_api_bas_info_res_data_type, da_api_param_operator } = proxy.useDict('ds_api_bas_info_api_method_type', 'ds_api_bas_info_res_data_type', "da_api_param_operator");
 
-const props = defineProps({
+defineProps({
     data: {
         type: Object,
         default: function () {
             return {};
         }
-    },
-    form: {
-        type: Object,
-        default: {}
     },
     reqMethodOptions: {
         type: Array,
@@ -212,7 +223,12 @@ const props = defineProps({
         default: true
     }
 });
-const data = reactive({
+
+const form = defineModel("form", {
+        type: Object,
+        default: () => ({})
+    });
+const simulationState = reactive({
     title: td('ds.apiEdit.simulation.dataApiCall'),
     // display toggle
     showOptions: {
@@ -252,26 +268,26 @@ const {
     apiExecuting,
     callData,
     bashUrl
-} = toRefs(data);
+} = toRefs(simulationState);
 
 function showCard() {
-    this.$emit('showCard', this.showOptions);
+    emit('showCard', showOptions.value);
 }
 
 function handleSizeChange(val) {
-    callData.pageNum = 1;
-    callData.pageSize = val;
+    callData.value.pageNum = 1;
+    callData.value.pageSize = val;
     handleCall();
 }
 
 function handleCurrentChange(val) {
-    callData.pageNum = val;
+    callData.value.pageNum = val;
     handleCall();
 }
 
 function handleCall() {
     let isNull = false;
-    props.form.reqParams.forEach((param) => {
+    form.value.reqParams.forEach((param) => {
         if (
             param.nullable == '0' &&
             (param.paramValue == null ||
@@ -287,9 +303,10 @@ function handleCall() {
         return;
     }
     const data = {};
-    data.pageNum = callData.pageNum;
-    data.pageSize = callData.pageSize;
-    props.form.reqParams.forEach((param) => {
+    data.pageNum = callData.value.pageNum;
+    data.pageSize = callData.value.pageSize;
+    form.value.reqParams.forEach((initialParam) => {
+        let param = initialParam;
         param = JSON.parse(JSON.stringify(param));
         if (param.paramType == 2) {
             if (
@@ -316,10 +333,10 @@ function handleCall() {
       }
         data[param.paramName] = param.paramValue;
     });
-    props.form.params = data;
+    form.value.params = data;
     let params = {};
-    //Give all the values of props.form to params
-    Object.assign(params, props.form);
+    //Give all the values of form.value to params
+    Object.assign(params, form.value);
     params.reqParamsList = params.reqParams;
     params.resParamsList = params.resParams;
     //Remove reqParams and resParams
@@ -328,7 +345,7 @@ function handleCall() {
     delete params.createTime;
     delete params.updateTime;
     // Processed based on request method (GET / POST)
-    if (props.form.reqMethod === '1') {
+    if (form.value.reqMethod === '1') {
         // Use serviceTesting to simulate GET requests
         serviceTesting(params).then((response) => {
             if (response.code === 200) {
@@ -337,9 +354,9 @@ function handleCall() {
                 const dataList = [];
 
                 // Process the returned data according to resDataType
-                if (props.form.resDataType == 3) {
+                if (form.value.resDataType == 3) {
                     dataList.push(...data.data);
-                } else if (props.form.resDataType == '2') {
+                } else if (form.value.resDataType == '2') {
                     dataList.push(...data);
                 } else {
                     dataList.push(data);
@@ -356,7 +373,7 @@ function handleCall() {
                 callData.value.columnList = columnList;
 
                 // If resDataType is '1', update total
-                if (props.form.resDataType == '1' || props.form.resDataType == '3') {
+                if (form.value.resDataType == '1' || form.value.resDataType == '3') {
                     callData.value.dataTotal = data.total;
                 }
                 // Update API execution status
@@ -366,7 +383,7 @@ function handleCall() {
                 proxy.$message.warning(td('ds.apiEdit.simulation.callFailed'));
             }
         });
-    } else if (props.form.reqMethod === '2') {
+    } else if (form.value.reqMethod === '2') {
         serviceTesting(params).then((response) => {
             if (response.code === 200) {
                 proxy.$message.success(td('ds.apiEdit.simulation.callSuccess'));
@@ -375,9 +392,9 @@ function handleCall() {
                 const dataList = [];
 
                 // Process the returned data according to resDataType
-                if (props.form.resDataType == 3) {
+                if (form.value.resDataType == 3) {
                     dataList.push(...data.data);
-                } else if (props.form.resDataType === '2') {
+                } else if (form.value.resDataType === '2') {
                     dataList.push(...data);
                 } else {
                     dataList.push(data);
@@ -394,7 +411,7 @@ function handleCall() {
                 callData.value.columnList = columnList;
 
                 // If resDataType is '1', update total
-                if (props.form.resDataType === '1' || props.form.resDataType == '3') {
+                if (form.value.resDataType === '1' || form.value.resDataType == '3') {
                     callData.value.dataTotal = data.total;
                 }
                 // Update API execution status
@@ -405,6 +422,86 @@ function handleCall() {
         });
     }
 }
+
+// Table instances and pagination state for the shared list components.
+const sharedTableRef1 = ref(null);
+const sharedTableRef2 = ref(null);
+const qtPaginationSizeChanged2 = ref(false);
+
+// 表格列配置；交互列通过具名插槽渲染。
+const tableColumns = computed(() => reactive([
+  {
+    label: unref(td)('common.display.index'),
+    width: 80,
+    align: "center",
+    type: "index",
+    index: (index) => (index + 1),
+    minWidth: 80,
+  },
+  {
+    prop: "paramName",
+    label: unref(td)('ds.apiEdit.simulation.paramName'),
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+  },
+  {
+    label: unref(td)('ds.apiEdit.simulation.nullable'),
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+    columnKey: "nullable",
+    slot: "nullable",
+  },
+  {
+    prop: "paramComment",
+    label: unref(td)('common.texts.description'),
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+  },
+  {
+    columnKey: "paramType",
+    label: unref(td)('ds.apiEdit.simulation.paramType'),
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+    slot: "dictParamType",
+  },
+  {
+    label: unref(td)('ds.apiEdit.simulation.operator'),
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+    columnKey: "whereType",
+    slot: "whereType",
+  },
+  {
+    label: unref(td)('ds.apiEdit.simulation.paramValue'),
+    align: "center",
+    showOverflowTooltip: {effect: 'light'},
+    columnKey: "paramValue",
+    slot: "paramValue",
+  }
+]));
+
+const tableColumns2 = computed(() => reactive([
+  {
+    label: unref(td)('common.display.index'),
+    width: 80,
+    align: "center",
+    type: "index",
+    index: (index) => (index + 1),
+    minWidth: 80,
+  },
+  ...(unref(callData).columnList || []).flatMap((column) => [
+  {
+    prop: column,
+    label: column,
+    align: "center",
+    minWidth: 180,
+    showOverflowTooltip: {effect: 'light'},
+  }
+  ])
+]));
+
+// Keep dictionary refs in the page while using configured table columns.
+const { ds_api_param_type } = getCurrentInstance().proxy.useDict("ds_api_param_type");
 </script>
 
 <style lang="scss" scoped>
@@ -413,7 +510,7 @@ function handleCall() {
     min-height: 65vh;
     margin-left: 0px;
     // padding: 20px;
-    background-color: #ffffff;
+    background-color: var(--qt-surface-background);
     border-radius: 8px;
 
     // box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
@@ -434,8 +531,8 @@ function handleCall() {
         padding-left: 10px;
         margin-bottom: 10px;
         font-size: 16px;
-        font-weight: bold;
-        color: #333;
+        font-weight: var(--qt-font-weight-bold);
+        color: var(--qt-text-primary);
     }
 
     .section-title span {
@@ -444,11 +541,11 @@ function handleCall() {
     }
 
     .blue-bar {
-        background-color: #2666fb;
+        background-color: var(--qt-primary);
         width: 5px;
         height: 20px;
         margin-right: 10px;
-        border-radius: 2px;
+        border-radius: var(--qt-radius-small);
     }
 
     .header-container {
@@ -458,7 +555,7 @@ function handleCall() {
         align-items: center;
         padding: 5px 0;
         margin: 10px 0;
-        border-radius: 4px;
+        border-radius: var(--qt-radius-medium);
     }
 
     .header-left {
@@ -470,7 +567,7 @@ function handleCall() {
     }
 
     .el-form {
-        margin-top: 20px;
+        margin-top: var(--qt-space-5);
     }
 
     .el-form-item {
@@ -483,43 +580,42 @@ function handleCall() {
     }
 
     .el-button {
-        transition: background-color 0.3s;
+        transition: background-color var(--qt-motion-duration);
 
         &:hover {
-            background-color: #2666fb;
-            color: #ffffff;
+            background-color: var(--qt-primary);
+            color: var(--qt-text-inverse);
         }
     }
 
-    .tableStyle {
-        font-size: 14px;
+    .table-style {
+        font-size: var(--qt-font-size-base);
         margin: 0px !important;
 
-        ::v-deep {
-            th.el-table__cell>.cell {
+            :deep(th.el-table__cell>.cell) {
                 padding: 0 5px !important;
                 font-style: normal;
                 text-transform: none;
-                background-color: #f0f2f5;
-                color: #333;
+                background-color: var(--qt-page-background);
+                color: var(--qt-text-primary);
                 white-space: nowrap;
             }
 
-            .el-table__row {
+            :deep(.el-table__row) {
                 .el-table__cell {
-                    padding: 4px 0 !important;
-                    transition: background-color 0.3s;
+                    padding: var(--qt-space-1) 0 !important;
+                    transition: background-color var(--qt-motion-duration);
 
                     &:hover {
-                        background-color: #f5f7fa;
+                        background-color: var(--qt-element-fixed-table-row-hover-background);
                     }
                 }
             }
 
-            .el-table__header-wrapper th {
-                padding: 4px 0;
+            :deep(.el-table__header-wrapper th) {
+                padding: var(--qt-space-1) 0;
             }
-        }
+
     }
 
     .no-data {
@@ -528,11 +624,11 @@ function handleCall() {
         align-items: center;
         height: 250px;
         text-align: center;
-        font-size: 14px;
-        color: #909399;
+        font-size: var(--qt-font-size-base);
+        color: var(--qt-text-secondary);
         background-color: #f8f8f9;
-        border: 1px solid #ebeef5;
-        border-radius: 4px;
+        border: 1px solid var(--qt-element-fixed-table-border);
+        border-radius: var(--qt-radius-medium);
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     }
 }

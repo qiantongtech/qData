@@ -24,30 +24,29 @@
 
 package tech.qiantong.qdata.module.dpp.service.etl.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
 import com.github.yulichang.wrapper.MPJLambdaWrapper;
 import lombok.extern.slf4j.Slf4j;
+import javax.annotation.Resource;
+import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.common.utils.object.BeanUtils;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import tech.qiantong.qdata.common.exception.ServiceException;
+import java.util.ArrayList;
+import tech.qiantong.qdata.common.utils.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tech.qiantong.qdata.common.core.page.PageResult;
-import tech.qiantong.qdata.common.exception.ServiceException;
-import tech.qiantong.qdata.common.utils.MessageUtils;
-import tech.qiantong.qdata.common.utils.StringUtils;
-import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlSchedulerPageReqVO;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlSchedulerRespVO;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlSchedulerSaveReqVO;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlSchedulerDO;
 import tech.qiantong.qdata.module.dpp.dal.mapper.etl.DppEtlSchedulerMapper;
 import tech.qiantong.qdata.module.dpp.service.etl.IDppEtlSchedulerService;
-
-import javax.annotation.Resource;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 /**
  * Data Integration Schedule Info Service Business Layer Processing
  *
@@ -69,6 +68,7 @@ public class DppEtlSchedulerServiceImpl  extends ServiceImpl<DppEtlSchedulerMapp
     @Override
     public Long createDppEtlScheduler(DppEtlSchedulerSaveReqVO createReqVO) {
         DppEtlSchedulerDO dictType = BeanUtils.toBean(createReqVO, DppEtlSchedulerDO.class);
+        fillCreateDefaults(dictType);
         dppEtlSchedulerMapper.insert(dictType);
         return dictType.getId();
     }
@@ -77,8 +77,18 @@ public class DppEtlSchedulerServiceImpl  extends ServiceImpl<DppEtlSchedulerMapp
     @Override
     public DppEtlSchedulerDO createDppEtlSchedulerNew(DppEtlSchedulerSaveReqVO createReqVO) {
         DppEtlSchedulerDO dictType = BeanUtils.toBean(createReqVO, DppEtlSchedulerDO.class);
+        fillCreateDefaults(dictType);
         dppEtlSchedulerMapper.insert(dictType);
         return dictType;
+    }
+
+    private void fillCreateDefaults(DppEtlSchedulerDO scheduler) {
+        if (scheduler.getValidFlag() == null) {
+            scheduler.setValidFlag(true);
+        }
+        if (scheduler.getDelFlag() == null) {
+            scheduler.setDelFlag(false);
+        }
     }
 
     @Override
@@ -105,11 +115,12 @@ public class DppEtlSchedulerServiceImpl  extends ServiceImpl<DppEtlSchedulerMapp
         MPJLambdaWrapper<DppEtlSchedulerDO> wrapper = new MPJLambdaWrapper<>();
         wrapper.selectAll(DppEtlSchedulerDO.class)
                 .eq(reqVO.getTaskId() != null, DppEtlSchedulerDO::getTaskId, reqVO.getTaskId())
-                .eq(reqVO.getTaskCode() != null, DppEtlSchedulerDO::getTaskCode, reqVO.getTaskCode())
+                .eq(reqVO.getTaskId() == null && StringUtils.isNotBlank(reqVO.getTaskCode()), DppEtlSchedulerDO::getTaskCode, reqVO.getTaskCode())
                 .eq(reqVO.getDsId() != null, DppEtlSchedulerDO::getDsId, reqVO.getDsId())
                 .eq(reqVO.getId() != null, DppEtlSchedulerDO::getId, reqVO.getId())
-                .eq(StringUtils.isNotBlank(reqVO.getTaskCode()), DppEtlSchedulerDO::getTaskCode, reqVO.getTaskCode());
-        return dppEtlSchedulerMapper.selectOne(wrapper);
+                .orderByDesc(DppEtlSchedulerDO::getId);
+        List<DppEtlSchedulerDO> schedulerList = dppEtlSchedulerMapper.selectList(wrapper);
+        return schedulerList.isEmpty() ? null : schedulerList.get(0);
     }
 
     @Override
@@ -141,7 +152,7 @@ public class DppEtlSchedulerServiceImpl  extends ServiceImpl<DppEtlSchedulerMapp
         @Override
         public String importDppEtlScheduler(List<DppEtlSchedulerRespVO> importExcelList, boolean isUpdateSupport, String operName) {
             if (StringUtils.isNull(importExcelList) || importExcelList.size() == 0) {
-                throw new ServiceException("dpp.error.import.empty", "Import data cannot be empty!");
+                throw new ServiceException("导入数据不能为空！");
             }
 
             int successNum = 0;
@@ -159,17 +170,14 @@ public class DppEtlSchedulerServiceImpl  extends ServiceImpl<DppEtlSchedulerMapp
                             if (existingDppEtlScheduler != null) {
                                 dppEtlSchedulerMapper.updateById(dppEtlSchedulerDO);
                                 successNum++;
-                                successMessages.add(MessageUtils.messageWithFallback("dpp.import.update.success",
-                                        "Data update successful, ID {0} {1} record.", dppEtlSchedulerId, MessageUtils.messageWithFallback("dpp.entity.etl.scheduler", "Data integration scheduler")));
+                                successMessages.add("数据更新成功，ID为 " + dppEtlSchedulerId + " 的数据集成调度信息记录。");
                             } else {
                                 failureNum++;
-                                failureMessages.add(MessageUtils.messageWithFallback("dpp.import.update.fail",
-                                        "Data update failed, ID {0} {1} record does not exist.", dppEtlSchedulerId, MessageUtils.messageWithFallback("dpp.entity.etl.scheduler", "Data integration scheduler")));
+                                failureMessages.add("数据更新失败，ID为 " + dppEtlSchedulerId + " 的数据集成调度信息记录不存在。");
                             }
                         } else {
                             failureNum++;
-                            failureMessages.add(MessageUtils.messageWithFallback("dpp.import.update.id.missing",
-                                    "Data update failed, record ID does not exist."));
+                            failureMessages.add("数据更新失败，某条记录的ID不存在。");
                         }
                     } else {
                         QueryWrapper<DppEtlSchedulerDO> queryWrapper = new QueryWrapper<>();
@@ -178,32 +186,26 @@ public class DppEtlSchedulerServiceImpl  extends ServiceImpl<DppEtlSchedulerMapp
                         if (existingDppEtlScheduler == null) {
                             dppEtlSchedulerMapper.insert(dppEtlSchedulerDO);
                             successNum++;
-                            successMessages.add(MessageUtils.messageWithFallback("dpp.import.insert.success",
-                                    "Data insert successful, ID {0} {1} record.", dppEtlSchedulerId, MessageUtils.messageWithFallback("dpp.entity.etl.scheduler", "Data integration scheduler")));
+                            successMessages.add("数据插入成功，ID为 " + dppEtlSchedulerId + " 的数据集成调度信息记录。");
                         } else {
                             failureNum++;
-                            failureMessages.add(MessageUtils.messageWithFallback("dpp.import.insert.fail",
-                                    "Data insert failed, ID {0} {1} record already exists.", dppEtlSchedulerId, MessageUtils.messageWithFallback("dpp.entity.etl.scheduler", "Data integration scheduler")));
+                            failureMessages.add("数据插入失败，ID为 " + dppEtlSchedulerId + " 的数据集成调度信息记录已存在。");
                         }
                     }
                 } catch (Exception e) {
                     failureNum++;
-                    String errorMsg = MessageUtils.messageWithFallback("dpp.import.error.detail",
-                "Data import failed, error: {0}", e.getMessage());
+                    String errorMsg = "数据导入失败，错误信息：" + e.getMessage();
                     failureMessages.add(errorMsg);
                     log.error(errorMsg, e);
                 }
             }
             StringBuilder resultMsg = new StringBuilder();
             if (failureNum > 0) {
-                String failureDetails = String.join("<br/>", failureMessages);
-                resultMsg.append(MessageUtils.messageWithFallback("dpp.import.result.fail",
-                        "Import failed! {0} records have incorrect format, errors:<br/>{1}",
-                        failureNum, failureDetails));
-                throw new ServiceException("dpp.error.import.fail", resultMsg.toString(), resultMsg.toString());
+                resultMsg.append("很抱歉，导入失败！共 ").append(failureNum).append(" 条数据格式不正确，错误如下：");
+                resultMsg.append("<br/>").append(String.join("<br/>", failureMessages));
+                throw new ServiceException(resultMsg.toString());
             } else {
-                resultMsg.append(MessageUtils.messageWithFallback("dpp.import.result.success",
-                        "Congratulations! All data imported! Total: {0} records.", successNum));
+                resultMsg.append("恭喜您，数据已全部导入成功！共 ").append(successNum).append(" 条。");
             }
             return resultMsg.toString();
         }

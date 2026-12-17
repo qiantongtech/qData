@@ -24,7 +24,7 @@
 
 package tech.qiantong.qdata.module.dpp.api.etl.dto;
 
-import lombok.Data;
+import lombok.*;
 
 /**
  * Data Integration Node DTO - DPP_ETL_NODE

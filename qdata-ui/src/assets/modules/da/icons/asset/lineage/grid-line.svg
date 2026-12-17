@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="18px" height="18px" viewBox="0 0 18 18" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>grid-line</title>
+    <defs>
+        <linearGradient x1="50%" y1="0%" x2="50%" y2="100%" id="linearGradient-1">
+            <stop stop-color="#8DCBFD" offset="0.0851077633%"></stop>
+            <stop stop-color="#0578FF" offset="100%"></stop>
+        </linearGradient>
+        <path d="M10.5,7.5 L7.5,7.5 L7.5,10.5 L10.5,10.5 L10.5,7.5 Z M12,7.5 L12,10.5 L14.25,10.5 L14.25,7.5 L12,7.5 Z M10.5,14.25 L10.5,12 L7.5,12 L7.5,14.25 L10.5,14.25 Z M12,14.25 L14.25,14.25 L14.25,12 L12,12 L12,14.25 Z M10.5,3.75 L7.5,3.75 L7.5,6 L10.5,6 L10.5,3.75 Z M12,3.75 L12,6 L14.25,6 L14.25,3.75 L12,3.75 Z M6,7.5 L3.75,7.5 L3.75,10.5 L6,10.5 L6,7.5 Z M6,14.25 L6,12 L3.75,12 L3.75,14.25 L6,14.25 Z M6,3.75 L3.75,3.75 L3.75,6 L6,6 L6,3.75 Z M3,2.25 L15,2.25 C15.414225,2.25 15.75,2.58579 15.75,3 L15.75,15 C15.75,15.414225 15.414225,15.75 15,15.75 L3,15.75 C2.58579,15.75 2.25,15.414225 2.25,15 L2.25,3 C2.25,2.58579 2.58579,2.25 3,2.25 Z" id="path-2"></path>
+    </defs>
+    <g id="后台管理系统" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="编组">
+            <polygon id="路径" points="0 0 18 0 18 18 0 18"></polygon>
+            <g id="形状" fill-rule="nonzero">
+                <use fill="#000000" xlink:href="#path-2"></use>
+                <use fill="url(#linearGradient-1)" xlink:href="#path-2"></use>
+            </g>
+        </g>
+    </g>
+</svg>

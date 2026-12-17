@@ -65,7 +65,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <include refid="selectDppEtlNodeLogVo"/>
         <where>
             <if test="type != null  and type != ''"> and TYPE = #{type}</if>
-            <if test="name != null  and name != ''"> and NAME like concat('%', #{name}, '%')</if>
+            <if test="name != null  and name != ''"> and NAME like concat(concat('%', #{name}), '%')</if>
             <if test="code != null  and code != ''"> and CODE = #{code}</if>
             <if test="version != null "> and VERSION = #{version}</if>
             <if test="projectId != null "> and PROJECT_ID = #{projectId}</if>

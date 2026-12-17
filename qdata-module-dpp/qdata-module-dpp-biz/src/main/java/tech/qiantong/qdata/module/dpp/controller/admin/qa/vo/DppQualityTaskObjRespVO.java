@@ -25,12 +25,11 @@
 package tech.qiantong.qdata.module.dpp.controller.admin.qa.vo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.*;
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Data;
 import tech.qiantong.qdata.common.annotation.Excel;
-
-import java.io.Serializable;
 import java.util.Date;
+import java.io.Serializable;
 
 /**
  * Data Quality Task - Audit Object Response VO DPP_QUALITY_TASK_OBJ
@@ -38,7 +37,7 @@ import java.util.Date;
  * @author Chaos
  * @date 2025-07-21
  */
-@Schema(description = "Data Quality Task - Audit Object Response VO")
+@Schema(description = "数据质量任务-稽查对象 Response VO")
 @Data
 public class DppQualityTaskObjRespVO implements Serializable {
 

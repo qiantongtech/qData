@@ -31,14 +31,14 @@ import lombok.*;
 import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
 /**
- * Data Warehouse Layer DO - DM_DATA_LAYER
+ * 数仓分层管理 DO 对象 DM_DATA_LAYER
  *
  * @author FXB
  * @date 2026-03-24
  */
 @Data
 @TableName(value = "DM_DATA_LAYER")
-// Used for auto-increment primary keys in Oracle, PostgreSQL, Kingbase, DB2, H2 databases. Can be omitted for MySQL and similar databases.
+// 用于 Oracle、PostgreSQL、Kingbase、DB2、H2 数据库的主键自增。如果是 MySQL 等数据库，可不写。
 // @KeySequence("DM_DATA_LAYER_seq")
 @Builder
 @NoArgsConstructor
@@ -51,31 +51,56 @@ public class DmDataLayerDO extends BaseEntity {
     /** ID */
     private Long id;
 
-    /** Name */
+    /** 名称 */
     private String name;
 
-    /** English Abbreviation */
+    /** 英文缩写 */
     private String engName;
 
-    /** Owner User ID */
+    /** 负责人ID */
     private Long ownerUserId;
 
-    /** Category */
+    /** 分类 */
     private String category;
 
-    /** Description */
+    /** 描述 */
     private String description;
 
-    /** Valid Flag */
+    /** 是否有效 */
     private Boolean validFlag;
 
-    /** Delete Flag */
+    /** 删除标志 */
     @TableLogic
     private Boolean delFlag;
 
+
     /**
-     * Count
+     * 统计数量
      */
     @TableField(exist = false)
     private Long num;
+
+    /** 逻辑模型数量 */
+    @TableField(exist = false)
+    private Long modelCount;
+
+    /** 表前缀 */
+    @TableField(exist = false)
+    private String prefixName;
+
+    /** 负责人名称 */
+    @TableField(exist = false)
+    private String ownerUserName;
+
+    /** 负责人联系方式 */
+    @TableField(exist = false)
+    private String ownerPhone;
+
+    /** 创建人联系方式 */
+    @TableField(exist = false)
+    private String createPhone;
+
+    /** 分类名称 */
+    @TableField(exist = false)
+    private String categoryName;
 }

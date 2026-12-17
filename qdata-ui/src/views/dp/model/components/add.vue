@@ -42,7 +42,8 @@
       label-width="110px"
       @submit.prevent
       class="column-form"
-     :label-position="labelPosition">
+      :label-position="labelPosition"
+    >
       <div class="h2-title row-full">{{ td('dp.modelForm.basicInfo') }}</div>
       <qt-form-item
         v-if="!form.id"
@@ -58,11 +59,15 @@
             v-for="dict in dp_model_create_type"
             :key="dict.value"
             :value="dict.value"
-            >{{ dict.label }}</el-radio
-          >
+          >{{ dict.label }}</el-radio>
         </el-radio-group>
       </qt-form-item>
-      <el-form-item v-else :label="td('dp.modelForm.tableType')" prop="tableType" :label-position="labelPosition">
+      <el-form-item
+        v-else
+        :label="td('dp.modelForm.tableType')"
+        prop="tableType"
+        :label-position="labelPosition"
+      >
         <el-select v-model="form.tableType" disabled style="width: 100%">
           <el-option
             v-for="item in table_type"
@@ -236,11 +241,15 @@
             v-for="dict in dp_model_status"
             :key="dict.value"
             :value="dict.value"
-            >{{ dict.label }}</el-radio
-          >
+          >{{ dict.label }}</el-radio>
         </el-radio-group>
       </qt-form-item>
-      <el-form-item :label="td('common.texts.description')" prop="description" class="row-full" :label-position="labelPosition">
+      <el-form-item
+        :label="td('common.texts.description')"
+        prop="description"
+        :label-position="labelPosition"
+        class="row-full"
+      >
         <el-input
           v-model="form.description"
           type="textarea"
@@ -249,7 +258,12 @@
           :placeholder="td('common.form.descriptionPlaceholder')"
         />
       </el-form-item>
-      <el-form-item :label="td('common.texts.remark')" prop="remark" class="row-full" :label-position="labelPosition">
+      <el-form-item
+        :label="td('common.texts.remark')"
+        prop="remark"
+        :label-position="labelPosition"
+        class="row-full"
+      >
         <el-input
           v-model="form.remark"
           type="textarea"
@@ -271,7 +285,8 @@
               trigger: 'change',
             },
           ]"
-         :label-position="labelPosition">
+          :label-position="labelPosition"
+        >
           <DatasourceList
             v-model="form.datasourceId"
             :placeholder="td('dp.modelForm.datasourceNamePlaceholder')"
@@ -296,7 +311,8 @@
           :rules="[
             { required: true, message: td('dp.modelForm.tableRequired'), trigger: 'change' },
           ]"
-         :label-position="labelPosition">
+          :label-position="labelPosition"
+        >
           <el-select
             v-model="form.tableName"
             :placeholder="td('dp.modelForm.selectTablePlaceholder')"
@@ -319,71 +335,46 @@
 
     <div class="h2-title">{{ td('dp.modelForm.attributeFields') }}</div>
     <el-button
-      style="margin-bottom: 5px; margin-top: 10px"
       type="primary"
       plain
-      @click="handleAdd"
       size="small"
+      @click="handleAdd"
       @mousedown="(e) => e.preventDefault()"
+      style="margin-bottom: 5px; margin-top: 10px"
     >
       <i class="iconfont-mini icon-xinzeng mr5"></i>{{ td('common.button.add') }}
     </el-button>
-    <el-table :data="tableData" style="width: 100%" v-loading="loading">
-      <el-table-column :label="td('common.texts.number')" type="index" align="left" width="60" />
-      <el-table-column
-        v-for="column in columns"
-        :key="column.prop"
-        :prop="column.prop"
-        :label="column.label"
-        :width="column.width"
-        :align="column.align"
-        :show-overflow-tooltip="{ effect: 'light' }"
+    <qt-wrap
+      :columns="attributeColumns"
+      :table-ref="sharedTableRef1"
+      :config="{ fullContent: false, actions: { show: false } }"
+    >
+      <qt-table
+        :columns="attributeColumns"
+        ref="sharedTableRef1"
+        :data="tableData"
+        style="width: 100%"
+        :loading="loading"
+        :refresh="() => (tableData)"
       >
-        <template #header>
-          <span v-if="!column.tip">{{ column.label }}</span>
-
-          <div
-            class="tip-content"
-            style="display: flex; align-items: center; gap: 2px"
-            v-else
-          >
-            {{ column.label }}
-            <el-tooltip effect="light" placement="top">
-              <template #content>
-                <div class="tip-content" v-html="column.tip.content"></div>
-              </template>
-              <el-icon class="tip-icon" color="#888"> <InfoFilled /> </el-icon>
-            </el-tooltip>
-          </div>
-        </template>
-        <template v-if="column.prop === 'pkFlag'" #default="{ row }">
+        <template #attribute="{ row, $index, column_data }">
           <el-switch
-            v-model="row[column.prop]"
+            v-if="column_data.field === 'pkFlag'"
+            v-model="row[column_data.field]"
             :active-value="'1'"
             :inactive-value="'0'"
             disabled
           />
+          <template v-else-if="column_data.field === 'authorityDept'">
+            {{ getDeptLabel(row) }}
+          </template>
+          <template v-else-if="column_data.fieldType === 'button'">
+            <el-button link type="primary" icon="Edit" @click="editRow(row, $index)">{{ td('common.button.update') }}</el-button>
+            <el-button link type="danger" icon="Delete" @click="deleteRow(row)">{{ td('common.button.delete') }}</el-button>
+          </template>
         </template>
-        <template v-if="column.prop === 'authorityDept'" #default="{ row }">
-          {{ getDeptLabel(row) }}
-        </template>
-        <template
-          v-else-if="column.type === 'button'"
-          #default="{ row, $index }"
-        >
-          <el-button
-            link
-            type="primary"
-            icon="Edit"
-            @click="editRow(row, $index)"
-            >{{ td('common.button.update') }}</el-button
-          >
-          <el-button link type="danger" icon="Delete" @click="deleteRow(row)"
-            >{{ td('common.button.delete') }}</el-button
-          >
-        </template>
-      </el-table-column>
-    </el-table>
+      </qt-table>
+    </qt-wrap>
 
     <template #footer>
       <div class="dialog-footer">
@@ -415,18 +406,20 @@ import { treeDataLayer } from "@/api/dm/dataLayer/dataLayer.js";
 import { listBusinessCategory } from "@/api/dm/businessCategory/businessCategory";
 import { listDataDomain } from "@/api/dm/dataDomain/dataDomain";
 import { listThemeDomain } from "@/api/dm/themeDomain/themeDomain";
-import DatasourceList from "@/components/Datasource/List.vue";
+import DatasourceList from "@/components/QtDatasource/List.vue";
 import {
   getDatasourceData,
   getAvailableDatasource,
-} from "@/components/Datasource/utils.js";
+} from "@/components/QtDataSourceSelect/utils.js";
 import {
   getDaDatasourceList,
   tableList,
   columnsList,
 } from "@/api/dp/model/model";
 import columnAdd from "./columnAdd";
+
 import { defineProps, defineEmits, ref, computed, watch } from "vue";
+
 import { getDpModelColumnList } from "@/api/dp/model/model";
 import { findInTree, formatModelName } from "../../../../utils/dm/utils";
 
@@ -823,7 +816,9 @@ const remoteSearchTables = async (query) => {
       tableName: query,
     });
     TablesByDataSource.value = response.data;
-  } catch (error) {}
+  } catch (error) {
+    // Keep the previous table choices when loading fails.
+  }
 };
 const fetchDpModelColumnList = async () => {
   try {
@@ -988,7 +983,6 @@ const columns = ref([
   },
   {
     prop: "description",
-    align: "left",
     label: td('common.texts.description'),
     align: "left",
     showOverflowTooltip: true,
@@ -1048,15 +1042,6 @@ function handleFormSubmit(formData) {
 function handleAdd() {
   selectedRow.value = {};
   addDialog.value = true;
-  return;
-  proxy.$refs["dpModelRef"].validate((valid) => {
-    if (valid) {
-      selectedRow.value = {};
-      addDialog.value = true;
-    } else {
-      proxy.$message.warning("添加失败，基本信息填写完整后才能继续操作");
-    }
-  });
 }
 
 const editRow = (row, i) => {
@@ -1163,11 +1148,33 @@ const confirmDialog = () => {
     }
   });
 };
+
+// Table instances and pagination state for the shared list components.
+const sharedTableRef1 = ref(null);
+
+// 普通字段使用列配置，开关、部门名称和操作按钮使用具名插槽。
+const attributeColumns = computed(() => reactive([
+  { label: td('common.texts.number'), type: "index", width: 60, minWidth: 60, align: "left" },
+  ...columns.value.map((column) => {
+    const custom = column.prop === "pkFlag" || column.prop === "authorityDept" || column.type === "button";
+    return {
+      label: column.label,
+      align: column.align,
+      width: column.width,
+      minWidth: column.width,
+      showOverflowTooltip: { effect: "light" },
+      ...(custom ? { columnKey: column.prop, slot: "attribute" } : { prop: column.prop }),
+      field: column.prop,
+      fieldType: column.type,
+      tip: column.tip ? { ...column.tip, custom: true, effect: "light", placement: "top" } : undefined,
+    };
+  }),
+]));
 </script>
 
 <style scoped lang="less">
 .blue-text {
-  color: #2666fb;
+  color: var(--qt-primary);
 }
 
 .dialog {

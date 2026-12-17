@@ -34,7 +34,12 @@
         />
       </template>
       <template #actions-data>
-        <el-button type="primary" plain icon="Plus" @click="handleAdd">
+        <el-button
+          type="primary"
+          plain
+          icon="Plus"
+          @click="handleAdd"
+        >
           {{ td('common.button.add') }}
         </el-button>
         <el-button
@@ -49,13 +54,11 @@
       </template>
       <qt-table v-bind="tableStore" ref="tableRef">
         <template #type="scope">
-          <dict-tag :options="sys_source_system_type" :value="scope.row.type" />
+          <qt-dict-tag :options="sys_source_system_type" :value="scope.row.type" />
         </template>
         <template #validFlag="scope">
-          <el-switch
+          <el-switch style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949;"
             v-model="scope.row.validFlag"
-            active-color="#13ce66"
-            inactive-color="#ff4949"
             @change="handleStatusChange(scope.row)"
           />
         </template>
@@ -66,20 +69,25 @@
           {{ getUserLabel(scope.row.contactPerson) }}
         </template>
         <template #handle="{ row }">
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(row)"
-            >{{ td('common.button.update') }}</el-button
-          >
+          <el-button
+            link
+            type="primary"
+            icon="Edit"
+            @click="handleUpdate(row)"
+          >{{ td('common.button.update') }}</el-button>
           <el-button
             link
             type="danger"
             icon="Delete"
             @click="handleDelete(row)"
             :disabled="row.validFlag"
-            >{{ td('common.button.delete') }}</el-button
-          >
-          <el-button link type="primary" icon="view" @click="handleDetail(row)"
-            >{{ td('common.button.details') }}</el-button
-          >
+          >{{ td('common.button.delete') }}</el-button>
+          <el-button
+            link
+            type="primary"
+            icon="view"
+            @click="handleDetail(row)"
+          >{{ td('common.button.details') }}</el-button>
         </template>
       </qt-table>
     </qt-wrap>
@@ -103,7 +111,8 @@
         :rules="rules"
         label-width="80px"
         @submit.prevent
-       :label-position="labelPosition">
+        :label-position="labelPosition"
+      >
         <el-form-item :label="td('att.sourceSystem.form.name')" prop="name" :label-position="labelPosition">
           <el-input v-model="form.name" :placeholder="td('att.sourceSystem.form.namePlaceholder')" />
         </el-form-item>
@@ -158,8 +167,8 @@
           />
         </el-form-item>
         <el-form-item :label="td('common.texts.status')" prop="validFlag" :label-position="labelPosition">
-          <el-radio v-model="form.validFlag" :label="false">{{ td('att.sourceSystem.form.disable') }}</el-radio>
-          <el-radio v-model="form.validFlag" :label="true">{{ td('att.sourceSystem.form.enable') }}</el-radio>
+          <el-radio v-model="form.validFlag" :value="false">{{ td('att.sourceSystem.form.disable') }}</el-radio>
+          <el-radio v-model="form.validFlag" :value="true">{{ td('att.sourceSystem.form.enable') }}</el-radio>
         </el-form-item>
         <el-form-item :label="td('common.texts.description')" prop="description" :label-position="labelPosition">
           <el-input
@@ -183,10 +192,13 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button size="mini" @click="cancel">{{ td('common.button.cancel') }}</el-button>
-          <el-button type="primary" size="mini" :loading="submitLoading" @click="submitForm"
-            >{{ td('common.button.confirm') }}</el-button
-          >
+          <el-button size="default" @click="cancel">{{ td('common.button.cancel') }}</el-button>
+          <el-button
+            type="primary"
+            size="default"
+            :loading="submitLoading"
+            @click="submitForm"
+          >{{ td('common.button.confirm') }}</el-button>
         </div>
       </template>
     </el-dialog>
@@ -202,8 +214,9 @@
         ref="sourceSystemRef"
         :model="form"
         label-width="90px"
+        :label-position="labelPosition"
         class="column-form"
-       :label-position="labelPosition">
+      >
         <el-form-item :label="td('common.texts.number')" prop="id" :label-position="labelPosition">
           <div class="form-readonly">
             {{ form.id }}
@@ -240,12 +253,22 @@
             {{ form.validFlag ? td('att.sourceSystem.form.enable') : td('att.sourceSystem.form.disable') }}
           </div>
         </el-form-item>
-        <el-form-item :label="td('common.texts.description')" prop="description" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.description')"
+          prop="description"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <div class="form-readonly textarea">
             {{ form.description ?? "-" }}
           </div>
         </el-form-item>
-        <el-form-item :label="td('common.texts.remark')" prop="remark" class="row-full" :label-position="labelPosition">
+        <el-form-item
+          :label="td('common.texts.remark')"
+          prop="remark"
+          :label-position="labelPosition"
+          class="row-full"
+        >
           <div class="form-readonly textarea">
             {{ form.remark ?? "-" }}
           </div>
@@ -277,12 +300,12 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button size="mini" @click="openDetail = false">{{ td('common.button.close') }} </el-button>
+          <el-button size="default" @click="openDetail = false">{{ td('common.button.close') }} </el-button>
         </div>
       </template>
     </el-dialog>
 
-    <DeleteConfirmDialog
+    <qt-delete-confirm-dialog
       ref="deleteConfirmDialog"
       @confirm-delete="handleDelete"
     />
@@ -291,6 +314,7 @@
 
 <script setup name="SourceSystem">
 import { useI18n } from 'vue-i18n'
+
 import useDefaultLang from "@/composables/useDefaultLang";
 import {
   listSourceSystem,
@@ -301,7 +325,8 @@ import {
 } from "@/api/att/sourceSystem/sourceSystem.js";
 import { deptUserTree } from "@/api/system/system/user.js";
 import { getToken } from "@/utils/auth.js";
-import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import QtDeleteConfirmDialog from "@/components/QtDeleteConfirmDialog";
+
 import { reactive, ref, toRefs, getCurrentInstance, onMounted } from "vue";
 
 const { t } = useI18n();
@@ -494,7 +519,7 @@ const { form, rules } = toRefs(data);
 
 // Click to query
 function handleQueryClick() {
-  tableRef.value.getList();
+  tableRef.value?.resetQuery();
 }
 
 // Reset query

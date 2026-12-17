@@ -1,0 +1,126 @@
+# This file is part of qData.
+#
+# Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+#
+# Use, reproduction, modification, and distribution of this file are
+# subject to the terms of the LICENSE file in the project root directory.
+#
+# For both commercial and non-commercial use, you must comply with the
+# requirements in LICENSE to retain the qData logo, copyright notices,
+# license notices, and attribution information. Any removal, concealment,
+# obscuring, replacement, or modification of such marks or notices requires
+# a separate commercial license obtained in advance from
+# Jiangsu Qiantong Technology Co., Ltd.
+#
+# When reproducing, modifying, or distributing this file or derivative
+# source code, you must retain this file header notice in its entirety.
+#
+# This notice is a summary of the license terms. The LICENSE file governs
+# the specific rights and obligations.
+#
+# Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+
+services:
+  seatunnel-standalone:
+    image: ${HUB}/seatunnel:3.1.1-SNAPSHOT
+    container_name: seatunnel_master
+    restart: unless-stopped
+    profiles: [ "light" ]
+    environment:
+      - JAVA_OPTS=-Xmx64g -Doracle.jdbc.timezoneAsRegion=false -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai
+      - TZ=Asia/Shanghai
+      - ST_DOCKER_MEMBER_LIST=seatunnel_master:5801
+    entrypoint: >
+      /bin/sh -c "
+      /opt/seatunnel/bin/seatunnel-cluster.sh -r master_and_worker
+      "
+    ports:
+      - "5801:5801"
+      - "18090:8080" # Web UI: http://localhost:18090/#/overview
+    volumes:
+      - ./seatunnel/config/log4j2.properties:/opt/seatunnel/config/log4j2.properties:ro
+      - ./seatunnel/logs/standalone:/opt/seatunnel/logs
+    networks:
+      - qdatanet
+
+  seatunnel-master:
+    image: ${HUB}/seatunnel:3.1.1-SNAPSHOT
+    container_name: seatunnel_master
+    restart: unless-stopped
+    profiles: ["all", "local", "seatunnel"]
+    environment:
+      - JAVA_OPTS=-Xmx64g -Doracle.jdbc.timezoneAsRegion=false -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai
+      - TZ=Asia/Shanghai
+      - ST_DOCKER_MEMBER_LIST=seatunnel_master:5801,seatunnel_worker_1:5801,seatunnel_worker_2:5801
+    entrypoint: >
+      /bin/sh -c "
+      /opt/seatunnel/bin/seatunnel-cluster.sh -r master
+      "
+    ports:
+      - "5801:5801"
+      - "18090:8080" # Web UI: http://localhost:18090/#/overview
+    volumes:
+      - ./seatunnel/config/log4j2.properties:/opt/seatunnel/config/log4j2.properties:ro
+      - ./seatunnel/logs/master:/opt/seatunnel/logs
+    networks:
+      - qdatanet
+
+  seatunnel-worker1:
+    image: ${HUB}/seatunnel:3.1.1-SNAPSHOT
+    container_name: seatunnel_worker_1
+    restart: unless-stopped
+    profiles: ["all", "local", "seatunnel"]
+    environment:
+      - JAVA_OPTS=-Xmx64g -Doracle.jdbc.timezoneAsRegion=false -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai
+      - TZ=Asia/Shanghai
+      - ST_DOCKER_MEMBER_LIST=seatunnel_master:5801,seatunnel_worker_1:5801,seatunnel_worker_2:5801
+    entrypoint: >
+      /bin/sh -c "
+      /opt/seatunnel/bin/seatunnel-cluster.sh -r worker
+      "
+    depends_on:
+      - seatunnel-master
+    ports:
+      - "127.0.0.1:18091:8080" # 宿主机读取 worker1 日志
+    volumes:
+      - ./seatunnel/config/log4j2.properties:/opt/seatunnel/config/log4j2.properties:ro
+      - ./seatunnel/logs/worker1:/opt/seatunnel/logs
+    networks:
+      - qdatanet
+
+  seatunnel-worker2:
+    image: ${HUB}/seatunnel:3.1.1-SNAPSHOT
+    container_name: seatunnel_worker_2
+    restart: unless-stopped
+    profiles: ["all", "local", "seatunnel"]
+    environment:
+      - JAVA_OPTS=-Xmx64g -Doracle.jdbc.timezoneAsRegion=false -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai
+      - TZ=Asia/Shanghai
+      - ST_DOCKER_MEMBER_LIST=seatunnel_master:5801,seatunnel_worker_1:5801,seatunnel_worker_2:5801
+    entrypoint: >
+      /bin/sh -c "
+      /opt/seatunnel/bin/seatunnel-cluster.sh -r worker
+      "
+    depends_on:
+      - seatunnel-master
+    ports:
+      - "127.0.0.1:18092:8080" # 宿主机读取 worker2 日志
+    volumes:
+      - ./seatunnel/config/log4j2.properties:/opt/seatunnel/config/log4j2.properties:ro
+      - ./seatunnel/logs/worker2:/opt/seatunnel/logs
+    networks:
+      - qdatanet
+
+  # 本地 qData 通过此代理查询 SeaTunnel 作业状态和各节点日志。
+  seatunnel-dev-proxy:
+    image: nginx:1.24.0
+    restart: unless-stopped
+    profiles: ["local", "seatunnel"]
+    depends_on:
+      - seatunnel-master
+    ports:
+      - "127.0.0.1:18093:8080"
+    volumes:
+      - ./seatunnel/config/dev-log-proxy.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - qdatanet

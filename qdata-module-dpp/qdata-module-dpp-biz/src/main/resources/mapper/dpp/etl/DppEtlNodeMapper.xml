@@ -65,7 +65,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <include refid="selectDppEtlNodeVo"/>
         <where>
             <if test="type != null  and type != ''"> and TYPE = #{type}</if>
-            <if test="name != null  and name != ''"> and NAME like concat('%', #{name}, '%')</if>
+            <if test="name != null  and name != ''"> and NAME like concat(concat('%', #{name}), '%')</if>
             <if test="code != null  and code != ''"> and CODE = #{code}</if>
             <if test="version != null "> and VERSION = #{version}</if>
             <if test="projectId != null "> and PROJECT_ID = #{projectId}</if>
@@ -87,6 +87,77 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <select id="selectDppEtlNodeById" parameterType="Long" resultMap="DppEtlNodeResult">
         <include refid="selectDppEtlNodeVo"/>
         where ID = #{id}
+    </select>
+    <select id="countByTypeAndTaskCode" resultType="java.lang.Long">
+        SELECT
+            count(1)
+        FROM
+            DPP_ETL_NODE n
+        WHERE
+            n.DEL_FLAG = '0'
+            <choose>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                    AND n.PARAMETERS->>'$.type' = #{type}
+                    AND n.PARAMETERS->>'$.subTaskTaskCode' = #{taskCode}
+                </when>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                    AND JSON_VALUE(n.PARAMETERS, '$.type') = #{type}
+                    AND JSON_VALUE(n.PARAMETERS, '$.subTaskTaskCode') = #{taskCode}
+                </when>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                    AND (n.PARAMETERS::json)->>'type' = #{type}
+                    AND (n.PARAMETERS::json)->>'subTaskTaskCode' = #{taskCode}
+                </when>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'gbase8s'">
+                    AND n.PARAMETERS LIKE '%"type":"' || #{type} || '"%'
+                    AND n.PARAMETERS LIKE '%"subTaskTaskCode":"' || #{taskCode} || '"%'
+                </when>
+            </choose>
+    </select>
+    <select id="listTaskCodeByTypeAndTaskCode" resultType="java.lang.String">
+        SELECT
+            rel.TASK_CODE
+        FROM
+            DPP_ETL_NODE n
+            JOIN DPP_ETL_TASK_NODE_REL rel ON rel.POST_NODE_ID  = n.id
+        WHERE
+            n.DEL_FLAG = '0'
+            <choose>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                    AND n.PARAMETERS->>'$.type' = #{type}
+                    AND n.PARAMETERS->>'$.subTaskTaskCode' = #{taskCode}
+                </when>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                    AND JSON_VALUE(n.PARAMETERS, '$.type') = #{type}
+                    AND JSON_VALUE(n.PARAMETERS, '$.subTaskTaskCode') = #{taskCode}
+                </when>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                    AND (n.PARAMETERS::json)->>'type' = #{type}
+                    AND (n.PARAMETERS::json)->>'subTaskTaskCode' = #{taskCode}
+                </when>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'gbase8s'">
+                    AND n.PARAMETERS LIKE '%"type":"' || #{type} || '"%'
+                    AND n.PARAMETERS LIKE '%"subTaskTaskCode":"' || #{taskCode} || '"%'
+                </when>
+            </choose>
+    </select>
+    <select id="selectActiveTdengineReaderParameters" resultType="java.lang.String">
+        SELECT DISTINCT n.PARAMETERS
+        FROM DPP_ETL_NODE n
+        INNER JOIN DPP_ETL_TASK_NODE_REL rel
+            ON (rel.PRE_NODE_ID = n.ID OR rel.POST_NODE_ID = n.ID)
+            AND rel.DEL_FLAG = '0'
+        INNER JOIN DPP_ETL_TASK task
+            ON task.ID = rel.TASK_ID
+            AND task.DEL_FLAG = '0'
+            AND task.TYPE = '2'
+        WHERE n.DEL_FLAG = '0'
+          AND n.COMPONENT_TYPE = 'TDENGINE_READER'
+          AND task.STATUS IN ('0', '1')
+          AND (task.VALID_FLAG IS NULL OR task.VALID_FLAG = '1')
+          <if test="excludeTaskId != null">
+              AND task.ID != #{excludeTaskId}
+          </if>
     </select>
 
     <insert id="insertDppEtlNode" parameterType="DppEtlNodeDO">

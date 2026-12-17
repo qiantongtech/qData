@@ -252,9 +252,9 @@ if "%QDATA_RESOURCE_INSUFFICIENT%"=="1" (
         exit /b 1
     )
     echo [警告] 已选择强制启动，请自行承担资源不足导致的运行风险。
+) else (
+    echo [信息] 资源检查通过，Docker 当前可用 %QDATA_CPU%CPU/%QDATA_MEMORY_GB%GB，轻量模式最低建议 %QDATA_MIN_CPU%CPU/%QDATA_MIN_MEMORY_GB%GB。
 )
-
-echo [信息] Docker 可用资源：%QDATA_CPU%CPU/%QDATA_MEMORY_GB%GB
 exit /b 0
 
 REM Pull light-mode images with bounded retries for transient registry failures.
@@ -263,8 +263,11 @@ set "QDATA_PULL_ATTEMPT=1"
 REM Retry the same pull operation up to three times before returning failure.
 :pull_retry
 echo [信息] 正在拉取镜像（第 %QDATA_PULL_ATTEMPT%/3 次）...
-docker compose --env-file "%QDATA_ENV%" -p "%QDATA_PROJECT%" -f "%QDATA_COMPOSE%" --profile "%QDATA_MODE%" %QDATA_DEMO_ARGS% pull
-if not errorlevel 1 exit /b 0
+docker compose --progress auto --env-file "%QDATA_ENV%" -p "%QDATA_PROJECT%" -f "%QDATA_COMPOSE%" --profile "%QDATA_MODE%" %QDATA_DEMO_ARGS% pull
+if not errorlevel 1 (
+    echo [信息] 镜像准备完成。
+    exit /b 0
+)
 if "%QDATA_PULL_ATTEMPT%"=="3" (
 echo [错误] 镜像拉取失败，请检查 DNS、代理、镜像仓库权限；中国大陆网络可配置 Docker 镜像加速地址。
     exit /b 1

@@ -337,6 +337,7 @@ prepare_files() {
     normalize_entrypoint "$SCRIPT_DIR/database/dm8/entrypoint-arm64.sh"
     normalize_entrypoint "$SCRIPT_DIR/demo/dm8/entrypoint.sh"
     normalize_entrypoint "$SCRIPT_DIR/demo/dm8/entrypoint-arm64.sh"
+    normalize_entrypoint "$SCRIPT_DIR/demo/doris/mysql-with-password.sh"
 }
 
 # Fail with a package-integrity error when a required file is missing.
@@ -403,7 +404,7 @@ check_resources() {
         message="Docker可用资源不足：当前 ${cpu}CPU/${memory_gb}GB，$MODE 模式最低建议 ${min_cpu}CPU/${min_memory}GB。"
         [ "$FORCE" -eq 1 ] && warn "$message" || fail "$message 可使用 --force 自行承担风险。" 2
     else
-        log "资源检查通过：${cpu}CPU/${memory_gb}GB"
+        log "资源检查通过，Docker当前可用 ${cpu}CPU/${memory_gb}GB，$MODE 模式最低建议 ${min_cpu}CPU/${min_memory}GB。"
     fi
 
     # Disk space is advisory because Docker storage may reside on another filesystem.
@@ -552,6 +553,36 @@ check_offline_images() {
     log "离线镜像检查通过"
 }
 
+# Keep Compose's animated progress visible and return diagnostics on failure.
+pull_with_progress() (
+    pull_log=$(mktemp "${TMPDIR:-/tmp}/qdata-pull.XXXXXX") || exit 1
+    trap 'rm -f "$pull_log"' 0
+    pull_tty=
+    if [ -t 2 ]; then
+        pull_tty=$(tty 2>/dev/null || true)
+    fi
+
+    # POSIX sh reports tee's exit status, so send Compose's status separately.
+    pull_status=$(
+        exec 3>&1
+        if [ -n "$pull_tty" ]; then
+            {
+                COMPOSE_ANSI=auto COMPOSE_STATUS_STDOUT=1 \
+                    compose_base --profile "$1" --progress tty pull >"$pull_tty"
+                printf '%s' "$?" >&3
+            } 2>&1 | tee "$pull_log" >&2
+        else
+            {
+                COMPOSE_ANSI=never compose_base --profile "$1" --progress plain pull 2>&1
+                printf '%s' "$?" >&3
+            } | tee "$pull_log" >&2
+        fi
+    )
+    [ "$pull_status" = 0 ] && exit 0
+    tail -n 25 "$pull_log"
+    exit 1
+)
+
 # Pull one profile with bounded retries and actionable registry error handling.
 pull_profile() {
     profile=$1
@@ -559,12 +590,7 @@ pull_profile() {
     # Retry transient registry failures up to three times with incremental delays.
     while [ "$attempt" -le 3 ]; do
         log "正在拉取 $profile 模式镜像（第 $attempt/3 次）..."
-        if [ "$profile" = demo ]; then
-            output=$(compose_demo pull 2>&1)
-        else
-            output=$(compose_mode pull 2>&1)
-        fi
-        if [ $? -eq 0 ]; then
+        if output=$(pull_with_progress "$profile"); then
             log "$profile 模式镜像准备完成"
             return 0
         fi

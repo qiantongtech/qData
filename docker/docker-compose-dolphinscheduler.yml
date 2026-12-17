@@ -54,6 +54,8 @@ services:
     environment:
       MASTER_MAX_CPU_LOAD_AVG: 100
       WORKER_TENANT_AUTO_CREATE: 'true'
+      # Cap glibc malloc arenas; the image's own JVM options are left unchanged.
+      MALLOC_ARENA_MAX: 2
     ports:
       - "12345:12345"
     profiles: [ "light" ]

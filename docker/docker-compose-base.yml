@@ -74,6 +74,9 @@ services:
     environment:
       - TZ=${TZ}
       - CASE_SENSITIVE=${CASE_SENSITIVE}
+      # Buffer pool size in MB (dminit defaults to 8000). The entrypoints write it to
+      # dm.ini on every start; 1024 is ample for the qData metadata database.
+      - BUFFER=${DM_BUFFER:-1024}
       - SYSDBA_PWD=${SYSDBA_PWD}
       - SYSAUDITOR_PWD=${SYSAUDITOR_PWD}
       - QDATA_USER=${QDATA_USER}

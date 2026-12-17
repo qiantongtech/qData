@@ -106,6 +106,20 @@ function check_initialized() {
     fi
 }
 
+# ---------- Apply the BUFFER size (MB) from the environment to dm.ini ----------
+# BUFFER is read when dmserver starts, so this also resizes an existing database
+# without touching its data.
+apply_buffer_config() {
+  ini=$1
+  [ -n "${BUFFER:-}" ] && [ -f "$ini" ] || return 0
+  case "$BUFFER" in
+    *[!0-9]*) echo "[dm8] WARN: BUFFER=${BUFFER} is not a number, keep dm.ini unchanged."; return 0 ;;
+  esac
+  echo "[dm8] set BUFFER/MAX_BUFFER=${BUFFER}M in ${ini}"
+  sudo -u dmdba sed -i -E "s/^([[:space:]]*(MAX_)?BUFFER[[:space:]]*=[[:space:]]*)[0-9]+/\\1${BUFFER}/" "$ini" \
+    || echo "[dm8] WARN: failed to update BUFFER in ${ini}."
+}
+
 # ===== Helper function that waits for TCP readiness =====
 wait_tcp_ready() {
   local waited=0
@@ -167,6 +181,8 @@ EOF
 cd $DMDB_INSTALL_PATH/bin
 # Initialize the database if it has not been initialized
 check_initialized
+
+apply_buffer_config "$DB_PATH/$DB_NAME/dm.ini"
 
 # Start DmAPServer
 start_dmap

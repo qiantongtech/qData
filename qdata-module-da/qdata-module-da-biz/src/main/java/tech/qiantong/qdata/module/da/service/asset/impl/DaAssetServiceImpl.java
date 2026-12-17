@@ -140,9 +140,6 @@ import tech.qiantong.qdata.module.mc.api.service.column.McColumnApiService;
 import tech.qiantong.qdata.module.system.domain.vo.ColumnRespVO;
 import tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig;
 import tech.qiantong.qdata.mybatis.core.query.LambdaQueryWrapperX;
-import tech.qiantong.qdata.neo4j.dto.LineageDTO;
-import tech.qiantong.qdata.neo4j.node.TaskNode;
-import tech.qiantong.qdata.neo4j.service.LineageDataService;
 
 import javax.annotation.Resource;
 import java.io.File;
@@ -227,9 +224,6 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
     private IDaAssetFilesService daAssetFilesService;
     @Resource
     private IAttTagAssetRelApiService attTagAssetRelApiService;
-
-    @Resource
-    private LineageDataService lineageDataService;
 
     @Resource
     private DppEtlTaskInstanceService dppEtlTaskInstanceService;
@@ -1923,41 +1917,6 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
                 .map(i -> listRelRule(i.getId(), type))
                 .flatMap(Collection::stream)
                 .collect(Collectors.toList());
-    }
-
-    @Override
-    public LineageDTO dataLineage(Long id) {
-        // Get asset info
-        DaAssetDO daAsset = this.getById(id);
-        if (!StringUtils.equals("1", daAsset.getType())) {
-            throw new ServiceException("da.error.asset.type.wrong", "Asset type error");
-        }
-        Long datasourceId = daAsset.getDatasourceId();
-        // Get datasource connection info
-        DaDatasourceDO datasource = iDaDatasourceService.getById(datasourceId);
-        if (datasource == null) {
-            throw new ServiceException("da.error.datasource.notfound", "Datasource info does not exist");
-        }
-        DbQueryProperty dbProperty = new DbQueryProperty(datasource.getDatasourceType(), datasource.getIp(), datasource.getPort(), datasource.getDatasourceConfig());
-        DbDialect dbDialect = DialectFactory.getDialect(DbType.getDbType(dbProperty.getDbType()));
-        String tableName = dbDialect.getTableName(dbProperty,daAsset.getTableName());
-
-        LineageDTO lineageDTO = lineageDataService.lineage(dbProperty.trainToHostPort(), tableName);
-        // Query the latest status of the current task based on task
-        if (lineageDTO.getTasks() != null && lineageDTO.getTasks().size() > 0) {
-            List<Long> ipList = lineageDTO.getTasks().stream().map(TaskNode::getTaskId).collect(Collectors.toList());
-            Map<Long, TaskNode> taskNodeMap = lineageDTO.getTasks()
-                    .stream()
-                    .collect(Collectors.toMap(k -> k.getTaskId(), v -> v));
-            dppEtlTaskInstanceService.getLastTaskInstance(ipList).forEach(taskInstance -> {
-                TaskNode taskNode = taskNodeMap.get(taskInstance.getTaskId());
-                if (taskNode != null) {
-                    taskNode.setTaskStatus(taskInstance.getStatus());
-                    taskNode.setTaskTime(taskInstance.getStartTime());
-                }
-            });
-        }
-        return lineageDTO;
     }
 
     @Override

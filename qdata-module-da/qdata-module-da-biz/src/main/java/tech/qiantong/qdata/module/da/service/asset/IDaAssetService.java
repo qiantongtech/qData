@@ -36,7 +36,6 @@ import tech.qiantong.qdata.module.da.controller.admin.asset.vo.DaAssetSaveReqVO;
 import tech.qiantong.qdata.module.da.controller.admin.assetColumn.vo.DaAssetColumnRelRuleVO;
 import tech.qiantong.qdata.module.da.controller.admin.assetColumn.vo.DaAssetColumnSaveReqVO;
 import tech.qiantong.qdata.module.da.dal.dataobject.asset.DaAssetDO;
-import tech.qiantong.qdata.neo4j.dto.LineageDTO;
 
 import java.util.Collection;
 import java.util.List;
@@ -171,14 +170,6 @@ public interface IDaAssetService extends IService<DaAssetDO> {
     List<DaAssetColumnRelRuleVO> listRelRule(Long id, String type);
 
     List<DaAssetColumnRelRuleVO> listRelRule(Long datasourceId, String tableName, String type);
-
-    /**
-     * Query data lineage by asset id
-     *
-     * @param id
-     * @return
-     */
-    LineageDTO dataLineage(Long id);
 
     List<DaAssetDO> getDaAssetListAll(DaAssetPageReqVO daAsset, String number);
 

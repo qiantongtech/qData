@@ -82,7 +82,6 @@ import tech.qiantong.qdata.module.dpp.service.instance.IDppTaskInstanceStatServi
 import tech.qiantong.qdata.module.dpp.utils.TaskConverter;
 import tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig;
 import tech.qiantong.qdata.mybatis.core.util.MyBatisUtils;
-import tech.qiantong.qdata.neo4j.repository.TaskRepository;
 import tech.qiantong.qdata.redis.service.IRedisService;
 
 import javax.annotation.Resource;
@@ -160,8 +159,6 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
     private IAttProjectApi attProjectApi;
     @Resource
     private IAttTaskCatApiService iAttTaskCatApiService;
-    @Resource
-    private TaskRepository taskRepository;
     @Resource
     private IRedisService redisService;
 

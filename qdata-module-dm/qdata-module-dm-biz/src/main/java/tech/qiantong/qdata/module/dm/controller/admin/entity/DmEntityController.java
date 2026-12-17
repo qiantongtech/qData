@@ -46,8 +46,6 @@ import tech.qiantong.qdata.module.dm.controller.admin.category.vo.DmCategoryTree
 import tech.qiantong.qdata.module.dm.controller.admin.entity.vo.*;
 import tech.qiantong.qdata.module.dm.dal.dataobject.entity.DmEntityDO;
 import tech.qiantong.qdata.module.dm.service.entity.IDmEntityService;
-import tech.qiantong.qdata.neo4j.dto.ConceptModelGraphDTO;
-import tech.qiantong.qdata.neo4j.service.ConceptModelGraphService;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
@@ -68,9 +66,6 @@ import java.util.List;
 public class DmEntityController extends BaseController {
     @Resource
     private IDmEntityService dmEntityService;
-
-    @Resource
-    private ConceptModelGraphService conceptModelGraphService;
 
     @Operation(summary = "查询实体列表")
     @PreAuthorize("@ss.hasPermi('dm:entity:list')")
@@ -162,19 +157,6 @@ public class DmEntityController extends BaseController {
     public CommonResult<Boolean> updateStatus(@PathVariable Long id, @PathVariable String status) {
         return CommonResult.toAjax(dmEntityService.updateEntityStatus(id, status));
     }
-
-    /**
-     * 概念模型图谱入口：空请求加载首屏，筛选条件确定节点集合，拖动时回传上一批 cursor。
-     * 节点分页和集合内关系查询交由专用 Neo4j 服务处理，响应沿用概念模型 JSON 结构。
-     */
-    @Operation(summary = "查询概念模型实体关系图")
-    @PreAuthorize("@ss.hasPermi('dm:entity:list')")
-    @PostMapping("/conceptModel/graph")
-    public CommonResult<ConceptModelGraphDTO> conceptModelGraph(
-            @RequestBody(required = false) DmEntityConceptModelGraphReqVO req) {
-        return CommonResult.success(conceptModelGraphService.query(req));
-    }
-
 
     @Operation(summary = "查询业务实体目录树")
     @PreAuthorize("@ss.hasPermi('dm:entity:list')")

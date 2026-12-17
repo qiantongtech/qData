@@ -22,25 +22,30 @@
  * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
  */
 
-package tech.qiantong.qdata.neo4j.config;
+package tech.qiantong.qdata.ai.server.config;
 
-import lombok.Data;
-import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.stereotype.Component;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
+
+import javax.sql.DataSource;
 
 /**
- * <P>
- * 用途:
- * </p>
+ * JDBC transaction manager used by every {@code @Transactional} method.
  *
- * @author: FXB
- * @create: 2025-08-27 18:55
- **/
-@Data
-@Component
-@ConfigurationProperties(prefix = "spring.data.neo4j")
-public class Neo4jProperties {
-    String uri;
-    String username;
-    String password;
+ * <p>Declared explicitly so the services keep a plain {@link DataSourceTransactionManager}
+ * named {@code transactionManager} instead of the Spring Boot auto-configured
+ * {@code JdbcTransactionManager}, whose commit-time exception translation differs.</p>
+ */
+@Configuration
+@EnableTransactionManagement
+public class TransactionManagerConfig {
+
+    @Bean("transactionManager")
+    @Primary
+    public DataSourceTransactionManager transactionManager(DataSource dataSource) {
+        return new DataSourceTransactionManager(dataSource);
+    }
 }

@@ -22,44 +22,30 @@
  * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
  */
 
-package tech.qiantong.qdata.neo4j.config;
+package tech.qiantong.qdata.server.config;
 
-import org.neo4j.driver.Driver;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
-import org.springframework.data.neo4j.core.transaction.Neo4jTransactionManager;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 import javax.sql.DataSource;
 
 /**
- * <P>
- * 用途:
- * </p>
+ * JDBC transaction manager used by every {@code @Transactional} method.
  *
- * @author: FXB
- * @create: 2025-09-09 16:03
- **/
+ * <p>Declared explicitly so the services keep a plain {@link DataSourceTransactionManager}
+ * named {@code transactionManager} instead of the Spring Boot auto-configured
+ * {@code JdbcTransactionManager}, whose commit-time exception translation differs.</p>
+ */
 @Configuration
 @EnableTransactionManagement
-public class MultiTxManagerConfig {
+public class TransactionManagerConfig {
 
     @Bean("transactionManager")
     @Primary
-    public DataSourceTransactionManager jdbcTransactionManager(DataSource ds) {
-        return new DataSourceTransactionManager(ds);
-    }
-
-    /**
-     * Neo4j 事务管理器
-     *
-     * @param dbProvider
-     * @return
-     */
-    @Bean("neo4jTransactionManager")
-    public Neo4jTransactionManager neo4jTransactionManager(Driver dbProvider) {
-        return new Neo4jTransactionManager(dbProvider);
+    public DataSourceTransactionManager transactionManager(DataSource dataSource) {
+        return new DataSourceTransactionManager(dataSource);
     }
 }

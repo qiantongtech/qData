@@ -1065,7 +1065,7 @@ async function handleBatchStatus(targetStatus) {
     await proxy.$modal.confirm(
       `确认${action}选中的 ${rows.length} 条业务实体吗？`
     );
-    // 串行调用：每次状态变更都会触发 Neo4j 概念模型同步，并发会导致 Neo4j 死锁
+    // 逐条串行调用，保持与单条上下线一致的处理顺序
     for (const row of rows) {
       await updateEntityStatus(row.id, targetStatus ? "1" : "0");
     }

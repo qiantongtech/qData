@@ -38,6 +38,11 @@ qdata:
 server:
   # HTTP port of the server, default is 8083
   port: 8087
+  error:
+    # Keep the servlet container's own HTML error page. Spring Boot's whitelabel page used
+    # to be switched off implicitly by a jar that shipped with the removed Neo4j module.
+    whitelabel:
+      enabled: false
   servlet:
     # Application access path
     context-path: /

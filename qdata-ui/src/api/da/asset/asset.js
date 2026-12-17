@@ -137,14 +137,6 @@ export function uploadFile(query) {
     });
 }
 
-// Data lineage
-export function dataLineage(id) {
-    return request({
-        url: '/da/asset/dataLineage/' + id,
-        method: 'get',
-    });
-}
-
 // Get tree structure
 export function getTreeData(query) {
     return request({

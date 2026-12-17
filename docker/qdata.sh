@@ -266,7 +266,7 @@ check_docker() {
     # Reject unsupported rootless engines and unsafe remote bind-mount contexts.
     security_options=$(docker info --format '{{json .SecurityOptions}}' 2>/dev/null || printf '')
     case "$security_options" in
-        *rootless*) fail "当前使用 Rootless Docker，但 qData 的 DM8、Neo4j 等服务需要 privileged 能力，请改用普通 Docker Engine。" 2 ;;
+        *rootless*) fail "当前使用 Rootless Docker，但 qData 的 DM8 等服务需要 privileged 能力，请改用普通 Docker Engine。" 2 ;;
     esac
 
     context=$(docker context show 2>/dev/null || printf 'unknown')
@@ -349,7 +349,7 @@ require_files() {
 
 # Verify that all artifacts required by the selected mode and database exist.
 check_package() {
-    require_files neo4j/conf/neo4j.conf dolphinscheduler/sql/dolphinscheduler_dump.sql \
+    require_files dolphinscheduler/sql/dolphinscheduler_dump.sql \
         seatunnel/config/log4j2.properties seatunnel/config/jvm_client_options \
         seatunnel/config/hazelcast-client.yaml seatunnel/config/seatunnel-env.sh
 
@@ -702,6 +702,16 @@ wait_web() {
     return 0
 }
 
+# Remove containers of services that earlier releases deployed but qData no longer
+# uses (Neo4j), so an upgraded installation does not keep them running.
+remove_legacy_services() {
+    for container in $(docker ps -aq --filter "label=com.docker.compose.project=$PROJECT_NAME" \
+        --filter "label=com.docker.compose.service=neo4j" 2>/dev/null); do
+        log "正在移除旧版本遗留的 Neo4j 容器..."
+        docker rm -f "$container" >/dev/null 2>&1 || warn "无法移除旧版本遗留的 Neo4j 容器：${container}，请手动删除。"
+    done
+}
+
 # Run all preflight checks, initialize databases, and start the requested stack.
 start_qdata() {
     # Complete all non-mutating validation before creating containers.
@@ -715,6 +725,7 @@ start_qdata() {
     check_ports
     check_network_subnet
     prepare_images
+    remove_legacy_services
 
     # Initialize the selected primary database first.
     log "正在初始化数据库..."

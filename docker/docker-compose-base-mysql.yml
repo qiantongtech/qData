@@ -87,26 +87,3 @@ services:
       start_period: 1200s # Allow failures during the first 20 minutes
     networks:
       - qdatanet
-
-  neo4j:
-    privileged: true
-    image: ${HUB}/neo4j:4.4.40
-    profiles: [ "all", "light", "local", "neo4j" ]
-    restart: always
-    ports:
-      - "7474:7474"
-      - "7687:7687"
-    environment:
-      - NEO4J_AUTH=neo4j/InC3tmU4bijT4vkl
-    volumes:
-      - ./neo4j/data:/data
-      - ./neo4j/logs:/logs
-      - ./neo4j/conf:/conf:ro
-    healthcheck:
-      test: [ "CMD", "cypher-shell", "-u", "neo4j", "-p", "InC3tmU4bijT4vkl", "RETURN 1;" ]
-      interval: 20s      # Check every 20 seconds
-      timeout: 5s        # Fail after 5 seconds
-      retries: 10        # Mark unhealthy after 10 consecutive failures
-      start_period: 1200s # Allow failures during the first 20 minutes
-    networks:
-      - qdatanet

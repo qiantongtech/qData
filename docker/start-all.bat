@@ -63,6 +63,9 @@ REM Pull all images required by the full deployment profile.
 call :pull_images
 if errorlevel 1 goto :failed
 
+REM Remove the Neo4j container left by earlier releases; qData no longer uses it.
+for /f "usebackq delims=" %%I in (`docker ps -aq --filter "label=com.docker.compose.project=%QDATA_PROJECT%" --filter "label=com.docker.compose.service=neo4j" 2^>nul`) do docker rm -f "%%I" >nul 2>&1
+
 REM Initialize the selected database schema and wait for database readiness.
 echo [信息] 正在初始化数据库...
 docker compose --env-file "%QDATA_ENV%" -p "%QDATA_PROJECT%" -f "%QDATA_COMPOSE%" --profile schema up -d --wait --wait-timeout 1200
@@ -165,7 +168,7 @@ for %%F in (
     %QDATA_DEMO_FILES%
     nginx\dist\index.html nginx\nginx.conf nginx\sites\qdata.conf
     qdata-server\application-prod.yml qdata-service-quality\application-prod.yml qdata-service-ai\application-prod.yml
-    neo4j\conf\neo4j.conf dolphinscheduler\sql\dolphinscheduler_dump.sql
+    dolphinscheduler\sql\dolphinscheduler_dump.sql
     seatunnel\config\log4j2.properties seatunnel\config\jvm_client_options
     seatunnel\config\hazelcast-client.yaml seatunnel\config\seatunnel-env.sh
 ) do (

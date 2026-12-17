@@ -46,10 +46,6 @@
             <artifactId>qdata-common</artifactId>
             <version>${qdata.version}</version>
         </dependency>
-        <dependency>
-            <groupId>tech.qiantong</groupId>
-            <artifactId>qdata-neo4j</artifactId>
-        </dependency>
     </dependencies>
 
 </project>

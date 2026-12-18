@@ -163,7 +163,7 @@ ds:
   http_projectCode: 134799536571008
   http_quality_projectCode: 147372832245312
   # DolphinScheduler project code for metadata collection tasks
-  http_mc_projectCode: 173198624561952
+  http_mc_projectCode: 173091707675808
   token: b07f0e57c4818043a57ba05a28da291a
   resource_url: /dolphinscheduler/
 

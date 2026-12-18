@@ -73,7 +73,9 @@ services:
       dolphinscheduler-postgresql:
         condition: service_healthy
     networks:
-      - qdatanet
+      qdatanet:
+        # Standalone and worker share this address across mutually exclusive profiles.
+        ipv4_address: 172.28.0.44
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
@@ -190,6 +192,8 @@ services:
       - ./seatunnel/config/seatunnel-env.sh:/opt/soft/seatunnel/config/seatunnel-env.sh:ro
       - ./dolphinscheduler/logs:/opt/dolphinscheduler/logs
     networks:
-      - qdatanet
+      qdatanet:
+        # Use this address only when the standalone service is stopped.
+        ipv4_address: 172.28.0.44
     extra_hosts:
       - "host.docker.internal:host-gateway"

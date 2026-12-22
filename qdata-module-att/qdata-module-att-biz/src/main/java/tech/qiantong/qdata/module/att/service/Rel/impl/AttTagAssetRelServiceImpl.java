@@ -46,14 +46,17 @@ import tech.qiantong.qdata.module.att.controller.admin.tagAssetRel.vo.AttTagAsse
 import tech.qiantong.qdata.module.att.dal.dataobject.Rel.AttTagAssetRelDO;
 import tech.qiantong.qdata.module.att.dal.dataobject.Tag.AttTagDO;
 import tech.qiantong.qdata.module.att.dal.mapper.Rel.AttTagAssetRelMapper;
+import tech.qiantong.qdata.module.att.dal.mapper.Tag.AttTagMapper;
 import tech.qiantong.qdata.module.att.service.Rel.IAttTagAssetRelService;
 import tech.qiantong.qdata.module.att.service.Tag.IAttTagService;
 
 import javax.annotation.Resource;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -73,6 +76,9 @@ public class AttTagAssetRelServiceImpl  extends ServiceImpl<AttTagAssetRelMapper
     @Resource
     private IAttTagService attTagService;
 
+    @Resource
+    private AttTagMapper attTagMapper;
+
     @Override
     public PageResult<AttTagAssetRelDO> getAttTagAssetRelPage(AttTagAssetRelPageReqVO pageReqVO) {
         return attTagAssetRelMapper.selectPage(pageReqVO);
@@ -81,21 +87,18 @@ public class AttTagAssetRelServiceImpl  extends ServiceImpl<AttTagAssetRelMapper
     @Override
     public Long createAttTagAssetRel(AttTagAssetRelSaveReqVO createReqVO) {
 
+        Set<String> affectedTagIds = attTagAssetRelMapper.selectList("asset_id", createReqVO.getAssetId())
+                .stream().map(AttTagAssetRelDO::getTagId).collect(Collectors.toSet());
         attTagAssetRelMapper.delete("asset_id", createReqVO.getAssetId());
-        List<String> tagIds = createReqVO.getTagIds();
-        // Add relation table, update tag asset count
+        Set<String> tagIds = new LinkedHashSet<>(createReqVO.getTagIds());
         for (String tagId : tagIds) {
             AttTagAssetRelDO relDo = new AttTagAssetRelDO();
             relDo.setAssetId(createReqVO.getAssetId());
             relDo.setTagId(tagId);
             attTagAssetRelMapper.insert(relDo);
-            Long l = attTagAssetRelMapper.selectCount("tag_id", tagId);
-            AttTagDO attTagDO = new AttTagDO();
-            attTagDO.setId(Convert.toLong(tagId));
-            attTagDO.setAeestCount(l);
-            AttTagSaveReqVO bean = BeanUtils.toBean(attTagDO, AttTagSaveReqVO.class);
-            attTagService.updateAttTag(bean);
         }
+        affectedTagIds.addAll(tagIds);
+        affectedTagIds.forEach(attTagMapper::refreshAssetCount);
         return 1L;
     }
 

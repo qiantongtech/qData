@@ -32,17 +32,17 @@ export default {
     extensionLabel: '公告',
     extensionContent: '<span class="guide-tip-announcement-brand">qData 开源版</span> <span class="guide-tip-announcement-dict-tag">v2.0.0</span> 正式发布！重构<span class="guide-tip-announcement-keyword">数据同步与作业调度</span>，完善数仓建模、指标管理和质量治理，新增<span class="guide-tip-announcement-keyword">主数据管理与数据集市</span>。',
     type: 'danger',
-    version: '2.0.0'
+    version: '2.0.1'
   },
   attAuditRule: {
     title: '稽查规则 —— 是保障数据质量的核心手段，基于 <u>标准数据元</u> 的定义（如字段类型、值域等）制定具体的检查逻辑，用于评估数据的质量表现。',
-    content: `这些规则配置后，可被绑定到 <u>数据质量任务</u> 中，通过定时调度执行，自动扫描并识别数据异常，形成质量报告，支撑数据问题的发现与治理闭环。 <a href="${QDATA_COMMUNITY_URL}/qData/user/basic-management/rule-management/audit-rules.html" target="_blank">查看帮助文档</a>`,
+    content: `这些规则配置后，可被绑定到 <u>数据质量任务</u> 中，通过定时调度执行，自动扫描并识别数据异常，形成质量报告，支撑数据问题的发现与治理闭环。 <a href="${QDATA_COMMUNITY_URL}/qData/user/basic-management/audit-rules.html" target="_blank">查看帮助文档</a>`,
     type: 'remind',
     version: '1.0'
   },
   attCleanRule: {
     title: '清洗规则 —— 用于定义数据加工过程中的标准化处理逻辑，确保数据在集成过程中实现格式统一、值域规范、逻辑合理。',
-    content: `您可基于 <u>标准数据元</u> 的定义创建清洗规则，并在 <u>数据集成任务</u> 中调用，对源端数据进行自动化清洗，保障进入中台的数据质量。 <a href="${QDATA_COMMUNITY_URL}/qData/user/basic-management/rule-management/cleaning-rules.html" target="_blank">查看帮助文档</a>`,
+    content: `您可基于 <u>标准数据元</u> 的定义创建清洗规则，并在 <u>数据集成任务</u> 中调用，对源端数据进行自动化清洗，保障进入中台的数据质量。 <a href="${QDATA_COMMUNITY_URL}/qData/user/basic-management/cleaning-rules.html" target="_blank">查看帮助文档</a>`,
     type: 'remind',
     version: '1.0'
   },
@@ -78,7 +78,7 @@ export default {
   },
   dpModel: {
     title: '逻辑模型 — 可视化设计与规范化的数据建模',
-    content: `支持在业务层构建标准化的数据表结构，可从数据库导入或手动设计模型，并关联 <u>标准数据元</u> 实现字段级统一规范。支持一键物化为物理表，打通模型设计与数据落地的全流程。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-modeling/logical-model/create-model.html" target="_blank">查看帮助文档</a>`,
+    content: `支持在业务层构建标准化的数据表结构，可从数据库导入或手动设计模型，并关联 <u>标准数据元</u> 实现字段级统一规范。支持一键物化为物理表，打通模型设计与数据落地的全流程。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-modeling/logical-model/" target="_blank">查看帮助文档</a>`,
     type: 'remind',
     version: '1.0'
   },
@@ -90,7 +90,7 @@ export default {
   },
   daDatasource: {
     title: '数据连接 — 统一管理多源异构数据接入',
-    content: `用于配置和管理平台所需的数据源连接，支持关系型数据库、大数据平台、消息队列、文件服务及对象存储等多种类型。作为<u>数据采集</u>、<u>元数据同步</u>和<u>任务执行</u>的基础，保障<u>资产地图</u>等模块的数据可发现与可访问。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-assets/data-connections.html" target="_blank">查看帮助文档</a>`,
+    content: `用于配置和管理平台所需的数据源连接，支持关系型数据库、大数据平台、消息队列、文件服务及对象存储等多种类型。作为<u>数据采集</u>、<u>元数据同步</u>和<u>任务执行</u>的基础，保障<u>资产地图</u>等模块的数据可发现与可访问。 <a href="${QDATA_COMMUNITY_URL}/qData/user/basic-management/data-connections.html" target="_blank">查看帮助文档</a>`,
     type: 'remind',
     version: '1.0'
   },
@@ -108,13 +108,13 @@ export default {
   },
   executeSqlQuery: {
     title: '数据查询 — 自助式多源数据探索与分析',
-    content: `提供可视化SQL查询界面，支持对关系型数据库和大数据平台的便捷访问。集成目录导航、语法补全与结果导出功能，帮助用户快速获取数据，满足分析验证、问题排查等场景需求，提升数据使用效率。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-assets/data-query.html" target="_blank">查看帮助文档</a>`,
+    content: `提供可视化SQL查询界面，支持对关系型数据库和大数据平台的便捷访问。集成目录导航、语法补全与结果导出功能，帮助用户快速获取数据，满足分析验证、问题排查等场景需求，提升数据使用效率。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-development/data-query.html" target="_blank">查看帮助文档</a>`,
     type: 'remind',
     version: '1.0'
   },
   dataQualityTasks: {
     title: '数据质量任务 — 多维度数据质量监控与评估',
-    content: `通过配置质量评测任务，对指定数据表执行完整性、准确性等多维度规则检查，生成质量报告并追踪问题数据。支持灵活调度与历史回溯，帮助用户及时发现数据异常，支撑数据治理闭环管理。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-assets/data-quality/quality-tasks.html" target="_blank">查看帮助文档</a>`,
+    content: `通过配置质量评测任务，对指定数据表执行完整性、准确性等多维度规则检查，生成质量报告并追踪问题数据。支持灵活调度与历史回溯，帮助用户及时发现数据异常，支撑数据治理闭环管理。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-governance/data-quality/quality-tasks.html" target="_blank">查看帮助文档</a>`,
     type: 'remind',
     version: '1.0'
   },
@@ -126,13 +126,13 @@ export default {
   },
   dppEtlTask: {
     title: '数据集成任务 — 多源数据同步与转换的统一通道',
-    content: `通过图形化方式配置ETL流程，支持关系型数据库、大数据平台、Kafka、HDFS等多源数据的接入与写出。提供丰富的转换组件，支持离线批处理与Flink实时流处理，实现数据清洗、转换与入湖入仓的一体化调度。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-development/integration-tasks.html" target="_blank">查看帮助文档</a>`,
+    content: `通过图形化方式配置ETL流程，支持关系型数据库、大数据平台、Kafka、HDFS等多源数据的接入与写出。提供丰富的转换组件，支持离线批处理与Flink实时流处理，实现数据清洗、转换与入湖入仓的一体化调度。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-development/integration-tasks/" target="_blank">查看帮助文档</a>`,
     type: 'remind',
     version: '1.0'
   },
   dpptaskerddv: {
     title: '数据开发任务 — 实时与离线数据处理的统一编排',
-    content: `支持基于Flink的实时流处理和Spark SQL的离线批处理，提供SQL开发、调试与调度执行能力。覆盖数据同步、计算加工与入湖入仓等场景，实现对多源数据的灵活处理与高效编排。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-development/development-tasks.html" target="_blank">查看帮助文档</a>`,
+    content: `支持基于Flink的实时流处理和Spark SQL的离线批处理，提供SQL开发、调试与调度执行能力。覆盖数据同步、计算加工与入湖入仓等场景，实现对多源数据的灵活处理与高效编排。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-development/development-tasks/" target="_blank">查看帮助文档</a>`,
     type: 'remind',
     version: '1.0'
   },
@@ -144,19 +144,19 @@ export default {
   },
   attTaskCat: {
     title: '任务类目 — 数据研发任务的分类管理体系',
-    content: `通过树形类目结构对数据集成等研发任务进行分类管理，支持多级目录配置与任务绑定。便于按业务或部门进行任务归类、快速筛选与统一维护，提升任务管理的条理性和协作效率。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-development/project-basic/integration-task-category.html" target="_blank">查看帮助文档</a>`,
+    content: `通过树形类目结构对数据集成等研发任务进行分类管理，支持多级目录配置与任务绑定。便于按业务或部门进行任务归类、快速筛选与统一维护，提升任务管理的条理性和协作效率。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-development/project-basic/task-category-management.html" target="_blank">查看帮助文档</a>`,
     type: 'remind',
     version: '1.0'
   },
   AttDataDevCat: {
     title: '数据开发目录 — 数据开发任务的树状分类管理',
-    content: `通过多层级目录结构对实时和离线数据开发任务进行分类组织，支持灵活创建与绑定类目。便于按业务场景或项目维度管理任务，实现快速查找与高效维护。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-development/project-basic/development-task-category.html" target="_blank">查看帮助文档</a>`,
+    content: `通过多层级目录结构对实时和离线数据开发任务进行分类组织，支持灵活创建与绑定类目。便于按业务场景或项目维度管理任务，实现快速查找与高效维护。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-development/project-basic/task-category-management.html" target="_blank">查看帮助文档</a>`,
     type: 'remind',
     version: '1.0'
   },
   AttProjectUserRel: {
     title: '成员与角色管理 — 项目协作的权限基础',
-    content: `通过成员管理和角色管理模块，实现项目内人员的添加、角色分配与细粒度权限控制。支持按职责定义角色并绑定权限，确保团队在安全隔离的环境下高效协作。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-development/project-basic/member-role/" target="_blank">查看帮助文档</a>`,
+    content: `通过成员管理和角色管理模块，实现项目内人员的添加、角色分配与细粒度权限控制。支持按职责定义角色并绑定权限，确保团队在安全隔离的环境下高效协作。 <a href="${QDATA_COMMUNITY_URL}/qData/user/data-development/project-basic/member-role.html" target="_blank">查看帮助文档</a>`,
     type: 'remind',
     version: '1.0'
   },

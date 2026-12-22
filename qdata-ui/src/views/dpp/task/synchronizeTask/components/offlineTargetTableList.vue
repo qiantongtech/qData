@@ -27,16 +27,6 @@
     <qt-wrap :columns="qtColumns" :table-ref="tableRef" :config="wrapConfig">
       <template #actions-data>
         <template v-if="!readonly">
-          <!-- 批量勾选: 跨分页保留, 「全选」作用于当前筛选/搜索结果(自动适配行不可勾选) -->
-          <el-checkbox
-            class="batch-check-all"
-            :model-value="checkState.all"
-            :indeterminate="checkState.some"
-            :disabled="!selectableFilteredRows.length"
-            @change="toggleAllFiltered"
-          >
-            {{ filterActive ? "全选筛选结果" : "全选" }}
-          </el-checkbox>
           <el-button
             type="primary"
             plain
@@ -418,7 +408,7 @@
  *        saveBatch(entries) 批量保存: { 来源表名: 覆盖项 }, 一次写回避免同帧互相覆盖
  *        reset(names) 恢复自动识别: 清除指定表的覆盖项
  */
-import { computed, reactive, ref, watch } from "vue";
+import { cloneVNode, computed, reactive, ref, watch } from "vue";
 import { RefreshLeft, Search, Setting } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import { STARROCKS_TABLE_MODEL_OPTIONS } from "@/views/dpp/task/realtimeIntegration/model.js";
@@ -511,27 +501,24 @@ const batchModelOptions = computed(() => [
   ...modelOptions.value,
 ]);
 
-// 筛选与搜索后的展示行, 交给 QtTable 前端分页
-const filteredRows = computed(() => {
+// 先按表名搜索，状态选项和分页列表共用搜索结果
+const searchedRows = computed(() => {
   const keyword = tableSearch.value.trim().toLowerCase();
-  return props.rows.filter((row) => {
-    if (
-      filterStatus.value !== "all" &&
-      row.status !== statusTextOf(filterStatus.value)
-    ) {
-      return false;
-    }
-    if (!keyword) return true;
-    return `${row.sourceTable} ${row.targetTable}`
-      .toLowerCase()
-      .includes(keyword);
-  });
+  if (!keyword) return props.rows;
+  return props.rows.filter((row) =>
+    `${row.sourceTable} ${row.targetTable}`.toLowerCase().includes(keyword)
+  );
 });
 
-// 各状态表数, 供顶部进度条与状态筛选下拉展示
+const filteredRows = computed(() => {
+  if (filterStatus.value === "all") return searchedRows.value;
+  const status = statusTextOf(filterStatus.value);
+  return searchedRows.value.filter((row) => row.status === status);
+});
+
 const statusCounts = computed(() => {
-  const counts = { all: props.rows.length, auto: 0, manual: 0, pending: 0 };
-  for (const row of props.rows) {
+  const counts = { all: searchedRows.value.length, auto: 0, manual: 0, pending: 0 };
+  for (const row of searchedRows.value) {
     if (row.status === "自动适配") counts.auto += 1;
     else if (row.status === "已指定") counts.manual += 1;
     else if (row.status === "待处理") counts.pending += 1;
@@ -540,15 +527,13 @@ const statusCounts = computed(() => {
 });
 // 工具栏计数文案: 与输入配置表清单一致, 用一行 qt-hint 汇总
 const tableCountText = computed(() => {
-  const { all, pending } = statusCounts.value;
-  const parts = [`共 ${all} 张表`];
-  if (pending) parts.push(`待处理 ${pending} 张`);
+  const parts = [`共 ${filteredRows.value.length} 张表`];
+  if (filterStatus.value === "all" && statusCounts.value.pending) {
+    parts.push(`待处理 ${statusCounts.value.pending} 张`);
+  }
   parts.push(`已选 ${selectedNames.value.length} 张`);
   return parts.join("　");
 });
-const filterActive = computed(
-  () => filterStatus.value !== "all" || Boolean(tableSearch.value.trim())
-);
 
 // 首次拿到表清单且存在待处理表时默认只看待处理; 用户手动切换筛选后不再自动改动
 // 自动筛到待处理后, 待处理清零(元数据补齐或全部处理完)时回到全部表, 避免停在空列表
@@ -556,18 +541,18 @@ let filterAutoApplied = false;
 const filterIsAuto = ref(false);
 // 目标元数据查询中的状态是临时值, 等 loading 结束后再判断
 watch(
-  [() => statusCounts.value.pending, () => props.loading],
-  ([pending, loading]) => {
+  [() => props.rows.some((row) => row.status === "待处理"), () => props.loading],
+  ([hasPending, loading]) => {
     if (loading || props.readonly || !props.rows.length) return;
     if (!filterAutoApplied) {
       filterAutoApplied = true;
-      if (pending > 0 && filterStatus.value === "all") {
+      if (hasPending && filterStatus.value === "all") {
         filterStatus.value = "pending";
         filterIsAuto.value = true;
       }
       return;
     }
-    if (filterIsAuto.value && pending === 0 && filterStatus.value === "pending") {
+    if (filterIsAuto.value && !hasPending && filterStatus.value === "pending") {
       filterStatus.value = "all";
       filterIsAuto.value = false;
     }
@@ -624,6 +609,21 @@ function statusTextOf(value) {
 // ── QtWrap/QtTable 标准接入 ──
 const tableRef = ref(null);
 const selectedNames = ref([]);
+
+watch(
+  () => tableRef.value?.elTableRef?.columns?.find((col) => col.type === "selection"),
+  (column, _, onCleanup) => {
+    if (!column) return;
+    const renderHeader = column.renderHeader;
+    column.renderHeader = (scope) => {
+      const checkbox = renderHeader(scope);
+      return scope.store.states.data.value.some(column.selectable)
+        ? checkbox
+        : cloneVNode(checkbox, { disabled: true });
+    };
+    onCleanup(() => { column.renderHeader = renderHeader; });
+  }
+);
 
 /**
  * 构建列定义: 只读时去掉多选列
@@ -729,8 +729,9 @@ const editedNames = new Set();
 
 // 搜索/筛选变化后按新条件重新取数
 watch([tableSearch, filterStatus], () => {
+  clearSelection();
   editedNames.clear();
-  tableRef.value?.getList();
+  tableRef.value?.resetQuery();
 });
 
 // 行快照: 模型/键字段等行内编辑只原位更新对应行, 不整表重新取数, 避免列表闪烁
@@ -1031,45 +1032,6 @@ function clearSelection() {
 // 切换目标表处理策略后行状态与可选范围整体变化, 由父组件通过 @change 调用重置勾选
 defineExpose({ resetSelection: clearSelection });
 
-// 可批量处理的筛选结果: 与 selection 列的 selectable 口径一致(自动适配行不可勾选)
-const selectableFilteredRows = computed(() =>
-  props.readonly ? [] : filteredRows.value.filter((row) => row.status !== "自动适配")
-);
-
-// 「全选」复选框状态: 针对当前筛选/搜索结果
-const checkState = computed(() => {
-  const list = selectableFilteredRows.value;
-  if (!list.length || !selectedNames.value.length) return { all: false, some: false };
-  const selected = new Set(selectedNames.value);
-  let hit = 0;
-  for (const { sourceTable } of list) if (selected.has(sourceTable)) hit++;
-  return { all: hit === list.length, some: hit > 0 && hit < list.length };
-});
-
-/**
- * 全选/取消当前筛选结果, 不影响筛选结果外已勾选的表;
- * 依赖 reserveSelection + rowKey, 不在当前页的行同样记入表格选择
- * @param {boolean} value 是否勾选
- */
-function toggleAllFiltered(value) {
-  const table = tableRef.value?.elTableRef;
-  if (!table) return;
-  const names = new Set(selectableFilteredRows.value.map((row) => row.sourceTable));
-  if (value) {
-    const selected = new Set(selectedNames.value);
-    for (const row of selectableFilteredRows.value) {
-      if (!selected.has(row.sourceTable)) table.toggleRowSelection(row, true, false);
-    }
-    selectedNames.value = Array.from(new Set([...selectedNames.value, ...names]));
-    return;
-  }
-  // 表格内部按对象引用取消勾选, 需用表格自己持有的已选行对象
-  for (const row of table.getSelectionRows()) {
-    if (names.has(row.sourceTable)) table.toggleRowSelection(row, false, false);
-  }
-  selectedNames.value = selectedNames.value.filter((name) => !names.has(name));
-}
-
 function resetSelected() {
   emit("reset", [...selectedNames.value]);
   clearSelection();
@@ -1351,10 +1313,6 @@ watch(
   b {
     color: var(--el-color-primary);
   }
-}
-
-.batch-check-all {
-  margin: 0 var(--qt-space-1) 0 0;
 }
 
 // 批量弹窗: tip 绝对定位在控件下方, 留出多行提示空间并允许换行

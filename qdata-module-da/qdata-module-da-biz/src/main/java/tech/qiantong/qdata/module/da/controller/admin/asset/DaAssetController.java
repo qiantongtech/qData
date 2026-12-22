@@ -180,7 +180,7 @@ public class DaAssetController extends BaseController {
             return CommonResult.success(null);
         }
 
-        PageResult<DaAssetDO> page = daAssetService.getDaAssetPage(daAsset, "1");
+        PageResult<DaAssetDO> page = daAssetService.getDaAssetPage(daAsset, "tag");
         PageResult<DaAssetRespVO> bean = BeanUtils.toBean(page, DaAssetRespVO.class);
 
         return CommonResult.success(bean);

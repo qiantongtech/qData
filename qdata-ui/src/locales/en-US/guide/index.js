@@ -32,17 +32,17 @@ export default {
     extensionLabel: 'News',
     extensionContent: '<span class="guide-tip-announcement-brand">qData Open Source</span> <span class="guide-tip-announcement-dict-tag">v2.0.0</span> is here! It rebuilds <span class="guide-tip-announcement-keyword">data synchronization and job scheduling</span>, improves warehouse modeling, metrics, and data quality, and adds <span class="guide-tip-announcement-keyword">master data management and a data marketplace</span>.',
     type: 'danger',
-    version: '2.0.0'
+    version: '2.0.1'
   },
   attAuditRule: {
     title: 'Audit Rules — A core means to ensure data quality, based on <u>standard data element</u> definitions (such as field types, value domains, etc.) to establish specific check logic for evaluating data quality performance.',
-    content: `Once configured, these rules can be bound to <u>data quality tasks</u>, executed through scheduled scheduling to automatically scan and identify data anomalies, generating quality reports to support the discovery and governance of data issues. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/basic-management/rule-management/audit-rules.html" target="_blank">View documentation</a>`,
+    content: `Once configured, these rules can be bound to <u>data quality tasks</u>, executed through scheduled scheduling to automatically scan and identify data anomalies, generating quality reports to support the discovery and governance of data issues. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/basic-management/audit-rules.html" target="_blank">View documentation</a>`,
     type: 'remind',
     version: '1.0'
   },
   attCleanRule: {
     title: 'Clean Rules — Used to define standardized processing logic during data processing, ensuring format uniformity, value domain standards, and logical correctness during data integration.',
-    content: `You can create clean rules based on <u>standard data element</u> definitions and invoke them in <u>data integration tasks</u> to automatically clean source data, ensuring data quality entering the platform. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/basic-management/rule-management/cleaning-rules.html" target="_blank">View documentation</a>`,
+    content: `You can create clean rules based on <u>standard data element</u> definitions and invoke them in <u>data integration tasks</u> to automatically clean source data, ensuring data quality entering the platform. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/basic-management/cleaning-rules.html" target="_blank">View documentation</a>`,
     type: 'remind',
     version: '1.0'
   },
@@ -78,7 +78,7 @@ export default {
   },
   dpModel: {
     title: 'Logical Model — Visual design and standardized data modeling',
-    content: `Supports building standardized data table structures at the business layer, importing from databases or manually designing models, and associating <u>standard data elements</u> for field-level unified standards. Supports one-click materialization to physical tables, bridging model design and data implementation. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-modeling/logical-model/create-model.html" target="_blank">View documentation</a>`,
+    content: `Supports building standardized data table structures at the business layer, importing from databases or manually designing models, and associating <u>standard data elements</u> for field-level unified standards. Supports one-click materialization to physical tables, bridging model design and data implementation. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-modeling/logical-model/" target="_blank">View documentation</a>`,
     type: 'remind',
     version: '1.0'
   },
@@ -90,7 +90,7 @@ export default {
   },
   daDatasource: {
     title: 'Data Connection — Unified management of multi-source heterogeneous data access',
-    content: `Configures and manages data source connections required by the platform, supporting relational databases, big data platforms, message queues, file services, and object storage. As the foundation for <u>data collection</u>, <u>metadata synchronization</u>, and <u>task execution</u>, it ensures data discoverability and accessibility for modules like <u>asset map</u>. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-assets/data-connections.html" target="_blank">View documentation</a>`,
+    content: `Configures and manages data source connections required by the platform, supporting relational databases, big data platforms, message queues, file services, and object storage. As the foundation for <u>data collection</u>, <u>metadata synchronization</u>, and <u>task execution</u>, it ensures data discoverability and accessibility for modules like <u>asset map</u>. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/basic-management/data-connections.html" target="_blank">View documentation</a>`,
     type: 'remind',
     version: '1.0'
   },
@@ -108,13 +108,13 @@ export default {
   },
   executeSqlQuery: {
     title: 'Data Query — Self-service multi-source data exploration and analysis',
-    content: `Provides a visual SQL query interface with convenient access to relational databases and big data platforms. Integrates directory navigation, syntax completion, and result export to help users quickly obtain data for analysis, verification, and troubleshooting scenarios. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-assets/data-query.html" target="_blank">View documentation</a>`,
+    content: `Provides a visual SQL query interface with convenient access to relational databases and big data platforms. Integrates directory navigation, syntax completion, and result export to help users quickly obtain data for analysis, verification, and troubleshooting scenarios. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-development/data-query.html" target="_blank">View documentation</a>`,
     type: 'remind',
     version: '1.0'
   },
   dataQualityTasks: {
     title: 'Data Quality Task — Multi-dimensional data quality monitoring and evaluation',
-    content: `Configure quality evaluation tasks to perform multi-dimensional rule checks (completeness, accuracy, etc.) on specified data tables, generating quality reports and tracking problematic data. Supports flexible scheduling and historical review. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-assets/data-quality/quality-tasks.html" target="_blank">View documentation</a>`,
+    content: `Configure quality evaluation tasks to perform multi-dimensional rule checks (completeness, accuracy, etc.) on specified data tables, generating quality reports and tracking problematic data. Supports flexible scheduling and historical review. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-governance/data-quality/quality-tasks.html" target="_blank">View documentation</a>`,
     type: 'remind',
     version: '1.0'
   },
@@ -126,13 +126,13 @@ export default {
   },
   dppEtlTask: {
     title: 'Data Integration Task — Unified channel for multi-source data synchronization and transformation',
-    content: `Configure ETL processes graphically, supporting relational databases, big data platforms, Kafka, HDFS, and other multi-source data input and output. Provides rich transformation components, supporting offline batch processing and Flink real-time stream processing. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-development/integration-tasks.html" target="_blank">View documentation</a>`,
+    content: `Configure ETL processes graphically, supporting relational databases, big data platforms, Kafka, HDFS, and other multi-source data input and output. Provides rich transformation components, supporting offline batch processing and Flink real-time stream processing. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-development/integration-tasks/" target="_blank">View documentation</a>`,
     type: 'remind',
     version: '1.0'
   },
   dpptaskerddv: {
     title: 'Data Development Task — Unified orchestration for real-time and offline data processing',
-    content: `Supports Flink-based real-time stream processing and Spark SQL offline batch processing, providing SQL development, debugging, and scheduled execution capabilities. Covers data synchronization, computational processing, and data lake/warehouse loading scenarios. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-development/development-tasks.html" target="_blank">View documentation</a>`,
+    content: `Supports Flink-based real-time stream processing and Spark SQL offline batch processing, providing SQL development, debugging, and scheduled execution capabilities. Covers data synchronization, computational processing, and data lake/warehouse loading scenarios. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-development/development-tasks/" target="_blank">View documentation</a>`,
     type: 'remind',
     version: '1.0'
   },
@@ -144,19 +144,19 @@ export default {
   },
   attTaskCat: {
     title: 'Task Category — Classification management system for data development tasks',
-    content: `Classifies and manages data integration and other development tasks through a tree category structure, supporting multi-level directory configuration and task binding. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-development/project-basic/integration-task-category.html" target="_blank">View documentation</a>`,
+    content: `Classifies and manages data integration and other development tasks through a tree category structure, supporting multi-level directory configuration and task binding. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-development/project-basic/task-category-management.html" target="_blank">View documentation</a>`,
     type: 'remind',
     version: '1.0'
   },
   AttDataDevCat: {
     title: 'Data Development Catalog — Tree-structured classification management for data development tasks',
-    content: `Organizes real-time and offline data development tasks through multi-level directory structures, supporting flexible category creation and binding. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-development/project-basic/development-task-category.html" target="_blank">View documentation</a>`,
+    content: `Organizes real-time and offline data development tasks through multi-level directory structures, supporting flexible category creation and binding. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-development/project-basic/task-category-management.html" target="_blank">View documentation</a>`,
     type: 'remind',
     version: '1.0'
   },
   AttProjectUserRel: {
     title: 'Member & Role Management — Permission foundation for project collaboration',
-    content: `Through member management and role management modules, implement personnel addition, role assignment, and fine-grained permission control within projects. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-development/project-basic/member-role/" target="_blank">View documentation</a>`,
+    content: `Through member management and role management modules, implement personnel addition, role assignment, and fine-grained permission control within projects. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-development/project-basic/member-role.html" target="_blank">View documentation</a>`,
     type: 'remind',
     version: '1.0'
   },
@@ -180,13 +180,13 @@ export default {
   },
   structured: {
     title: 'Collection Task — Auto-discovery, unified management',
-    content: `Configure collection tasks to obtain metadata (databases, tables, fields) from specified data sources, parsed, transformed, and stored according to platform standards. <a href="${QDATA_COMMUNITY_URL}/qData/user/data-governance/metadata-management/collect-tasks.html" target="_blank">View documentation</a>`,
+    content: `Configure collection tasks to obtain metadata (databases, tables, fields) from specified data sources, parsed, transformed, and stored according to platform standards. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-governance/metadata-management/collect-tasks.html" target="_blank">View documentation</a>`,
     type: 'remind',
     version: '1.0'
   },
   unreleasedTable: {
     title: 'Latest Metadata — Core unit maintenance carrier for database-level assets',
-    content: `Manages table structure information and business descriptions, maintaining table domain, publishing status, and collected table-level metadata. <a href="${QDATA_COMMUNITY_URL}/qData/user/data-governance/metadata-management/latest-metadata.html" target="_blank">View documentation</a>`,
+    content: `Manages table structure information and business descriptions, maintaining table domain, publishing status, and collected table-level metadata. <a href="${QDATA_COMMUNITY_URL}/en/qData/user/data-governance/metadata-management/latest-metadata.html" target="_blank">View documentation</a>`,
     type: 'remind',
     version: '1.0'
   }

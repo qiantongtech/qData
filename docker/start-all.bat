@@ -39,7 +39,7 @@ REM ============================================================================
 REM Initialize the command environment and resolve all relative paths from this file.
 setlocal EnableExtensions DisableDelayedExpansion
 chcp 65001 >nul
-cd /d "%~dp0"
+cd /d "%~dp0" || goto :failed
 set "QDATA_LAUNCHER=%~f0"
 
 REM Define the deployment profile, project identity, and environment file.
@@ -68,7 +68,7 @@ for /f "usebackq delims=" %%I in (`docker ps -aq --filter "label=com.docker.comp
 
 REM Initialize the selected database schema and wait for database readiness.
 echo [信息] 正在初始化数据库...
-docker compose --env-file "%QDATA_ENV%" -p "%QDATA_PROJECT%" -f "%QDATA_COMPOSE%" --profile schema up -d --wait --wait-timeout 1200
+call :compose_up schema 1200
 if errorlevel 1 (
 echo [错误] 数据库初始化失败。
     goto :failed
@@ -76,7 +76,7 @@ echo [错误] 数据库初始化失败。
 
 REM Start the complete qData application and scheduler stack.
 echo [信息] 正在启动 qData 完整模式...
-docker compose --env-file "%QDATA_ENV%" -p "%QDATA_PROJECT%" -f "%QDATA_COMPOSE%" --profile "%QDATA_MODE%" up -d --wait --wait-timeout 1800
+call :compose_up "%QDATA_MODE%" 1800
 if errorlevel 1 (
 echo [错误] qData 完整模式启动失败。
     goto :failed
@@ -163,15 +163,11 @@ if /i "%QDATA_DB_TYPE%"=="dm8" (
 )
 set "QDATA_DEMO_FILES="
 if defined QDATA_DEMO_ARGS set "QDATA_DEMO_FILES=demo\doris\fe.conf demo\doris\mysql-with-password.sh demo\doris\init-demo.sh demo\doris\init.sql demo\mysql\init\init.sql demo\oracle\seed.sql demo\dm8\init-qdata.sql demo\dm8\entrypoint.sh demo\dm8\entrypoint-arm64.sh"
-for %%F in (
-    %QDATA_COMPOSE% %QDATA_DB_FILES%
-    %QDATA_DEMO_FILES%
-    nginx\dist\index.html nginx\nginx.conf nginx\sites\qdata.conf
-    qdata-server\application-prod.yml qdata-service-quality\application-prod.yml qdata-service-ai\application-prod.yml
-    dolphinscheduler\sql\dolphinscheduler_dump.sql dolphinscheduler\jvm_args_env.sh
-    seatunnel\config\log4j2.properties seatunnel\config\jvm_client_options
-    seatunnel\config\hazelcast-client.yaml seatunnel\config\seatunnel-env.sh
-) do (
+set "QDATA_REQUIRED_FILES=qdata-ui\nginx.conf qdata-ui\sites\qdata.conf"
+set "QDATA_REQUIRED_FILES=%QDATA_REQUIRED_FILES% qdata-server\application-prod.yml qdata-service-quality\application-prod.yml qdata-service-ai\application-prod.yml"
+set "QDATA_REQUIRED_FILES=%QDATA_REQUIRED_FILES% dolphinscheduler\sql\dolphinscheduler_dump.sql dolphinscheduler\jvm_args_env.sh"
+set "QDATA_REQUIRED_FILES=%QDATA_REQUIRED_FILES% seatunnel\config\log4j2.properties seatunnel\config\jvm_client_options seatunnel\config\hazelcast-client.yaml seatunnel\config\seatunnel-env.sh"
+for %%F in (%QDATA_COMPOSE% %QDATA_DB_FILES% %QDATA_DEMO_FILES% %QDATA_REQUIRED_FILES%) do (
     if not exist "%%F" (
         echo [错误] 部署包不完整：缺少 %%F。
         exit /b 1
@@ -281,10 +277,17 @@ set /a QDATA_PULL_ATTEMPT+=1
 timeout /t 5 /nobreak >nul
 goto :pull_retry
 
+REM Resume a Compose startup after a temporarily unhealthy dependency recovers.
+:compose_up
+set "QDATA_START_PROFILE=%~1"
+set "QDATA_WAIT_SECONDS=%~2"
+powershell -NoProfile -Command "$code = (Get-Content -LiteralPath $env:QDATA_LAUNCHER -Raw -Encoding UTF8) -split '(?m)^:(?:compose_up_script|port_check_script)\r?$', 3; & ([scriptblock]::Create($code[1]))"
+exit /b %errorlevel%
+
 REM Start the demo profile and run the shared Doris initialization inside the BE container.
 :start_demo
 echo [信息] 正在启动演示数据库...
-docker compose --env-file "%QDATA_ENV%" -p "%QDATA_PROJECT%" -f "%QDATA_COMPOSE%" --profile demo up -d --wait --wait-timeout 1200
+call :compose_up demo 1200
 if errorlevel 1 (
     echo [错误] 演示数据库启动失败。
     exit /b 1
@@ -308,6 +311,51 @@ echo.
 pause
 exit /b %QDATA_EXIT_CODE%
 
+:compose_up_script
+# Keep Compose's dependency checks. A detached container can become healthy after Compose returns.
+$compose = @('compose', '--ansi', 'never', '--progress', 'plain',
+    '--env-file', $env:QDATA_ENV, '-p', $env:QDATA_PROJECT,
+    '-f', $env:QDATA_COMPOSE, '--profile', $env:QDATA_START_PROFILE)
+$timeout = [int]$env:QDATA_WAIT_SECONDS
+$clock = [Diagnostics.Stopwatch]::StartNew()
+$waitingFor = $null
+
+while ($clock.Elapsed.TotalSeconds -lt $timeout) {
+    if ($waitingFor) {
+        $state = docker container inspect --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' $waitingFor
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        if ($state -match '^(exited|dead)\b') {
+            Write-Host ('[错误] 容器 {0} 已退出，状态为 {1}。' -f $waitingFor, $state.Trim())
+            exit 1
+        }
+        if ($state -ne 'running healthy') {
+            $sleepMilliseconds = [Math]::Min(5000, [Math]::Max(0, ($timeout - $clock.Elapsed.TotalSeconds) * 1000))
+            Start-Sleep -Milliseconds ([int]$sleepMilliseconds)
+            continue
+        }
+        Write-Host ('[信息] 容器 {0} 已通过健康检查，继续启动。' -f $waitingFor)
+    }
+
+    $remainingSeconds = [int][Math]::Ceiling($timeout - $clock.Elapsed.TotalSeconds)
+    if ($remainingSeconds -le 0) { break }
+    $waitingFor = $null
+    docker @compose up -d --wait --wait-timeout $remainingSeconds 2>&1 | ForEach-Object {
+        $line = $_.ToString()
+        if ($line -match '\bcontainer ([a-zA-Z0-9][a-zA-Z0-9_.-]*) is unhealthy\b') {
+            $waitingFor = $Matches[1]
+        }
+        Write-Host $line
+    }
+    $composeExitCode = $LASTEXITCODE
+    if ($composeExitCode -eq 0 -or !$waitingFor) { exit $composeExitCode }
+
+    Write-Host ('[信息] 容器 {0} 暂未通过健康检查，等待恢复后继续启动。' -f $waitingFor)
+}
+
+Write-Host ('[错误] 等待 {0} 模式就绪已超过 {1} 秒。' -f $env:QDATA_START_PROFILE, $timeout)
+docker @compose ps -a
+exit 1
+
 :port_check_script
 # Resolve the profile once and validate its published TCP ports.
 $ErrorActionPreference = 'Stop'
@@ -328,7 +376,7 @@ foreach ($service in $config.services.PSObject.Properties) {
             throw ('端口 {0} 同时分配给 {1} 和 {2}。' -f $port, $ports[$port], $service.Name)
         }
         $ports[$port] = $service.Name
-        if ($service.Name -eq 'nginx' -and $webPort -eq '-') { $webPort = $port }
+        if ($service.Name -eq 'qdata-ui' -and $webPort -eq '-') { $webPort = $port }
         if ($service.Name -in @('dolphinscheduler-api', 'dolphinscheduler-standalone-server') -and $mapping.target -eq 12345) {
             $schedulerPort = $port
         }

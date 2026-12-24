@@ -13,6 +13,11 @@
     "eslint:lint": "eslint src",
     "eslint:fix": "eslint src --fix"
   },
+  "docker": {
+    "registry": "crpi-kf13onfj0v8f6jax.cn-shanghai.personal.cr.aliyuncs.com/qiantongkeji",
+    "image": "qdata-ui-ce",
+    "platforms": "linux/amd64,linux/arm64"
+  },
   "repository": {
     "type": "git",
     "url": "https://gitee.com/qiantongtech/qData.git"

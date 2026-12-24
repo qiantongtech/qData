@@ -138,7 +138,7 @@
                     style="padding-left: 14px"
                     type="primary"
                     icon="View"
-                    @click="handleFilePreview(scope.row.fileUrl)"
+                    @click="handleFilePreview(scope.row.fileUrl, scope.row.fileName)"
                     :disabled="!scope.row.fileUrl"
                   >{{ td('dp.document.previewBtn') }}</el-button>
                   <el-button

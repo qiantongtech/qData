@@ -22,33 +22,52 @@
  * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
  */
 
-export default function handleFilePreview(fileUrl) {
-    const rpUrl = import.meta.env.VITE_RP_VIEW_URL;
-    const baseUrl = import.meta.env.VITE_APP_BASE_API;
-    const appUrl = window.location.origin;
+import { createVNode, render } from 'vue';
 
-    const fullUrl = `${appUrl}${baseUrl}${fileUrl.trim()}`;
-    console.log(fullUrl);
-    // Get screen size
-    const screenWidth = window.screen.width;
-    const screenHeight = window.screen.height;
-    // Set the window size to a fraction of the screen size, e.g. 60%
-    const width = screenWidth * 0.7;
-    const height = screenHeight * 0.7;
-    // Calculate the position of the upper left corner when the window is centered
-    const left = (screenWidth - width) / 2;
-    const top = (screenHeight - height) / 2;
-    // Open new window and center
-    const newWindow = window.open(rpUrl + "/onlinePreview?url=" + encodeURIComponent(base64Encode(fullUrl)), "", `scrollbars=yes, width=${width}, height=${height}, top=${top}, left=${left}`);
-    if (window.focus) {
-        newWindow.focus();
-    }
+// App context of the main app, so the preview can use Element Plus, i18n, etc.
+let appContext = null;
+
+/** Registers the main app's context. Called once from main.js. */
+export function installFilePreview(app) {
+    appContext = app._context;
 }
 
-const base64Encode = (str) => {
-    return btoa(
-        encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, function (match, p1) {
-            return String.fromCharCode("0x" + p1);
-        })
-    );
-};
+/** Turns a backend file path (e.g. /profile/upload/a.pdf) into a URL the browser can fetch. */
+export function resolveFileUrl(fileUrl) {
+    const path = String(fileUrl || '').trim();
+    if (!path || /^(https?:|blob:|data:)/i.test(path)) return path;
+    const baseUrl = import.meta.env.VITE_APP_BASE_API || '';
+    if (baseUrl && path.startsWith(baseUrl + '/')) return path;
+    return `${baseUrl}${path.startsWith('/') ? '' : '/'}${path}`;
+}
+
+/**
+ * Opens the in-browser file preview.
+ * @param {Object} options
+ * @param {string} [options.url]  File URL (already resolved).
+ * @param {Blob}   [options.blob] File content, when the caller already downloaded it.
+ * @param {string} [options.fileName] Name used for type detection and download.
+ */
+export async function openFilePreview({ url = '', blob = null, fileName = '' } = {}) {
+    if (!url && !blob) return;
+    // Loaded on first use so the viewer and its renderers stay out of the main bundle.
+    const { default: QtFilePreview } = await import('@/components/QtFilePreview/index.vue');
+    const container = document.createElement('div');
+    const vnode = createVNode(QtFilePreview, {
+        url,
+        blob,
+        fileName,
+        onClosed: () => render(null, container)
+    });
+    vnode.appContext = appContext;
+    render(vnode, container);
+}
+
+/**
+ * Previews a file stored by the backend.
+ * @param {string} fileUrl  Path returned by the backend, e.g. /profile/upload/2025/01/01/a.pdf
+ * @param {string} [fileName] Optional display name; defaults to the last path segment.
+ */
+export default function handleFilePreview(fileUrl, fileName) {
+    openFilePreview({ url: resolveFileUrl(fileUrl), fileName });
+}

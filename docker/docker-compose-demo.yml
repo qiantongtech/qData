@@ -49,6 +49,7 @@ services:
       - -c
       - |
         sysctl -w vm.max_map_count=2000000
+        install -D -m 755 /opt/qdata/doris/init-demo.sh /docker-entrypoint-initdb.d/qdata-demo.sh
         exec bash /usr/local/bin/entry_point.sh
     privileged: true
     profiles: [ "demo" , "doris" ]

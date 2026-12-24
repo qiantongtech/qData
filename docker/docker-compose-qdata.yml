@@ -23,6 +23,26 @@
 version: "3.8"
 
 services:
+  # qData frontend service
+  qdata-ui:
+    image: ${HUB}/qdata-ui-ce:${TAG}
+    restart: always
+    profiles: [ "all", "light" ]
+    env_file: .env
+    ports:
+      - '${EXPOSE_NGINX_PORT:-80}:${NGINX_PORT:-80}'
+    depends_on:
+      qdata-api:
+        condition: service_started
+      qdata-service-ai:
+        condition: service_started
+    networks:
+      - qdatanet
+    volumes:
+      - ./qdata-ui/logs:/var/log/nginx
+      - ./qdata-ui/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./qdata-ui/sites/:/etc/nginx/http_vhost/:ro
+
   # qData backend service
   qdata-api:
     image: ${HUB}/qdata-server-ce:${TAG}
@@ -31,6 +51,10 @@ services:
     env_file: .env
     environment:
       - TZ=Asia/Shanghai
+      # Override the heap sizes set in the Java entrypoints of the images.
+      # SerialGC returns idle heap to the OS; ActiveProcessorCount keeps JVM/library
+      # thread pools from sizing to every host CPU; MALLOC_ARENA_MAX caps glibc arenas.
+      - _JAVA_OPTIONS=-Xms128m -Xmx512m -XX:+UseSerialGC -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=30 -XX:ActiveProcessorCount=4
 #    ports:
 #      - "8080:8080"
     volumes:
@@ -38,6 +62,14 @@ services:
       - ./qdata-server/logs:/usr/app/jar/logs
       - ./qdata-server/upload:/usr/app/jar/upload
       - ./qdata-server/application-prod.yml:/usr/app/jar/application-prod.yml
+    healthcheck:
+      # Healthy once Spring Boot opens its HTTP port, which happens only after the
+      # application context has fully started; a TCP probe avoids request logging.
+      test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080" ]
+      interval: 5s
+      timeout: 5s
+      retries: 120
+      start_period: 300s
     depends_on:
       redis:
         condition: service_healthy
@@ -54,6 +86,7 @@ services:
     env_file: .env
     environment:
       - TZ=Asia/Shanghai
+      - _JAVA_OPTIONS=-Xms128m -Xmx512m -XX:+UseSerialGC -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=30 -XX:ActiveProcessorCount=4
 #    ports:
 #      - "8083:8083"
     volumes:
@@ -61,6 +94,14 @@ services:
       - ./qdata-service-quality/logs:/usr/app/jar/logs
       - ./qdata-service-quality/job-log:/usr/app/jar/job-log
       - ./qdata-service-quality/application-prod.yml:/usr/app/jar/application-prod.yml
+    healthcheck:
+      # Healthy once Spring Boot opens its HTTP port, which happens only after the
+      # application context has fully started; a TCP probe avoids request logging.
+      test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8083" ]
+      interval: 5s
+      timeout: 5s
+      retries: 120
+      start_period: 300s
     depends_on:
       redis:
         condition: service_healthy
@@ -78,12 +119,21 @@ services:
     env_file: .env
     environment:
       - TZ=Asia/Shanghai
+      - _JAVA_OPTIONS=-Xms128m -Xmx512m -XX:+UseSerialGC -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=30 -XX:ActiveProcessorCount=4
     #    ports:
     #      - "8087:8087"
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./qdata-service-ai/logs:/usr/app/jar/logs
       - ./qdata-service-ai/application-prod.yml:/usr/app/jar/application-prod.yml
+    healthcheck:
+      # Healthy once Spring Boot opens its HTTP port, which happens only after the
+      # application context has fully started; a TCP probe avoids request logging.
+      test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8087" ]
+      interval: 5s
+      timeout: 5s
+      retries: 120
+      start_period: 300s
     depends_on:
       redis:
         condition: service_healthy

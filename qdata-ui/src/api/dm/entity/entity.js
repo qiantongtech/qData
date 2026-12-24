@@ -107,12 +107,3 @@ export function getCatTree(params) {
     params
   })
 }
-
-// 查询概念模型实体关系图
-export function getConceptModelGraph(data) {
-  return request({
-    url: '/dm/entity/conceptModel/graph',
-    method: 'post',
-    data: data
-  })
-}

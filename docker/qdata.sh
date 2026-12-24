@@ -266,7 +266,7 @@ check_docker() {
     # Reject unsupported rootless engines and unsafe remote bind-mount contexts.
     security_options=$(docker info --format '{{json .SecurityOptions}}' 2>/dev/null || printf '')
     case "$security_options" in
-        *rootless*) fail "当前使用 Rootless Docker，但 qData 的 DM8、Neo4j 等服务需要 privileged 能力，请改用普通 Docker Engine。" 2 ;;
+        *rootless*) fail "当前使用 Rootless Docker，但 qData 的 DM8 等服务需要 privileged 能力，请改用普通 Docker Engine。" 2 ;;
     esac
 
     context=$(docker context show 2>/dev/null || printf 'unknown')
@@ -337,6 +337,7 @@ prepare_files() {
     normalize_entrypoint "$SCRIPT_DIR/database/dm8/entrypoint-arm64.sh"
     normalize_entrypoint "$SCRIPT_DIR/demo/dm8/entrypoint.sh"
     normalize_entrypoint "$SCRIPT_DIR/demo/dm8/entrypoint-arm64.sh"
+    normalize_entrypoint "$SCRIPT_DIR/demo/doris/mysql-with-password.sh"
 }
 
 # Fail with a package-integrity error when a required file is missing.
@@ -348,14 +349,14 @@ require_files() {
 
 # Verify that all artifacts required by the selected mode and database exist.
 check_package() {
-    require_files neo4j/conf/neo4j.conf dolphinscheduler/sql/dolphinscheduler_dump.sql \
+    require_files dolphinscheduler/sql/dolphinscheduler_dump.sql dolphinscheduler/jvm_args_env.sh \
         seatunnel/config/log4j2.properties seatunnel/config/jvm_client_options \
         seatunnel/config/hazelcast-client.yaml seatunnel/config/seatunnel-env.sh
 
     if [ "$MODE" = local ]; then
         require_files seatunnel/config/dev-log-proxy.conf
     else
-        require_files nginx/dist/index.html nginx/nginx.conf nginx/sites/qdata.conf \
+        require_files qdata-ui/nginx.conf qdata-ui/sites/qdata.conf \
             qdata-server/application-prod.yml qdata-service-quality/application-prod.yml \
             qdata-service-ai/application-prod.yml
     fi
@@ -403,7 +404,7 @@ check_resources() {
         message="Docker可用资源不足：当前 ${cpu}CPU/${memory_gb}GB，$MODE 模式最低建议 ${min_cpu}CPU/${min_memory}GB。"
         [ "$FORCE" -eq 1 ] && warn "$message" || fail "$message 可使用 --force 自行承担风险。" 2
     else
-        log "资源检查通过：${cpu}CPU/${memory_gb}GB"
+        log "资源检查通过，Docker当前可用 ${cpu}CPU/${memory_gb}GB，$MODE 模式最低建议 ${min_cpu}CPU/${min_memory}GB。"
     fi
 
     # Disk space is advisory because Docker storage may reside on another filesystem.
@@ -467,7 +468,7 @@ check_ports() {
         port=${binding%|*}
         port=${port#*|}
         case "$service" in
-            nginx) [ -n "$WEB_PORT" ] || WEB_PORT=$port ;;
+            qdata-ui) [ -n "$WEB_PORT" ] || WEB_PORT=$port ;;
             dolphinscheduler-api|dolphinscheduler-standalone-server) [ "$target" != 12345 ] || SCHEDULER_PORT=$port ;;
         esac
 
@@ -552,6 +553,36 @@ check_offline_images() {
     log "离线镜像检查通过"
 }
 
+# Keep Compose's animated progress visible and return diagnostics on failure.
+pull_with_progress() (
+    pull_log=$(mktemp "${TMPDIR:-/tmp}/qdata-pull.XXXXXX") || exit 1
+    trap 'rm -f "$pull_log"' 0
+    pull_tty=
+    if [ -t 2 ]; then
+        pull_tty=$(tty 2>/dev/null || true)
+    fi
+
+    # POSIX sh reports tee's exit status, so send Compose's status separately.
+    pull_status=$(
+        exec 3>&1
+        if [ -n "$pull_tty" ]; then
+            {
+                COMPOSE_ANSI=auto COMPOSE_STATUS_STDOUT=1 \
+                    compose_base --profile "$1" --progress tty pull >"$pull_tty"
+                printf '%s' "$?" >&3
+            } 2>&1 | tee "$pull_log" >&2
+        else
+            {
+                COMPOSE_ANSI=never compose_base --profile "$1" --progress plain pull 2>&1
+                printf '%s' "$?" >&3
+            } | tee "$pull_log" >&2
+        fi
+    )
+    [ "$pull_status" = 0 ] && exit 0
+    tail -n 25 "$pull_log"
+    exit 1
+)
+
 # Pull one profile with bounded retries and actionable registry error handling.
 pull_profile() {
     profile=$1
@@ -559,12 +590,7 @@ pull_profile() {
     # Retry transient registry failures up to three times with incremental delays.
     while [ "$attempt" -le 3 ]; do
         log "正在拉取 $profile 模式镜像（第 $attempt/3 次）..."
-        if [ "$profile" = demo ]; then
-            output=$(compose_demo pull 2>&1)
-        else
-            output=$(compose_mode pull 2>&1)
-        fi
-        if [ $? -eq 0 ]; then
+        if output=$(pull_with_progress "$profile"); then
             log "$profile 模式镜像准备完成"
             return 0
         fi
@@ -676,6 +702,16 @@ wait_web() {
     return 0
 }
 
+# Remove containers of services that earlier releases deployed but qData no longer
+# uses (Neo4j), so an upgraded installation does not keep them running.
+remove_legacy_services() {
+    for container in $(docker ps -aq --filter "label=com.docker.compose.project=$PROJECT_NAME" \
+        --filter "label=com.docker.compose.service=neo4j" 2>/dev/null); do
+        log "正在移除旧版本遗留的 Neo4j 容器..."
+        docker rm -f "$container" >/dev/null 2>&1 || warn "无法移除旧版本遗留的 Neo4j 容器：${container}，请手动删除。"
+    done
+}
+
 # Run all preflight checks, initialize databases, and start the requested stack.
 start_qdata() {
     # Complete all non-mutating validation before creating containers.
@@ -689,6 +725,7 @@ start_qdata() {
     check_ports
     check_network_subnet
     prepare_images
+    remove_legacy_services
 
     # Initialize the selected primary database first.
     log "正在初始化数据库..."
@@ -821,6 +858,7 @@ uninstall_qdata() {
 
     # Delete generated logs and data while retaining scripts and configuration files.
     for runtime_path in \
+        "$SCRIPT_DIR/qdata-ui/logs" \
         "$SCRIPT_DIR/nginx/logs" \
         "$SCRIPT_DIR/qdata-server/logs" \
         "$SCRIPT_DIR/qdata-server/upload" \

@@ -60,7 +60,6 @@ import tech.qiantong.qdata.module.da.controller.admin.assetColumn.vo.DaAssetColu
 import tech.qiantong.qdata.module.da.convert.asset.DaAssetConvert;
 import tech.qiantong.qdata.module.da.dal.dataobject.asset.DaAssetDO;
 import tech.qiantong.qdata.module.da.service.asset.IDaAssetService;
-import tech.qiantong.qdata.neo4j.dto.LineageDTO;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
@@ -181,7 +180,7 @@ public class DaAssetController extends BaseController {
             return CommonResult.success(null);
         }
 
-        PageResult<DaAssetDO> page = daAssetService.getDaAssetPage(daAsset, "1");
+        PageResult<DaAssetDO> page = daAssetService.getDaAssetPage(daAsset, "tag");
         PageResult<DaAssetRespVO> bean = BeanUtils.toBean(page, DaAssetRespVO.class);
 
         return CommonResult.success(bean);
@@ -376,11 +375,6 @@ public class DaAssetController extends BaseController {
         return CommonResult.success(vos);
     }
 
-
-    @GetMapping("/dataLineage/{id}")
-    public CommonResult<LineageDTO> dataLineage(@PathVariable Long id) {
-        return CommonResult.success(daAssetService.dataLineage(id));
-    }
 
     @Operation(summary = "获取树类目数据（多个数据组合而来）")
     @GetMapping("/getTreeData")

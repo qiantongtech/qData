@@ -242,6 +242,12 @@ export default {
     thinking: '思考中……',
     copySuccess: '复制成功!'
   },
+  filePreview: {
+    loading: '正在加载文件…',
+    retry: '重试',
+    loadFailed: '文件加载失败：{reason}',
+    notFound: '文件不存在或已被删除'
+  },
   sqlEditorConsole: {
     fetchLatestData: '获取最新数据',
     checkJob: '检查作业',

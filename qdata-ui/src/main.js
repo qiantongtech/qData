@@ -109,6 +109,7 @@ import QtFormItem from '@/components/QtFormItem/index.vue';
 import QtTagGroup from '@/components/QtTagGroup/index.vue';
 import QtSelect from '@/components/QtSelect/index.vue';
 import QtSteps from '@/components/QtSteps/index.vue';
+import { installFilePreview } from '@/utils/filePreview.js';
 
 const app = createApp(App)
 
@@ -179,6 +180,8 @@ const setupAll = async () => {
     // Support large, default, small
     size: Cookies.get('size') || 'default'
   })
+
+  installFilePreview(app)
 
   app.mount('#app')
 }

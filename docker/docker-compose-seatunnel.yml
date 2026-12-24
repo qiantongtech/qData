@@ -27,7 +27,9 @@ services:
     restart: unless-stopped
     profiles: [ "light" ]
     environment:
-      - JAVA_OPTS=-Xmx64g -Doracle.jdbc.timezoneAsRegion=false -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai
+      # Light mode runs master and worker in one JVM on a desktop-sized host: a 4g heap
+      # cap (instead of 64g) keeps G1 regions and young gen small while idle.
+      - JAVA_OPTS=-Xms256m -Xmx4g -Doracle.jdbc.timezoneAsRegion=false -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai
       - TZ=Asia/Shanghai
       - ST_DOCKER_MEMBER_LIST=seatunnel_master:5801
     entrypoint: >

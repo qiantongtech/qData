@@ -1,17 +1,22 @@
 {
   "name": "qData",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "qData Open-Source Data Platform",
   "author": "Bingfeng",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build:prod": "vite build",
-    "build:stage": "vite build --mode staging",
+    "build:prod": "node --max-old-space-size=8192 node_modules/vite/bin/vite.js build",
+    "build:stage": "node --max-old-space-size=8192 node_modules/vite/bin/vite.js build --mode staging",
     "preview": "vite preview",
     "eslint:lint": "eslint src",
     "eslint:fix": "eslint src --fix"
+  },
+  "docker": {
+    "registry": "crpi-kf13onfj0v8f6jax.cn-shanghai.personal.cr.aliyuncs.com/qiantongkeji",
+    "image": "qdata-ui-ce",
+    "platforms": "linux/amd64,linux/arm64"
   },
   "repository": {
     "type": "git",
@@ -31,6 +36,8 @@
     "@codemirror/view": "^6.36.4",
     "@element-plus/icons-vue": "2.3.1",
     "@microsoft/fetch-event-source": "^2.0.1",
+    "@open-file-viewer/core": "^1.0.0",
+    "@open-file-viewer/vue": "^1.0.0",
     "@types/sortablejs": "^1.15.8",
     "@vue-office/docx": "^1.6.3",
     "@vue-office/excel": "^1.7.14",
@@ -62,6 +69,7 @@
     "monaco-editor": "^0.52.2",
     "monaco-editor-webpack-plugin": "^7.1.0",
     "nprogress": "0.2.0",
+    "pdfjs-dist": "^4.10.38",
     "pinia": "2.1.7",
     "qrcode": "^1.5.4",
     "rollup-plugin-visualizer": "^5.12.0",

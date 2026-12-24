@@ -48,11 +48,6 @@ spring:
         max-active: 8
         # Maximum blocking wait time for the connection pool (use a negative value for no limit)
         max-wait: -1ms
-  data:
-    neo4j:
-      uri: bolt://127.0.0.1:7687
-      username: neo4j
-      password: password
   datasource:
     druid:
       stat-view-servlet:

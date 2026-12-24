@@ -82,7 +82,6 @@ import tech.qiantong.qdata.module.dpp.service.instance.IDppTaskInstanceStatServi
 import tech.qiantong.qdata.module.dpp.utils.TaskConverter;
 import tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig;
 import tech.qiantong.qdata.mybatis.core.util.MyBatisUtils;
-import tech.qiantong.qdata.neo4j.repository.TaskRepository;
 import tech.qiantong.qdata.redis.service.IRedisService;
 
 import javax.annotation.Resource;
@@ -161,8 +160,6 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
     @Resource
     private IAttTaskCatApiService iAttTaskCatApiService;
     @Resource
-    private TaskRepository taskRepository;
-    @Resource
     private IRedisService redisService;
 
 
@@ -229,7 +226,8 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
 
     private void fillCurrentStatusAndDuration(DppEtlTaskRespVO vo) {
         boolean syncTask = isSyncTask(vo.getType());
-        if (syncTask && getPendingSyncStart(vo.getProjectCode(), vo.getId(), vo.getTaskInstanceId()) != null) {
+        String pending = syncTask ? getPendingSyncStart(vo.getProjectCode(), vo.getId(), vo.getTaskInstanceId()) : null;
+        if (pending != null && isStartAccepted(vo.getType(), pending)) {
             vo.setCurrentStatus("starting");
             vo.setCurrentStatusName("启动中");
             // 实例生成前，不把上次执行的日志、时间和结果展示为本次启动信息。
@@ -291,6 +289,11 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
 
     private boolean isSyncTask(String type) {
         return Arrays.asList("5", "1", "2").contains(type);
+    }
+
+    // 整库同步的防重标记在校验前写入，只有调度器确认受理后才展示启动中。
+    private boolean isStartAccepted(String type, String marker) {
+        return !"5".equals(type) || redisService.get("dpp:task:accepted:" + marker) != null;
     }
 
     private String syncStartKey(String projectCode, Long taskId) {
@@ -1228,11 +1231,18 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
         if (syncTask) {
             DppEtlTaskInstanceDO latest = latestSyncInstance(dppEtlTaskDO.getCode());
             Long latestId = latest == null ? null : latest.getId();
-            if (getPendingSyncStart(dppEtlTaskDO.getProjectCode(), id, latestId) != null) {
+            String pending = getPendingSyncStart(dppEtlTaskDO.getProjectCode(), id, latestId);
+            if (pending != null) {
+                if (!isStartAccepted(dppEtlTaskDO.getType(), pending)) {
+                    return error("尚未确认调度服务是否受理，请查看任务实例，避免重复提交");
+                }
                 return success("任务正在启动，请勿重复操作");
             }
             startMarker = (latestId == null ? 0 : latestId) + ":" + UUID.randomUUID();
             if (!redisService.setIfAbsent(startKey, startMarker, 300)) {
+                if ("5".equals(dppEtlTaskDO.getType())) {
+                    return error("已有执行请求，请勿重复提交");
+                }
                 return success("任务正在启动，请勿重复操作");
             }
         }
@@ -1267,10 +1277,17 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
             if (dsStatusRespDTO == null) {
                 return error("未收到调度服务的响应，请稍后查看任务实例，确认未启动后再重试。");
             }
-            if (startMarker != null && Boolean.FALSE.equals(dsStatusRespDTO.getSuccess())) {
+            boolean accepted = Boolean.TRUE.equals(dsStatusRespDTO.getSuccess());
+            if ("5".equals(dppEtlTaskDO.getType())) {
+                accepted = accepted && !Boolean.TRUE.equals(dsStatusRespDTO.getFailed());
+                if (accepted) {
+                    redisService.set("dpp:task:accepted:" + startMarker, "1", 300);
+                }
+            }
+            if (startMarker != null && !accepted) {
                 redisService.deleteIfValue(startKey, startMarker);
             }
-            return Boolean.TRUE.equals(dsStatusRespDTO.getSuccess())
+            return accepted
                     ? success(syncTask ? "启动请求已提交，正在启动任务" : "执行成功", dsStatusRespDTO)
                     : error(StringUtils.isNotBlank(dsStatusRespDTO.getMsg()) ? dsStatusRespDTO.getMsg() : "执行失败");
         } catch (RuntimeException e) {

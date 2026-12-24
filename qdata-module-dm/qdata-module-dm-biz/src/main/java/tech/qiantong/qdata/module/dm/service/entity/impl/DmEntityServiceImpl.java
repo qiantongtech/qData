@@ -53,8 +53,6 @@ import tech.qiantong.qdata.module.dm.service.dm.IDmThemeDomainService;
 import tech.qiantong.qdata.module.dm.service.entity.IDmEntityLogService;
 import tech.qiantong.qdata.module.dm.service.entity.IDmEntityService;
 import tech.qiantong.qdata.mybatis.core.query.MPJLambdaWrapperX;
-import tech.qiantong.qdata.neo4j.node.EntityNode;
-import tech.qiantong.qdata.neo4j.service.LineageDataService;
 
 import javax.annotation.Resource;
 import java.util.*;
@@ -78,8 +76,6 @@ public class DmEntityServiceImpl  extends ServiceImpl<DmEntityMapper,DmEntityDO>
     private DmEntityProcessRelMapper dmEntityProcessRelMapper;
     @Resource
     private DmEntityFlowEventRelMapper dmEntityFlowEventRelMapper;
-    @Resource
-    private LineageDataService lineageDataService;
     @Resource
     private IDmDataSectionService dmDataSectionService;
     @Resource
@@ -483,9 +479,6 @@ public class DmEntityServiceImpl  extends ServiceImpl<DmEntityMapper,DmEntityDO>
         logReqDTO.setOperationTime(createReqVO.getCreateTime());
         dmEntityLogService.saveVersionSnapshot(logReqDTO);
 
-        // 5. 关系库保存完成后，同步当前实体负责维护的概念模型
-        syncEntityConceptModel(entityId);
-
         return entityId;
     }
 
@@ -552,9 +545,6 @@ public class DmEntityServiceImpl  extends ServiceImpl<DmEntityMapper,DmEntityDO>
         logReqDTO.setOperatorName(updateReqVO.getUpdateBy());
         logReqDTO.setOperationTime(updateReqVO.getUpdateTime());
         dmEntityLogService.saveVersionSnapshot(logReqDTO);
-
-        // 5. 删除当前 owner 的旧图关系并按关系库最新状态重建
-        syncEntityConceptModel(entityId);
 
         return rows;
     }
@@ -880,12 +870,6 @@ public class DmEntityServiceImpl  extends ServiceImpl<DmEntityMapper,DmEntityDO>
         if (deletedIds.isEmpty()) {
             return 0;
         }
-        // 删除事件会改变所属流程的事件顺序，清理前记录需要重新同步的存活流程。
-        Set<Long> affectedFlowIds = dmEntityFlowEventRelMapper.selectByEventEntityIds(deletedIds, null)
-                .stream().map(DmEntityFlowEventRelDO::getFlowEntityId)
-                .filter(Objects::nonNull).filter(id -> !deletedIds.contains(id))
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-
         // 批量删除实体
         int rows = dmEntityMapper.deleteBatchIds(deletedIds);
         if (rows == 0) {
@@ -910,8 +894,6 @@ public class DmEntityServiceImpl  extends ServiceImpl<DmEntityMapper,DmEntityDO>
         dmEntityMapper.update(null, Wrappers.lambdaUpdate(DmEntityDO.class)
                 .in(DmEntityDO::getBeforeEntityId, deletedIds).set(DmEntityDO::getBeforeEntityId, null));
 
-        lineageDataService.deleteEntityConceptModel(deletedIds);
-        affectedFlowIds.forEach(this::syncEntityConceptModel);
         return rows;
     }
 
@@ -1031,7 +1013,6 @@ public class DmEntityServiceImpl  extends ServiceImpl<DmEntityMapper,DmEntityDO>
                                     logReqDTO.setOperatorName(operName);
                                     logReqDTO.setOperationTime(new Date());
                                     dmEntityLogService.saveVersionSnapshot(logReqDTO);
-                                    syncEntityConceptModel(dmEntityId);
                                 } else if (statusChanged) {
                                     // 仅改状态时使用稀疏更新，避免导入数据中的版本等字段覆盖主表。
                                     DmEntityDO statusUpdate = new DmEntityDO();
@@ -1041,7 +1022,6 @@ public class DmEntityServiceImpl  extends ServiceImpl<DmEntityMapper,DmEntityDO>
                                     if (dmEntityMapper.updateById(statusUpdate) <= 0) {
                                         throw new ServiceException("业务实体状态更新失败");
                                     }
-                                    syncEntityConceptModel(dmEntityId);
                                 }
                                 successNum++;
                                 successMessages.add("数据更新成功，ID为 " + dmEntityId + " 的实体记录。");
@@ -1069,7 +1049,6 @@ public class DmEntityServiceImpl  extends ServiceImpl<DmEntityMapper,DmEntityDO>
                             logReqDTO.setOperatorName(operName);
                             logReqDTO.setOperationTime(new Date());
                             dmEntityLogService.saveVersionSnapshot(logReqDTO);
-                            syncEntityConceptModel(dmEntityDO.getId());
                             successNum++;
                             successMessages.add("数据插入成功，ID为 " + dmEntityId + " 的实体记录。");
                         } else {
@@ -1147,11 +1126,7 @@ public class DmEntityServiceImpl  extends ServiceImpl<DmEntityMapper,DmEntityDO>
         updateObj.setId(id);
         updateObj.setValidFlag(validFlag);
         fillEntityUpdateAudit(updateObj, SecurityUtils.getLoginUser().getUser().getNickName());
-        boolean updated = dmEntityMapper.updateById(updateObj) > 0;
-        if (updated) {
-            syncEntityConceptModel(id);
-        }
-        return updated;
+        return dmEntityMapper.updateById(updateObj) > 0;
     }
 
     @Override
@@ -1258,88 +1233,5 @@ public class DmEntityServiceImpl  extends ServiceImpl<DmEntityMapper,DmEntityDO>
             effectiveEntity.setDescription(submittedEntity.getDescription());
         }
         return effectiveEntity;
-    }
-
-    /**
-     * 读取关系库中的最新实体及关系，维护当前实体负责的 Neo4j 概念模型。
-     *
-     * <p>继承来自 DM_ENTITY.PARENT_ENTITY_ID；关联、前序流程、流程事件分别来自对应关系表。
-     * 前序流程和流程事件 Mapper 已按 SORT_ORDER 排序，传入 Neo4j 后保留该顺序。</p>
-     */
-    private void syncEntityConceptModel(Long entityId) {
-        if (entityId == null) {
-            return;
-        }
-        DmEntityDO currentEntity = dmEntityMapper.selectById(entityId);
-        if (currentEntity == null) {
-            return;
-        }
-
-        List<Long> relatedEntityIds = dmEntityRelMapper.selectBySourceEntityId(entityId).stream()
-                .map(DmEntityRelDO::getTargetEntityId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
-        List<Long> beforeEntityIds = dmEntityProcessRelMapper.selectByEntityId(entityId).stream()
-                .map(DmEntityProcessRelDO::getBeforeEntityId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
-        List<Long> flowEventIds = dmEntityFlowEventRelMapper.selectByFlowEntityId(entityId).stream()
-                .map(DmEntityFlowEventRelDO::getEventEntityId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
-
-        Set<Long> referencedEntityIds = new LinkedHashSet<>();
-        if (currentEntity.getParentEntityId() != null) {
-            referencedEntityIds.add(currentEntity.getParentEntityId());
-        }
-        referencedEntityIds.addAll(relatedEntityIds);
-        referencedEntityIds.addAll(beforeEntityIds);
-        referencedEntityIds.addAll(flowEventIds);
-
-        Map<Long, DmEntityDO> referencedEntityMap = referencedEntityIds.isEmpty()
-                ? Collections.emptyMap()
-                : dmEntityMapper.selectBatchIds(referencedEntityIds).stream()
-                .collect(Collectors.toMap(DmEntityDO::getId, entity -> entity, (left, right) -> left));
-
-        EntityNode parentEntity = buildEntityNode(referencedEntityMap.get(currentEntity.getParentEntityId()));
-        List<EntityNode> relatedEntities = buildEntityNodes(relatedEntityIds, referencedEntityMap);
-        List<EntityNode> beforeProcesses = buildEntityNodes(beforeEntityIds, referencedEntityMap);
-        List<EntityNode> flowEvents = buildEntityNodes(flowEventIds, referencedEntityMap);
-
-        lineageDataService.saveEntityConceptModel(buildEntityNode(currentEntity), parentEntity,
-                relatedEntities, beforeProcesses, flowEvents);
-    }
-
-    /** 按关系表中的 ID 顺序转换节点，避免 selectBatchIds 返回顺序不稳定。 */
-    private List<EntityNode> buildEntityNodes(List<Long> orderedIds, Map<Long, DmEntityDO> entityMap) {
-        if (orderedIds == null || orderedIds.isEmpty()) {
-            return Collections.emptyList();
-        }
-        return orderedIds.stream()
-                .map(entityMap::get)
-                .filter(Objects::nonNull)
-                .map(this::buildEntityNode)
-                .collect(Collectors.toList());
-    }
-
-    private EntityNode buildEntityNode(DmEntityDO entity) {
-        if (entity == null) {
-            return null;
-        }
-        return EntityNode.builder()
-                .entityId(entity.getId())
-                .name(entity.getName())
-                .engName(entity.getEngName())
-                .entityType(entity.getEntityType())
-                .objType(entity.getObjType())
-                .businessType(entity.getBusinessType())
-                .dataSectionId(entity.getDataSectionId())
-                .themeDomainId(entity.getThemeDomainId())
-                .themeDomainCode(entity.getThemeDomainCode())
-                .validFlag(entity.getValidFlag())
-                .version(entity.getVersion())
-                .description(entity.getDescription())
-                .graphScope("CONCEPT_MODEL")
-                .build();
     }
 }

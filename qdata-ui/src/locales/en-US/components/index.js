@@ -209,6 +209,12 @@ export default {
     thinking: 'Thinking...',
     copySuccess: 'Copy successful!'
   },
+  filePreview: {
+    loading: 'Loading file…',
+    retry: 'Retry',
+    loadFailed: 'Failed to load the file: {reason}',
+    notFound: 'The file does not exist or has been deleted'
+  },
   sqlEditorConsole: {
     fetchLatestData: 'Fetch Latest Data',
     checkJob: 'Check Job',

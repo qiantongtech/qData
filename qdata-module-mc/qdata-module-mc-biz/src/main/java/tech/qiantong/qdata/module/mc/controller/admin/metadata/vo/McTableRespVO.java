@@ -65,6 +65,8 @@ public class McTableRespVO implements Serializable {
     @Schema(description = "版本", example = "")
     private Integer version;
 
+    private Integer finalVersion;
+
     @Excel(name = "表名称", readConverterExp = "表=英文名称")
     @Schema(description = "表名称", example = "")
     private String tableName;

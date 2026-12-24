@@ -56,7 +56,7 @@
                 <el-icon>
                     <Document />
                 </el-icon>
-                <span class="file-name" @click="handleFilePreview(file.url)">
+                <span class="file-name" @click="handleFilePreview(file.url, getFileName(file.name || file.url))">
                     {{ getFileName(file.name || file.url) }}
                 </span>
                 <span class="file-date">{{ file.uploadDate || formatDate(file.uid) }}</span>

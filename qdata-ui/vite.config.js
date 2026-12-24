@@ -57,7 +57,10 @@ export default defineConfig(({ mode, command }) => {
                 // Set path
                 '~': path.resolve(__dirname, './'),
                 // Set alias
-                '@': path.resolve(__dirname, './src')
+                '@': path.resolve(__dirname, './src'),
+                // pdf.js (file preview) has a Node-only require("@napi-rs/canvas") that never runs in the
+                // browser; without this the bundler tries to pull in its native .node binary.
+                '@napi-rs/canvas': path.resolve(__dirname, './vite/stubs/empty-module.js')
             },
             // https://cn.vitejs.dev/config/#resolve-extensions
             extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json', '.vue']

@@ -47,6 +47,9 @@ db_init() {
   # Initialization parameters based on the original requirements
   INIT_ARGS="PATH=/home/dmdba/data DB_NAME=DAMENG PORT_NUM=${PORT} PAGE_SIZE=16 CHARSET=1 LENGTH_IN_CHAR=1 CASE_SENSITIVE=${CASE_SENSITIVE:-0}"
 
+  if [ -n "${BUFFER:-}" ]; then
+    INIT_ARGS="${INIT_ARGS} BUFFER=${BUFFER}"
+  fi
   if [ -n "${SYSDBA_PWD}" ]; then
     INIT_ARGS="${INIT_ARGS} SYSDBA_PWD=${SYSDBA_PWD}"
   fi
@@ -57,6 +60,20 @@ db_init() {
   echo "[dm8] dminit ${INIT_ARGS}"
   gosu dmdba "${DM_PATH}/bin/dminit" ${INIT_ARGS}
   echo "[dm8] db init done."
+}
+
+# ---------- Apply the BUFFER size (MB) from the environment to dm.ini ----------
+# BUFFER is read when dmserver starts, so this also resizes an existing database
+# without touching its data.
+apply_buffer_config() {
+  ini=$1
+  [ -n "${BUFFER:-}" ] && [ -f "$ini" ] || return 0
+  case "$BUFFER" in
+    *[!0-9]*) echo "[dm8] WARN: BUFFER=${BUFFER} is not a number, keep dm.ini unchanged."; return 0 ;;
+  esac
+  echo "[dm8] set BUFFER/MAX_BUFFER=${BUFFER}M in ${ini}"
+  gosu dmdba sed -i -E "s/^([[:space:]]*(MAX_)?BUFFER[[:space:]]*=[[:space:]]*)[0-9]+/\\1${BUFFER}/" "$ini" \
+    || echo "[dm8] WARN: failed to update BUFFER in ${ini}."
 }
 
 # ---------- Wait for the dmserver TCP port using the legacy logic ----------
@@ -143,6 +160,8 @@ if [ -z "${DATABASE_ALREADY_EXISTS}" ]; then
 else
   echo "[dm8] db already exists, skip dminit."
 fi
+
+apply_buffer_config "${DM_DATA_DIR}/dm.ini"
 
 # Install the service (including the DmAPService brace fix from the original script)
 if [ ! -f "${DM_PATH}/bin/DmAPService" ]; then

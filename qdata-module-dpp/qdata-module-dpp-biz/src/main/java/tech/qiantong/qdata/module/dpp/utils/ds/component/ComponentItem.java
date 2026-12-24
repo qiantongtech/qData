@@ -28,8 +28,6 @@ import tech.qiantong.qdata.common.enums.TaskComponentTypeEnum;
 import tech.qiantong.qdata.common.utils.spring.SpringUtils;
 import tech.qiantong.qdata.module.dpp.utils.model.ComponentVerifyErrorData;
 import tech.qiantong.qdata.module.dpp.utils.model.DsResource;
-import tech.qiantong.qdata.neo4j.node.TableNode;
-import tech.qiantong.qdata.neo4j.service.LineageDataService.ColumnMapping;
 
 import java.util.HashMap;
 import java.util.List;
@@ -68,58 +66,6 @@ public interface ComponentItem {
 
     default Map<String, Object> parse2(String nodeCode, Integer nodeVersion, TaskComponentTypeEnum componentType, Map<String, Object> taskParams, String resourceUrl, List<DsResource> resourceList) {
         return null;
-    }
-
-    /**
-     * 根据当前组件参数补充字段级血缘映射。组件没有字段映射规则时保持空实现。
-     */
-    default void analyze(Map<String, Object> task, TableNode source, Set<String> sourceColumns,
-                         TableNode target, Set<String> targetColumns, List<ColumnMapping> mappings) {
-    }
-
-    // 按候选键顺序读取组件参数中的第一个非空字段值。
-    default String valueOf(Map<?, ?> values, String... keys) {
-        for (String key : keys) {
-            Object value = values.get(key);
-            if (value != null && !String.valueOf(value).trim().isEmpty()) {
-                return String.valueOf(value).trim();
-            }
-        }
-        return null;
-    }
-
-    /** 将字段列表按同名关系映射到目标表。 */
-    default void addSameNameMappings(Object value, TableNode source, Set<String> sourceColumns,
-                                     TableNode target, Set<String> targetColumns, List<ColumnMapping> mappings) {
-        if (!(value instanceof Collection)) {
-            return;
-        }
-        for (Object item : (Collection<?>) value) {
-            String column = item instanceof Map
-                    ? valueOf((Map<?, ?>) item, "name", "columnName", "field", "source")
-                    : String.valueOf(item);
-            addMapping(source, sourceColumns, column, target, targetColumns, column, mappings);
-        }
-    }
-
-    // 校验源字段和目标字段均存在后，再创建并添加字段映射。
-    default void addMapping(TableNode source, Set<String> sourceColumns, String sourceColumn,
-                             TableNode target, Set<String> targetColumns, String targetColumn,
-                             List<ColumnMapping> mappings) {
-        if (sourceColumn == null || targetColumn == null || sourceColumns == null || targetColumns == null
-                || !sourceColumns.contains(sourceColumn) || !targetColumns.contains(targetColumn)) {
-            return;
-        }
-        ColumnMapping mapping = new ColumnMapping();
-        mapping.setSourceTableName(source.getTableName());
-        mapping.setSourceHost(source.getDatasourceHostPort());
-        mapping.setSourceColumnName(sourceColumn);
-        mapping.setTargetTableName(target.getTableName());
-        mapping.setTargetHost(target.getDatasourceHostPort());
-        mapping.setTargetColumnName(targetColumn);
-        if (!mappings.contains(mapping)) {
-            mappings.add(mapping);
-        }
     }
 
     default Map<String, Object> mapNode(String nodeCode, Integer nodeVersion, TaskComponentTypeEnum componentType) {

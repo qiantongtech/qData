@@ -84,6 +84,13 @@
 
         <dependency>
             <groupId>tech.qiantong</groupId>
+            <artifactId>qdata-module-dp-api</artifactId>
+            <version>${qdata.version}</version>
+            <scope>compile</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>tech.qiantong</groupId>
             <artifactId>qdata-module-ds-api</artifactId>
             <version>${qdata.version}</version>
             <scope>compile</scope>

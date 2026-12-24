@@ -24,6 +24,11 @@
 
 package tech.qiantong.qdata.module.system.controller.admin.common;
 
+import org.springframework.validation.annotation.Validated;
+import tech.qiantong.qdata.common.core.domain.CommonResult;
+import tech.qiantong.qdata.module.dp.api.model.dto.DpModelColumnReqDTO;
+import tech.qiantong.qdata.module.system.domain.dto.CommonSqlParseReqDTO;
+import tech.qiantong.qdata.module.system.utils.SqlParseUtils;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
@@ -180,5 +185,15 @@ public class CommonController {
     private String resolvePath(String path, String filename) {
         String str = path + "/" + filename;
         return str.replaceAll("/+", "/");
+    }
+
+    @PostMapping("/sqlParse")
+    public CommonResult<List<DpModelColumnReqDTO>> sqlParse(@RequestBody @Validated CommonSqlParseReqDTO sqlParseReqDTO) {
+        try {
+            // 仅解析 DDL 并返回模型字段，不连接数据库执行用户 SQL。
+            return CommonResult.success(SqlParseUtils.parse(sqlParseReqDTO.getSqlText(), sqlParseReqDTO.getDbType()));
+        } catch (IllegalArgumentException exception) {
+            return CommonResult.error(400, exception.getMessage());
+        }
     }
 }

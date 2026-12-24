@@ -956,10 +956,12 @@ async function handleRun(row, key) {
   try {
     if (!(await confirmAction(action.confirm))) return;
     if (starting && !canRunImmediately(row)) return;
-    runLoading[row.id] = starting ? "starting" : true;
-    if (starting) listPolling.resume();
     const res = await action.run(row);
     if (Number(res?.code) === 200) {
+      if (starting) {
+        runLoading[row.id] = "starting";
+        listPolling.resume();
+      }
       proxy.$modal.msgSuccess(res?.msg || "操作成功");
     } else {
       proxy.$modal.msgWarning(res?.msg || "操作失败，请联系管理员");

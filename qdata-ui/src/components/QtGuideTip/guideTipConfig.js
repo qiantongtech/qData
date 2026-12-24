@@ -76,7 +76,7 @@ export const guideTipConfig = {
  */
 
 // Define document base path
-const DOCS_BASE_URL = 'https://pro-docs.qdata.tech';
+const DOCS_BASE_URL = 'https://docs.qdata.tech/qData';
 
 // 帮助中心联动使用 Markdown 源路径定位文章，避免依赖部署域名和 URL 编码。
 // 旧目录或尚无对应 Markdown 的提示不配置此项，页面上不展示无效入口。
@@ -115,7 +115,7 @@ export const guideTipConfig = {
     'index': {
         title: '<span class="tip-highlight">重要提醒：</span>本系统为演示站点，<u>每日凌晨 02:30 清除所有用户数据</u>，以保障系统整洁与稳定运行。如需体验完整功能，建议申请试用专属测试环境。',
         content: `建议先看视频再试用！60分钟完整演示 qData 专业版全流程操作，助您高效理解系统能力。 👉 观看视频 <strong><a href="https://www.bilibili.com/video/BV1RDbr6nEQU/?share_source=copy_web" target="_blank">《 qData数据中台专业版实操全流程演示（2026年8月版）》</a></strong>`,
-        type: 'danger', version: '2.0.0'
+        type: 'danger', version: '2.0.1'
         // primary
         // remind
     },
@@ -125,7 +125,7 @@ export const guideTipConfig = {
     'da/daDatasource.list': {
         title: '数据连接 <span class="tip-unbold">—— 统一管理多源异构数据接入</span>',
         content: `用于配置和管理平台所需的数据源连接，支持关系型数据库、大数据平台、消息队列、文件服务及对象存储等多种类型。作为<u>数据采集</u>、<u>元数据同步</u>和<u>任务执行</u>的基础，保障<u>资产地图</u>等模块的数据可发现与可访问。
-        <a href="${DOCS_BASE_URL}/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/1%E3%80%81%E5%9F%BA%E7%A1%80%E7%AE%A1%E7%90%86/1%E3%80%81%E6%95%B0%E6%8D%AE%E8%BF%9E%E6%8E%A5.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/basic-management/data-connections.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -133,7 +133,7 @@ export const guideTipConfig = {
     'att/attAuditRule.list': {
         title: '稽查规则 <span class="tip-unbold">—— 是保障数据质量的核心手段，基于 <u>标准数据元</u> 的定义（如字段类型、值域等）制定具体的检查逻辑，用于评估数据的质量表现。</span>',
         content: `这些规则配置后，可被绑定到 <u>数据质量任务</u> 中，通过定时调度执行，自动扫描并识别数据异常，形成质量报告，支撑数据问题的发现与治理闭环。
-        <a href="${DOCS_BASE_URL}/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/1%E3%80%81%E5%9F%BA%E7%A1%80%E7%AE%A1%E7%90%86/3%E3%80%81%E7%A8%BD%E6%9F%A5%E8%A7%84%E5%88%99.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/basic-management/audit-rules.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -141,7 +141,7 @@ export const guideTipConfig = {
     'att/attCleanRule.list': {
         title: '清洗规则 <span class="tip-unbold">—— 用于定义数据加工过程中的标准化处理逻辑，确保数据在集成过程中实现格式统一、值域规范、逻辑合理。</span>',
         content: `您可基于 <u>标准数据元</u> 的定义创建清洗规则，并在 <u>数据集成任务</u> 中调用，对源端数据进行自动化清洗，保障进入中台的数据质量。
-        <a href="${DOCS_BASE_URL}/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/1%E3%80%81%E5%9F%BA%E7%A1%80%E7%AE%A1%E7%90%86/4%E3%80%81%E6%B8%85%E6%B4%97%E8%A7%84%E5%88%99.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/basic-management/cleaning-rules.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -149,7 +149,7 @@ export const guideTipConfig = {
     'att/attProject.list': {
         title: '项目 <span class="tip-unbold">—— 是 <u>数据研发</u> 的工作空间</span>',
         content: `用于按业务线或团队隔离管理数据连接、数据资产、任务和作业等。您只能访问所属项目的内容，请根据权限在对应项目中开展数据研发工作。
-        <a href="${DOCS_BASE_URL}/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/1%E3%80%81%E5%9F%BA%E7%A1%80%E7%AE%A1%E7%90%86/5%E3%80%81%E9%A1%B9%E7%9B%AE%E7%AE%A1%E7%90%86.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/basic-management/project-management.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -176,7 +176,7 @@ export const guideTipConfig = {
     'dm/dataLayer.list': {
         title: '数仓分层 <span class="tip-unbold">—— 统一数据模型的建设层级，让不同类型的数据各归其位</span>',
         content: `数仓分层用于统一规划数据从数据接入、明细加工、汇总沉淀到业务应用的建设层级。系统预置 ODS、DIM、DWD、DWS、ADS 5 个层级，不同类型的逻辑模型会归属到对应分层。
-        <a href="${DOCS_BASE_URL}/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/2%E3%80%81%E6%95%B0%E6%8D%AE%E5%BB%BA%E6%A8%A1/1%E3%80%81%E6%95%B0%E4%BB%93%E5%88%86%E5%B1%82.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-modeling/warehouse-layering.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -185,7 +185,7 @@ export const guideTipConfig = {
     'dp/dpModel.list': {
         title: '逻辑模型 <span class="tip-unbold">—— 可视化设计与规范化的数据建模</span>',
         content: `支持在业务层构建标准化的数据表结构，可从数据库导入或手动设计模型，并关联 <u>标准数据元</u> 实现字段级统一规范。
-        <a href="${DOCS_BASE_URL}/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/2%E3%80%81%E6%95%B0%E6%8D%AE%E5%BB%BA%E6%A8%A1/5%E3%80%81%E9%80%BB%E8%BE%91%E6%A8%A1%E5%9E%8B/1%E3%80%81%E5%88%9B%E5%BB%BA%E6%A8%A1%E5%9E%8B.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-modeling/logical-model/" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -223,7 +223,7 @@ export const guideTipConfig = {
     'dp/dpDocument': {
         title: '标准登记 <span class="tip-unbold">—— 统一纳管多源数据标准</span>',
         content: `集中管理<u>国家标准</u>、<u>行业标准</u>、<u>地方标准</u>、<u>团体标准</u>等各类数据标准文件，支持上传、检索、版本控制与共享应用。通过统一归集与全生命周期管控，确保数据定义有据可依，支撑标准在建模、质量等环节的有效落地。
-        <a href="${DOCS_BASE_URL}/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/2%E3%80%81%E6%95%B0%E6%8D%AE%E5%BB%BA%E6%A8%A1/6%E3%80%81%E6%95%B0%E6%8D%AE%E6%A0%87%E5%87%86/1%E3%80%81%E6%A0%87%E5%87%86%E6%A3%80%E7%B4%A2.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-modeling/standard-registration/standard-search.html" target="_blank">查看帮助文档</a>
 
     `,
         type: 'remind', version: '1.0'
@@ -232,7 +232,7 @@ export const guideTipConfig = {
     'dp/dpDataElem.list': {
         title: '标准数据元 <span class="tip-unbold">—— 统一字段级数据定义与规范</span>',
         content: `定义字段的名称、类型、长度、格式等标准属性，支持绑定代码表与清洗规则，为建模、<u>数据清洗</u> 和 <u>质量稽查</u> 提供统一依据，提升数据一致性与治理自动化水平。
-        <a href="${DOCS_BASE_URL}/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/2%E3%80%81%E6%95%B0%E6%8D%AE%E5%BB%BA%E6%A8%A1/7%E3%80%81%E6%A0%87%E5%87%86%E6%95%B0%E6%8D%AE%E5%85%83.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-modeling/standard-data-element.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -240,7 +240,7 @@ export const guideTipConfig = {
     'dp/dpDataCodeTable.list': {
         title: '标准代码表 <span class="tip-unbold">—— 统一管理标准代码与值域</span>',
         content: `集中维护标准代码及其代码值，为<u>数据建模</u>、<u>数据元定义</u>和<u>数据治理</u>提供统一的值域规范。
-        <a href="${DOCS_BASE_URL}/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/2%E3%80%81%E6%95%B0%E6%8D%AE%E5%BB%BA%E6%A8%A1/8%E3%80%81%E6%A0%87%E5%87%86%E4%BB%A3%E7%A0%81%E8%A1%A8.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-modeling/standard-data-codetable.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -250,7 +250,7 @@ export const guideTipConfig = {
     'dpp/dppDatasource.list': {
         title: '项目数据连接 <span class="tip-unbold">—— 项目内安全可控的数据源管理</span>',
         content: `专为<u>数据研发</u>场景设计，支持在项目内创建或使用管理员授权的数据源，涵盖关系型数据库、大数据平台、消息队列等类型。通过项目级权限隔离，确保成员仅能访问授权数据源，保障任务执行安全与数据边界清晰。
-        <a href="${DOCS_BASE_URL}/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/3%E3%80%81%E6%95%B0%E6%8D%AE%E7%A0%94%E5%8F%91/1%E3%80%81%E6%95%B0%E6%8D%AE%E8%BF%9E%E6%8E%A5.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-development/data-connections.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -258,7 +258,7 @@ export const guideTipConfig = {
     'dpp/tasker/dppEtlTask.list': {
         title: '数据集成任务 <span class="tip-unbold">—— 多源数据同步与转换的统一通道</span>',
         content: `通过图形化方式配置ETL流程，支持关系型数据库、大数据平台、Kafka、HDFS等多源数据的接入与写出。提供丰富的转换组件，支持离线批处理与Flink实时流处理，实现数据清洗、转换与入湖入仓的一体化调度。
-        <a href="${DOCS_BASE_URL}/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/3%E3%80%81%E6%95%B0%E6%8D%AE%E7%A0%94%E5%8F%91/2%E3%80%81%E6%95%B0%E6%8D%AE%E9%9B%86%E6%88%90.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-development/integration-tasks/" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -283,7 +283,7 @@ export const guideTipConfig = {
     'dpp/tasker/synchronizeTask.list': {
         title: '整库离线任务 <span class="tip-unbold">—— 无需逐表配置的整库批量同步</span>',
         content: `支持将源数据库的全部表或指定表按批次同步至目标数据库（如 Doris、MySQL、DM、SQL Server 等），无需逐表配置，可自动建表并同步表结构与数据。支持手动执行与定时调度，提供任务状态、运行实例与同步指标的一体化管理。
-        <a href="${DOCS_BASE_URL}/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/3%E3%80%81%E6%95%B0%E6%8D%AE%E7%A0%94%E5%8F%91/3%E3%80%81%E6%95%B4%E5%BA%93%E5%90%8C%E6%AD%A5.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-development/integration-tasks/whole-database-offline.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -291,7 +291,7 @@ export const guideTipConfig = {
     'dpp/tasker/dpptaskerddv.list': {
         title: '数据开发任务 <span class="tip-unbold">—— 实时与离线数据处理的统一编排</span>',
         content: `支持基于Flink的实时流处理和Spark SQL的离线批处理，提供SQL开发、调试与调度执行能力。覆盖数据同步、计算加工与入湖入仓等场景，实现对多源数据的灵活处理与高效编排。
-        <a href="https://pro-docs.qdata.tech/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/3%E3%80%81%E6%95%B0%E6%8D%AE%E7%A0%94%E5%8F%91/4%E3%80%81%E6%95%B0%E6%8D%AE%E5%BC%80%E5%8F%91.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-development/development-tasks/" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -300,7 +300,7 @@ export const guideTipConfig = {
     'dpp/tasks.list': {
         title: '作业管理 <span class="tip-unbold">—— 多任务流程的统一编排与调度</span>',
         content: `通过将数据集成、实时和离线开发任务串联成作业，实现跨任务的依赖控制与流程化调度。支持定时执行、状态监控与日志查看，保障数据处理链路的自动化与稳定运行。
-        <a href="https://pro-docs.qdata.tech/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/3%E3%80%81%E6%95%B0%E6%8D%AE%E7%A0%94%E5%8F%91/5%E3%80%81%E4%BD%9C%E4%B8%9A%E7%AE%A1%E7%90%86.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-development/job-management.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -309,7 +309,7 @@ export const guideTipConfig = {
     'dpp/etltaskinstance/dppEtlTaskInstance.list': {
         title: '运维管理 <span class="tip-unbold">—— 调度任务的执行监控与故障处理</span>',
         content: `集中管理作业和数据开发任务的运行实例，支持查看执行日志、任务依赖关系与运行状态。提供实例重跑、日志下载等功能，助力运维人员高效监控调度链路，快速定位并处理执行异常。
-        <a href="https://pro-docs.qdata.tech/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/3%E3%80%81%E6%95%B0%E6%8D%AE%E7%A0%94%E5%8F%91/6%E3%80%81%E8%BF%90%E7%BB%B4%E7%AE%A1%E7%90%86/1%E3%80%81%E6%95%B0%E6%8D%AE%E9%9B%86%E6%88%90%E5%AE%9E%E4%BE%8B.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-development/operations-management/" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -317,7 +317,7 @@ export const guideTipConfig = {
     'dpp/dpp/attTaskCat': {
         title: '任务类目 <span class="tip-unbold">—— 数据研发任务的分类管理体系</span>',
         content: `通过树形类目结构对数据集成等研发任务进行分类管理，支持多级目录配置与任务绑定。便于按业务或部门进行任务归类、快速筛选与统一维护，提升任务管理的条理性和协作效率。
-        <a href="https://pro-docs.qdata.tech/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/3%E3%80%81%E6%95%B0%E6%8D%AE%E7%A0%94%E5%8F%91/6%E3%80%81%E8%BF%90%E7%BB%B4%E7%AE%A1%E7%90%86/1%E3%80%81%E6%95%B0%E6%8D%AE%E9%9B%86%E6%88%90%E5%AE%9E%E4%BE%8B.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-development/project-basic/task-category-management.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -325,7 +325,7 @@ export const guideTipConfig = {
     'dpp/dpp/attJobCat.list': {
         title: '作业目录 <span class="tip-unbold">—— 作业任务的层级化分类管理</span>',
         content: `通过树形目录结构对作业任务进行统一归类，支持多级目录配置与任务绑定。便于按项目、业务线或流程组织作业，实现快速筛选与高效管理，提升调度任务的可视性与运维效率。
-        <a href="https://pro-docs.qdata.tech/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/3%E3%80%81%E6%95%B0%E6%8D%AE%E7%A0%94%E5%8F%91/6%E3%80%81%E8%BF%90%E7%BB%B4%E7%AE%A1%E7%90%86/4%E3%80%81%E4%BD%9C%E4%B8%9A%E7%AE%A1%E7%90%86%E5%AE%9E%E4%BE%8B.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-development/job-management.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -333,7 +333,7 @@ export const guideTipConfig = {
     'dpp/dpp/AttProjectUserRel.list': {
         title: '成员与角色管理 <span class="tip-unbold">—— 项目协作的权限基础</span>',
         content: `通过成员管理和角色管理模块，实现项目内人员的添加、角色分配与细粒度权限控制。支持按职责定义角色并绑定权限，确保团队在安全隔离的环境下高效协作。
-        <a href="https://pro-docs.qdata.tech/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/3%E3%80%81%E6%95%B0%E6%8D%AE%E7%A0%94%E5%8F%91/7%E3%80%81%E9%A1%B9%E7%9B%AE%E5%9F%BA%E7%A1%80%E7%AE%A1%E7%90%86/4%E3%80%81%E6%88%90%E5%91%98%E8%A7%92%E8%89%B2%E7%AE%A1%E7%90%86/2%E3%80%81%E9%A1%B9%E7%9B%AE%E8%A7%92%E8%89%B2.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-development/project-basic/member-role.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -350,7 +350,7 @@ export const guideTipConfig = {
     'mc/task/structured': {
         title: '采集任务 <span class="tip-unbold">—— 自动发现，统一纳管</span>',
         content: `通过配置采集任务，从指定的数据源中获取库、表、字段等元数据，并按照平台规范进行解析、转换与入库。确保元数据的完整性、时效性与一致性，实现对全域数据资产的动态感知与集中纳管。
-        <a href="https://pro-docs.qdata.tech/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/4%E3%80%81%E6%95%B0%E6%8D%AE%E6%B2%BB%E7%90%86/1%E3%80%81%E5%85%83%E6%95%B0%E6%8D%AE/1%E3%80%81%E9%87%87%E9%9B%86%E4%BB%BB%E5%8A%A1.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-governance/metadata-management/collect-tasks.html" target="_blank">查看帮助文档</a>
 
     `,
         type: 'remind', version: '1.0'
@@ -359,7 +359,7 @@ export const guideTipConfig = {
     'meta/unreleased/structured/table': {
         title: '最新元数据 <span class="tip-unbold">—— 库级资产的核心单元维护载体</span>',
         content: `管理表的结构信息、业务描述，可维护表的归属业务域、发布状态，也可更新采集而来的表级元数据。
-        <a href="https://pro-docs.qdata.tech/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/4%E3%80%81%E6%95%B0%E6%8D%AE%E6%B2%BB%E7%90%86/1%E3%80%81%E5%85%83%E6%95%B0%E6%8D%AE/3%E3%80%81%E6%9C%80%E6%96%B0%E5%85%83%E6%95%B0%E6%8D%AE.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-governance/metadata-management/latest-metadata.html" target="_blank">查看帮助文档</a>
 
     `,
         type: 'remind', version: '1.0'
@@ -369,7 +369,7 @@ export const guideTipConfig = {
     'da/dataQuality/dataQualityTasks.list': {
         title: '数据质量任务 <span class="tip-unbold">—— 多维度数据质量监控与评估</span>',
         content: `通过配置质量评测任务，对指定数据表执行完整性、准确性等多维度规则检查，生成质量报告并追踪问题数据。支持灵活调度与历史回溯，帮助用户及时发现数据异常，支撑数据治理闭环管理。
-        <a href="https://pro-docs.qdata.tech/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/4%E3%80%81%E6%95%B0%E6%8D%AE%E6%B2%BB%E7%90%86/3%E3%80%81%E6%95%B0%E6%8D%AE%E8%B4%A8%E9%87%8F/1%E3%80%81%E8%B4%A8%E9%87%8F%E4%BB%BB%E5%8A%A1.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-governance/data-quality/quality-tasks.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -379,7 +379,7 @@ export const guideTipConfig = {
     'da/daAsset.list': {
         title: '资产地图 <span class="tip-unbold">—— 全域数据资产的统一管理与全景洞察</span>',
         content: `集中管理结构化数据表等各类数据资产，提供资产概览、血缘关系、质量与清洗信息的全景视图。支持自动发现、手动接入与全生命周期治理，实现数据资产的可视、可管、可控，支撑数据高效发现与协同使用。
-        <a href="https://pro-docs.qdata.tech/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/5%E3%80%81%E6%95%B0%E6%8D%AE%E8%B5%84%E4%BA%A7/2%E3%80%81%E6%88%91%E7%9A%84%E8%B5%84%E4%BA%A7.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-assets/asset-map.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -388,7 +388,7 @@ export const guideTipConfig = {
     '/da/assetMartApply.list': {
         title: ' 已授权资产服务',
         content: `集中管理已授权的数据集市资产，可查看交付形态并进入对应的数据预览、API 文档或文件获取入口。
-        <a href="https://pro-docs.qdata.tech/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/5%E3%80%81%E6%95%B0%E6%8D%AE%E8%B5%84%E4%BA%A7/2%E3%80%81%E6%88%91%E7%9A%84%E8%B5%84%E4%BA%A7.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-assets/my-assets.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -396,7 +396,7 @@ export const guideTipConfig = {
     '/da/assetMartAudit.list': {
         title: '权限申请审批',
         content: `集中查看数据集市资产申请记录；管理员可在此处理待审批工单，业务用户可跟踪申请状态。
-        <a href="https://pro-docs.qdata.tech/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/5%E3%80%81%E6%95%B0%E6%8D%AE%E8%B5%84%E4%BA%A7/3%E3%80%81%E5%AE%A1%E6%89%B9%E5%B7%A5%E5%8D%95.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-assets/approval-work-orders.html" target="_blank">查看帮助文档</a>
 
     `,
         type: 'remind', version: '1.0'
@@ -405,7 +405,7 @@ export const guideTipConfig = {
     'da/executeSqlQuery': {
         title: '数据查询 <span class="tip-unbold">—— 自助式多源数据探索与分析</span>',
         content: `提供可视化SQL查询界面，支持对关系型数据库和大数据平台的便捷访问。集成目录导航、语法补全与结果导出功能，帮助用户快速获取数据，满足分析验证、问题排查等场景需求，提升数据使用效率。
-        <a href="https://pro-docs.qdata.tech/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/5%E3%80%81%E6%95%B0%E6%8D%AE%E8%B5%84%E4%BA%A7/4%E3%80%81%E6%95%B0%E6%8D%AE%E6%9F%A5%E8%AF%A2.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-development/data-query.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -413,7 +413,7 @@ export const guideTipConfig = {
     'att/attTag.list': {
         title: '标签 <span class="tip-unbold">—— 是数据中台的统一术语体系</span>',
         content: `用于对 <u>数据资产</u> 进行分类、定义和说明，提升数据的可发现性与业务理解一致性。通过集中管理标签的分类、属性及关联资产，帮助您快速查找、理解并治理数据。
-        <a href="https://pro-docs.qdata.tech/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/5%E3%80%81%E6%95%B0%E6%8D%AE%E8%B5%84%E4%BA%A7/5%E3%80%81%E8%B5%84%E4%BA%A7%E6%B2%BB%E7%90%86/2%E3%80%81%E8%B5%84%E4%BA%A7%E6%A0%87%E7%AD%BE.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-assets/asset-tags.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -421,7 +421,7 @@ export const guideTipConfig = {
     'da/daSensitiveLevel/daSensitiveLevel.list': {
         title: '敏感等级 <span class="tip-unbold">—— 数据分级与安全管控的基础</span>',
         content: `定义数据敏感级别，为字段和资产提供分类依据，并与脱敏规则自动关联。在数据预览、查询和输出等场景中，基于等级实施动态脱敏，保障敏感信息的安全与合规使用。
-        <a href="${DOCS_BASE_URL}/user/%E6%95%B0%E6%8D%AE%E8%B5%84%E4%BA%A7/%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8/1%E3%80%81%E6%95%8F%E6%84%9F%E7%AD%89%E7%BA%A7.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-assets/data-security/sensitivity-level.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -431,7 +431,7 @@ export const guideTipConfig = {
     'ds/dsApi.list': {
         title: 'API管理 <span class="tip-unbold">—— 数据服务的统一发布与共享</span>',
         content: `支持通过向导式配置或SQL模式快速创建数据API，提供服务转发、权限控制与地理空间服务支持。便于安全、高效地开放和共享平台数据，满足内外部系统集成与应用调用需求。
-        <a href="https://pro-docs.qdata.tech/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/6%E3%80%81%E6%95%B0%E6%8D%AE%E6%9C%8D%E5%8A%A1/1%E3%80%81API%20%E7%AE%A1%E7%90%86.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-services/api-management.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -440,7 +440,7 @@ export const guideTipConfig = {
     'att/attTheme.list': {
         title: '主题 <span class="tip-unbold">—— 是 <u>数据资产</u> 分组维度之一，用于后续对数据资产进行主题化标注和分组管理。</span>',
         content: `建议主题体系在平台初期由数据治理团队统一规划，保持主题颗粒度适中、语义明确，避免频繁调整带来管理混乱。
-        <a href="${DOCS_BASE_URL}/user/%E5%9F%BA%E7%A1%80%E7%AE%A1%E7%90%86/2%E3%80%81%E4%B8%BB%E9%A2%98%E7%AE%A1%E7%90%86.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-assets/" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -448,7 +448,7 @@ export const guideTipConfig = {
     'att/client.list': {
         title: '应用 <span class="tip-unbold">—— 用于对接第三方系统</span>',
         content: `通过创建应用并生成专属密钥，实现对平台API的安全访问与权限控制。您可在此管理应用信息并获取调用凭证，确保服务间安全、可控地集成。
-        <a href="https://pro-docs.qdata.tech/user/4%E3%80%81%E6%A8%A1%E5%9D%97%E5%8A%9F%E8%83%BD%E8%AE%B2%E8%A7%A3/6%E3%80%81%E6%95%B0%E6%8D%AE%E6%9C%8D%E5%8A%A1/4%E3%80%81%E5%BA%94%E7%94%A8%E7%AE%A1%E7%90%86.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-services/application-management.html" target="_blank">查看帮助文档</a>
     `,
 
         type: 'remind', version: '1.0'
@@ -464,7 +464,7 @@ export const guideTipConfig = {
     'cat/attQualityCat.list': {
         title: '数据质量类目是什么？',
         content: `数据质量类目用于对 <u>数据质量任务</u> 进行分类管理，帮助您快速定位和组织任务。
-        <a href="${DOCS_BASE_URL}/user/%E5%9F%BA%E7%A1%80%E7%AE%A1%E7%90%86/%E7%B1%BB%E7%9B%AE%E7%AE%A1%E7%90%86/4%E3%80%81%E6%95%B0%E6%8D%AE%E8%B4%A8%E9%87%8F%E7%B1%BB%E7%9B%AE.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/basic-management/category-management/data-quality-category.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -472,7 +472,7 @@ export const guideTipConfig = {
     'cat/attApiCat.list': {
         title: '数据服务目录是什么？',
         content: `数据服务目录是 <u>数据服务</u> 模块中 API 服务的逻辑分类与目录化管理视图，实现接口资产的结构化组织、便捷检索和统一呈现。
-        <a href="${DOCS_BASE_URL}/user/%E5%9F%BA%E7%A1%80%E7%AE%A1%E7%90%86/%E7%B1%BB%E7%9B%AE%E7%AE%A1%E7%90%86/8%E3%80%81%E6%95%B0%E6%8D%AE%E6%9C%8D%E5%8A%A1%E7%9B%AE%E5%BD%95.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-services/service-categories.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -490,7 +490,7 @@ export const guideTipConfig = {
     'da/discoverytask.list': {
         title: '数据发现 <span class="tip-unbold">—— 自动化识别与追踪元数据</span>',
         content: `通过配置任务自动探查数据库中的表结构、字段信息及变更情况，支持主流关系型数据库的元数据采集与差异监控。可设置调度策略与告警，实现<u>数据资产</u>的自动发现、变更感知，并支持一键登记为正式资产，提升资产治理效率。
-        <a href="${DOCS_BASE_URL}/user/%E6%95%B0%E6%8D%AE%E8%B5%84%E4%BA%A7/2%E3%80%81%E6%95%B0%E6%8D%AE%E5%8F%91%E7%8E%B0.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-assets/" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },
@@ -511,7 +511,7 @@ export const guideTipConfig = {
     'da/daAssetApply.list': {
         title: '资产审核 <span class="tip-unbold">—— 跨项目数据使用的审批控制</span>',
         content: `管理项目对全局数据资产的使用申请，由资产管理员进行审批。通过后资产方可纳入 <u>项目资产</u> 列表，用于 <u>数据研发任务</u>，确保数据使用合规、权限可控，实现资产共享与安全的平衡。
-        <a href="${DOCS_BASE_URL}/user/%E6%95%B0%E6%8D%AE%E8%B5%84%E4%BA%A7/4%E3%80%81%E8%B5%84%E4%BA%A7%E5%AE%A1%E6%A0%B8.html" target="_blank">查看帮助文档</a>
+        <a href="${DOCS_BASE_URL}/user/data-assets/approval-work-orders.html" target="_blank">查看帮助文档</a>
     `,
         type: 'remind', version: '1.0'
     },

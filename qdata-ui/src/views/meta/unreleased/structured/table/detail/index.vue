@@ -84,7 +84,7 @@
                 {{ td("meta.unreleased.structured.table.detail.version") }}
               </div>
               <div class="infotop-row-value">
-                {{ formatVersion(form.version) }}
+                {{ formatTableVersion(released ? form.finalVersion : form.version) }}
               </div>
             </div>
           </el-col>
@@ -129,6 +129,7 @@
         v-if="!store.loading"
         :is="tabComponent[store.tab]"
         :detail="store.form"
+        @refresh-detail="refreshDetail"
         type="tab"
       />
     </div>
@@ -149,6 +150,8 @@ import {
 
 import { useRouter, useRoute } from "vue-router";
 
+import { formatTableVersion } from "@/views/meta/tableColumns";
+import { getMcTableLogFinalVersion } from "@/api/mc/tableLog/tableLog.js";
 import { getTable } from "@/api/mc/unreleased/table";
 import { listDomain } from "@/api/att/domain/domain.js";
 import { getParentLabelPath } from "@/utils/anivia.js";
@@ -168,9 +171,13 @@ const tabData = [
     label: td("meta.unreleased.structured.table.detail.baseInfo"),
   },
 ];
+const route = useRoute();
+const released = route.path === "/dg/meta/comparison/detail";
 const tabComponent = {
   BaseInfo: defineAsyncComponent(() => import("./baseInfo.vue")),
-  ColumnList: defineAsyncComponent(() => import("./columnList.vue")),
+  ColumnList: released
+    ? defineAsyncComponent(() => import("./ColumnListFinalVersion.vue"))
+    : defineAsyncComponent(() => import("./columnList.vue")),
   VersionManagement: defineAsyncComponent(() =>
     import("./versionManagement.vue")
   ),
@@ -185,7 +192,6 @@ const dicts = proxy.useDict(
 );
 
 const router = useRouter();
-const route = useRoute();
 if (!route.query.id) router.go(-1);
 
 const store = reactive({
@@ -232,15 +238,28 @@ function getDomains() {
 async function getDetail() {
   store.loading = true;
   // await getDomains();
-  getTable(route.query.id).then((res) => {
+  try {
+    const res = await getTable(route.query.id);
+    if (released) {
+      const { data } = await getMcTableLogFinalVersion({ tableId: route.query.id });
+      res.data = { ...res.data, ...data, id: data.tableId, columnCount: data.columnLogList.length };
+    }
     const datasource = res.data?.dbRespVO?.datasource;
     if (datasource?.datasourceConfig) {
       datasource.datasourceConfig = JSON.parse(datasource.datasourceConfig);
     }
     res.data.username = datasource?.datasourceConfig?.username;
     store.form = res.data;
-    store.loading = false;
-  });
+  } catch (error) {
+    router.back();
+    return;
+  }
+  store.loading = false;
+}
+
+function refreshDetail() {
+  if (released) router.replace("/dg/meta/comparison");
+  else getDetail();
 }
 
 // switch tab

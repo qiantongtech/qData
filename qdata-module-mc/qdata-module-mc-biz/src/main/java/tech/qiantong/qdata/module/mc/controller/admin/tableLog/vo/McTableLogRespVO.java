@@ -24,6 +24,8 @@
 
 package tech.qiantong.qdata.module.mc.controller.admin.tableLog.vo;
 
+import java.util.List;
+import tech.qiantong.qdata.module.mc.dal.dataobject.columnLog.McColumnLogDO;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -63,6 +65,10 @@ public class McTableLogRespVO implements Serializable {
     @Excel(name = "版本")
     @Schema(description = "版本", example = "")
     private String version;
+
+    @Excel(name = "定版标识")
+    @Schema(description = "定版标识;0：否，1：是", example = "")
+    private String finalFlag;
 
     @Excel(name = "库 id")
     @Schema(description = "库 id", example = "")
@@ -178,4 +184,5 @@ public class McTableLogRespVO implements Serializable {
     @Schema(description = "描述", example = "")
     private String description;
 
+    private List<McColumnLogDO> columnLogList;
 }

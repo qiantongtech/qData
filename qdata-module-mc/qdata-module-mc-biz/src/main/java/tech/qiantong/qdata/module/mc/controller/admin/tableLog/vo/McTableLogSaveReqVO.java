@@ -58,6 +58,10 @@ public class McTableLogSaveReqVO extends BaseEntity {
     @Schema(description = "版本", example = "")
     private String version;
 
+    @Schema(description = "定版标识;0：否，1：是", example = "")
+    @Size(max = 1, message = "定版标识长度不能超过1个字符")
+    private String finalFlag;
+
     @Schema(description = "库 id", example = "")
     private Long dbId;
 

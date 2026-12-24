@@ -978,6 +978,7 @@ public class McTaskServiceImpl extends ServiceImpl<McTaskMapper, McTaskDO> imple
         if (leader != null) {
             updateDbWrapper.set(McDbDO::getBusinessLeader, leader);
             updateTbWrapper.set(McTableDO::getBusinessLeader, leader);
+            updateTbWrapper.set(McTableDO::getBusinessLeaderPhone, task.getLeaderPhone());
             updateColWrapper.set(McColumnDO::getBusinessLeader, leader);
             hasUpdate = true;
         }
@@ -1235,6 +1236,7 @@ public class McTaskServiceImpl extends ServiceImpl<McTaskMapper, McTaskDO> imple
             safeLog(instanceId, taskId, MessageUtils.messageEn("mc.log.table.exist", table.getTableName()));
 
             table.setId(matched.getId());
+            table.setVersion(matched.getVersion());
 
             List<McColumnRespVO> mcColumnRespDTOList = getMcColumnByTaskId(table, instance, dbScope);
 
@@ -1262,6 +1264,8 @@ public class McTaskServiceImpl extends ServiceImpl<McTaskMapper, McTaskDO> imple
 
             safeLog(instanceId, taskId, MessageUtils.messageEn("mc.log.table.new", table.getTableName()));
 
+            isTableUpdated2(table, null);
+            table.setUpdateMsg("Initial collection");
             Long mcTableId = mcTableTxService.runInNewTx(() -> mcTableService.createMcTable(table));
 //            Long mcTableId = mcTableService.createMcTable(table);
 
@@ -1404,51 +1408,48 @@ public class McTaskServiceImpl extends ServiceImpl<McTaskMapper, McTaskDO> imple
     }
 
     private boolean isTableUpdated2(McTableSaveReqVO reqTable, McTableRespVO respTable) {
-        boolean result = false;
-        StringBuilder updateMsg = new StringBuilder();
-        Set<String> type = new HashSet<>();//Change type collection
-
-        // Check whether the index field has changed and whether the storage size has changed. respTables is the data in the matched table.
-        McTableDO mcTableDO = BeanUtils.toBean(respTable, McTableDO.class);
-        // Get the index fields and storage size originally stored in the table
-        String tbIndex = mcTableDO.getTbIndex();
-        Integer storageSize = mcTableDO.getStorageSize();
-        if (storageSize == null) {
-            storageSize = 0;
+        McDbDO db = mcDbMapper.findById(reqTable.getDbId());
+        DatabaseDialect dialect = db == null ? null : DatabaseDialectFactory.getDialect(db);
+        if (dialect == null) {
+            return false;
         }
-        // Get database metadata information, including database type
-        McDbDO mcDbDO = mcDbMapper.findById(mcTableDO.getDbId());
-        if (mcDbDO != null) {
-            // Use the database dialect to obtain the number of rows, indexes, partition fields and other information of the table
-            DatabaseDialect dialect = DatabaseDialectFactory.getDialect(mcDbDO);
-            if (dialect != null) {
-                // Obtain table metadata information in batches
-                DatabaseDialect.TableMetadata metadata = dialect.getTableMetadata(mcDbDO, mcTableDO.getTableName());
-                // Compare index fields and storage size
-                if (StringUtils.isNotBlank(tbIndex) && !tbIndex.equals(metadata.getIndexes())) {
-                    result = true;
-                    updateMsg.append("Table index fields changed; previous indexes: ")
-                            .append(tbIndex)
-                            .append(", new index fields: ")
-                            .append(metadata.getIndexes())
-                            .append(";\n");
-                    type.add("3");
-                }
-
-                if (metadata.getTableSize() != null && storageSize != metadata.getTableSize().intValue()) {
-                    result = true;
-                    updateMsg.append("Table storage size changed; previous size: ")
-                            .append(storageSize)
-                            .append(", new size: ")
-                            .append(metadata.getTableSize())
-                            .append(";\n");
-                    type.add("4");
-                }
-            }
+        DatabaseDialect.TableMetadata metadata = dialect.getTableMetadata(db, reqTable.getTableName());
+        if (metadata == null) {
+            return false;
+        }
+        String indexes = metadata.getIndexes();
+        Integer size = metadata.getTableSize() == null ? null : metadata.getTableSize().intValue();
+        reqTable.setTbIndex(indexes);
+        reqTable.setStorageSize(size);
+        if (respTable == null) {
+            return false;
+        }
+        StringBuilder updateMsg = new StringBuilder(reqTable.getUpdateMsg());
+        Set<String> type = new LinkedHashSet<>();
+        if (StringUtils.isNotBlank(reqTable.getUpdateType())) {
+            type.addAll(Arrays.asList(reqTable.getUpdateType().split(",")));
+        }
+        String oldIndexes = StringUtils.defaultString(respTable.getTbIndex());
+        if (indexes != null && !oldIndexes.equals(indexes)) {
+            updateMsg.append("Table index fields changed; previous indexes: ")
+                    .append(oldIndexes)
+                    .append(", new index fields: ")
+                    .append(indexes)
+                    .append(";\n");
+            type.add("3");
+        }
+        int oldSize = respTable.getStorageSize() == null ? 0 : respTable.getStorageSize();
+        if (size != null && size != oldSize) {
+            updateMsg.append("Table storage size changed; previous size: ")
+                    .append(oldSize)
+                    .append(", new size: ")
+                    .append(size)
+                    .append(";\n");
+            type.add("4");
         }
         reqTable.setUpdateMsg(updateMsg.toString());
         reqTable.setUpdateType(String.join(",", type));
-        return result;
+        return type.contains("3") || type.contains("4");
     }
 
     private boolean isColumnUpdated(McColumnSaveReqVO req, McColumnRespVO resp) {
@@ -1820,6 +1821,10 @@ public class McTaskServiceImpl extends ServiceImpl<McTaskMapper, McTaskDO> imple
 
             mcTableReqDTO.setCreateBy(StringUtils.isNotEmpty(createBy) ? createBy : "System Collection Task");
             mcTableReqDTO.setCreatorId(StringUtils.isNotEmpty(creatorId) ? Long.parseLong(creatorId) : 1L);
+            if (StringUtils.isNotEmpty(creatorId) && StringUtils.isNotEmpty(createBy)) {
+                mcTableReqDTO.setUpdateBy(createBy);
+                mcTableReqDTO.setUpdatorId(mcTableReqDTO.getCreatorId());
+            }
 
             // ====== Status and Flags ======
             mcTableReqDTO.setStatus("0");     // Unpublished

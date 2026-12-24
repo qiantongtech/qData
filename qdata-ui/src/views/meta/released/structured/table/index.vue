@@ -65,6 +65,13 @@
                 <el-button
                   link
                   type="primary"
+                  @click="handleCancelFinalVersion(row)"
+                >
+                  {{ td("meta.unreleased.structured.table.detail.cancelFinal") }}
+                </el-button>
+                <el-button
+                  link
+                  type="primary"
                   @click="handleDetailClick(row, 'VersionManagement')"
                 >
                   <qt-svg-icon icon-class="meta-version" class="handle-svg-icon" />
@@ -82,10 +89,11 @@
 <script setup name="ReleasedStructuredTable">
 import useDefaultLang from "@/composables/useDefaultLang";
 
-import { reactive, ref } from "vue";
+import { reactive, ref, getCurrentInstance, onActivated, onDeactivated } from "vue";
+import { updateFinalFlag } from "@/api/mc/tableLog/tableLog.js";
 
 import CollectionSourceCell from "@/views/meta/components/CollectionSourceCell.vue";
-import { createTableColumns } from "@/views/meta/tableColumns";
+import { createTableColumns, formatTableVersion } from "@/views/meta/tableColumns";
 import { listTable } from "@/api/mc/unreleased/table";
 
 import { useRouter } from "vue-router";
@@ -103,6 +111,20 @@ const store = reactive({
 });
 
 const tableRef = ref(null);
+const { proxy } = getCurrentInstance();
+let refreshOnReturn = false;
+onDeactivated(() => { refreshOnReturn = true; });
+onActivated(() => {
+  if (refreshOnReturn) tableRef.value?.getList();
+});
+
+async function handleCancelFinalVersion(row) {
+  const confirmed = await proxy.$modal.confirm(td("meta.unreleased.structured.table.detail.cancelFinalConfirm"))
+    .then(() => true, () => false);
+  if (!confirmed) return;
+  await updateFinalFlag({ tableId: row.id, version: formatTableVersion(row.finalVersion), finalFlag: "0" });
+  tableRef.value?.getList();
+}
 const tableStore = reactive({
   config: {
     sort: true,
@@ -116,7 +138,7 @@ const tableStore = reactive({
   columns: createTableColumns(td, handleDetailClick, { editable: false }),
   func: listTable,
   params: {
-    // status: "1",
+    finalVersion: 0,
     dataType: 1,
   },
 });

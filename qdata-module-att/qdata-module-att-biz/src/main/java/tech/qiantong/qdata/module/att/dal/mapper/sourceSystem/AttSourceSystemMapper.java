@@ -57,6 +57,7 @@ public interface AttSourceSystemMapper extends BaseMapperX<AttSourceSystemDO> {
                 .leftJoin("SYSTEM_USER t3 on t.CONTACT_PERSON = t3.USER_ID AND t3.DEL_FLAG = '0'")
                 .like(StringUtils.isNotBlank(reqVO.getName()), AttSourceSystemDO::getName, reqVO.getName())
                 .eq(StringUtils.isNotBlank(reqVO.getType()), AttSourceSystemDO::getType, reqVO.getType())
+                .eq(StringUtils.isNotBlank(reqVO.getResponsiblePerson()), AttSourceSystemDO::getResponsiblePerson, reqVO.getResponsiblePerson())
                 .eq(reqVO.getValidFlag()!=null, AttSourceSystemDO::getValidFlag, reqVO.getValidFlag());
         if (StringUtils.isBlank(reqVO.getOrderByColumn())) {
             lambdaWrapper.orderByDesc(AttSourceSystemDO::getSortOrder);

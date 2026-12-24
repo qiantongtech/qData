@@ -57,7 +57,10 @@ public interface McTableMapper extends BaseMapperX<McTableDO> {
                 reqVO.getBizScopeMode(), reqVO.getBizScopeIncludeUnassigned(), reqVO.getResponsibleDept());
         Set<String> allowedColumns = Sets.newHashSet("id", "create_time", "update_time", "audit_time", "data_quality");
         MPJLambdaWrapperX<McTableDO> lambdaWrapperX = new MPJLambdaWrapperX<>();
-        lambdaWrapperX.selectAll(McTableDO.class)
+        if (reqVO.getFinalVersion() != null) {
+            lambdaWrapperX.isNotNull(McTableDO::getFinalVersion);
+        }
+        lambdaWrapperX.selectAll(McTableDO.class, McTableDO::getBusinessLeaderPhone)
                 .select("d.source_system_id",
                         "d.source_system_name",
                         "(CASE WHEN da.ID IS NULL THEN '0' ELSE '1' END) AS dssetFlag"
@@ -66,6 +69,7 @@ public interface McTableMapper extends BaseMapperX<McTableDO> {
                         , "u.PHONENUMBER AS createPhoneNumber"
                         , "u2.PHONENUMBER AS updatePhoneNumber"
                         , "business_user.NICK_NAME AS businessLeaderName"
+                        , "business_user.PHONENUMBER AS businessLeaderPhone"
                         , "tech_user.NICK_NAME AS techLeaderName"
                 )
                 .leftJoin("MC_DB d ON t.DB_ID=d.id")

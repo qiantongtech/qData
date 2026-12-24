@@ -74,6 +74,22 @@ export default [
     },
 
     {
+        path: '/dg/meta/management/compare',
+        component: Layout,
+        hidden: true,
+        permissions: ['meta:unreleased:structured:table:detail'],
+        children: [
+            {
+                path: '',
+                component: () =>
+                    import('@/views/meta/unreleased/compare/index.vue'),
+                name: 'UnreleasedStructuredTableCompare',
+                meta: { title: 'Version Comparison', activeMenu: '/dg/meta/management', lang: 'meta.unreleased.structured.table.detail.compareVersion' }
+            }
+        ]
+    },
+
+    {
         path: '/dg/meta/comparison/detail',
         component: Layout,
         hidden: true,
@@ -85,6 +101,22 @@ export default [
                     import('@/views/meta/unreleased/structured/table/detail/index.vue'),
                 name: 'ReleasedStructuredTableDetail',
                 meta: { title: 'Table Metadata Details', activeMenu: '/dg/meta/comparison', lang: 'public.tableMetadataDetail' }
+            }
+        ]
+    },
+
+    {
+        path: '/dg/meta/comparison/compare',
+        component: Layout,
+        hidden: true,
+        permissions: ['meta:released:structured:table:detail'],
+        children: [
+            {
+                path: '',
+                component: () =>
+                    import('@/views/meta/unreleased/compare/index.vue'),
+                name: 'ReleasedStructuredTableCompare',
+                meta: { title: 'Version Comparison', activeMenu: '/dg/meta/comparison', lang: 'meta.unreleased.structured.table.detail.compareVersion' }
             }
         ]
     },

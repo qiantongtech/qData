@@ -27,6 +27,7 @@ import job from './job/job'
 import developTask from './task/developTask'
 import integratioTask from './task/integratioTask'
 import synchronizeTask from './task/synchronizeTask'
+import realtimeSyncTask from './task/realtimeSyncTask'
 import offlineIntegration from './task/offlineIntegration'
 import realtimeIntegration from './task/realtimeIntegration'
 import offlineSyncInstance from './instance/offlineIntegration'
@@ -41,6 +42,7 @@ const dppRouter = [
     ...developTask,
     ...integratioTask,
     ...synchronizeTask,
+    ...realtimeSyncTask,
     ...offlineIntegration,
     ...realtimeIntegration,
     ...offlineSyncInstance,

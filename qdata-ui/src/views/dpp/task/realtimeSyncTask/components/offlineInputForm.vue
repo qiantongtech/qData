@@ -1,0 +1,374 @@
+<!--
+  This file is part of qData.
+
+  Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+
+  Use, reproduction, modification, and distribution of this file are
+  subject to the terms of the LICENSE file in the project root directory.
+
+  For both commercial and non-commercial use, you must comply with the
+  requirements in LICENSE to retain the qData logo, copyright notices,
+  license notices, and attribution information. Any removal, concealment,
+  obscuring, replacement, or modification of such marks or notices requires
+  a separate commercial license obtained in advance from
+  Jiangsu Qiantong Technology Co., Ltd.
+
+  When reproducing, modifying, or distributing this file or derivative
+  source code, you must retain this file header notice in its entirety.
+
+  This notice is a summary of the license terms. The LICENSE file governs
+  the specific rights and obligations.
+
+  Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+-->
+
+<template>
+  <el-form
+    ref="formRef"
+    :model="config"
+    :disabled="readonly"
+    label-width="120px"
+    class="column-form"
+    @submit.prevent
+  >
+    <div class="h2-titles row-full">来源数据源配置</div>
+    <el-form-item label="数据来源类型">
+      <QtDictTag
+        :value="dataCategoryLabel"
+        :type="dataTypeTagColor"
+        :icon="dataCategoryIcon"
+      />
+    </el-form-item>
+    <el-form-item label="数据来源库">
+      <QtDictTag
+        :value="dataTypeLabel"
+        :type="dataTypeTagColor"
+        :datasource-type="currentDatasourceType"
+      />
+    </el-form-item>
+    <qt-form-item
+      label="来源数据源"
+      prop="datasourceId"
+      :rules="rules.datasourceId"
+    >
+      <datasource-select
+        v-model="config.datasourceId"
+        :options="datasource.options"
+        :loading="datasource.loading"
+        @change="handleDatasourceChange"
+      />
+    </qt-form-item>
+    <el-form-item label="数据库/模式" prop="database" :rules="rules.database">
+      <el-tree-select
+        :model-value="sourceDatabaseModel"
+        @update:model-value="handleDatabaseChange"
+        :data="databaseTree"
+        :props="{
+          value: 'value',
+          label: 'displayLabel',
+          children: 'children',
+        }"
+        node-key="value"
+        value-key="value"
+        :render-content="renderDatabaseNode"
+        :popper-class="databaseTreePopperClass(databaseTree)"
+        filterable
+        default-expand-all
+        :loading="databaseLoading"
+        :placeholder="
+          databaseLoading ? '正在加载数据库/模式' : '请选择数据库/模式'
+        "
+        class="form-item-fill"
+      >
+        <template v-if="sourceDatabaseModel" #prefix>
+          <qt-svg-icon
+            icon-class="zbzc"
+            class="prefix-icon db-sync-database-icon"
+          />
+        </template>
+      </el-tree-select>
+    </el-form-item>
+
+    <div class="h2-titles row-full">数据读取配置</div>
+    <qt-form-item
+      label="读取批次大小"
+      prop="fetchSize"
+      :rules="rules.fetchSize"
+      tip="每次从数据库获取的行数。读取较宽表时，可适当调小，减少内存占用。"
+    >
+      <div class="unit-input">
+        <el-input-number
+          v-bind="bind('fetchSize')"
+          :min="1"
+          controls-position="right"
+          class="unit-input__control"
+        />
+        <span class="unit-input__unit">行</span>
+      </div>
+    </qt-form-item>
+    <qt-form-item
+      label="并发读取"
+      tip="开启后按分片字段并行读取各表，提升全量同步效率。"
+    >
+      <el-radio-group v-bind="bind('parallelRead')">
+        <el-radio :value="true">启用</el-radio>
+        <el-radio :value="false">禁用</el-radio>
+      </el-radio-group>
+    </qt-form-item>
+
+    <div class="h2-titles row-full">同步表配置</div>
+    <qt-form-item
+      label="同步范围"
+      prop="syncScope"
+      :rules="rules.syncScope"
+      :tip="syncScopeTip"
+    >
+      <el-radio-group
+        v-bind="bind('syncScope')"
+        @change="handleSyncScopeChange"
+      >
+        <el-radio
+          v-for="item in SYNC_SCOPE_OPTIONS"
+          :key="item.value"
+          :value="item.value"
+        >
+          {{ item.label }}
+        </el-radio>
+      </el-radio-group>
+    </qt-form-item>
+    <qt-form-item
+      v-if="showAutoDiscover"
+      label="自动发现表"
+      tip="开启后每次运行按当前库/模式重新匹配表，运行期间新建的表会自动加入。"
+    >
+      <el-radio-group v-bind="bind('autoDiscover')">
+        <el-radio :value="true">启用</el-radio>
+        <el-radio :value="false">禁用</el-radio>
+      </el-radio-group>
+    </qt-form-item>
+    <div class="row-full">
+      <QtGuideTipPanel
+        type="hint"
+        title="默认自动识别主键或唯一索引作为分片字段，未识别到可用字段时，该表将按单片读取，可按表切换为手动指定。"
+        allow-wrap
+      />
+    </div>
+    <offline-table-list
+      class="row-full"
+      :tables="displayTables"
+      :loading="tablesLoading"
+      :sync-scope="config.syncScope"
+      :selected-tables="config.selectedTables"
+      :table-overrides="config.tableOverrides"
+      :table-filters="config.tableFilters"
+      :show-split-field="true"
+      @pick="openTablePicker"
+      @remove="handleRemoveTable"
+      @detail="openTableDetail"
+      @configure="openSplitConfig"
+      @filter-change="handleFilterInput"
+      @batch-filter-change="handleBatchFilterChange"
+      @batch-split-reset="handleBatchSplitReset"
+      :column-loader="loadTableColumns"
+      :connector-id="connectorId"
+    >
+      <template v-if="showAllTableRefresh" #table-actions>
+        <el-button
+          :loading="tablesLoading"
+          :disabled="!sourceDatabaseModel"
+          icon="Refresh"
+          plain
+          @click="refreshWarehouseTables"
+          >刷新全部表清单</el-button
+        >
+      </template>
+    </offline-table-list>
+
+    <RealtimeTablePicker
+      v-model="pickerVisible"
+      :tables="sourceTables"
+      :selected-tables="config.selectedTables"
+      @confirm="applyTablePicker"
+    />
+
+    <TableDetailDialog
+      v-model="detailVisible"
+      :row="detailTable"
+      :datasource-id="config.datasourceId"
+      :db-name="detailScope.dbName || config.database"
+      :schema-name="detailScope.schemaName || ''"
+    />
+
+    <el-dialog
+      v-model="splitVisible"
+      title="表配置"
+      destroy-on-close
+      class="dialog"
+    >
+      <QtDescriptionsInfo
+        :title="''"
+        :column="2"
+        :data="splitTableInfo"
+        :items="splitTableItems"
+        :border="true"
+        class="mb15"
+      />
+      <el-form label-width="100px" @submit.prevent>
+        <qt-form-item
+          label="分片字段"
+          tip="默认自动识别主键或唯一索引，未识别到时按单片读取。"
+          class="split-mode-item"
+        >
+          <el-radio-group v-model="splitMode">
+            <el-radio value="auto">自动识别</el-radio>
+            <el-radio value="manual"> 手动指定 </el-radio>
+          </el-radio-group>
+        </qt-form-item>
+        <qt-form-item
+          v-if="splitMode === 'manual'"
+          label="选择字段"
+          tip="可选择数值、字符串或 DATE 类型字段，无需为主键；不支持的字段已置灰。"
+          class="split-mode-item"
+        >
+          <el-select
+            v-model="splitField"
+            filterable
+            :loading="splitFieldsLoading"
+            :disabled="splitFieldsLoading || splitFieldsError"
+            no-data-text="暂无支持分片的字段"
+            placeholder="请选择分片字段"
+            class="form-item-fill"
+          >
+            <el-option
+              v-for="item in splitFields"
+              :key="item.name"
+              :label="`${item.name}（${item.type || '未知类型'}）`"
+              :value="item.name"
+              :disabled="!item.supported"
+              :title="item.unsupportedReason"
+            />
+            <template
+              v-if="
+                !splitFields.some((field) => field.supported) &&
+                !splitFieldsLoading
+              "
+              #footer
+            >
+              <span>暂无支持分片的字段</span>
+            </template>
+          </el-select>
+          <div v-if="splitFieldsError" role="alert">
+            字段加载失败，<el-button
+              link
+              type="primary"
+              @click="loadSplitFields"
+              >重试</el-button
+            >
+          </div>
+          <div v-else-if="splitFieldInvalid" role="alert">
+            分片字段已失效或类型不支持，请重新选择。
+          </div>
+        </qt-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="splitVisible = false">取消</el-button>
+        <el-button type="primary" @click="applySplitConfig">确定</el-button>
+      </template>
+    </el-dialog>
+  </el-form>
+</template>
+
+<script setup name="OfflineInputForm">
+/**
+ * @file offlineInputForm.vue
+ * @description 离线整库关系型数据库输入配置。
+ */
+
+import { useOfflineInputState } from "../useEditor.js";
+import {
+  databaseTreePopperClass,
+  renderDatabaseNode,
+} from "../connectors/shared/useDatabaseScopeOptions.js";
+import OfflineTableList from "./offlineTableList.vue";
+import RealtimeTablePicker from "./realtimeTablePicker.vue";
+import TableDetailDialog from "./tableDetailDialog.vue";
+import DatasourceSelect from "../../components/datasourceSelect.vue";
+import { SYNC_SCOPE_OPTIONS } from "../model.js";
+
+const props = defineProps({
+  modelValue: { type: Object, default: () => ({}) },
+  connectorId: { type: String, default: "" },
+  targetConnectorId: { type: String, default: "" },
+  parallelism: { type: [Number, String], default: null },
+  sourceTables: { type: Array, default: () => [] },
+  readonly: { type: Boolean, default: false },
+});
+
+const emit = defineEmits(["update:modelValue", "update:sourceTables"]);
+
+const {
+  config,
+  dataCategoryLabel,
+  dataTypeTagColor,
+  dataCategoryIcon,
+  dataTypeLabel,
+  currentDatasourceType,
+  rules,
+  datasource,
+  handleDatasourceChange,
+  handleDatabaseChange,
+  sourceDatabaseModel,
+  databaseTree,
+  databaseLoading,
+  bind,
+  syncScopeTip,
+  handleSyncScopeChange,
+  showAutoDiscover,
+  showAllTableRefresh,
+  tablesLoading,
+  refreshWarehouseTables,
+  displayTables,
+  openTablePicker,
+  handleRemoveTable,
+  openTableDetail,
+  openSplitConfig,
+  handleFilterInput,
+  handleBatchFilterChange,
+  handleBatchSplitReset,
+  loadTableColumns,
+  pickerVisible,
+  applyTablePicker,
+  detailVisible,
+  detailTable,
+  detailScope,
+  splitVisible,
+  applySplitConfig,
+  splitTableInfo,
+  splitTableItems,
+  splitMode,
+  splitFields,
+  splitFieldsLoading,
+  splitFieldsError,
+  splitFieldInvalid,
+  loadSplitFields,
+  splitField,
+  formRef,
+  validate,
+  getData,
+} = useOfflineInputState(props, emit);
+
+defineExpose({ validate, getData });
+</script>
+
+<style scoped lang="scss">
+.split-tag {
+  cursor: pointer;
+}
+
+/* QtFormItem 的 tip 绝对定位在行下方；弹窗渲染在 column-form 内，
+   全局规则只预留 10px !important，提示行(约16px)会贴挤下一项，
+   此处同权重靠后注入并加 !important 覆盖，留出提示行高度 */
+.split-mode-item.el-form-item {
+  margin-bottom: 10px !important;
+}
+</style>

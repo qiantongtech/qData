@@ -26,6 +26,7 @@ package tech.qiantong.qdata.common.enums;
 
 import lombok.Getter;
 import tech.qiantong.qdata.common.database.utils.MD5Util;
+import java.util.Locale;
 
 /**
  * NPC Jincang database field type enumeration
@@ -67,7 +68,7 @@ public enum KingbaseColumnTypeEnum {
      */
     public static String convertToDmType(String type) {
         String kingbaseType = MD5Util.convertIfLowercase(type);
-        kingbaseType = kingbaseType.replaceAll("\\(.*\\)", "").trim().toUpperCase();
+        kingbaseType = kingbaseType.replaceAll("\\(.*\\)", "").trim().toUpperCase(Locale.ROOT);
         for (KingbaseColumnTypeEnum typeEnum : values()) {
             if (typeEnum.getType().equals(kingbaseType)) {
                 return typeEnum.getDmType().getType();

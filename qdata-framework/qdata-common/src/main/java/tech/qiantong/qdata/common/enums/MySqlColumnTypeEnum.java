@@ -26,6 +26,7 @@ package tech.qiantong.qdata.common.enums;
 
 import lombok.Getter;
 import tech.qiantong.qdata.common.database.utils.MD5Util;
+import java.util.Locale;
 
 /**
  * MySQL database field type enumeration
@@ -67,7 +68,7 @@ public enum MySqlColumnTypeEnum {
      */
     public static String convertToDmType(String type) {
         String mysqlType = MD5Util.convertIfLowercase(type);
-        mysqlType = mysqlType.replaceAll("\\(.*\\)", "").trim().toUpperCase();
+        mysqlType = mysqlType.replaceAll("\\(.*\\)", "").trim().toUpperCase(Locale.ROOT);
         for (MySqlColumnTypeEnum typeEnum : values()) {
             if (typeEnum.getType().equals(mysqlType)) {
                 return typeEnum.getDmType().getType();

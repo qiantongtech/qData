@@ -55,6 +55,7 @@
           @submit.prevent
           :disabled="readOnly"
         >
+          <template v-if="!temporaryRun">
           <div class="h2">
             <img
               class="icon"
@@ -147,6 +148,7 @@
             </el-input-number>
             <span>分</span>
           </qt-form-item>
+          </template>
           <template v-if="isFlinkScript">
             <qt-form-item
               label="JobManager内存数:"
@@ -270,7 +272,7 @@
               </el-input>
             </el-form-item>
           </template>
-          <div class="h2">
+          <div v-if="!temporaryRun || showDatasourcePicker" class="h2">
             <img
               class="icon"
               src="@/assets/modules/da/icons/asset/h2 (1).svg"
@@ -295,7 +297,7 @@
             />
           </el-form-item>
           <qt-form-item
-            v-if="!isOdpsType"
+            v-if="!isOdpsType && !temporaryRun"
             label="分段执行符号:"
             prop="segm"
             :tip="{
@@ -309,6 +311,8 @@
               placeholder="请输入分段执行符号"
             ></el-input>
           </qt-form-item>
+          <div v-if="parameterTitle" class="h2">{{ parameterTitle }}</div>
+          <slot name="parameters" :types="columnType">
           <div class="h2">
             <img
               class="icon"
@@ -364,6 +368,7 @@
               </el-icon>
             </div>
           </div>
+          </slot>
         </el-form>
       </template>
     </div>
@@ -401,6 +406,8 @@ const ANALYTICS_DATASOURCE_TYPES = [
 ];
 const emits = defineEmits(["close"]);
 const props = defineProps({
+  temporaryRun: Boolean,
+  parameterTitle: String,
   currValue: {
     type: Object,
     default: () => {
@@ -792,7 +799,7 @@ const handleAddDiy = () => {
 const handleDelDiy = (index) => {
   form.value.localParams.splice(index, 1);
 };
-defineExpose({ currWidth, form, configRef });
+defineExpose({ currWidth, form, configRef, datasourceTypeScope, handleDatasourceChange });
 </script>
 <style lang="scss" scoped>
 .configView {

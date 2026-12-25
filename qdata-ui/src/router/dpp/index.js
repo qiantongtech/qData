@@ -1,4 +1,4 @@
-﻿/*
+/*
  * This file is part of qData.
  *
  * Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
@@ -22,6 +22,7 @@
  * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
  */
 
+import Layout from '@/layout/index.vue'
 import integratio from './integratio/integratio'
 import job from './job/job'
 import developTask from './task/developTask'
@@ -36,6 +37,25 @@ import datasource from './datasource/datasource'
 
 // Merge routes under all dpp modules
 const dppRouter = [
+    {
+        path: '/dpp/scriptTemplate',
+        component: Layout,
+        hidden: true,
+        children: [
+            {
+                path: 'edit',
+                name: 'ScriptTemplateEdit',
+                component: () => import('@/views/dpp/scriptTemplate/edit.vue'),
+                meta: { title: '修改脚本模板', activeMenu: '/dpp/developTask/developScriptTemplates', noCache: true }
+            },
+            {
+                path: 'detail',
+                name: 'ScriptTemplateDetail',
+                component: () => import('@/views/dpp/scriptTemplate/detail.vue'),
+                meta: { title: '脚本模板详情', activeMenu: '/dpp/developTask/developScriptTemplates', noCache: true }
+            }
+        ]
+    },
     ...integratio,
     ...job,
     ...developTask,

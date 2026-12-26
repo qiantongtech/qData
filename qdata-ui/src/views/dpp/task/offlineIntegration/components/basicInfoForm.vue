@@ -141,8 +141,7 @@
         :model-value="schedule.mode"
         @change="handleScheduleModeChange"
       >
-        <!-- 已有调度暂不开放, 保留选项只做置灰 -->
-        <el-radio value="EXISTING" disabled>选择已有调度</el-radio>
+        <el-radio value="EXISTING">选择已有调度</el-radio>
         <el-radio value="CUSTOM">自定义配置</el-radio>
       </el-radio-group>
     </el-form-item>
@@ -151,27 +150,14 @@
       label="调度配置"
       prop="schedule.bindTaskId"
       :rules="rules.bindTaskId"
-      class="row-full"
     >
-      <el-select
+      <schedule-select
         :model-value="schedule.bindTaskId"
-        filterable
+        :label="selectedScheduleLabel"
+        :options="scheduleOptions"
         :loading="scheduleLoading"
-        placeholder="请选择已有调度的任务"
-        class="form-item-fill"
-        @change="handleBindScheduleChange"
-      >
-        <el-option
-          v-for="item in scheduleOptions"
-          :key="item.id"
-          :label="
-            item.cronExpression
-              ? `${item.name} / ${formatScheduleTime(item.cronExpression)}`
-              : item.name
-          "
-          :value="item.id"
-        />
-      </el-select>
+        @select="handleBindScheduleSelect"
+      />
     </el-form-item>
     <qt-form-item
       v-if="config.executionMode === 'CRON' && schedule.mode === 'CUSTOM'"
@@ -225,12 +211,15 @@
 import { computed, getCurrentInstance, onMounted, ref, toValue } from "vue";
 
 import { listAttTaskCat } from "@/api/att/cat/taskCat/taskCat.js";
-import { listDppEtlTask } from "@/api/dpp/task/index.js";
 import { deptUserTree } from "@/api/system/system/user.js";
-import { EXECUTION_MODE_OPTIONS } from "@/utils/dpp/task/model.js";
+import {
+  EXECUTION_MODE_OPTIONS,
+  fetchScheduleOptions,
+} from "@/utils/dpp/task/model.js";
 import { formatScheduleTime } from "@/utils/cronUtils";
 import useUserStore from "@/store/system/user";
 import Crontab from "@/components/QtCrontab/index.vue";
+import ScheduleSelect from "@/components/QtScheduleSelect/index.vue";
 
 import { useModelForm } from "../connectors/shared/useModelForm.js";
 
@@ -272,6 +261,21 @@ const cronTriggerRef = ref(null);
 const schedule = computed(
   () => config.value.schedule || DEFAULT_CONFIG.schedule
 );
+
+// Display text for the selected schedule: prefer its name, fall back to Cron if the schedule was deleted
+const selectedScheduleLabel = computed(() => {
+  const target = scheduleOptions.value.find(
+    (item) => item.id === schedule.value.bindTaskId
+  );
+  if (target?.name) {
+    return target.cronExpression
+      ? `${target.name} / ${formatScheduleTime(target.cronExpression)}`
+      : target.name;
+  }
+  return schedule.value.cronExpression
+    ? formatScheduleTime(schedule.value.cronExpression)
+    : "";
+});
 
 // 任务状态选项: 草稿状态(-1)不允许在向导中直接选择
 const statusOptions = computed(() =>
@@ -340,11 +344,12 @@ function handleScheduleModeChange(mode) {
 }
 
 /**
- * 选择已有调度: 直接沿用目标任务上的 Cron
- * @param {Number} taskId 被绑定的任务 id
+ * Select an existing schedule and reuse its Cron expression
+ * @param {Number} taskId selected schedule id
  */
-function handleBindScheduleChange(taskId) {
+function handleBindScheduleSelect(taskId) {
   const target = scheduleOptions.value.find((item) => item.id === taskId);
+  formRef.value?.clearValidate("schedule.bindTaskId");
   update({
     schedule: {
       mode: "EXISTING",
@@ -412,15 +417,9 @@ async function loadUserList() {
 async function loadScheduleOptions() {
   scheduleLoading.value = true;
   try {
-    const res = await listDppEtlTask({
-      pageNum: 1,
-      pageSize: 9999,
-      projectId: userStore.projectId,
-      projectCode: userStore.projectCode,
-    });
-    scheduleOptions.value = (res.data?.rows || []).filter(
-      (item) => item.cronExpression
-    );
+    scheduleOptions.value = await fetchScheduleOptions();
+  } catch {
+    scheduleOptions.value = [];
   } finally {
     scheduleLoading.value = false;
   }
@@ -429,6 +428,7 @@ async function loadScheduleOptions() {
 onMounted(() => {
   loadCatOptions();
   loadUserList();
+  loadScheduleOptions();
 });
 
 defineExpose({ validate, validateDraft });

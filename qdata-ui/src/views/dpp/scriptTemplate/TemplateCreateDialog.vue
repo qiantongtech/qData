@@ -23,7 +23,7 @@
 -->
 <template>
   <el-dialog v-model="visible" :title="(editing ? '修改 ' : copying ? '复制 ' : '新增 ') + types[form.type] + ' 模板'" class="dialog"
-    :show-close="!busy" :close-on-press-escape="!busy" destroy-on-close :close-on-click-modal="false">
+    :show-close="!busy" :close-on-press-escape="!busy" destroy-on-close :close-on-click-modal="!busy">
     <el-form ref="formRef" :model="form" label-width="120px" class="column-form" @submit.prevent>
       <el-form-item class="row-full" label="模板类型">
         <el-input :model-value="types[form.type]" disabled />

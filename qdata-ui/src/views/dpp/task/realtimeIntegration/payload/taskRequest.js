@@ -69,7 +69,6 @@ export function buildTaskRequest(task, sourceConfig, sinkConfig, context, busine
     targetType: sinkConfig.datasourceType || sink?.datasourceTypes[0],
   }
   const runMode = task.executionMode === 'CRON' ? '1' : '2'
-  if (!localSave && runMode === '1' && task.schedule?.mode === 'EXISTING') throw new Error('实时任务暂不支持绑定已有调度，请填写 Cron 表达式')
   if (!localSave && runMode === '1' && !task.schedule?.cronExpression?.trim()) throw new Error('请填写 Cron 表达式')
   const request = {
     ...(task.id != null ? { id: task.id } : {}),

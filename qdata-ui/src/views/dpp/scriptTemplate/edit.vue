@@ -1375,7 +1375,7 @@ aside {
   max-width: 85%;
   box-sizing: border-box;
   border-left: var(--divider);
-  background: #f9f9f9;
+  background: var(--qt-surface-background);
   .panel-base { overflow: auto; }
   .panel-header {
     flex: 0 0 42px;
@@ -1391,8 +1391,13 @@ aside {
     }
     .el-button { width: 28px; height: 28px; color: #8b95a5; }
   }
-  > .configView { flex: 1; min-height: 0; }
-  :deep(.container-content) { background-color: inherit; }
+  > .configView {
+    flex: 1;
+    min-height: 0;
+    background-color: inherit;
+    :deep(.container-content) { background-color: inherit; }
+    :deep(.el-form-item .el-input__inner) { font-size: 13px; }
+  }
   :deep(.container-content > .el-form) {
     display: flex;
     flex-direction: column;

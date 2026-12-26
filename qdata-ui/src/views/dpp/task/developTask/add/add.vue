@@ -225,41 +225,42 @@
           }}
         </div>
       </qt-form-item>
-      <qt-form-item
-        v-if="showCrontab"
-        label="调度周期"
-        prop="crontab"
-        tip="定义任务自动触发的时间和频率"
-        :rules="[
-          {
-            required: title != '任务详情',
-            message: '请配置调度周期',
-            trigger: ['blur', 'change'],
-          },
-        ]"
-      >
-        <el-input
-          v-if="title != '任务详情'"
-          v-model="form.crontab"
-          placeholder="请配置调度周期"
-          readonly
+      <ScheduleConfig v-if="visibleDialog && showCrontab" v-model="form.crontab" prop="crontab" :readonly="title === '任务详情'">
+        <qt-form-item
+          label="调度周期"
+          prop="crontab"
+          tip="定义任务自动触发的时间和频率"
+          :rules="[
+            {
+              required: title != '任务详情',
+              message: '请配置调度周期',
+              trigger: ['blur', 'change'],
+            },
+          ]"
         >
-          <template #append>
-            <el-button
-              type="primary"
-              @click="handleShowCron"
-              class="qt-btn-theme"
-            >
-              配置
-              <i
-                class="el-icon-time el-icon--right"
-                style="color: inherit !important"
-              ></i>
-            </el-button>
-          </template>
-        </el-input>
-        <div class="form-readonly" v-else>{{ form.crontab }}</div>
-      </qt-form-item>
+          <el-input
+            v-if="title != '任务详情'"
+            v-model="form.crontab"
+            placeholder="请配置调度周期"
+            readonly
+          >
+            <template #append>
+              <el-button
+                type="primary"
+                @click="handleShowCron"
+                class="qt-btn-theme"
+              >
+                配置
+                <i
+                  class="el-icon-time el-icon--right"
+                  style="color: inherit !important"
+                ></i>
+              </el-button>
+            </template>
+          </el-input>
+          <div class="form-readonly" v-else>{{ form.crontab }}</div>
+        </qt-form-item>
+      </ScheduleConfig>
 
       <el-form-item label="任务状态" prop="releaseState">
         <el-radio-group
@@ -327,10 +328,10 @@
       @query="pickerTable.resetQuery()" @reset="Object.assign(filters, { name: null, catCode: null }); pickerTable.resetQuery()" />
     <qt-table ref="pickerTable" :params="filters" :func="loadTemplates" :columns="columns"
       :config="{ table: { rowKey: 'id', stripe: true, maxHeight: 360, onRowClick: toggleTemplate } }">
-      <template #type="{ row }">
+      <template #name="{ row }">
         <span class="flex items-center">
           <img :src="getScriptTypeIcon(row.type)" width="16" class="mr5" alt="" />
-          {{ types[row.type] }}
+          {{ row.name }}
         </span>
       </template>
       <template #category="{ row }">{{ categoryNames.get(String(row.catId)) || row.catCode }}</template>
@@ -372,6 +373,7 @@
 </template>
 
 <script setup>
+import ScheduleConfig from "@/components/QtScheduleSelect/ScheduleConfig.vue";
 import {
   defineProps,
   defineEmits,
@@ -380,7 +382,7 @@ import {
   watch,
   getCurrentInstance,
 } from "vue";
-import { listTemplates, getTemplate, types } from "@/api/dpp/scriptTemplate";
+import { listTemplates, getTemplate } from "@/api/dpp/scriptTemplate";
 import Crontab from "@/components/QtCrontab/index.vue";
 import { usePageRefresh } from "@/composables/usePageRefresh";
 import { useRoute, useRouter } from "vue-router";
@@ -503,9 +505,9 @@ const searchItems = computed(() => [
   { label: "模板名称", prop: "name", component: { is: "input" } },
 ]);
 const columns = [
-  { label: "", slot: "choose", width: 48, align: "left" },
-  { label: "模板名称", prop: "name", minWidth: 150, align: "left" },
-  { label: "模板类型", prop: "type", slot: "type", width: 135, align: "left" },
+  { label: "", slot: "choose", width: 48, minWidth: 48, align: "left" },
+  { label: "编号", prop: "id", width: 80, minWidth: 80 },
+  { label: "模板名称", prop: "name", slot: "name", minWidth: 150, align: "left" },
   { label: "任务类目", prop: "catId", slot: "category", minWidth: 140, align: "left" },
   { label: "模板描述", prop: "description", minWidth: 180, align: "left" },
 ];

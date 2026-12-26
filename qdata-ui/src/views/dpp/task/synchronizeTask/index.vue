@@ -424,7 +424,7 @@
       destroy-on-close
       draggable
     >
-      <Crontab
+      <ScheduleConfig dialog
         show-schedule-summary
         ref="crontabRef"
         :expression="cronExpression"
@@ -450,7 +450,7 @@ import { checkPermi } from "@/utils/permission";
 import { useSyncListPolling } from "@/utils/dpp/useSyncListPolling";
 import { isStoppableStatus } from "@/utils/dpp/model.js";
 import DatasourceLink from "@/components/QtDatasource/DatasourceLink.vue";
-import Crontab from "@/components/QtCrontab/index.vue";
+import ScheduleConfig from "@/components/QtScheduleSelect/ScheduleConfig.vue";
 import StatusTag from "@/views/dpp/components/logs/statusTag.vue";
 import SynchronizeInstanceList from "@/views/dpp/instance/synchronize/index.vue";
 import InstanceStatistics from "@/views/dpp/components/logs/instanceStatistics.vue";

@@ -1195,7 +1195,7 @@
       width="800px"
       destroy-on-close
     >
-      <crontab
+      <ScheduleConfig dialog
         ref="crontabRef"
         @hide="openCron = false"
         @fill="crontabFill"
@@ -1239,7 +1239,7 @@ import { executeSqlQuery } from "@/api/da/dataSource/dataSource";
 import { encrypt } from "@/utils/aesEncrypt";
 import { runLightSqlSyntaxCheck } from "@/utils/dpp/lightSqlSyntaxCheck";
 import DevelopResourceTree from "../components/DevelopResourceTree.vue";
-import Crontab from "@/components/QtCrontab/index.vue";
+import ScheduleConfig from "@/components/QtScheduleSelect/ScheduleConfig.vue";
 import toolbarConsoleIcon from "@/assets/modules/dpp/icons/developTask/toolbar-console.svg";
 import toolbarResultIcon from "@/assets/modules/dpp/icons/developTask/toolbar-result.svg";
 import toolbarRecordIcon from "@/assets/modules/dpp/icons/developTask/toolbar-record.svg";

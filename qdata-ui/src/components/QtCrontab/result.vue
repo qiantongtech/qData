@@ -23,6 +23,7 @@
 -->
 
 <template>
+    <slot :times="times">
 	<div class="popup-result">
 		<p class="title">最近5次运行时间</p>
 		<ul class="popup-result-scroll">
@@ -32,6 +33,7 @@
 			<li v-else>计算结果中...</li>
 		</ul>
 	</div>
+    </slot>
 </template>
 
 <script setup>
@@ -44,6 +46,7 @@ const props = defineProps({
 const dayRule = ref('')
 const dayRuleSup = ref('')
 const dateArr = ref([])
+const times = ref([])
 const resultList = ref([])
 const isShow = ref(false)
 watch(() => props.ex, () => expressionChange())
@@ -340,6 +343,7 @@ function expressionChange() {
             }//goDay
         }//goMonth
     }
+    times.value = resultArr.slice()
     // 判断100年内的结果条数
     if (resultArr.length === 0) {
         resultList.value = ['没有达到条件的结果！'];

@@ -60,9 +60,6 @@
               :disabled="busy || !selected.length" @click="handleBatchDelete">批量删除</el-button>
           </template>
           <qt-table ref="tableRef" :config="config" :params="params" :columns="columns" :func="loadList">
-            <template #type="{ row }">
-              {{ types[row.type] }}
-            </template>
             <template #category="{ row }">{{ categories.get(String(row.catId))?.name || row.catCode || '-' }}</template>
             <template #validFlag="{ row }">
               <el-switch :model-value="row.validFlag" :disabled="busy"
@@ -135,7 +132,6 @@ const columns = reactive([
   { label: "编号", prop: "id", width: 80 },
   { label: "模板信息", prop: "name", align: "left", minWidth: 260,
     info: { icon: row => getScriptTypeIcon(row.type), title: "name", desc: "description", click: row => go("detail", row.id) } },
-  { label: "模板类型", prop: "type", slot: "type", align: "left", width: 135 },
   { label: "任务类目", prop: "catId", slot: "category", align: "left", minWidth: 125 },
   { label: "模板状态", prop: "validFlag", slot: "validFlag", width: 100 },
   { label: "负责人", width: 130, align: "left", list: [{ prop: "ownerName" }, { prop: "contactNumber" }] },

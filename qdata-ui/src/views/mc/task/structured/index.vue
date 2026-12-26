@@ -320,44 +320,46 @@
           </el-radio-group>
         </el-form-item>
 
-        <el-form-item
-          :label="td('mc.task.structured.cronExpression')"
-          prop="cronExpression"
-          :tip="{
-            content: td('mc.task.structured.cronTip'),
-          }"
-          class="cron-expression-form-item"
-        >
-          <el-input
-            v-model="dialog.form.cronExpression"
-            :placeholder="td('mc.task.structured.cronExpressionPlaceholder')"
+        <ScheduleConfig v-if="dialog.open" v-model="dialog.form.cronExpression" prop="cronExpression">
+          <el-form-item
+            :label="td('mc.task.structured.cronExpression')"
+            prop="cronExpression"
+            :tip="{
+              content: td('mc.task.structured.cronTip'),
+            }"
+            class="cron-expression-form-item"
           >
-            <template #append>
-              <el-button
-                type="primary"
-                @click="handleOpenCronClick"
-                style="
-                  background-color: var(--qt-primary);
-                  color: var(--qt-text-inverse);
-                "
-              >
-                {{ td("mc.task.structured.cronConfig") }}
-                <el-icon class="el-icon--right"><Clock /></el-icon>
-              </el-button>
-            </template>
-          </el-input>
-          <p
-            v-if="showCronExpressionDescription"
-            class="form-item-description cron-expression-description"
-          >
-            {{
-              td(
-                "mc.task.structured.cronExpressionDescription",
-                "定义任务自动采集的时间和执行频率"
-              )
-            }}
-          </p>
-        </el-form-item>
+            <el-input
+              v-model="dialog.form.cronExpression"
+              :placeholder="td('mc.task.structured.cronExpressionPlaceholder')"
+            >
+              <template #append>
+                <el-button
+                  type="primary"
+                  @click="handleOpenCronClick"
+                  style="
+                    background-color: var(--qt-primary);
+                    color: var(--qt-text-inverse);
+                  "
+                >
+                  {{ td("mc.task.structured.cronConfig") }}
+                  <el-icon class="el-icon--right"><Clock /></el-icon>
+                </el-button>
+              </template>
+            </el-input>
+            <p
+              v-if="showCronExpressionDescription"
+              class="form-item-description cron-expression-description"
+            >
+              {{
+                td(
+                  "mc.task.structured.cronExpressionDescription",
+                  "定义任务自动采集的时间和执行频率"
+                )
+              }}
+            </p>
+          </el-form-item>
+        </ScheduleConfig>
 
         <el-form-item
           :label="td('mc.task.structured.collectionScope')"
@@ -451,6 +453,7 @@
 </template>
 
 <script setup name="McTaskStructured">
+import ScheduleConfig from "@/components/QtScheduleSelect/ScheduleConfig.vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 

@@ -32,10 +32,12 @@ import tech.qiantong.qdata.common.database.core.DbName;
 import tech.qiantong.qdata.common.database.core.DbTable;
 import tech.qiantong.qdata.module.da.api.datasource.dto.DaDatasourceReqDTO;
 import tech.qiantong.qdata.module.da.api.datasource.dto.DaDatasourceRespDTO;
+import tech.qiantong.qdata.module.da.api.datasource.dto.DaSyncTableRespDTO;
 import tech.qiantong.qdata.module.da.api.datasource.dto.DatasourceCreaTeTableListReqDTO;
 import tech.qiantong.qdata.module.da.api.datasource.dto.DatasourceCreaTeTableReqDTO;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Datasource Service Interface
@@ -47,6 +49,14 @@ public interface IDaDatasourceApiService {
 
 
     public DaDatasourceRespDTO getDatasourceById(Long id);
+
+    /** 仅返回已关联到指定项目的可用数据源。 */
+    DaDatasourceRespDTO getDppDatasource(Long projectId, Long datasourceId);
+
+    /** 查询普通表、有序主键和字段。null 表示全部表，无主键表只返回表名和空主键。 */
+    Map<String, DaSyncTableRespDTO> getSyncTableMetadata(Long projectId, Long datasourceId, String database,
+                                                       String schema, List<String> tableNames);
+
     public boolean creaDatasourceTeTableApi(DatasourceCreaTeTableReqDTO datasourceCreaTeTableReqDTO);
     public boolean creaDatasourceTeTableApi(DbQuery dbQuery, DbQueryProperty dbQueryProperty, DatasourceCreaTeTableReqDTO creaTeTableReqDTO);
     public boolean creaDatasourceTeTableListApi(DatasourceCreaTeTableListReqDTO datasourceCreaTeTableListReqDTO);

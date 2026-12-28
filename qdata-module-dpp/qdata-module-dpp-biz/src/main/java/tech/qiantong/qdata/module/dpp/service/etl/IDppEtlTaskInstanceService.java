@@ -93,6 +93,12 @@ public interface IDppEtlTaskInstanceService extends IService<DppEtlTaskInstanceD
      */
     DppEtlTaskInstanceDO getDppEtlTaskInstanceById(Long id);
 
+    /** 根据平台库中的任务实例及执行版本判断是否为整库实时。 */
+    boolean isStreamingInstance(DppEtlTaskInstanceDO instance);
+
+    /** 整库实时入口仅允许查询本类型实例。 */
+    DppEtlTaskInstanceRespVO getRealtimeInstance(Long id);
+
     /**
      * Get all data integration task instance list
      *

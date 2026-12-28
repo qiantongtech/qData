@@ -1,0 +1,322 @@
+/*
+ * This file is part of qData.
+ *
+ * Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * Use, reproduction, modification, and distribution of this file are
+ * subject to the terms of the LICENSE file in the project root directory.
+ *
+ * For both commercial and non-commercial use, you must comply with the
+ * requirements in LICENSE to retain the qData logo, copyright notices,
+ * license notices, and attribution information. Any removal, concealment,
+ * obscuring, replacement, or modification of such marks or notices requires
+ * a separate commercial license obtained in advance from
+ * Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * When reproducing, modifying, or distributing this file or derivative
+ * source code, you must retain this file header notice in its entirety.
+ *
+ * This notice is a summary of the license terms. The LICENSE file governs
+ * the specific rights and obligations.
+ *
+ * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+ */
+
+package tech.qiantong.qdata.module.dpp.service.etl.sync;
+
+import com.alibaba.fastjson2.JSONObject;
+import org.apache.commons.lang3.StringUtils;
+import tech.qiantong.qdata.common.database.constants.DbType;
+import tech.qiantong.qdata.common.exception.ServiceException;
+import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppRealtimeSyncPlanRespVO;
+import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppRealtimeSyncSaveReqVO;
+import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppRealtimeSyncSaveReqVO.*;
+
+import java.time.*;
+import java.time.format.DateTimeParseException;
+import java.util.*;
+
+/** 将服务端确认的表清单转为一个整库节点。连接和脚本只在社区版组件生成配置时解析。 */
+public final class RealtimeSyncConfig {
+
+    private static final List<String> EVENTS = Arrays.asList("INSERT", "UPDATE", "DELETE");
+
+    // 当前支持的关系型 CDC 连接器共用这三项默认值，同时作为来源扩展参数白名单。
+    private static final Map<String, String> CONNECTION_DEFAULTS = new LinkedHashMap<>();
+
+    static {
+        CONNECTION_DEFAULTS.put("connect.timeout.ms", "30000");
+        CONNECTION_DEFAULTS.put("connect.max-retries", "3");
+        CONNECTION_DEFAULTS.put("connection.pool.size", "20");
+    }
+
+    private RealtimeSyncConfig() {
+    }
+
+    static void validate(DppRealtimeSyncSaveReqVO req, DbType from, DbType to) {
+        Source src = req.getSource().getConfig();
+        Sink dst = req.getSink().getConfig();
+        RunConfig run = req.getRunConfig();
+        if (from == DbType.TIDB) {
+            throw new ServiceException("dpp.sync.tidb", "TiDB-CDC 不支持整库多表读取，请使用单表实时同步");
+        }
+        if (from == DbType.MYSQL) {
+            String value = StringUtils.trimToEmpty(src.getServerId());
+            if (!value.matches("[0-9]{1,10}(-[0-9]{1,10})?")) {
+                throw new ServiceException("dpp.sync.serverId", "采集标识应为 1 至 4294967295 的数字或连续区间，数量不能少于来源并行度");
+            }
+            String[] ids = value.split("-");
+            long first = Long.parseLong(ids[0]);
+            long last = Long.parseLong(ids[ids.length - 1]);
+            // 一个 Source 共享一组采集标识，按读取并行度校验，与同步表数无关。
+            if (first < 1 || last > 4294967295L || first > last || last - first + 1 < run.getSourceParallelism()) {
+                throw new ServiceException("dpp.sync.serverId", "采集标识应为 1 至 4294967295 的数字或连续区间，数量不能少于来源并行度");
+            }
+            src.setServerId(first == last ? Long.toString(first) : first + "-" + last);
+        }
+        boolean initial = "initial".equals(src.getReadMode());
+        if (!initial && (!"incremental".equals(src.getReadMode())
+                || !RealtimeSyncPlanner.startPoints(from).contains(src.getStartPoint()))) {
+            throw new ServiceException("dpp.sync.start", "当前来源不支持所选读取方式或增量起点");
+        }
+        if (!initial && "timestamp".equals(src.getStartPoint())) {
+            timestamp(src.getStartTime());
+        }
+        List<String> events = src.getCaptureEvents();
+        if (events == null || events.isEmpty() || !EVENTS.containsAll(events)
+                || (initial && !events.contains("INSERT"))) {
+            throw new ServiceException("dpp.sync.events", "至少监听一类变更，首次全量须包含新增");
+        }
+        if (src.isSyncDDL() && (!events.containsAll(EVENTS) || src.getDdlEvents() == null
+                || src.getDdlEvents().isEmpty() || !RealtimeSyncPlanner.ddlEvents(from, to).containsAll(src.getDdlEvents()))) {
+            throw new ServiceException("dpp.sync.ddl", "结构同步须监听全部行变更，且仅可选择源端和目标端都支持的 DDL");
+        }
+        if (!"upsert".equals(dst.getWriteMode()) || !StringUtils.equalsAny(dst.getTableMode(), "auto", "existing")) {
+            throw new ServiceException("dpp.sync.write", "实时同步仅支持按主键 Upsert 写入");
+        }
+        if (run.getParallelism() < 1 || run.getSourceParallelism() < 1 || run.getSinkParallelism() < 1
+                || run.getCheckpointInterval() < 1 || run.getCheckpointTimeout() < 1
+                || run.getMaxRestoreTimes() < 0 || run.getRestoreDelay() < 0
+                || dst.getBatchSize() < 1 || dst.getFlushInterval() < 0 || dst.getRetryTimes() < 0
+                || (src.getReadRate() != null && src.getReadRate() < 0)
+                || (initial && (src.getSplitSize() == null || src.getSplitSize() < 1
+                || src.getFetchSize() == null || src.getFetchSize() < 1))) {
+            throw new ServiceException("dpp.sync.performance", "请检查并行度、批次、读取限速、检查点及恢复参数");
+        }
+        prepareOptions(src);
+        prepareOptions(dst);
+    }
+
+    private static long timestamp(String value) {
+        try {
+            String time = StringUtils.defaultString(value).trim().replace(' ', 'T');
+            Instant instant = time.length() > 19 ? OffsetDateTime.parse(time).toInstant()
+                    : LocalDateTime.parse(time).atZone(ZoneId.of("Asia/Shanghai")).toInstant();
+            if (!instant.isAfter(Instant.now()) && instant.toEpochMilli() >= 0) {
+                return instant.toEpochMilli();
+            }
+        } catch (DateTimeParseException | ArithmeticException ignored) {
+            // 统一拒绝无效日期和未来时间，禁止回退到最新位置。
+        }
+        throw new ServiceException("dpp.sync.timestamp", "请填写有效的增量起始时间，不能晚于当前时间");
+    }
+
+    static void prepareOptions(Datasource endpoint) {
+        boolean source = endpoint instanceof Source;
+        List<Option> rows = endpoint.getAdvancedConfig();
+        Set<String> keys = new HashSet<>();
+        for (Option row : rows == null ? Collections.<Option>emptyList() : rows) {
+            if (row == null || (StringUtils.isBlank(row.getName()) && StringUtils.isBlank(row.getValue()))) {
+                continue;
+            }
+            String key = row.getName();
+            boolean allowed = source ? CONNECTION_DEFAULTS.containsKey(key) : "connection_check_timeout_sec".equals(key);
+            if (!allowed || !keys.add(key) || (StringUtils.isNotBlank(row.getValue()) && !row.getValue().matches("[1-9][0-9]{0,8}"))) {
+                throw new ServiceException("dpp.sync.advanced", "高级参数不受支持、重复或参数值无效");
+            }
+        }
+        if (source) {
+            Source input = (Source) endpoint;
+            Number parallelism = input.getIncrementalParallelism();
+            if (parallelism == null) {
+                input.setIncrementalParallelism(1);
+            } else if (!(parallelism instanceof Integer) || parallelism.intValue() < 1) {
+                throw new ServiceException("dpp.sync.performance", "请检查并行度、批次、读取限速、检查点及恢复参数");
+            }
+            if (input.getEnableConcurrentRead() == null) {
+                input.setEnableConcurrentRead(true);
+            }
+            input.setAdvancedConfig(connectionOptions(rows));
+        }
+    }
+
+    private static List<Option> connectionOptions(List<Option> rows) {
+        Map<String, String> values = new LinkedHashMap<>(CONNECTION_DEFAULTS);
+        if (rows != null) {
+            for (Option row : rows) {
+                if (row != null && StringUtils.isNotBlank(row.getValue())) {
+                    values.replace(row.getName(), row.getValue());
+                }
+            }
+        }
+        List<Option> options = new ArrayList<>();
+        values.forEach((key, value) -> {
+            Option option = new Option();
+            option.setName(key);
+            option.setValue(value);
+            options.add(option);
+        });
+        return options;
+    }
+
+    /** 只补齐回显表单，不改存量节点的运行参数或历史版本。 */
+    public static void fillInputDefaults(JSONObject form) {
+        if (form == null || !(form.get("source") instanceof JSONObject)) {
+            return;
+        }
+        JSONObject source = form.getJSONObject("source");
+        if (!(source.get("config") instanceof JSONObject)) {
+            return;
+        }
+        JSONObject config = source.getJSONObject("config");
+        Source defaults = new Source();
+        config.putIfAbsent("enableConcurrentRead", defaults.getEnableConcurrentRead());
+        config.putIfAbsent("splitSize", defaults.getSplitSize());
+        config.putIfAbsent("fetchSize", defaults.getFetchSize());
+        config.putIfAbsent("incrementalParallelism", defaults.getIncrementalParallelism());
+        config.put("advancedConfig", connectionOptions(config.getList("advancedConfig", Option.class)));
+    }
+
+    public static void fillNodeDefaults(List<Map<String, Object>> nodes) {
+        for (Map<String, Object> node : nodes) {
+            if (!"ALL_DB_SYNC".equals(node.get("componentType")) || !(node.get("taskParams") instanceof Map)) {
+                continue;
+            }
+            Map<?, ?> params = (Map<?, ?>) node.get("taskParams");
+            if ("STREAMING".equals(params.get("executionMode")) && params.get("businessConfig") instanceof JSONObject) {
+                fillInputDefaults((JSONObject) params.get("businessConfig"));
+            }
+        }
+    }
+
+    static JSONObject parameters(DppRealtimeSyncSaveReqVO form, DppRealtimeSyncPlanRespVO plan,
+                                 String plugin, String[] origin, String[] target) {
+        Source source = form.getSource().getConfig();
+        Sink sink = form.getSink().getConfig();
+        RunConfig run = form.getRunConfig();
+        JSONObject env = JSONObject.of("parallelism", run.getParallelism(), "checkpoint.interval", run.getCheckpointInterval() * 1000L,
+                "checkpoint.timeout", run.getCheckpointTimeout() * 1000L, "job.retry.times", run.isAutoRestore() ? run.getMaxRestoreTimes() : 0);
+        if (run.isAutoRestore()) {
+            env.put("job.retry.interval.seconds", run.getRestoreDelay());
+        }
+        if (source.getReadRate() != null && source.getReadRate() > 0) {
+            env.put("read_limit.rows_per_second", source.getReadRate());
+        }
+
+        boolean initial = "initial".equals(source.getReadMode());
+        JSONObject input = JSONObject.of("parallelism", run.getSourceParallelism(),
+                "incremental.parallelism", source.getIncrementalParallelism(),
+                "startup.mode", initial ? "initial" : source.getStartPoint());
+        if ("MySQL-CDC".equals(plugin)) {
+            input.put("server-id", source.getServerId());
+        }
+        if ("Oracle-CDC".equals(plugin)) {
+            input.put("schema-names", Collections.singletonList(origin[1]));
+        }
+        if ("Postgres-CDC".equals(plugin)) {
+            input.put("debezium", JSONObject.of("publication.autocreate.mode", "filtered"));
+        }
+        if (initial) {
+            input.put("enable_concurrent_read", source.getEnableConcurrentRead());
+            input.put("snapshot.split.size", source.getSplitSize());
+            input.put("snapshot.fetch.size", source.getFetchSize());
+        } else if ("timestamp".equals(source.getStartPoint())) {
+            input.put("startup.timestamp", timestamp(source.getStartTime()));
+        }
+        if (StringUtils.equalsAny(plugin, "MySQL-CDC", "Postgres-CDC", "Oracle-CDC", "SqlServer-CDC")) {
+            input.put("schema-changes.enabled", source.isSyncDDL());
+            if (source.isSyncDDL()) {
+                input.put("schema-changes.include", source.getDdlEvents());
+            }
+        }
+        List<String> tables = new ArrayList<>();
+        List<JSONObject> tableConfigs = new ArrayList<>();
+        List<JSONObject> sourceTables = new ArrayList<>();
+        for (DppRealtimeSyncPlanRespVO.Table table : plan.getTables()) {
+            String name = table.getSourceTable();
+            String path = origin[1] == null ? name : origin[1] + "." + name;
+            tables.add(path);
+            // CDC 合并表级配置时会读取 primaryKeys，分片列不能代替联合主键。
+            JSONObject config = JSONObject.of("table", origin[0] + "." + path, "primaryKeys", table.getPrimaryKeys());
+            String split = source.getTableOverrides().get(name);
+            if (initial && StringUtils.isNotBlank(split)) {
+                config.put("snapshotSplitColumn", split);
+            }
+            tableConfigs.add(config);
+            sourceTables.add(JSONObject.of("tableName", name, "targetTable", table.getTargetTable(),
+                    "primaryKeys", table.getPrimaryKeys(), "createTable", table.isCreateTable()));
+        }
+        input.put("table-names-config", tableConfigs);
+        addOptions(input, source);
+        JSONObject selection = JSONObject.of("databases", Collections.singletonList(origin[0]), "tables", tables);
+        JSONObject reader = JSONObject.of("connectorType", plugin, "datasourceId", source.getDatasourceId(),
+                "dataSourceOption", selection, "config", input);
+
+        // JdbcSinkFactory 在未指定 primary_keys 时使用当前 CatalogTable 的所有主键列。
+        JSONObject output = JSONObject.of("parallelism", run.getSinkParallelism(), "generate_sink_sql", true,
+                "enable_upsert", true, "database", target[0], "data_save_mode", "APPEND_DATA");
+        if (target[1] != null) {
+            output.put("table", target[1] + ".${table_name}");
+        }
+        output.put("schema_save_mode", "auto".equals(sink.getTableMode()) ? "CREATE_SCHEMA_WHEN_NOT_EXIST" : "ERROR_WHEN_SCHEMA_NOT_EXIST");
+        output.put("batch_size", sink.getBatchSize());
+        output.put("batch_interval_ms", sink.getFlushInterval());
+        output.put("max_retries", sink.getRetryTimes());
+        addOptions(output, sink);
+        JSONObject writer = JSONObject.of("connectorType", "Jdbc", "datasourceId", sink.getDatasourceId(), "config", output);
+        JSONObject params = JSONObject.of("executionMode", "STREAMING", "env", env, "source", reader, "sink", writer,
+                "transforms", transforms(source, sink));
+        JSONObject snapshot = JSONObject.from(form);
+        snapshot.put("sourceTables", sourceTables);
+        snapshot.put("excludedTables", plan.getExcludedTables());
+        params.put("businessConfig", snapshot);
+        params.put("syncTableSummary", JSONObject.of("tableCount", tables.size(), "excludedTableCount", plan.getExcludedTables().size()));
+        return params;
+    }
+
+    private static List<JSONObject> transforms(Source source, Sink sink) {
+        List<JSONObject> steps = new ArrayList<>();
+        if (!source.getCaptureEvents().containsAll(EVENTS)) {
+            List<String> kinds = new ArrayList<>(source.getCaptureEvents());
+            if (kinds.remove("UPDATE")) {
+                kinds.add("UPDATE_BEFORE");
+                kinds.add("UPDATE_AFTER");
+            }
+            steps.add(JSONObject.of("connectorType", "FilterRowKind", "config", JSONObject.of("include_kinds", kinds)));
+        }
+        JSONObject rename = new JSONObject();
+        if (!"KEEP".equals(sink.getCaseMode())) {
+            rename.put("convert_case", sink.getCaseMode());
+        }
+        if (StringUtils.equalsAny(sink.getNamingRule(), "prefix", "both")) {
+            rename.put("prefix", sink.getPrefix());
+        }
+        if (StringUtils.equalsAny(sink.getNamingRule(), "suffix", "both")) {
+            rename.put("suffix", sink.getSuffix());
+        }
+        if (!rename.isEmpty()) {
+            steps.add(JSONObject.of("connectorType", "TableRename", "config", rename));
+        }
+        return steps;
+    }
+
+    private static void addOptions(JSONObject config, Datasource endpoint) {
+        if (endpoint.getAdvancedConfig() != null) {
+            for (Option row : endpoint.getAdvancedConfig()) {
+                if (row != null && StringUtils.isNotBlank(row.getValue())) {
+                    config.put(row.getName(), Integer.valueOf(row.getValue()));
+                }
+            }
+        }
+    }
+}

@@ -35,7 +35,6 @@ import java.util.List;
 import java.util.Map;
 
 import com.alibaba.fastjson2.JSON;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -51,10 +50,8 @@ import tech.qiantong.qdata.common.core.domain.CommonResult;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.common.enums.BusinessType;
 import tech.qiantong.qdata.common.database.utils.AesEncryptUtil;
-import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import tech.qiantong.qdata.module.dpp.api.etl.dto.DppEtlCompileCheckReqDTO;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.*;
-import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskDO;
 import tech.qiantong.qdata.module.dpp.service.etl.IDppEtlTaskService;
 
 /**
@@ -423,13 +420,7 @@ public class DppEtlTaskController extends BaseController {
         if (StringUtils.isBlank(dppEtlTask.getType())) {
             dppEtlTask.setType("1");//默认离线数据集成
         }
-        List<DppEtlTaskDO> list = dppEtlTaskService.list(Wrappers.lambdaQuery(DppEtlTaskDO.class)
-                .eq(DppEtlTaskDO::getType, dppEtlTask.getType())
-                .eq(DppEtlTaskDO::getStatus, "1")
-                .ne(dppEtlTask.getId() != null, DppEtlTaskDO::getId, dppEtlTask.getId())
-                .eq(dppEtlTask.getProjectId() != null, DppEtlTaskDO::getProjectId, dppEtlTask.getProjectId())
-                .eq(StringUtils.isNotBlank(dppEtlTask.getProjectCode()), DppEtlTaskDO::getProjectCode, dppEtlTask.getProjectCode()));
-        return CommonResult.success(BeanUtils.toBean(list, DppEtlTaskRespVO.class));
+        return CommonResult.success(dppEtlTaskService.getReleasedTaskList(dppEtlTask));
     }
 
 }

@@ -115,6 +115,9 @@ public interface IDppEtlTaskService extends IService<DppEtlTaskDO> {
 
     PageResult<DppEtlTaskRespVO> getDppEtlTaskPageList(DppEtlTaskPageReqVO dppEtlTask);
 
+    /** 当前项目可选的上线任务。 */
+    List<DppEtlTaskRespVO> getReleasedTaskList(DppEtlTaskPageReqVO dppEtlTask);
+
     /**
      * 获取数据集成任务统计
      *
@@ -172,6 +175,9 @@ public interface IDppEtlTaskService extends IService<DppEtlTaskDO> {
      * @param params
      */
     void dsEventHandle(String params);
+
+    /** 在统一指标轮询末尾补查已提交但尚未收到首条回调的整库实时任务。 */
+    void recoverRealtimeStart();
 
     DppEtlTaskSaveReqVO localUpdateEtlTask(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
 

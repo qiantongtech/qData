@@ -48,6 +48,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import tech.qiantong.qdata.common.core.domain.AjaxResult;
@@ -62,6 +63,7 @@ import tech.qiantong.qdata.common.database.core.*;
 import tech.qiantong.qdata.common.database.dialect.TDengineDialect;
 import tech.qiantong.qdata.common.database.exception.DataQueryException;
 import tech.qiantong.qdata.common.database.utils.AesEncryptUtil;
+import tech.qiantong.qdata.common.database.utils.DatabaseUtil;
 import tech.qiantong.qdata.common.exception.ServiceException;
 import tech.qiantong.qdata.common.utils.DateUtils;
 import tech.qiantong.qdata.common.utils.JSONUtils;
@@ -72,6 +74,7 @@ import tech.qiantong.qdata.module.att.api.project.dto.AttProjectReqDTO;
 import tech.qiantong.qdata.module.att.api.project.dto.AttProjectRespDTO;
 import tech.qiantong.qdata.module.da.api.datasource.dto.DaDatasourceReqDTO;
 import tech.qiantong.qdata.module.da.api.datasource.dto.DaDatasourceRespDTO;
+import tech.qiantong.qdata.module.da.api.datasource.dto.DaSyncTableRespDTO;
 import tech.qiantong.qdata.module.da.api.datasource.dto.DatasourceCreaTeTableListReqDTO;
 import tech.qiantong.qdata.module.da.api.datasource.dto.DatasourceCreaTeTableReqDTO;
 import tech.qiantong.qdata.module.da.api.service.asset.IDaDatasourceApiService;
@@ -1856,6 +1859,114 @@ public class DaDatasourceServiceImpl extends ServiceImpl<DaDatasourceMapper, DaD
             return new tech.qiantong.qdata.common.database.core.PageResult<>(mapPageResult.getTotal(), data);
         } finally {
             dbQuery.close();
+        }
+    }
+
+    @Override
+    public DaDatasourceRespDTO getDppDatasource(Long projectId, Long datasourceId) {
+        if (projectId == null || datasourceId == null) {
+            return null;
+        }
+        DaDatasourceProjectRelDO relation = new DaDatasourceProjectRelDO();
+        relation.setProjectId(projectId);
+        relation.setDatasourceId(datasourceId);
+        if (daDatasourceProjectRelService.getJoinProjectAndDatasource(relation).stream()
+                .noneMatch(row -> Boolean.TRUE.equals(row.getValidFlag()))) {
+            return null;
+        }
+        DaDatasourceRespDTO datasource = getDatasourceById(datasourceId);
+        return datasource != null && Boolean.TRUE.equals(datasource.getValidFlag()) ? datasource : null;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public Map<String, DaSyncTableRespDTO> getSyncTableMetadata(Long projectId, Long datasourceId, String database,
+                                                              String schema, List<String> tableNames) {
+        DaDatasourceRespDTO datasource = getDppDatasource(projectId, datasourceId);
+        if (datasource == null || !DatabaseUtil.isSyncIdentifier(database)
+                || (schema != null && !DatabaseUtil.isSyncIdentifier(schema))) {
+            throw new DataQueryException("数据源不可用或库、模式名称无效");
+        }
+        if (tableNames != null && !tableNames.stream().allMatch(DatabaseUtil::isSyncIdentifier)) {
+            throw new DataQueryException("表名不受支持");
+        }
+        DbQueryProperty property = datasource.getDbQueryProperty();
+        DbType type = DbType.getDbType(property.getDbType());
+        // Oracle、达梦等方言按属主查询，连接服务名仍取平台配置。
+        boolean owner = type == DbType.ORACLE || type == DbType.ORACLE_12C || type == DbType.DM8
+                || type == DbType.OCEAN_BASE_ORACLE;
+        if (!owner) {
+            // openGauss 方言优先使用完整 JDBC 地址，跨库时同时修正地址中的库名。
+            if (type == DbType.OPEN_GAUSS && StringUtils.isNotBlank(property.getJdbcUrl())
+                    && !database.equals(property.getDbName())) {
+                String url = property.getJdbcUrl();
+                int properties = url.indexOf('?');
+                property.setJdbcUrl("jdbc:opengauss://" + property.getHost() + ":" + property.getPort() + "/" + database
+                        + (properties < 0 ? "" : url.substring(properties)));
+            }
+            property.setDbName(database);
+        }
+        if (schema != null && !owner) {
+            property.setSid(schema);
+            property.setSchema(schema);
+        }
+        DbQuery query = dataSourceFactory.createDbQuery(property);
+        try {
+            if (!query.valid()) {
+                throw new DataQueryException("数据库连接失败");
+            }
+            if (owner) {
+                property.setDbName(schema == null ? database : schema);
+            }
+            Set<String> selected = tableNames == null ? null : new HashSet<>(tableNames);
+            List<String> names = query.getTables(property, false, false).stream()
+                    .filter(table -> !"VIEW".equalsIgnoreCase(table.getTableType()))
+                    .map(DbTable::getTableName)
+                    .filter(name -> selected == null || selected.contains(name))
+                    .distinct().sorted().collect(Collectors.toList());
+            Map<String, DaSyncTableRespDTO> result = new LinkedHashMap<>();
+            // 避免超过方言的 IN 参数数量上限，查询失败不能当作无主键处理。
+            for (int from = 0; from < names.size(); from += 500) {
+                List<String> batch = names.subList(from, Math.min(from + 500, names.size()));
+                Map<String, List<String>> keys = query.getPrimaryKeys(property, batch);
+                for (String name : batch) {
+                    if (keys.get(name) == null) {
+                        throw new DataQueryException("表主键信息读取不完整");
+                    }
+                    DaSyncTableRespDTO table = new DaSyncTableRespDTO();
+                    table.setPrimaryKeys(keys.get(name));
+                    result.put(name, table);
+                }
+            }
+            List<String> keyed = names.stream().filter(name -> !result.get(name).getPrimaryKeys().isEmpty())
+                    .collect(Collectors.toList());
+            if (keyed.isEmpty()) {
+                return result;
+            }
+            if (!keyed.stream().allMatch(DatabaseUtil::isSyncIdentifier)) {
+                throw new DataQueryException("表名不受支持");
+            }
+            // 整库按方言批量查列。仅选单表或方言未实现整库列查询时使用已核验的实际表名。
+            if (keyed.size() > 1 && StringUtils.isNotBlank(DialectFactory.getDialect(type).getDbColumns(property))) {
+                for (DbColumn column : query.getDbColumns(property)) {
+                    DaSyncTableRespDTO table = result.get(column.getTableName());
+                    if (table != null && !table.getPrimaryKeys().isEmpty()) {
+                        table.getColumns().add(column);
+                    }
+                }
+            }
+            for (String name : keyed) {
+                DaSyncTableRespDTO table = result.get(name);
+                if (table.getColumns().isEmpty()) {
+                    table.setColumns(query.getTableColumns(property, name));
+                }
+                if (table.getColumns() == null || table.getColumns().isEmpty()) {
+                    throw new DataQueryException("表字段信息读取不完整");
+                }
+            }
+            return result;
+        } finally {
+            query.close();
         }
     }
 

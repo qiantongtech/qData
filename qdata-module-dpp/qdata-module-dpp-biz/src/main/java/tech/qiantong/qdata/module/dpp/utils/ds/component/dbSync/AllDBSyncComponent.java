@@ -28,6 +28,7 @@ import cn.hutool.extra.spring.SpringUtil;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import tech.qiantong.qdata.common.enums.TaskComponentTypeEnum;
+import tech.qiantong.qdata.common.exception.ServiceException;
 import tech.qiantong.qdata.module.dpp.seatunnel.dag.DagCompileResult;
 import tech.qiantong.qdata.module.dpp.seatunnel.dag.DagIssue;
 import tech.qiantong.qdata.module.dpp.seatunnel.dag.SeaTunnelDagJson;
@@ -69,7 +70,18 @@ public class AllDBSyncComponent implements ComponentItem {
             createFormParams.put("sink", params.get("sink"));
             SeaTunnelConfForm form = SeaTunnelFormJson.parse(JSONObject.toJSONString(createFormParams));
             IDppSeaTunnelConfService service = SpringUtil.getBean(IDppSeaTunnelConfService.class);
-            params.put("rawScript", service.generate(ConfFeature.DATABASE_SYNC, form));
+            try {
+                Object identities = params.get("syncDatasourceIdentity");
+                params.put("rawScript", identities instanceof JSONObject
+                        ? service.generate(ConfFeature.DATABASE_SYNC, form, (JSONObject) identities)
+                        : service.generate(ConfFeature.DATABASE_SYNC, form));
+            } catch (RuntimeException e) {
+                if ("STREAMING".equalsIgnoreCase(form.getExecutionMode())) {
+                    // 插件校验异常可能包含已经解析的连接配置，不向页面返回原始异常。
+                    throw new ServiceException("dpp.sync.generate", "整库实时配置生成失败，请检查连接器、驱动和同步参数");
+                }
+                throw e;
+            }
         } else if (nodes != null && nodes instanceof JSONArray && edges != null && edges instanceof JSONArray) {
             createFormParams.put("schemaVersion", 1);
             createFormParams.put("nodes", nodes);

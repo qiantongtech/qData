@@ -52,6 +52,9 @@ public interface DppEtlTaskMapper extends BaseMapperX<DppEtlTaskDO> {
 
     IPage<DppEtlTaskRespVO> getDppEtlTaskPage(Page page, @Param("params") DppEtlTaskPageReqVO reqVO);
 
+    /** 从候选整库任务中筛出使用流式同步的任务。 */
+    List<Long> selectStreamingSyncTaskIds(@Param("ids") Collection<Long> ids);
+
     List<Long> getDppEtlTaskIdList(@Param("params") DppEtlTaskPageReqVO reqVO);
 
     DppEtlTaskStatisticsRespVO getDppEtlTaskStatistics(@Param("projectId") Long projectId,

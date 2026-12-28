@@ -26,18 +26,22 @@ package tech.qiantong.qdata.module.dpp.dal.typehandler;
 
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONObject;
 import org.apache.ibatis.type.BaseTypeHandler;
 import org.apache.ibatis.type.JdbcType;
+import tech.qiantong.qdata.common.database.utils.DatabaseUtil;
 import tech.qiantong.qdata.common.utils.StringUtils;
 
 import java.sql.CallableStatement;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
- * 从实时集成业务快照中提取读取方式和增量起点。
+ * 从节点业务快照提取列表所需的读取方式和表数量，不返回完整配置。
  */
 public class BusinessConfigTypeHandler extends BaseTypeHandler<JSONObject> {
 
@@ -62,33 +66,75 @@ public class BusinessConfigTypeHandler extends BaseTypeHandler<JSONObject> {
     }
 
     private JSONObject parseTables(String json) {
-        if (json == null || json.trim().isEmpty()) {
-            return new JSONObject();
-        }
-
-        JSONObject params = JSON.parseObject(json);
-        if (!params.containsKey("businessConfig")) {
-            return new JSONObject();
-        }
-        JSONObject businessConfig = params.getJSONObject("businessConfig");
-        if (businessConfig == null) {
-            return new JSONObject();
-        }
-        JSONObject source = businessConfig.getJSONObject("source");
-        JSONObject sourceConfig = source == null ? null : source.getJSONObject("config");
-        if (sourceConfig == null) {
-            return new JSONObject();
-        }
-        // 与前端业务快照保持相同字段名和枚举值，不从执行参数反推读取配置。businessConfig.source.read_mode
         JSONObject result = new JSONObject();
-        result.put("read_mode", sourceConfig.getString("read_mode"));
-
-        JSONArray sourceTables = businessConfig.getJSONArray("sourceTables");
-        Boolean autoDiscover = source.containsKey("autoDiscover") ? source.getBoolean("autoDiscover") : false;
-        if (sourceTables != null) {
-            result.put("tableCount", autoDiscover ? sourceTables.size() - 1 : sourceTables.size());
+        if (StringUtils.isBlank(json)) {
+            return result;
         }
+        try {
+            JSONObject params = JSON.parseObject(json);
+            JSONObject business = params == null ? null : params.getJSONObject("businessConfig");
+            JSONObject source = business == null ? null : business.getJSONObject("source");
+            JSONObject config = source == null ? null : source.getJSONObject("config");
+            if (config == null) {
+                return result;
+            }
+            // 整库离线也保存 syncScope，单表实时沿用 read_mode，不能仅按其中一个字段判断。
+            if (!"BATCH".equals(params.getString("executionMode")) && !"BATCH".equals(params.getString("job.mode"))
+                    && !"2".equals(business.getString("processType")) && config.containsKey("syncScope")
+                    && config.containsKey("readMode")) {
+                return realtimeSummary(config, params.getJSONObject("syncTableSummary"));
+            }
+            result.put("read_mode", config.getString("read_mode"));
+            JSONArray tables = business.getJSONArray("sourceTables");
+            if (tables != null) {
+                int placeholder = source.getBooleanValue("autoDiscover") ? 1 : 0;
+                result.put("tableCount", Math.max(0, tables.size() - placeholder));
+            }
+            return result;
+        } catch (JSONException e) {
+            // 历史节点可能没有可解析的业务快照，不能将原始参数回退到响应中。
+            return new JSONObject();
+        }
+    }
 
+    private JSONObject realtimeSummary(JSONObject config, JSONObject preview) {
+        JSONObject result = new JSONObject();
+        String mode = config.getString("readMode");
+        if (StringUtils.equalsAny(mode, "initial", "incremental")) {
+            result.put("read_mode", mode);
+        }
+        String scope = config.getString("syncScope");
+        if (!StringUtils.equalsAny(scope, "selected", "all")) {
+            return result;
+        }
+        result.put("syncScope", scope);
+        // 指定表统计去重后的勾选数，包含无主键表。整库模式忽略切换前残留的选表。
+        if ("selected".equals(scope)) {
+            JSONArray tables = config.getJSONArray("selectedTables");
+            if (tables == null) {
+                return result;
+            }
+            Set<String> selected = new HashSet<>();
+            for (Object table : tables) {
+                if (!(table instanceof String) || !DatabaseUtil.isSyncIdentifier((String) table)) {
+                    return result;
+                }
+                selected.add((String) table);
+            }
+            result.put("selectedTableCount", selected.size());
+        }
+        // 草稿和旧任务没有可信预检数。不能将勾选数或 0 当作实际执行数。
+        if (preview != null && preview.get("tableCount") instanceof Integer
+                && preview.get("excludedTableCount") instanceof Integer) {
+            int planned = preview.getIntValue("tableCount");
+            int excluded = preview.getIntValue("excludedTableCount");
+            if (planned >= 0 && excluded >= 0 && ("all".equals(scope)
+                    || (long) planned + excluded == result.getIntValue("selectedTableCount"))) {
+                result.put("tableCount", planned);
+                result.put("excludedTableCount", excluded);
+                result.put("tableCountSource", "preview");
+            }
+        }
         return result;
     }
 }

@@ -46,6 +46,9 @@ public class DsStartTaskReqDTO {
      * Process definition code
      */
     private Long processDefinitionCode;
+
+    /** 调度器原生启动参数，整库实时用请求编号核对回调缺失的执行。 */
+    private String startParams;
     /**
      * Failure strategy, hardcoded CONTINUE
      * CONTINUE means continue

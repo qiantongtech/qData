@@ -24,6 +24,7 @@
 
 package tech.qiantong.qdata.module.dpp.service.etl.impl;
 
+import com.alibaba.fastjson2.JSONObject;
 import org.springframework.stereotype.Service;
 import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
 import tech.qiantong.qdata.module.da.api.datasource.dto.DaDatasourceRespDTO;
@@ -36,6 +37,7 @@ import tech.qiantong.qdata.module.dpp.seatunnel.enums.ConfFeature;
 import tech.qiantong.qdata.module.dpp.seatunnel.form.SeaTunnelConfForm;
 import tech.qiantong.qdata.module.dpp.seatunnel.form.SeaTunnelFormAdapter;
 import tech.qiantong.qdata.module.dpp.service.etl.IDppSeaTunnelConfService;
+import tech.qiantong.qdata.module.dpp.service.etl.sync.RealtimeSyncPlanner;
 import tech.qiantong.qdata.module.dpp.utils.SeaTunnelDatasourceConfigUtils;
 
 import javax.annotation.Resource;
@@ -127,17 +129,25 @@ public class DppSeaTunnelConfServiceImpl implements IDppSeaTunnelConfService {
      */
     @Override
     public String generate(ConfFeature feature, SeaTunnelConfForm form) {
-        return generator.generateJobConfig(adapter.adapt(feature, form, this::resolveConnection));
+        return generate(feature, form, null);
+    }
+
+    @Override
+    public String generate(ConfFeature feature, SeaTunnelConfForm form, JSONObject identities) {
+        return generator.generateJobConfig(adapter.adapt(feature, form,
+                (endpoint, plugin) -> resolveConnection(endpoint, plugin, feature == ConfFeature.DATABASE_SYNC, identities)));
     }
 
     /**
      * 解析端点连接参数：已保存的平台数据源先转换为官方参数键，再由表单显式填写的参数补充或覆盖。
      * TODO 后面还需要再进行完善及调整
      */
-    private Map<String, Object> resolveConnection(SeaTunnelConfForm.Endpoint endpoint, PluginDefinition definition) {
+    private Map<String, Object> resolveConnection(SeaTunnelConfForm.Endpoint endpoint, PluginDefinition definition,
+                                                  boolean databaseSync, JSONObject identities) {
         Map<String, Object> connection = new LinkedHashMap<>();
         if (endpoint.getDatasourceId() != null) {
-            DaDatasourceRespDTO datasource = daDatasourceApiService.getDatasourceById(endpoint.getDatasourceId());
+            DaDatasourceRespDTO datasource = identities == null ? daDatasourceApiService.getDatasourceById(endpoint.getDatasourceId())
+                    : RealtimeSyncPlanner.checkedDatasource(daDatasourceApiService, identities, endpoint.getDatasourceId());
             if (datasource == null) {
                 throw new IllegalArgumentException("Datasource not found: " + endpoint.getDatasourceId());
             }
@@ -146,17 +156,14 @@ public class DppSeaTunnelConfServiceImpl implements IDppSeaTunnelConfService {
             DbQueryProperty property = Objects.requireNonNull(datasource.getDbQueryProperty(),
                     "Datasource has no database connection: " + endpoint.getDatasourceId());
             if (plugin.toUpperCase(Locale.ROOT).endsWith("-CDC")) {
-                String url = property.trainToJdbcUrl();
-                connection.put("url", url);
-                connection.put("username", property.getUsername());
-                connection.put("password", property.getPassword());
+                List<String> databases = databaseSync && endpoint.getDataSourceOption() != null
+                        ? endpoint.getDataSourceOption().getDatabases() : null;
+                String database = databases != null && databases.size() == 1 ? databases.get(0) : null;
+                connection.putAll(SeaTunnelDatasourceConfigUtils.resolveCdcConnection(plugin, property, database));
             } else {
                 // 复用平台字段映射、密码解密及必要参数校验，插件方向用于区分输入和输出参数。
                 connection.putAll(SeaTunnelDatasourceConfigUtils.resolveDatasourceConfig(
                         plugin, definition.getType(), datasource, endpoint.getDatasourceConfig(), endpoint.getConfig()));
-            }
-            if (plugin.toUpperCase(Locale.ROOT).equals("OPENGAUSS-CDC")) {
-                connection.put("url", "jdbc:postgresql://" + property.getHost() + ":" + property.getPort() + "/" + property.getDbName());
             }
         }
         // 表单显式填写的连接参数优先，用于补充或覆盖已保存的数据源配置。

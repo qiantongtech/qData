@@ -138,6 +138,8 @@ public enum DbType {
 
     HIGHGO("HighGo", "瀚高数据库（HGDB）", "jdbc:highgo://${host}:${port}/${dbName}?stringtype=unspecified&sslmode=disable", Type.DB),
 
+    GBASE8A("GBase8a", "GBase 8a", "jdbc:gbase://${host}:${port}/${dbName}", Type.DB),
+
     GBase("GBase", "GBase 8s", "jdbc:gbasedbt-sqli://${host}:${port}/${dbName}:GBASEDBTSERVER=gbase01;DB_LOCALE=zh_CN.utf8;CLIENT_LOCALE=zh_CN.utf8;DELIMIDENT=y;IGNORECASE=TRUE", Type.DB),
 
     TDENGINE("TDengine", "TDengine", "jdbc:TAOS-WS://${host}:${port}/${dbName}?timezone=Asia/Shanghai&charset=UTF-8&varcharAsString=true", Type.DB),

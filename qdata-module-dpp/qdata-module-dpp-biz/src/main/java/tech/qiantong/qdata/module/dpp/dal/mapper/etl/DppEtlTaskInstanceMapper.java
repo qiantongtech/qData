@@ -60,7 +60,23 @@ public interface DppEtlTaskInstanceMapper extends BaseMapperX<DppEtlTaskInstance
     default PageResult<DppEtlTaskInstanceDO> selectPage(DppEtlTaskInstancePageReqVO reqVO) {
 
         MPJLambdaWrapper<DppEtlTaskInstanceDO> lambdaWrapper = new MPJLambdaWrapper<>();
-        String etlProcessTypeCondition = etlProcessTypeCondition("t", reqVO.getTaskType(), reqVO.getProcessType());
+        boolean realtime = "5".equals(reqVO.getTaskType()) && "1".equals(reqVO.getProcessType());
+        // 整库列表沿用离线默认值，统计接口不使用该默认值。
+        boolean offline = "5".equals(reqVO.getTaskType()) && !realtime;
+        String etlProcessTypeCondition = etlProcessTypeCondition("t", reqVO.getTaskType(), offline ? "2" : reqVO.getProcessType());
+        String status = reqVO.getStatus();
+        boolean separateRunning = "3".equals(reqVO.getTaskType()) || realtime;
+        boolean waiting = (separateRunning && "waiting".equals(status)) || (realtime && "starting".equals(status));
+        boolean stopped = separateRunning && "stopped".equals(status);
+        if (realtime) {
+            if ("pausing".equals(status)) {
+                status = "2";
+            } else if ("pause".equals(status)) {
+                status = "3";
+            } else if ("stopping".equals(status)) {
+                status = "4";
+            }
+        }
 
         Map<String, String> orderColumnMap = new HashMap<>();
         orderColumnMap.put("id", "t.ID");
@@ -88,23 +104,6 @@ public interface DppEtlTaskInstanceMapper extends BaseMapperX<DppEtlTaskInstance
                 .likeRight(StringUtils.isNotBlank(reqVO.getCatCode()), DppEtlTaskInstanceDO::getCatCode, reqVO.getCatCode())
                 .eq(StringUtils.isNotBlank(reqVO.getTaskType()),DppEtlTaskInstanceDO::getTaskType, reqVO.getTaskType())
                 .apply(etlProcessTypeCondition != null, etlProcessTypeCondition)
-                // 按实例对应的任务版本查询，节点实例尚未创建时也可判断同步模式。
-                .apply(StringUtils.equals(reqVO.getTaskType(), "5"),
-                        "(EXISTS (SELECT 1 FROM DPP_ETL_TASK_NODE_REL_LOG rel"
-                                + " JOIN DPP_ETL_NODE_LOG nl ON nl.CODE = rel.POST_NODE_CODE"
-                                + " AND nl.VERSION = rel.POST_NODE_VERSION AND nl.DEL_FLAG = '0'"
-                                + " WHERE rel.TASK_CODE = t.TASK_CODE AND rel.TASK_VERSION = t.TASK_VERSION"
-                                + " AND rel.DEL_FLAG = '0' AND (nl.PARAMETERS LIKE {0} OR nl.PARAMETERS LIKE {1}))"
-                                // 旧版本可能缺少关系快照；仅使用这次执行的节点版本判定离线模式。
-                                + " OR (NOT EXISTS (SELECT 1 FROM DPP_ETL_TASK_NODE_REL_LOG rel"
-                                + " WHERE rel.TASK_CODE = t.TASK_CODE AND rel.TASK_VERSION = t.TASK_VERSION"
-                                + " AND rel.DEL_FLAG = '0')"
-                                + " AND EXISTS (SELECT 1 FROM DPP_ETL_NODE_INSTANCE ni"
-                                + " JOIN DPP_ETL_NODE_LOG nl ON nl.CODE = ni.NODE_CODE AND nl.VERSION = ni.NODE_VERSION"
-                                + " WHERE ni.TASK_INSTANCE_ID = t.ID AND nl.PROJECT_ID = t.PROJECT_ID"
-                                + " AND ni.DEL_FLAG = '0' AND nl.DEL_FLAG = '0' AND nl.COMPONENT_TYPE = 'ALL_DB_SYNC'"
-                                + " AND (nl.PARAMETERS LIKE {0} OR nl.PARAMETERS LIKE {1}))))",
-                        "%\"executionMode\":\"BATCH\"%", "%\"job.mode\":\"BATCH\"%")
                 .eq(reqVO.getTaskId() !=null,DppEtlTaskInstanceDO::getTaskId, reqVO.getTaskId())
                 .eq(StringUtils.isNotBlank(reqVO.getTaskCode()),DppEtlTaskInstanceDO::getTaskCode, reqVO.getTaskCode())
                 .eq(reqVO.getTaskVersion() !=null,DppEtlTaskInstanceDO::getTaskVersion, reqVO.getTaskVersion())
@@ -119,30 +118,23 @@ public interface DppEtlTaskInstanceMapper extends BaseMapperX<DppEtlTaskInstance
                 .eq(reqVO.getMaxTryTimes() !=null,DppEtlTaskInstanceDO::getMaxTryTimes, reqVO.getMaxTryTimes())
                 .eq(StringUtils.isNotBlank(reqVO.getFailureStrategy()),DppEtlTaskInstanceDO::getFailureStrategy, reqVO.getFailureStrategy())
                 .eq(StringUtils.isNotBlank(reqVO.getSubTaskFlag()),DppEtlTaskInstanceDO::getSubTaskFlag, reqVO.getSubTaskFlag())
-                .in(StringUtils.equals(reqVO.getTaskType(), "3") && StringUtils.equals(reqVO.getStatus(), "waiting"),
-                        DppEtlTaskInstanceDO::getStatus, "0", "12")
-                .eq(StringUtils.equals(reqVO.getTaskType(), "3") && StringUtils.equals(reqVO.getStatus(), "running"),
-                        DppEtlTaskInstanceDO::getStatus, "1")
-                .in(!StringUtils.equals(reqVO.getTaskType(), "3") && StringUtils.equals(reqVO.getStatus(), "running"),
-                        DppEtlTaskInstanceDO::getStatus, "0", "1", "3", "12")
-                .eq(StringUtils.equals(reqVO.getStatus(), "success"), DppEtlTaskInstanceDO::getStatus, "7")
-                .eq(StringUtils.equals(reqVO.getStatus(), "failed"), DppEtlTaskInstanceDO::getStatus, "6")
-                .in(StringUtils.equals(reqVO.getTaskType(), "3") && StringUtils.equals(reqVO.getStatus(), "stopped"),
-                        DppEtlTaskInstanceDO::getStatus, "5", "9")
-                .eq(StringUtils.isNotBlank(reqVO.getStatus())
-                                && !(StringUtils.equals(reqVO.getTaskType(), "3") && StringUtils.equals(reqVO.getStatus(), "waiting"))
-                                && !StringUtils.equals(reqVO.getStatus(), "running")
-                                && !StringUtils.equals(reqVO.getStatus(), "success")
-                                && !StringUtils.equals(reqVO.getStatus(), "failed")
-                                && !(StringUtils.equals(reqVO.getTaskType(), "3") && StringUtils.equals(reqVO.getStatus(), "stopped")),
-                        DppEtlTaskInstanceDO::getStatus, reqVO.getStatus())
+                .in(waiting, DppEtlTaskInstanceDO::getStatus, "0", "12")
+                .eq(separateRunning && "running".equals(status), DppEtlTaskInstanceDO::getStatus, "1")
+                .in(!separateRunning && "running".equals(status), DppEtlTaskInstanceDO::getStatus, "0", "1", "3", "12")
+                .eq("success".equals(status), DppEtlTaskInstanceDO::getStatus, "7")
+                .eq("failed".equals(status), DppEtlTaskInstanceDO::getStatus, "6")
+                .in(stopped, DppEtlTaskInstanceDO::getStatus, "5", "9")
+                .eq(StringUtils.isNotBlank(status) && !waiting && !stopped
+                                && !StringUtils.equalsAny(status, "running", "success", "failed"),
+                        DppEtlTaskInstanceDO::getStatus, status)
                 .eq(reqVO.getDsId() !=null,DppEtlTaskInstanceDO::getDsId, reqVO.getDsId())
                 .eq(reqVO.getCreateTime() !=null,DppEtlTaskInstanceDO::getCreateTime, reqVO.getCreateTime())
 
                 .in(StringUtils.equals(reqVO.getTaskType(), "3"),
                         DppEtlTaskInstanceDO::getStatus, "0", "1", "3", "5", "6", "7", "9", "12")
-                .in(!StringUtils.equals(reqVO.getTaskType(), "3"),
-                        DppEtlTaskInstanceDO::getStatus, "0", "1", "3", "5",  "6", "7", "12");
+                .in(realtime, DppEtlTaskInstanceDO::getStatus, "0", "1", "2", "3", "4", "5", "6", "7", "9", "12")
+                .in(!realtime && !StringUtils.equals(reqVO.getTaskType(), "3"),
+                        DppEtlTaskInstanceDO::getStatus, "0", "1", "3", "5", "6", "7", "12");
 
         String orderColumn = orderColumnMap.get(reqVO.getOrderByColumn());
         if (StringUtils.isNotBlank(orderColumn)) {
@@ -152,11 +144,33 @@ public interface DppEtlTaskInstanceMapper extends BaseMapperX<DppEtlTaskInstance
         }
 
 
-        // 构造动态查询条件
+        if (realtime && !"id".equals(reqVO.getOrderByColumn())) {
+            lambdaWrapper.orderByDesc(DppEtlTaskInstanceDO::getId);
+        }
         return selectJoinPage(reqVO, DppEtlTaskInstanceDO.class, lambdaWrapper);
     }
 
     static String etlProcessTypeCondition(String instanceTable, String taskType, String processType) {
+        if ("5".equals(taskType) && StringUtils.equalsAny(processType, "1", "2")) {
+            // 列表和统计均按执行版本判断。旧实例缺少关系日志时才使用当次运行的节点版本。
+            String mode = "1".equals(processType) ? "STREAMING" : "BATCH";
+            String modeCondition = " AND (nl.PARAMETERS LIKE '%\"executionMode\":\"" + mode
+                    + "\"%' OR nl.PARAMETERS LIKE '%\"job.mode\":\"" + mode + "\"%')";
+            String relation = " WHERE rel.TASK_CODE = " + instanceTable + ".TASK_CODE AND rel.TASK_VERSION = "
+                    + instanceTable + ".TASK_VERSION AND rel.DEL_FLAG = '0'";
+            return "(EXISTS (SELECT 1 FROM DPP_ETL_TASK_NODE_REL_LOG rel"
+                    + " JOIN DPP_ETL_NODE_LOG nl ON nl.CODE = rel.POST_NODE_CODE"
+                    + " AND nl.VERSION = rel.POST_NODE_VERSION AND nl.DEL_FLAG = '0'"
+                    + relation + ("1".equals(processType)
+                    ? " AND nl.PROJECT_ID = " + instanceTable + ".PROJECT_ID AND nl.COMPONENT_TYPE = 'ALL_DB_SYNC'" : "")
+                    + modeCondition + ")"
+                    + " OR (NOT EXISTS (SELECT 1 FROM DPP_ETL_TASK_NODE_REL_LOG rel" + relation + ")"
+                    + " AND EXISTS (SELECT 1 FROM DPP_ETL_NODE_INSTANCE ni"
+                    + " JOIN DPP_ETL_NODE_LOG nl ON nl.CODE = ni.NODE_CODE AND nl.VERSION = ni.NODE_VERSION"
+                    + " WHERE ni.TASK_INSTANCE_ID = " + instanceTable + ".ID AND nl.PROJECT_ID = " + instanceTable + ".PROJECT_ID"
+                    + " AND ni.DEL_FLAG = '0' AND nl.DEL_FLAG = '0' AND nl.COMPONENT_TYPE = 'ALL_DB_SYNC'"
+                    + modeCondition + ")))";
+        }
         // 脚本实例列表和统计共用草稿分类，避免切换处理类型时统计包含其他实例。
         if (StringUtils.equals(taskType, "3") && StringUtils.equalsAny(processType, "BATCH", "STREAM")) {
             return "EXISTS (SELECT 1 FROM DPP_ETL_TASK dt WHERE dt.ID = " + instanceTable + ".TASK_ID"

@@ -79,7 +79,7 @@
           :flag="DATASOURCE_FLAG"
           :datasource-type="sourceTypes"
           :data="EMPTY_DATASOURCE_DATA"
-          :category-label-overrides="SOURCE_CATEGORY_LABEL_OVERRIDES"
+          :category-label-overrides="CDC_CATEGORY_LABEL_OVERRIDES"
           clearable
           class="w-full"
         />
@@ -97,6 +97,7 @@
           :flag="DATASOURCE_FLAG"
           :datasource-type="sinkTypes"
           :data="EMPTY_DATASOURCE_DATA"
+          :category-label-overrides="SINK_CATEGORY_LABEL_OVERRIDES"
           clearable
           class="w-full"
         />
@@ -152,9 +153,9 @@
   </el-dialog>
 </template>
 
-<script setup name="RealtimeSyncTaskAddDialog">
+<script setup name="SynchronizeTaskAddDialog">
 /**
- * 整库实时同步新增弹窗: 只落任务基本信息与两端数据库类型,
+ * 整库同步新增弹窗: 只落任务基本信息与两端数据库类型,
  * 具体数据源连接与表配置留给后面的配置向导。
  */
 import { computed, getCurrentInstance, reactive, ref } from "vue";
@@ -164,28 +165,27 @@ import useUserStore from "@/store/system/user";
 import DatasourceList from "@/components/QtDatasource/List.vue";
 import { DatasourceConfig } from "@/components/QtDatasource/config";
 import { matchConnectorId } from "../connectors/index.js";
-import { SOURCE_CATEGORY_LABEL_OVERRIDES } from "../connectors/shared/datasource.js";
-import { createOfflineIntegrationDraft } from "@/api/dpp/task/offlineIntegration.js";
-import { SYNC_MODE_TABS } from "../model.js";
-import { buildSyncDraft } from "../payload/offlineRequest.js";
+import { createRealtimeDraft } from "../api/index.js";
+import { MOCK_TASK_ID, MOCK_PG_TASK_ID } from "../mockTask.js";
 
 const TASK_TYPE_LABEL = "数据集成 - 整库实时同步";
-const REALTIME = SYNC_MODE_TABS[1].value;
+// 后端处理类型口径: 1 流处理(实时)
+const PROCESS_TYPE_REALTIME = "1";
 
 // 集成任务新增的类型口径, OceanBase（Oracle模式）只在这里默认不展示
-const DATASOURCE_FLAG = "dppRealtimeSyncTask";
+const DATASOURCE_FLAG = "dppIntegrationTask";
 
-// 输入端仅开放数据库 CDC 类型, 输出端仅开放关系型数据库
-const SOURCE_TYPE_KEYS = [
+// 整库实时同步: 来源只开放数据库 CDC 类型, 目标开放全部关系型数据库
+const REALTIME_CDC_SOURCE_TYPES = [
   "MySql",
   "PostgreSQL",
   "Oracle",
   "SQL_Server",
   "openGauss",
-  "TIDB",
+  "TiDB",
   "DB2",
 ];
-const SINK_TYPE_KEYS = [
+const REALTIME_SINK_TYPES = [
   "MySql",
   "PostgreSQL",
   "Oracle",
@@ -194,11 +194,14 @@ const SINK_TYPE_KEYS = [
   "Kingbase8",
   "HighGo",
   "openGauss",
-  "OCEAN_BASE",
+  "OCEANBASE",
   "TIDB",
   "DB2",
   "GBase8a",
 ];
+// 两端分别归到各自分类名, 让下拉里只出现对应的一个分类
+const CDC_CATEGORY_LABEL_OVERRIDES = { relational: "数据库CDC" };
+const SINK_CATEGORY_LABEL_OVERRIDES = { relational: "关系型数据库" };
 
 // 类型 key -> 传给后端的类型标识, 下拉回传 key, 草稿里仍写 value
 const datasourceTypeValues = DatasourceConfig.reduce((acc, { types }) => {
@@ -254,19 +257,31 @@ const catOptions = ref([]);
 const userList = ref([]);
 
 /**
- * 按端角色把类型 key 转成平台数据源类型标识, 并过滤掉当前端没有连接器的类型
- * @param {Array<String>} typeKeys 类型 key 白名单
+ * 解析整库实时连接器。
+ * @param {string} datasourceType 平台数据源类型。
+ * @param {string} role 端点方向。
+ * @returns {string} 连接器 ID。
+ */
+function resolveConnectorId(datasourceType, role) {
+  return matchConnectorId(datasourceType, role);
+}
+
+/**
+ * 按端角色取可选的平台数据源类型: 来源限数据库 CDC, 目标限关系型数据库, 再按连接器可用性收敛
  * @param {String} role 端角色 source | sink
  * @returns {Array<String>} 平台数据源类型标识
  */
-function resolveEndpointTypes(typeKeys, role) {
-  return typeKeys
-    .map((typeKey) => datasourceTypeValues[typeKey] || typeKey)
-    .filter((datasourceType) => Boolean(matchConnectorId(datasourceType, role)));
+function getEndpointTypes(role) {
+  if (!["source", "sink"].includes(role)) return [];
+  const whitelist =
+    role === "sink" ? REALTIME_SINK_TYPES : REALTIME_CDC_SOURCE_TYPES;
+  return whitelist.filter((datasourceType) =>
+    Boolean(resolveConnectorId(datasourceType, role))
+  );
 }
 
-const sourceTypes = resolveEndpointTypes(SOURCE_TYPE_KEYS, "source");
-const sinkTypes = resolveEndpointTypes(SINK_TYPE_KEYS, "sink");
+const sourceTypes = computed(() => getEndpointTypes("source"));
+const sinkTypes = computed(() => getEndpointTypes("sink"));
 
 // deptUserTree 是部门+人员的树, 联系方式要按人员 id 递归查
 const userMap = computed(() => {
@@ -317,7 +332,7 @@ function buildPayload() {
   const endpoint = (role, typeKey) => {
     const datasourceType = datasourceTypeValues[typeKey] || typeKey;
     return {
-      connectorId: matchConnectorId(datasourceType, role),
+      connectorId: resolveConnectorId(datasourceType, role),
       config: { datasourceType },
       fields: [],
     };
@@ -330,8 +345,8 @@ function buildPayload() {
     contactNumber: form.contactNumber,
     projectId: userStore.projectId,
     projectCode: userStore.projectCode,
-    // 整库实时任务统一走流处理类型, 与列表页签过滤口径一致
-    processType: REALTIME,
+    // 整库实时任务: 处理类型固定为流处理(1)
+    processType: PROCESS_TYPE_REALTIME,
     executionMode: "MANUAL",
     source: endpoint("source", form.sourceType),
     sink: endpoint("sink", form.sinkType),
@@ -347,11 +362,11 @@ async function handleSubmit(configure) {
     const passed = await formInstance.validate().catch(() => false);
     if (!passed) return;
     const initialTask = buildPayload();
-    if (!sourceTypes.includes(initialTask.source.config.datasourceType)) {
+    if (!sourceTypes.value.includes(initialTask.source.config.datasourceType)) {
       proxy.$modal.msgError("当前同步方式不支持所选数据来源类型，请重新选择");
       return;
     }
-    if (!sinkTypes.includes(initialTask.sink.config.datasourceType)) {
+    if (!sinkTypes.value.includes(initialTask.sink.config.datasourceType)) {
       proxy.$modal.msgError("当前同步方式不支持所选数据目标类型，请重新选择");
       return;
     }
@@ -366,24 +381,53 @@ async function handleSubmit(configure) {
         "projectCode",
       ].map((key) => [key, initialTask[key]])
     );
-    const res = await createOfflineIntegrationDraft({
+    // 预建草稿: draftJson.type=2 表示实时向导, formState 携带两端类型与处理类型
+    const draftEndpoint = ({ connectorId, config }) => ({
+      connectorId,
+      config: { datasourceType: config.datasourceType },
+    });
+    const res = await createRealtimeDraft({
       ...basic,
-      runMode: "2",
       type: "5",
-      executionType: "SERIAL_DISCARD",
-      draftJson: JSON.stringify(buildSyncDraft(initialTask)),
+      draftJson: JSON.stringify({
+        type: "2",
+        formState: {
+          processType: PROCESS_TYPE_REALTIME,
+          source: draftEndpoint(initialTask.source),
+          sink: draftEndpoint(initialTask.sink),
+        },
+      }),
     });
     if (Number(res?.code) !== 200 || !res.data?.id) {
+      if (configure) return enterWithMockDraft(initialTask);
       proxy.$modal.msgError(res?.msg || "创建任务失败");
       return;
     }
     visibleDialog.value = false;
     emit("success", { ...initialTask, id: res.data.id }, configure);
   } catch {
-    // 请求失败由全局拦截器提示。
+    // 请求失败由全局拦截器提示；配置流程场景下用本地假数据兜底进入编辑页。
+    if (configure) enterWithMockDraft(initialTask);
   } finally {
     submitting.value = false;
   }
+}
+
+/**
+ * 联调临时兜底: 后端新增失败时, 按所选来源类型用本地假数据进入配置向导
+ * @param {Object} initialTask 弹窗组装的草稿
+ */
+function enterWithMockDraft(initialTask) {
+  const isPg =
+    initialTask.source?.connectorId === "postgresql" ||
+    initialTask.source?.config?.datasourceType === "PostgreSQL";
+  const label = isPg ? "PostgreSQL → PostgreSQL" : "MySQL → MySQL";
+  const mockId = isPg ? MOCK_PG_TASK_ID : MOCK_TASK_ID;
+  proxy.$modal.msgWarning(
+    `后端新增失败，已使用本地假数据进入配置页（${label}）`
+  );
+  visibleDialog.value = false;
+  emit("success", { ...initialTask, id: mockId }, true);
 }
 </script>
 

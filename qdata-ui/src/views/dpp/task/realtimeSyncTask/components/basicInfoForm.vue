@@ -57,7 +57,7 @@
       :rules="rules.personCharge"
     >
       <el-tree-select
-        v-bind="bind('personCharge')"
+        :model-value="config.personCharge"
         :data="userList"
         :props="{ value: 'userId', label: 'nickName', children: 'children' }"
         value-key="userId"
@@ -65,7 +65,7 @@
         filterable
         placeholder="请选择责任人"
         class="form-item-fill"
-        @change="handlePersonChargeChange"
+        @update:model-value="handlePersonChargeChange"
       />
     </el-form-item>
     <el-form-item
@@ -318,11 +318,15 @@ const userMap = computed(() => {
 });
 
 /**
- * 责任人变更时带出联系方式, 电话字段只读
+ * 责任人变更时一并写回选中值与联系方式: 受控表单一次 emit 合并两个键,
+ * 避免分两次 emit 时后一次基于旧 modelValue 覆盖掉刚选的责任人
  * @param {Number} userId 责任人 id
  */
 function handlePersonChargeChange(userId) {
-  update({ contactNumber: userMap.value[userId]?.phonenumber || "" });
+  update({
+    personCharge: userId,
+    contactNumber: userMap.value[userId]?.phonenumber || "",
+  });
 }
 
 /**

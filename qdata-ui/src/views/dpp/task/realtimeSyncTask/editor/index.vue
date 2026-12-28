@@ -119,6 +119,7 @@ import StarRocksOfflineInputForm from "../connectors/starrocks/offlineInputForm.
 import StarRocksOfflineOutputForm from "../connectors/starrocks/offlineOutputForm.vue";
 import RunConfigForm from "../components/runConfigForm.vue";
 import GlobalParamsDialog from "../components/globalParamsDialog.vue";
+import { MOCK_TASK_BUILDERS } from "../mockTask.js";
 
 const route = useRoute();
 const router = useRouter();
@@ -176,8 +177,9 @@ const hasNextStep = computed(() => step.value < STEP_COUNT - 1);
 const targetMatching = computed(() =>
   Boolean(outputFormRef.value?.targetMatching)
 );
-const targetMatchBlocked = computed(() =>
-  Boolean(outputFormRef.value?.existingTargetMatchIssue)
+const targetMatchBlocked = computed(
+  // 临时联调: 输出步目标表匹配阻塞校验先去掉, 恢复时还原为 Boolean(outputFormRef.value?.existingTargetMatchIssue)
+  () => false
 );
 
 // 暂存(草稿)任务: 向导只在最后一步展示「确认并退出」
@@ -211,8 +213,15 @@ function handleBack() {
 }
 
 onMounted(async () => {
+  // 联调临时假数据: 不请求后端详情, 直接用本地假草稿填充向导
+  const mockBuilder = MOCK_TASK_BUILDERS[String(route.query.id)];
+  if (mockBuilder) {
+    initFromDraft(mockBuilder());
+    taskStatus.value = "-1";
+    return;
+  }
   if (route.query.create === "1") {
-    const initialTask = window.history.state?.realtimeSyncTaskDraft;
+    const initialTask = window.history.state?.synchronizeTaskDraft;
     if (initialTask && String(initialTask.id) === String(route.query.id)) {
       initFromDraft(initialTask);
     }

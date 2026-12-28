@@ -90,7 +90,78 @@
     </el-form-item>
 
     <div class="h2-titles row-full">数据读取配置</div>
+    <!-- 实时 CDC 读取配置: MySQL / SQL Server / PostgreSQL / Oracle / DB2 / openGauss 均支持 -->
+    <template v-if="showRealtimeReadConfig">
+      <qt-form-item
+        label="读取方式"
+        prop="readMode"
+        :rules="rules.readMode"
+        class="row-full"
+      >
+        <el-radio-group
+          v-bind="bind('readMode')"
+          @change="handleReadModeChange"
+        >
+          <el-radio
+            v-for="item in readModeOptions"
+            :key="item.value"
+            :value="item.value"
+          >
+            {{ item.label }}
+          </el-radio>
+        </el-radio-group>
+      </qt-form-item>
+      <template v-if="showIncrementalStart">
+        <qt-form-item
+          label="增量起点"
+          prop="startPoint"
+          :rules="rules.startPoint"
+          class="row-full"
+        >
+          <el-radio-group
+            :model-value="config.startPoint"
+            @update:model-value="handleStartPointChange"
+          >
+            <el-radio
+              v-for="item in startPointOptions"
+              :key="item.value"
+              :value="item.value"
+            >
+              {{ item.label }}
+            </el-radio>
+          </el-radio-group>
+        </qt-form-item>
+        <el-form-item
+          v-if="showStartTime"
+          label="指定时间"
+          prop="startTime"
+          :rules="rules.startTime"
+        >
+          <el-date-picker
+            v-bind="bind('startTime')"
+            type="datetime"
+            value-format="YYYY-MM-DD HH:mm:ss"
+            placeholder="请选择时间"
+            class="form-item-fill"
+          />
+        </el-form-item>
+      </template>
+      <qt-form-item
+        v-if="showRealtimeServerId"
+        label="采集标识"
+        prop="serverId"
+        :rules="rules.serverId"
+        :tip="serverIdTip"
+      >
+        <el-input
+          v-bind="bind('serverId')"
+          placeholder="例如 5400 或 5400-5500"
+          maxlength="50"
+        />
+      </qt-form-item>
+    </template>
     <qt-form-item
+      v-if="!showRealtimeReadConfig"
       label="读取批次大小"
       prop="fetchSize"
       :rules="rules.fetchSize"
@@ -107,6 +178,7 @@
       </div>
     </qt-form-item>
     <qt-form-item
+      v-if="!showRealtimeReadConfig"
       label="并发读取"
       tip="开启后按分片字段并行读取各表，提升全量同步效率。"
     >
@@ -314,6 +386,15 @@ const {
   dataTypeLabel,
   currentDatasourceType,
   rules,
+  showRealtimeServerId,
+  serverIdTip,
+  showRealtimeReadConfig,
+  readModeOptions,
+  startPointOptions,
+  showIncrementalStart,
+  showStartTime,
+  handleReadModeChange,
+  handleStartPointChange,
   datasource,
   handleDatasourceChange,
   handleDatabaseChange,

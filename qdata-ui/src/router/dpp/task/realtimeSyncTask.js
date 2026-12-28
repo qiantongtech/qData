@@ -54,19 +54,5 @@ export default [
                 meta: { title: '编辑整库实时任务', activeMenu: '/dpp/integratioTask/wholeWarehouseRealTime' }
             }
         ]
-    },
-    {
-        path: '/dpp/realtimeSyncTask/realtimeEdit',
-        component: Layout,
-        hidden: true,
-        permissions: ['dpp:realTimeDbSync:edit'],
-        children: [
-            {
-                path: '',
-                component: () => import('@/views/dpp/task/realtimeSyncTask/editor/realtime.vue'),
-                name: 'realtimeSyncTaskRealtimeEdit',
-                meta: { title: '编辑实时整库同步任务', activeMenu: '/dpp/integratioTask/wholeWarehouseRealTime' }
-            }
-        ]
     }
 ];

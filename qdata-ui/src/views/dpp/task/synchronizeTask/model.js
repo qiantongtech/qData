@@ -24,10 +24,6 @@
 
 // 离线同步任务的前端业务结构与跨页面共用的展示口径: 外层结构统一, 端点内部 config 按数据源各自不同
 
-// 同步方式页签图标: 设计切图原色(离线红盾/实时绿盾), 经 Vite 以 URL 引入后用 img 渲染
-import offlineTabIcon from '@/assets/modules/dpp/icons/task/offline.svg'
-import realtimeTabIcon from '@/assets/modules/dpp/icons/task/realtime.svg'
-
 // 公共口径收口到上级 task/utils/model.js, 这里转出口保持页面引用路径不变
 import { buildEmptyTask, createEndpoint } from '@/utils/dpp/task/model.js'
 import { DORIS_CREATE_DEFAULTS } from '@/utils/dpp/task/dorisCreateTemplate.js'
@@ -82,12 +78,6 @@ export function getWriteMode(endpoint) {
   if (typeof config.enable_upsert === 'boolean') return config.enable_upsert ? 'upsert' : 'insert'
   return config.write_mode || config.write_pattern || ''
 }
-
-// 同步方式页签: value 沿用后端处理类型口径 (1 流处理 2 批处理), 列表按 processType 过滤
-export const SYNC_MODE_TABS = [
-  { label: '离线同步', value: '2', icon: offlineTabIcon },
-  { label: '实时同步', value: '1', icon: realtimeTabIcon },
-]
 
 // 读取方式: 整库同步的三种取数策略, 列表接口未下发该投影时展示 -
 export const READ_MODE_OPTIONS = [
@@ -161,144 +151,13 @@ export function createEmptyTask() {
   return buildEmptyTask(DEFAULT_RUN_CONFIG)
 }
 
-// ── 实时整库同步 ──
+// ── 离线整库同步 ──
 
-export const DEFAULT_REALTIME_SOURCE_CONFIG = {
-  datasourceId: null,
-  datasourceName: '',
-  database: '',
-  readMode: 'initial',
-  startPoint: 'latest',
-  startTime: '',
-  serverId: '',
-  syncScope: 'selected',
-  selectedTables: [],
-  tableOverrides: {},
-  splitSize: 8096,
-  fetchSize: 1024,
-  readRate: '',
-  captureEvents: ['INSERT', 'UPDATE', 'DELETE'],
-  syncDDL: false,
-  ddlEvents: ['add.column', 'drop.column', 'change.column', 'modify.column'],
-  advancedConfig: [],
-}
-
-export const DEFAULT_REALTIME_SINK_CONFIG = {
-  datasourceId: null,
-  datasourceName: '',
-  targetDatabase: '',
-  namingRule: 'same',
-  prefix: '',
-  suffix: '',
-  tableMode: 'existing',
-  writeMode: 'upsert',
-  batchSize: 1000,
-  flushInterval: 0,
-  retryTimes: 3,
-  advancedConfig: [],
-}
-
-export const DEFAULT_REALTIME_RUN_CONFIG = {
-  parallelism: 1,
-  sourceParallelism: 4,
-  sinkParallelism: 4,
-  checkpointInterval: 30,
-  checkpointTimeout: 180,
-  autoRestore: true,
-  maxRestoreTimes: 3,
-  restoreDelay: 30,
-}
-
-export const REALTIME_READ_MODE_OPTIONS = [
-  { label: '首次全量 + 增量', value: 'initial' },
-  { label: '仅增量', value: 'incremental' },
-]
-
-export const INCREMENT_POINT_OPTIONS = [
-  { label: '最新位置', value: 'latest' },
-  { label: '最早位置', value: 'earliest' },
-  { label: '指定时间', value: 'timestamp' },
-]
-
-export const DML_EVENT_OPTIONS = [
-  { label: '新增', value: 'INSERT' },
-  { label: '修改', value: 'UPDATE' },
-  { label: '删除', value: 'DELETE' },
-]
-
-export const DDL_EVENT_OPTIONS = [
-  { label: '新增字段', value: 'add.column' },
-  { label: '删除字段', value: 'drop.column' },
-  { label: '重命名字段', value: 'change.column' },
-  { label: '修改字段类型', value: 'modify.column' },
-]
-
-export const TABLE_NAMING_RULE_OPTIONS = [
-  { label: '保持来源表名', value: 'same' },
-  { label: '添加前缀', value: 'prefix' },
-  { label: '添加后缀', value: 'suffix' },
-  { label: '添加前缀和后缀', value: 'both' },
-]
-
-export const TARGET_TABLE_MODE_OPTIONS = [
-  { label: '使用已有表', value: 'existing' },
-  { label: '自动创建表', value: 'auto' },
-]
-
-export const REALTIME_WRITE_MODE_OPTIONS = [
-  { label: '追加写入', value: 'append', disabled: true },
-  { label: '覆盖写入', value: 'overwrite', disabled: true },
-  { label: '更新写入', value: 'upsert' },
-]
-
+// 同步范围: 全部表 / 指定表
 export const SYNC_SCOPE_OPTIONS = [
   { label: '全部表', value: 'all' },
   { label: '指定表同步', value: 'selected' },
 ]
-
-export const CDC_SOURCE_TYPES = [
-  'MySql', 'Oracle', 'PostgreSQL', 'SQL_Server', 'DB2', 'openGauss',
-]
-
-export const REALTIME_SINK_TYPES = [
-  'MySql', 'PostgreSQL', 'Oracle', 'SQL_Server', 'DM8', 'Doris', 'StarRocks',
-]
-
-export const DDL_ALLOWED_SOURCES = ['MySql', 'Oracle']
-
-export function isWarehouseSink(datasourceType = '') {
-  return ['Doris', 'StarRocks'].includes(datasourceType)
-}
-
-export function isDDLAllowed(sourceType = '', sinkType = '') {
-  if (sourceType === 'MySql')
-    return ['MySql', 'PostgreSQL', 'SQL_Server', 'DM8', 'Doris', 'StarRocks'].includes(sinkType)
-  if (sourceType === 'Oracle')
-    return ['Oracle', 'MySql'].includes(sinkType)
-  return false
-}
-
-/**
- * 新建实时整库同步任务的空结构
- * @returns {Object} 实时任务业务结构
- */
-export function createRealtimeTask() {
-  return {
-    id: null,
-    catCode: '',
-    name: '',
-    description: '',
-    personCharge: '',
-    contactNumber: '',
-    processType: '1',
-    source: createEndpoint(),
-    sink: createEndpoint(),
-    runConfig: { ...DEFAULT_REALTIME_RUN_CONFIG },
-    sourceTables: [],
-  }
-}
-
-// ── 离线整库同步 ──
 
 // 输入端默认值: 读取批次 2000 行、并发读取开启、指定表同步、自动发现表默认关闭
 export const DEFAULT_OFFLINE_SOURCE_CONFIG = {

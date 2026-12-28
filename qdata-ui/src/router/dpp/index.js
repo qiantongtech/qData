@@ -32,6 +32,7 @@ import offlineIntegration from './task/offlineIntegration'
 import realtimeIntegration from './task/realtimeIntegration'
 import offlineSyncInstance from './instance/offlineIntegration'
 import realtimeSyncInstance from './instance/realtimeIntegration'
+import realtimeSyncTaskInstance from './instance/realtimeSyncTask'
 import synchronizeInstance from './instance/synchronize'
 import datasource from './datasource/datasource'
 
@@ -47,6 +48,7 @@ const dppRouter = [
     ...realtimeIntegration,
     ...offlineSyncInstance,
     ...realtimeSyncInstance,
+    ...realtimeSyncTaskInstance,
     ...synchronizeInstance,
     ...datasource
 ]

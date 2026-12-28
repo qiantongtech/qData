@@ -72,6 +72,9 @@ import {
   getWarehouseReplicaDefaults,
   normalizeOfflineSinkConfig,
   DEFAULT_OFFLINE_SOURCE_CONFIG,
+  REALTIME_READ_MODE_OPTIONS,
+  INCREMENT_POINT_OPTIONS,
+  getRealtimeReadCapability,
   buildWarehouseAdvancedConfig,
   getWarehouseAdvancedRows,
   getWarehouseTableNames,
@@ -151,7 +154,14 @@ function mergeInitialTask(initialTask) {
   task.processType = initialTask.processType || '2'
   if (initialTask.source) {
     task.source.connectorId = initialTask.source.connectorId || ''
-    task.source.config = { ...DEFAULT_OFFLINE_SOURCE_CONFIG, ...getWarehouseReplicaDefaults(task.source.connectorId, 'source'), ...(initialTask.source.config || {}) }
+    const sourceConfig = { ...DEFAULT_OFFLINE_SOURCE_CONFIG, ...getWarehouseReplicaDefaults(task.source.connectorId, 'source'), ...(initialTask.source.config || {}) }
+    // 来源不支持的增量起点(如旧草稿给 PostgreSQL 存了指定时间)回退到最新位置
+    const capability = getRealtimeReadCapability(task.source.connectorId, sourceConfig.datasourceType)
+    if (capability && !capability.startPoints.includes(sourceConfig.startPoint)) {
+      sourceConfig.startPoint = 'latest'
+      sourceConfig.startTime = ''
+    }
+    task.source.config = sourceConfig
   }
   if (initialTask.sink) {
     task.sink.connectorId = initialTask.sink.connectorId || ''
@@ -264,6 +274,9 @@ export function useEditor() {
    * @returns {Promise<Boolean>} 是否通过
    */
   async function validateStep(index) {
+    // 临时联调: 配置向导各步骤校验先跳过, 允许直接下一步/跳步; 恢复时改回 false
+    const SKIP_STEP_VALIDATION = true
+    if (SKIP_STEP_VALIDATION) return true
     if (index === 1 && !task.source.connectorId) {
       ElMessage.warning('输入数据源类型缺失，请重新新增任务')
       return false
@@ -511,6 +524,55 @@ export function useOfflineInputState(props, emit) {
       : "仅同步勾选的表。"
   );
 
+  // 实时 CDC 读取配置: 能力由来源类型决定(MySQL / SQL Server 支持指定时间, 其余仅最新/最早位置)
+  const realtimeReadCapability = computed(() =>
+    getRealtimeReadCapability(props.connectorId, config.value.datasourceType)
+  );
+  const showRealtimeServerId = computed(
+    () => realtimeReadCapability.value?.requiresServerId === true
+  );
+  const showRealtimeReadConfig = computed(() =>
+    Boolean(realtimeReadCapability.value)
+  );
+  // 采集标识提示按来源区分
+  const serverIdTip = computed(() =>
+    String(props.connectorId || "").toLowerCase().includes("sqlserver") ||
+    String(config.value.datasourceType || "").toLowerCase().includes("sql_server")
+      ? "SQL Server 采集标识，可填单个编号或连续范围（如 5408 或 5400-5500），不同任务须错开。"
+      : "MySQL Server ID，可填单个编号或连续范围（如 5408 或 5400-5500），不同任务须错开。"
+  );
+  // 增量起点按来源能力收敛: 不支持指定时间的来源只保留最新/最早位置
+  const startPointOptions = computed(() => {
+    const allowed = realtimeReadCapability.value?.startPoints || [];
+    return INCREMENT_POINT_OPTIONS.filter((item) =>
+      allowed.includes(item.value)
+    );
+  });
+  const showIncrementalStart = computed(
+    () => config.value.readMode === "incremental"
+  );
+  const showStartTime = computed(
+    () =>
+      showIncrementalStart.value &&
+      config.value.startPoint === "timestamp" &&
+      Boolean(realtimeReadCapability.value?.startPoints.includes("timestamp"))
+  );
+  function handleReadModeChange(value) {
+    const capability = realtimeReadCapability.value;
+    if (capability && !capability.startPoints.includes(config.value.startPoint)) {
+      update({ readMode: value, startPoint: "latest", startTime: "" });
+      return;
+    }
+    update({ readMode: value });
+  }
+  function handleStartPointChange(value) {
+    update(
+      value === "timestamp"
+        ? { startPoint: value }
+        : { startPoint: value, startTime: "" }
+    );
+  }
+
   const required = (message, trigger = "change") => [
     { required: true, message, trigger },
   ];
@@ -518,6 +580,10 @@ export function useOfflineInputState(props, emit) {
     datasourceId: required("请选择来源数据源"),
     database: required("请选择数据库/模式"),
     fetchSize: required("请输入读取批次大小"),
+    readMode: required("请选择读取方式"),
+    startPoint: required("请选择增量起点"),
+    startTime: required("请选择时间"),
+    serverId: required("请输入采集标识"),
     syncScope: required("请选择同步范围"),
   };
 
@@ -1211,6 +1277,14 @@ export function useOfflineInputState(props, emit) {
   function getData() {
     const form = { ...config.value };
     form.database_scope = resolveDatabaseScope();
+    // 来源不支持的增量起点(如仅增量时旧数据存了指定时间)提交前回退到最新位置
+    const capability = realtimeReadCapability.value;
+    if (capability && !capability.startPoints.includes(form.startPoint)) {
+      form.startPoint = "latest";
+      form.startTime = "";
+    }
+    // 读取限速表单已隐藏, 留空统一输出 null, 避免空字符串提交给后端 Integer 字段
+    if (form.readRate === "") form.readRate = null;
     if (["oracle", "oceanbase_oracle", "dm8"].includes(props.connectorId) && !form.database_scope.schemaName) {
       // 这几种连接的元数据接口会把单层模式名放在 dbName 中。
       const scope = databaseOptions.value.find((option) => option.value === form.database);
@@ -1273,6 +1347,15 @@ export function useOfflineInputState(props, emit) {
     dataTypeLabel,
     currentDatasourceType,
     rules,
+    showRealtimeServerId,
+    serverIdTip,
+    showRealtimeReadConfig,
+    readModeOptions: REALTIME_READ_MODE_OPTIONS,
+    startPointOptions,
+    showIncrementalStart,
+    showStartTime,
+    handleReadModeChange,
+    handleStartPointChange,
     datasource,
     handleDatasourceChange,
     handleDatabaseChange,

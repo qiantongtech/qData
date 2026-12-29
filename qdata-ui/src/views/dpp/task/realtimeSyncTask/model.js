@@ -44,11 +44,20 @@ export {
   createEndpoint,
 } from '@/utils/dpp/task/model.js'
 
-// 运行管理默认值: 新建与详情缺字段时按此兜底, -1 表示不限制
+// 运行管理默认值: 新建与详情缺字段时按此兜底
 export const DEFAULT_RUN_CONFIG = {
   parallelism: 4,
-  sourceParallelism: 1,
-  sinkParallelism: 1,
+  sourceParallelism: 4,
+  sinkParallelism: 4,
+  // 检查点: 默认启用, 间隔 30 秒, 超时 180 秒
+  checkpointEnabled: true,
+  checkpointInterval: 30,
+  checkpointTimeout: 180,
+  // 异常恢复: 默认从保存点继续, 最多恢复 3 次, 间隔 30 秒
+  autoRestore: true,
+  maxRestoreTimes: 3,
+  restoreDelay: 30,
+  // 任务级重试与资源配额: 表单不再配置, 按平台默认值提交
   tableFailStrategy: 'stop',
   failRetryTimes: 0,
   failRetryInterval: 1,
@@ -214,19 +223,23 @@ export function getRealtimeReadCapability(connectorId, datasourceType) {
   return REALTIME_CDC_READ_CAPABILITIES[key] || null
 }
 
-// 输入端默认值: 读取批次 2000 行、并发读取开启、指定表同步、自动发现表默认关闭
+// 输入端默认值: 首次全量+增量、最新位置、快照分片 8096 行 / 读取批次 1024 行, 指定表同步、自动发现表默认关闭
 export const DEFAULT_OFFLINE_SOURCE_CONFIG = {
   datasourceId: null,
   datasourceName: '',
   datasourceType: '',
   database: '',
   database_scope: null,
-  fetchSize: 2000,
+  // 快照阶段读取参数: 并行读取开关、分片大小、读取批次
+  enableConcurrentRead: true,
+  splitSize: 8096,
+  fetchSize: 1024,
   parallelRead: true,
-  // MySQL 实时读取配置: 首次全量+增量、最新位置 / 最早位置 / 指定时间、采集标识
+  // 实时读取配置: 首次全量+增量、最新位置 / 最早位置 / 指定时间、采集标识、增量读取并行度、读取限速(空为不限速)
   readMode: 'initial',
   startPoint: 'latest',
   startTime: '',
+  incrementalParallelism: 1,
   readRate: '',
   serverId: '',
   syncScope: 'selected',

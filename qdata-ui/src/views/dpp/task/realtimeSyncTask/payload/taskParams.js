@@ -31,8 +31,8 @@ import { DEFAULT_RUN_CONFIG } from '../model.js'
 import { getEndpointAdapter } from './adapterRegistry.js'
 import { hasValue } from './adapterUtils.js'
 
-// 表级失败处理是字符串枚举, 不参与数值校验
-const NON_NUMERIC_RUN_KEYS = ['tableFailStrategy']
+// 表级失败处理是字符串枚举, 检查点/自动恢复是布尔开关, 均不参与数值校验
+const NON_NUMERIC_RUN_KEYS = ['tableFailStrategy', 'checkpointEnabled', 'autoRestore']
 
 /**
  * 校验运行参数。

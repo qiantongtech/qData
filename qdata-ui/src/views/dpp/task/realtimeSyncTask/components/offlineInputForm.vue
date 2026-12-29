@@ -27,7 +27,7 @@
     ref="formRef"
     :model="config"
     :disabled="readonly"
-    label-width="120px"
+    label-width="140px"
     class="column-form"
     @submit.prevent
   >
@@ -159,6 +159,79 @@
           maxlength="50"
         />
       </qt-form-item>
+      <!-- 首次全量+增量: 快照阶段读取参数, 不单独配置分片字段 -->
+      <template v-if="showSnapshotReadConfig">
+        <div class="h2-titles row-full">读取性能</div>
+        <qt-form-item
+          label="快照并行读取"
+          tip="开启后按分片并行读取各表, 提升首次全量读取效率; 关闭后按单片读取。"
+        >
+          <el-switch v-bind="bind('enableConcurrentRead')" />
+        </qt-form-item>
+        <qt-form-item
+          label="快照分片大小"
+          prop="splitSize"
+          :rules="rules.splitSize"
+          tip="每个分片预计读取的表行数, 数值越小生成的分片数越多, 建议保持默认值。"
+        >
+          <div class="unit-input">
+            <el-input-number
+              v-bind="bind('splitSize')"
+              :min="1"
+              controls-position="right"
+              class="unit-input__control"
+            />
+            <span class="unit-input__unit">行</span>
+          </div>
+        </qt-form-item>
+        <qt-form-item
+          label="快照读取批次"
+          prop="fetchSize"
+          :rules="rules.fetchSize"
+          tip="每次从源端获取的数据行数, 增大可提高读取吞吐, 同时增加内存占用。"
+        >
+          <div class="unit-input">
+            <el-input-number
+              v-bind="bind('fetchSize')"
+              :min="1"
+              controls-position="right"
+              class="unit-input__control"
+            />
+            <span class="unit-input__unit">行/批</span>
+          </div>
+        </qt-form-item>
+        <qt-form-item
+          label="增量读取并行度"
+          prop="incrementalParallelism"
+          :rules="rules.incrementalParallelism"
+          tip="增量阶段读取变更数据的并行度, 建议与来源库可承载的连接数匹配。"
+        >
+          <div class="unit-input">
+            <el-input-number
+              v-bind="bind('incrementalParallelism')"
+              :min="1"
+              controls-position="right"
+              class="unit-input__control"
+            />
+            <span class="unit-input__unit">个</span>
+          </div>
+        </qt-form-item>
+        <qt-form-item
+          label="读取限速"
+          tip="限制每秒读取的行数, 留空表示不限速。"
+        >
+          <div class="unit-input">
+            <el-input-number
+              v-bind="bind('readRate')"
+              :min="0"
+              controls-position="right"
+              placeholder="不限速"
+              class="unit-input__control"
+            />
+            <span class="unit-input__unit">行/秒</span>
+          </div>
+        </qt-form-item>
+      </template>
     </template>
     <qt-form-item
       v-if="!showRealtimeReadConfig"
@@ -251,8 +324,9 @@
           icon="Refresh"
           plain
           @click="refreshWarehouseTables"
-          >刷新全部表清单</el-button
         >
+          刷新全部表清单
+        </el-button>
       </template>
     </offline-table-list>
 
@@ -334,8 +408,9 @@
               link
               type="primary"
               @click="loadSplitFields"
-              >重试</el-button
             >
+              重试
+            </el-button>
           </div>
           <div v-else-if="splitFieldInvalid" role="alert">
             分片字段已失效或类型不支持，请重新选择。
@@ -392,6 +467,7 @@ const {
   readModeOptions,
   startPointOptions,
   showIncrementalStart,
+  showSnapshotReadConfig,
   showStartTime,
   handleReadModeChange,
   handleStartPointChange,

@@ -146,9 +146,7 @@ import { getDatasourceIcon } from "@/utils/datasource";
 import { getDBSyncTaskDetail } from "@/api/dpp/task/offlineIntegration.js";
 
 import {
-  TABLE_FAIL_STRATEGY_OPTIONS,
   createEmptyTask,
-  limitText,
   withUnit,
 } from "../model.js";
 import { parseTaskDetail, readBusinessDetail } from "../payload.js";
@@ -200,7 +198,7 @@ const headerItems = computed(() => [
   { label: "创建时间", key: "createTime", type: "time" },
 ]);
 
-// 运行管理分组: 并行度取原值, 资源上限的 -1 按不限制展示
+// 运行管理分组: 并行度取原值, 检查点与异常恢复按开关文案展示
 const runGroups = computed(() => {
   const run = task.value.runConfig || {};
   return [
@@ -210,25 +208,35 @@ const runGroups = computed(() => {
         { label: "全局并行度", value: run.parallelism },
         { label: "读取并行度", value: run.sourceParallelism },
         { label: "写入并行度", value: run.sinkParallelism },
-        ...(task.value.processType === "2"
-          ? [
-              {
-                label: "表级失败处理",
-                value: run.tableFailStrategy,
-                dictOptions: TABLE_FAIL_STRATEGY_OPTIONS,
-              },
-            ]
-          : []),
       ],
     },
     {
-      title: "运行参数",
+      title: "检查点配置",
       items: [
-        { label: "失败重试次数", value: withUnit(run.failRetryTimes, "次") },
-        { label: "失败重试间隔", value: withUnit(run.failRetryInterval, "秒") },
-        { label: "CPU配额", value: limitText(run.cpuQuota, "%") },
-        { label: "最大内存", value: limitText(run.maxMemory, "MB") },
-        { label: "延时执行时间", value: limitText(run.delayExecTime, "分") },
+        {
+          label: "检查点状态",
+          value: run.checkpointEnabled === false ? "禁用" : "启用",
+        },
+        { label: "检查点间隔", value: withUnit(run.checkpointInterval, "秒") },
+        { label: "检查点超时", value: withUnit(run.checkpointTimeout, "秒") },
+      ],
+    },
+    {
+      title: "异常恢复配置",
+      items: [
+        {
+          label: "自动恢复",
+          value: run.autoRestore === false ? "禁用" : "启用",
+        },
+        ...(run.autoRestore === false
+          ? []
+          : [
+              {
+                label: "最大恢复次数",
+                value: withUnit(run.maxRestoreTimes, "次"),
+              },
+              { label: "恢复间隔", value: withUnit(run.restoreDelay, "秒") },
+            ]),
       ],
     },
   ];

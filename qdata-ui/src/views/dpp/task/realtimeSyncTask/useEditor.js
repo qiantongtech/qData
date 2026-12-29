@@ -379,7 +379,8 @@ export function useEditor() {
       if (!(await ensureNodeCode())) return false
       // 草稿不跑运行参数校验, 输入/输出配置直接取当前表单数据, 允许未配置完整
       const warehouseWriteRows = outputFormRef.value?.getTableRows?.()
-      const payload = buildOfflineSyncRequest(task, task.source.config, task.sink.config, context(), {
+      // 整库实时任务固定按 processType=1 组装: 外层 type=5、draftJson.type=2、formState.processType=1
+      const payload = buildOfflineSyncRequest({ ...task, processType: '1' }, task.source.config, task.sink.config, context(), {
         localSave: true,
         warehouseWriteRows,
       })
@@ -422,7 +423,8 @@ export function useEditor() {
       const sourceSchemas = task.source.connectorId === 'starrocks' ? await inputFormRef.value.loadSourceSchemas(sourceConfig) : undefined
       const outputForm = outputFormRef.value
       const warehouseWriteRows = await outputForm.getWriteRows?.()
-      const payload = buildOfflineSyncRequest(task, sourceConfig, outputForm.getData(), context(), { sourceSchemas, warehouseWriteRows })
+      // 整库实时任务固定按 processType=1 组装: 外层 type=5、draftJson.type=2、formState.processType=1
+      const payload = buildOfflineSyncRequest({ ...task, processType: '1' }, sourceConfig, outputForm.getData(), context(), { sourceSchemas, warehouseWriteRows })
       const request = platformCreated.value ? updateOfflineIntegrationTask : createOfflineIntegrationTask
       const res = await request(payload).catch(() => null)
       if (!res) return false
@@ -551,6 +553,16 @@ export function useOfflineInputState(props, emit) {
   const showIncrementalStart = computed(
     () => config.value.readMode === "incremental"
   );
+  // 快照读取参数只在「首次全量 + 增量」时成立
+  const showSnapshotReadConfig = computed(
+    () => showRealtimeReadConfig.value && config.value.readMode === "initial"
+  );
+  // 切到仅增量时快照参数不再成立, 一律收回默认值
+  const SNAPSHOT_READ_RESET = {
+    enableConcurrentRead: DEFAULT_OFFLINE_SOURCE_CONFIG.enableConcurrentRead,
+    splitSize: DEFAULT_OFFLINE_SOURCE_CONFIG.splitSize,
+    incrementalParallelism: DEFAULT_OFFLINE_SOURCE_CONFIG.incrementalParallelism,
+  };
   const showStartTime = computed(
     () =>
       showIncrementalStart.value &&
@@ -559,11 +571,13 @@ export function useOfflineInputState(props, emit) {
   );
   function handleReadModeChange(value) {
     const capability = realtimeReadCapability.value;
+    const patch = { readMode: value };
+    if (value !== "initial") Object.assign(patch, SNAPSHOT_READ_RESET);
     if (capability && !capability.startPoints.includes(config.value.startPoint)) {
-      update({ readMode: value, startPoint: "latest", startTime: "" });
-      return;
+      patch.startPoint = "latest";
+      patch.startTime = "";
     }
-    update({ readMode: value });
+    update(patch);
   }
   function handleStartPointChange(value) {
     update(
@@ -580,6 +594,8 @@ export function useOfflineInputState(props, emit) {
     datasourceId: required("请选择来源数据源"),
     database: required("请选择数据库/模式"),
     fetchSize: required("请输入读取批次大小"),
+    splitSize: required("请输入快照分片大小"),
+    incrementalParallelism: required("请输入增量读取并行度"),
     readMode: required("请选择读取方式"),
     startPoint: required("请选择增量起点"),
     startTime: required("请选择时间"),
@@ -1283,8 +1299,15 @@ export function useOfflineInputState(props, emit) {
       form.startPoint = "latest";
       form.startTime = "";
     }
-    // 读取限速表单已隐藏, 留空统一输出 null, 避免空字符串提交给后端 Integer 字段
+    // 读取限速留空统一输出 null, 避免空字符串提交给后端 Integer 字段
     if (form.readRate === "") form.readRate = null;
+    // 快照读取参数只在「首次全量 + 增量」时成立, 其余读取方式不提交
+    if (form.readMode !== "initial") {
+      delete form.enableConcurrentRead;
+      delete form.splitSize;
+      delete form.incrementalParallelism;
+      delete form.readRate;
+    }
     if (["oracle", "oceanbase_oracle", "dm8"].includes(props.connectorId) && !form.database_scope.schemaName) {
       // 这几种连接的元数据接口会把单层模式名放在 dbName 中。
       const scope = databaseOptions.value.find((option) => option.value === form.database);
@@ -1353,6 +1376,7 @@ export function useOfflineInputState(props, emit) {
     readModeOptions: REALTIME_READ_MODE_OPTIONS,
     startPointOptions,
     showIncrementalStart,
+    showSnapshotReadConfig,
     showStartTime,
     handleReadModeChange,
     handleStartPointChange,

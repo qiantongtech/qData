@@ -52,62 +52,96 @@
       />
     </qt-form-item>
 
-    <div class="h2-titles row-full">失败处理</div>
-    <qt-form-item
-      label="表级失败处理"
-      prop="tableFailStrategy"
-      :rules="rules.tableFailStrategy"
-      :tip="tableFailStrategyTip"
-    >
-      <el-radio-group v-bind="bind('tableFailStrategy')">
-        <el-radio
-          v-for="item in TABLE_FAIL_STRATEGY_OPTIONS"
-          :key="item.value"
-          :value="item.value"
-        >
-          {{ item.label }}
-        </el-radio>
-      </el-radio-group>
-    </qt-form-item>
-    <qt-form-item
-      v-for="item in retryFields"
-      :key="item.key"
-      :label="item.label"
-      :tip="item.tip"
-    >
-      <div class="unit-input">
-        <el-input-number
-          v-bind="bind(item.key)"
-          :min="item.min"
-          controls-position="right"
-          :placeholder="`请输入${item.label}`"
-          class="unit-input__control"
-        />
-        <span class="unit-input__unit">{{ item.unit }}</span>
-      </div>
-    </qt-form-item>
-
     <div class="h2-titles row-full">
-      资源限制
+      检查点配置
       <span class="form-item-description">
-        配置任务资源使用上限与延时执行。参数保留默认值即可执行任务，也可根据资源情况进行调整。
+        定期保存运行状态和读取进度。
       </span>
     </div>
     <qt-form-item
-      v-for="item in resourceFields"
-      :key="item.key"
-      :label="item.label"
-      :tip="item.tip"
+      label="检查点状态"
+      tip="开启后按间隔定期保存运行状态与读取进度, 任务异常退出后可从保存点继续。"
+    >
+      <el-radio-group v-bind="bind('checkpointEnabled')">
+        <el-radio :value="true">启用</el-radio>
+        <el-radio :value="false">禁用</el-radio>
+      </el-radio-group>
+    </qt-form-item>
+    <qt-form-item
+      label="检查点间隔"
+      prop="checkpointInterval"
+      :rules="rules.checkpointInterval"
+      tip="两次检查点之间的时间间隔, 生成配置时换算为毫秒。"
     >
       <div class="unit-input">
         <el-input-number
-          v-bind="bind(item.key)"
-          :min="item.min"
+          v-bind="bind('checkpointInterval')"
+          :min="1"
           controls-position="right"
-          :placeholder="`请输入${item.label}`"
           class="unit-input__control"
         />
-        <span class="unit-input__unit">{{ item.unit }}</span>
+        <span class="unit-input__unit">秒</span>
+      </div>
+    </qt-form-item>
+    <qt-form-item
+      label="检查点超时"
+      prop="checkpointTimeout"
+      :rules="rules.checkpointTimeout"
+      tip="单次检查点执行的超时时间, 生成配置时换算为毫秒。"
+    >
+      <div class="unit-input">
+        <el-input-number
+          v-bind="bind('checkpointTimeout')"
+          :min="1"
+          controls-position="right"
+          class="unit-input__control"
+        />
+        <span class="unit-input__unit">秒</span>
+      </div>
+    </qt-form-item>
+
+    <div class="h2-titles row-full">异常恢复配置</div>
+    <qt-form-item
+      label="自动恢复"
+      tip="开启后任务异常退出时按配置的恢复次数自动重试, 关闭后不做恢复。"
+    >
+      <el-radio-group v-bind="bind('autoRestore')">
+        <el-radio :value="true">启用</el-radio>
+        <el-radio :value="false">禁用</el-radio>
+      </el-radio-group>
+    </qt-form-item>
+    <qt-form-item
+      v-if="config.autoRestore"
+      label="最大恢复次数"
+      prop="maxRestoreTimes"
+      :rules="rules.maxRestoreTimes"
+      tip="自动恢复开启时生效, 0 表示不恢复。"
+    >
+      <div class="unit-input">
+        <el-input-number
+          v-bind="bind('maxRestoreTimes')"
+          :min="0"
+          controls-position="right"
+          class="unit-input__control"
+        />
+        <span class="unit-input__unit">次</span>
+      </div>
+    </qt-form-item>
+    <qt-form-item
+      v-if="config.autoRestore"
+      label="恢复间隔"
+      prop="restoreDelay"
+      :rules="rules.restoreDelay"
+      tip="两次恢复尝试之间的等待时间。"
+    >
+      <div class="unit-input">
+        <el-input-number
+          v-bind="bind('restoreDelay')"
+          :min="0"
+          controls-position="right"
+          class="unit-input__control"
+        />
+        <span class="unit-input__unit">秒</span>
       </div>
     </qt-form-item>
   </el-form>
@@ -116,12 +150,12 @@
 <script setup name="OfflineSyncRunConfig">
 /**
  * @file runConfigForm.vue
- * @description 离线整库同步运行管理：并行度、表级失败处理与资源限制。
+ * @description 整库实时同步运行管理：并行度、检查点配置与异常恢复配置。
  */
-import { computed, ref } from "vue";
+import { ref } from "vue";
 
 import { useModelForm } from "../connectors/shared/useModelForm.js";
-import { DEFAULT_RUN_CONFIG, TABLE_FAIL_STRATEGY_OPTIONS } from "../model.js";
+import { DEFAULT_RUN_CONFIG } from "../model.js";
 
 const props = defineProps({
   // 运行管理配置对象由父层持有, 本组件只读并按字段写回
@@ -147,7 +181,7 @@ const parallelismFields = [
     key: "sourceParallelism",
     label: "读取并行度",
     min: 1,
-    tip: "源端读取的并行度，实际并发受可用分片数量影响。",
+    tip: "源端读取的并行度, MySQL 采集标识数量须覆盖该值, 实际并发受可用分片数量影响。",
   },
   {
     key: "sinkParallelism",
@@ -157,58 +191,12 @@ const parallelismFields = [
   },
 ];
 
-const tableFailStrategyTip = computed(() =>
-  config.value.tableFailStrategy === "continue"
-    ? "隔离异常表并继续同步健康表；存在失败表时，任务最终仍为失败。连接中断等共享故障仍会终止任务。"
-    : "任一表同步失败即停止整个任务，已写入的数据不会自动回滚。"
-);
-
-const retryFields = [
-  {
-    key: "failRetryTimes",
-    label: "失败重试次数",
-    unit: "次",
-    min: 0,
-    tip: "任务执行失败后的重试次数，0 表示不重试。",
-  },
-  {
-    key: "failRetryInterval",
-    label: "失败重试间隔",
-    unit: "秒",
-    min: 0,
-    tip: "两次失败重试之间的等待时间。",
-  },
-];
-
-// -1 为「不限制」的字段把 min 放到 -1, 否则数字框会拦掉默认值
-const resourceFields = [
-  {
-    key: "cpuQuota",
-    label: "CPU配额",
-    unit: "%",
-    min: -1,
-    tip: "-1 表示不限制 CPU 配额。",
-  },
-  {
-    key: "maxMemory",
-    label: "最大内存",
-    unit: "MB",
-    min: -1,
-    tip: "-1 表示不限制内存配额。",
-  },
-  {
-    key: "delayExecTime",
-    label: "延时执行时间",
-    unit: "分",
-    min: -1,
-    tip: "任务触发后延迟开始执行，-1 表示不延时。",
-  },
-];
-
+const required = (message) => [{ required: true, message, trigger: "change" }];
 const rules = {
-  tableFailStrategy: [
-    { required: true, message: "请选择表级失败处理", trigger: "change" },
-  ],
+  checkpointInterval: required("请输入检查点间隔"),
+  checkpointTimeout: required("请输入检查点超时"),
+  maxRestoreTimes: required("请输入最大恢复次数"),
+  restoreDelay: required("请输入恢复间隔"),
 };
 
 /**

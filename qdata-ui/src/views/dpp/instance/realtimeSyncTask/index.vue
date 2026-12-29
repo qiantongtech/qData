@@ -365,7 +365,7 @@ const rowIndex = ($index) =>
   (pagination.pageNum - 1) * pagination.pageSize + $index + 1;
 
 // 与任务列表页口径一致: 存在启动中/运行中的实例时每 3 秒刷新当前页
-// 整库实时实例: 固定 processType=1, 走专用实例接口 /dpp/allDbSyncTaskInstance/list
+// 整库实时实例: 固定 taskType=5、processType=1, 走专用实例接口 /dpp/allDbSyncTaskInstance/list
 const listPolling = useSyncListPolling(
   listSynchronizeInstance,
   (row) => ["starting", "running"].includes(syncRunStatus(row)),
@@ -425,6 +425,7 @@ const tableStore = reactive({
     },
   },
   params: {
+    taskType: "5",
     processType: "1",
     name: "",
     status: props.status || "",

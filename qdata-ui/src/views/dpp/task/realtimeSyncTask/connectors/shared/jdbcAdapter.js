@@ -251,7 +251,9 @@ export function buildJdbcReplicaSourceConfig(form, sourceTables = [], connectorI
   return {
     table_list: tableList,
     fetch_size: integer(form.fetchSize, '读取批次大小'),
-    enable_concurrent_read: form.parallelRead === true || form.parallelRead === 'true',
+    // 实时 CDC 用「快照并行读取」开关, 其它来源沿用表单的并发读取
+    enable_concurrent_read:
+      form.enableConcurrentRead ?? (form.parallelRead === true || form.parallelRead === 'true'),
   }
 }
 

@@ -26,8 +26,10 @@
 // 表单里随读取方式、同步范围、目标端类型变化的显隐, 这里按同一条件展开或收起
 
 import {
+  INCREMENT_POINT_OPTIONS,
   OFFLINE_TABLE_NAMING_RULE_OPTIONS,
   OFFLINE_WRITE_MODE_OPTIONS,
+  REALTIME_READ_MODE_OPTIONS,
   SYNC_SCOPE_OPTIONS,
   TABLE_STRUCTURE_OPTIONS,
   WAREHOUSE_TABLE_STRUCTURE_OPTIONS,
@@ -45,6 +47,9 @@ import { SINK_ADVANCED_TIP } from '../connectors/shared/detailGroups.js'
 
 // 开关类配置在详情页按「开启/关闭」展示, 与表单的开关文案一致
 const yesNo = (value) => (value ? '开启' : '关闭')
+
+// 快照读取参数只在「首次全量 + 增量」时成立, 与表单显隐口径一致
+const isInitialRead = (ctx) => ctx.config.readMode === 'initial'
 
 // 开关项的标签口径: 开启为主色, 关闭为中性色
 const SWITCH_OPTIONS = [
@@ -246,14 +251,70 @@ function offlineSourceGroups(task) {
           ]
         : [
             {
+              label: '读取方式',
+              get: (ctx) => ctx.config.readMode,
+              dictOptions: REALTIME_READ_MODE_OPTIONS,
+            },
+            {
+              label: '增量起点',
+              get: (ctx) => ctx.config.startPoint,
+              dictOptions: INCREMENT_POINT_OPTIONS,
+              show: (ctx) => ctx.config.readMode === 'incremental',
+            },
+            {
+              label: '指定时间',
+              get: (ctx) => ctx.config.startTime,
+              show: (ctx) =>
+                ctx.config.readMode === 'incremental' &&
+                ctx.config.startPoint === 'timestamp',
+            },
+            {
+              label: '采集标识',
+              get: (ctx) => ctx.config.serverId,
+              show: (ctx) => Boolean(ctx.config.serverId),
+            },
+            {
               label: '读取批次大小',
               get: (ctx) => withUnit(ctx.config.fetchSize, '行'),
+              show: (ctx) => !ctx.config.readMode,
             },
             {
               label: '并发读取',
               get: (ctx) => yesNo(ctx.config.parallelRead),
+              show: (ctx) => !ctx.config.readMode,
             },
           ],
+    },
+    // 读取性能: 首次全量+增量时的快照读取参数, 与表单新增的二级标题同口径
+    {
+      title: '读取性能',
+      show: (ctx) => !warehouse && isInitialRead(ctx),
+      items: [
+        {
+          label: '快照并行读取',
+          get: (ctx) => yesNo(ctx.config.enableConcurrentRead),
+          dictOptions: SWITCH_OPTIONS,
+        },
+        {
+          label: '快照分片大小',
+          get: (ctx) => withUnit(ctx.config.splitSize, '行'),
+        },
+        {
+          label: '快照读取批次',
+          get: (ctx) => withUnit(ctx.config.fetchSize, '行 / 批'),
+        },
+        {
+          label: '增量读取并行度',
+          get: (ctx) => withUnit(ctx.config.incrementalParallelism, '个'),
+        },
+        {
+          label: '读取限速',
+          get: (ctx) =>
+            ctx.config.readRate
+              ? withUnit(ctx.config.readRate, '行 / 秒')
+              : '不限速',
+        },
+      ],
     },
     {
       title: '同步表配置',

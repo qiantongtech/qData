@@ -37,7 +37,7 @@ export default [
                 path: '',
                 component: () => import('@/views/dpp/task/realtimeSyncTask/detail/index.vue'),
                 name: 'realtimeSyncTaskDetail',
-                meta: { title: '整库实时任务详情', activeMenu: '/dpp/integratioTask/wholeWarehouseRealTime' }
+                meta: { title: '整库实时任务详情', activeMenu: '/dpp/integratioTask/realtimeSyncTask' }
             }
         ]
     },
@@ -51,7 +51,7 @@ export default [
                 path: '',
                 component: () => import('@/views/dpp/task/realtimeSyncTask/editor/index.vue'),
                 name: 'realtimeSyncTaskEdit',
-                meta: { title: '编辑整库实时任务', activeMenu: '/dpp/integratioTask/wholeWarehouseRealTime' }
+                meta: { title: '编辑整库实时任务', activeMenu: '/dpp/integratioTask/realtimeSyncTask' }
             }
         ]
     }

@@ -27,6 +27,7 @@ package tech.qiantong.qdata.module.dpp.service.etl.sync;
 import com.alibaba.fastjson2.JSONObject;
 import org.apache.commons.lang3.StringUtils;
 import tech.qiantong.qdata.common.database.constants.DbType;
+import tech.qiantong.qdata.common.database.exception.DataQueryException;
 import tech.qiantong.qdata.common.exception.ServiceException;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppRealtimeSyncPlanRespVO;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppRealtimeSyncSaveReqVO;
@@ -39,18 +40,80 @@ import java.util.*;
 /** 将服务端确认的表清单转为一个整库节点。连接和脚本只在社区版组件生成配置时解析。 */
 public final class RealtimeSyncConfig {
 
+    private static final Map<DbType, String> SOURCES = new EnumMap<>(DbType.class);
+    private static final Set<DbType> SINKS = EnumSet.of(DbType.MYSQL, DbType.POSTGRE_SQL, DbType.ORACLE,
+            DbType.ORACLE_12C, DbType.SQL_SERVER, DbType.DM8, DbType.KINGBASE8, DbType.HIGHGO,
+            DbType.OPEN_GAUSS, DbType.OCEAN_BASE, DbType.OCEAN_BASE_ORACLE, DbType.TIDB, DbType.DB2, DbType.GBASE8A);
+    private static final Set<DbType> DDL_SOURCES = EnumSet.of(DbType.MYSQL, DbType.POSTGRE_SQL, DbType.ORACLE,
+            DbType.ORACLE_12C, DbType.SQL_SERVER);
+    private static final Set<DbType> DDL_SINKS = EnumSet.of(DbType.MYSQL, DbType.POSTGRE_SQL, DbType.ORACLE,
+            DbType.ORACLE_12C, DbType.SQL_SERVER, DbType.DM8);
+
     private static final List<String> EVENTS = Arrays.asList("INSERT", "UPDATE", "DELETE");
 
     // 当前支持的关系型 CDC 连接器共用这三项默认值，同时作为来源扩展参数白名单。
     private static final Map<String, String> CONNECTION_DEFAULTS = new LinkedHashMap<>();
 
     static {
+        SOURCES.put(DbType.MYSQL, "MySQL-CDC");
+        SOURCES.put(DbType.POSTGRE_SQL, "Postgres-CDC");
+        SOURCES.put(DbType.ORACLE, "Oracle-CDC");
+        SOURCES.put(DbType.ORACLE_12C, "Oracle-CDC");
+        SOURCES.put(DbType.SQL_SERVER, "SqlServer-CDC");
+        SOURCES.put(DbType.OPEN_GAUSS, "Opengauss-CDC");
+        SOURCES.put(DbType.TIDB, "TiDB-CDC");
+        SOURCES.put(DbType.DB2, "DB2-CDC");
+
         CONNECTION_DEFAULTS.put("connect.timeout.ms", "30000");
         CONNECTION_DEFAULTS.put("connect.max-retries", "3");
         CONNECTION_DEFAULTS.put("connection.pool.size", "20");
     }
 
     private RealtimeSyncConfig() {
+    }
+
+    static DbType requireType(String datasourceType, boolean source) {
+        DbType type;
+        try {
+            type = DbType.getDbType(datasourceType);
+        } catch (DataQueryException e) {
+            throw new ServiceException("dpp.sync.unsupported", "当前数据源尚不支持整库实时同步");
+        }
+        if (!(source ? SOURCES.containsKey(type) : SINKS.contains(type))) {
+            throw new ServiceException("dpp.sync.unsupported", "当前数据源尚不支持整库实时同步");
+        }
+        return type;
+    }
+
+    static JSONObject capabilities(DbType source, DbType sink) {
+        JSONObject result = JSONObject.of("source", SOURCES.get(source), "sink", sink.getDb(),
+                "startPoints", startPoints(source), "ddlEvents", ddlEvents(source, sink));
+        result.put("tableModes", Arrays.asList("existing", "auto"));
+        result.put("writeMode", "upsert");
+        result.put("caseModes", Arrays.asList("KEEP", "UPPER", "LOWER"));
+        result.put("singleTableRetry", false);
+        result.put("requiresServerId", source == DbType.MYSQL);
+        result.put("multiTableRead", source != DbType.TIDB);
+        result.put("requiresPdAddresses", source == DbType.TIDB);
+        return result;
+    }
+
+    private static List<String> startPoints(DbType source) {
+        if (source == DbType.ORACLE || source == DbType.ORACLE_12C) {
+            return Arrays.asList("latest", "timestamp");
+        }
+        if (source == DbType.MYSQL || source == DbType.SQL_SERVER) {
+            return Arrays.asList("latest", "earliest", "timestamp");
+        }
+        return Arrays.asList("latest", "earliest");
+    }
+
+    private static List<String> ddlEvents(DbType source, DbType sink) {
+        if (!DDL_SOURCES.contains(source) || !DDL_SINKS.contains(sink)) {
+            return Collections.emptyList();
+        }
+        return source == DbType.POSTGRE_SQL ? Collections.singletonList("add.column")
+                : Arrays.asList("add.column", "drop.column", "change.column", "modify.column");
     }
 
     static void validate(DppRealtimeSyncSaveReqVO req, DbType from, DbType to) {
@@ -76,7 +139,7 @@ public final class RealtimeSyncConfig {
         }
         boolean initial = "initial".equals(src.getReadMode());
         if (!initial && (!"incremental".equals(src.getReadMode())
-                || !RealtimeSyncPlanner.startPoints(from).contains(src.getStartPoint()))) {
+                || !startPoints(from).contains(src.getStartPoint()))) {
             throw new ServiceException("dpp.sync.start", "当前来源不支持所选读取方式或增量起点");
         }
         if (!initial && "timestamp".equals(src.getStartPoint())) {
@@ -88,7 +151,7 @@ public final class RealtimeSyncConfig {
             throw new ServiceException("dpp.sync.events", "至少监听一类变更，首次全量须包含新增");
         }
         if (src.isSyncDDL() && (!events.containsAll(EVENTS) || src.getDdlEvents() == null
-                || src.getDdlEvents().isEmpty() || !RealtimeSyncPlanner.ddlEvents(from, to).containsAll(src.getDdlEvents()))) {
+                || src.getDdlEvents().isEmpty() || !ddlEvents(from, to).containsAll(src.getDdlEvents()))) {
             throw new ServiceException("dpp.sync.ddl", "结构同步须监听全部行变更，且仅可选择源端和目标端都支持的 DDL");
         }
         if (!"upsert".equals(dst.getWriteMode()) || !StringUtils.equalsAny(dst.getTableMode(), "auto", "existing")) {
@@ -200,7 +263,7 @@ public final class RealtimeSyncConfig {
     }
 
     static JSONObject parameters(DppRealtimeSyncSaveReqVO form, DppRealtimeSyncPlanRespVO plan,
-                                 String plugin, String[] origin, String[] target) {
+                                 DbType from, String[] origin, String[] target) {
         Source source = form.getSource().getConfig();
         Sink sink = form.getSink().getConfig();
         RunConfig run = form.getRunConfig();
@@ -217,13 +280,11 @@ public final class RealtimeSyncConfig {
         JSONObject input = JSONObject.of("parallelism", run.getSourceParallelism(),
                 "incremental.parallelism", source.getIncrementalParallelism(),
                 "startup.mode", initial ? "initial" : source.getStartPoint());
-        if ("MySQL-CDC".equals(plugin)) {
+        if (from == DbType.MYSQL) {
             input.put("server-id", source.getServerId());
-        }
-        if ("Oracle-CDC".equals(plugin)) {
+        } else if (from == DbType.ORACLE || from == DbType.ORACLE_12C) {
             input.put("schema-names", Collections.singletonList(origin[1]));
-        }
-        if ("Postgres-CDC".equals(plugin)) {
+        } else if (from == DbType.POSTGRE_SQL) {
             input.put("debezium", JSONObject.of("publication.autocreate.mode", "filtered"));
         }
         if (initial) {
@@ -233,7 +294,7 @@ public final class RealtimeSyncConfig {
         } else if ("timestamp".equals(source.getStartPoint())) {
             input.put("startup.timestamp", timestamp(source.getStartTime()));
         }
-        if (StringUtils.equalsAny(plugin, "MySQL-CDC", "Postgres-CDC", "Oracle-CDC", "SqlServer-CDC")) {
+        if (DDL_SOURCES.contains(from)) {
             input.put("schema-changes.enabled", source.isSyncDDL());
             if (source.isSyncDDL()) {
                 input.put("schema-changes.include", source.getDdlEvents());
@@ -259,7 +320,7 @@ public final class RealtimeSyncConfig {
         input.put("table-names-config", tableConfigs);
         addOptions(input, source);
         JSONObject selection = JSONObject.of("databases", Collections.singletonList(origin[0]), "tables", tables);
-        JSONObject reader = JSONObject.of("connectorType", plugin, "datasourceId", source.getDatasourceId(),
+        JSONObject reader = JSONObject.of("connectorType", SOURCES.get(from), "datasourceId", source.getDatasourceId(),
                 "dataSourceOption", selection, "config", input);
 
         // JdbcSinkFactory 在未指定 primary_keys 时使用当前 CatalogTable 的所有主键列。

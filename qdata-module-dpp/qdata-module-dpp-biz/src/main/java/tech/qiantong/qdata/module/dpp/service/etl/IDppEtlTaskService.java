@@ -202,12 +202,12 @@ public interface IDppEtlTaskService extends IService<DppEtlTaskDO> {
     DppEtlTaskSaveReqVO createDBSyncTask(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
 
     /**
-     * 修改数据集成同步任务
+     * 修改或暂存数据集成同步任务
      *
-     * @param dppEtlNewNodeSaveReqVO
-     * @return
+     * @param request 同步任务配置
+     * @param localSave 为 true 时仅暂存，不保存调度定义
      */
-    DppEtlTaskSaveReqVO updateDBSyncTask(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
+    DppEtlTaskSaveReqVO updateDBSyncTask(DppEtlNewNodeSaveReqVO request, boolean localSave);
 
     /**
      * 数据集成同步任务列表

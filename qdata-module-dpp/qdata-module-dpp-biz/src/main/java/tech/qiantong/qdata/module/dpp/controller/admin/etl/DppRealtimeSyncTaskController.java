@@ -33,8 +33,6 @@ import tech.qiantong.qdata.common.annotation.Log;
 import tech.qiantong.qdata.common.core.controller.BaseController;
 import tech.qiantong.qdata.common.core.domain.CommonResult;
 import tech.qiantong.qdata.common.enums.BusinessType;
-import tech.qiantong.qdata.common.exception.ServiceException;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlNewNodeSaveReqVO;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskSaveReqVO;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppRealtimeSyncPlanRespVO;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppRealtimeSyncSaveReqVO;
@@ -70,11 +68,7 @@ public class DppRealtimeSyncTaskController extends BaseController {
     @PutMapping
     public CommonResult<DppEtlTaskSaveReqVO> edit(@Valid @RequestBody DppRealtimeSyncSaveReqVO request,
                                                 @RequestParam(defaultValue = "false") boolean localSave) {
-        if (request.getId() == null) {
-            throw new ServiceException("dpp.sync.task", "任务不存在或当前状态不允许操作");
-        }
-        DppEtlNewNodeSaveReqVO task = planner.toTask(request);
-        return CommonResult.success(localSave ? taskService.localUpdateEtlTask(task) : taskService.updateDBSyncTask(task));
+        return CommonResult.success(taskService.updateDBSyncTask(planner.toTask(request), localSave));
     }
 
     @Operation(summary = "查询源端与目标端组合能力")

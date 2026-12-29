@@ -82,12 +82,12 @@ import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.*;
 import tech.qiantong.qdata.module.dpp.dal.mapper.etl.DppEtlTaskInstanceMapper;
 import tech.qiantong.qdata.module.dpp.dal.mapper.etl.DppEtlTaskMapper;
 import tech.qiantong.qdata.module.dpp.seatunnel.enums.ConfFeature;
-import tech.qiantong.qdata.module.dpp.seatunnel.form.SeaTunnelFormJson;
 import tech.qiantong.qdata.module.dpp.service.etl.*;
 import tech.qiantong.qdata.module.dpp.service.etl.sync.RealtimeSyncConfig;
 import tech.qiantong.qdata.module.dpp.service.etl.sync.RealtimeSyncPlanner;
 import tech.qiantong.qdata.module.dpp.service.instance.IDppTaskInstanceStatService;
 import tech.qiantong.qdata.module.dpp.utils.TaskConverter;
+import tech.qiantong.qdata.module.dpp.utils.ds.component.dbSync.AllDBSyncComponent;
 import tech.qiantong.qdata.redis.service.IRedisService;
 import tech.qiantong.qdata.module.system.service.ISysUserService;
 
@@ -419,12 +419,8 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         try {
             JSONObject params = JSON.parseObject(nodes.get(0).getParameters());
             JSONObject identities = RealtimeSyncPlanner.savedIdentities(instance.getProjectId(), params);
-            JSONObject form = new JSONObject();
-            for (String key : Arrays.asList("executionMode", "env", "source", "transforms", "sink")) {
-                form.put(key, params.get(key));
-            }
-            String script = seaTunnelConfService.generate(ConfFeature.DATABASE_SYNC, SeaTunnelFormJson.parse(form.toJSONString()),
-                    identities);
+            String script = seaTunnelConfService.generate(ConfFeature.DATABASE_SYNC,
+                    AllDBSyncComponent.parseForm(params), identities);
             StSubmitJobReqDTO request = JSON.parseObject(JSON.toJSONString(ConfigFactory.parseString(script).root().unwrapped()),
                     StSubmitJobReqDTO.class);
             if (request.getEnv() == null || CollectionUtils.isEmpty(request.getSource()) || CollectionUtils.isEmpty(request.getSink())) {

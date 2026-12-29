@@ -468,12 +468,11 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
     }
 
     private int updateDppEtlTask(DppEtlTaskSaveReqVO updateReqVO, DppEtlTaskDO expected) {
-
-        // Update data integration task
-        DppEtlTaskDO updateObj = BeanUtils.toBean(updateReqVO, DppEtlTaskDO.class);
-        if (StringUtils.isNotEmpty(updateReqVO.getCatCode()) && StringUtils.isNotEmpty(updateReqVO.getType())) {
+        // 实时暂存只传变更字段，不带任务类型。类目 ID 始终按本次提交的类目编码解析。
+        if (StringUtils.isNotEmpty(updateReqVO.getCatCode())) {
             updateReqVO.setCatId(attCatService.getCatIdByTableNameAndCatCode("ATT_TASK_CAT", updateReqVO.getCatCode()));
         }
+        DppEtlTaskDO updateObj = BeanUtils.toBean(updateReqVO, DppEtlTaskDO.class);
         if (expected == null) {
             return dppEtlTaskMapper.updateById(updateObj);
         }
@@ -654,8 +653,12 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
 
     @Override
     public Long getNodeUniqueKey(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {
-        DsNodeGenCodeRespDTO dsNodeGenCodeRespDTO = dsEtlNodeService.genCode(dppEtlNewNodeSaveReqVO.getProjectCode());
-        return dsNodeGenCodeRespDTO.getData().get(0);
+        DsNodeGenCodeRespDTO result = dsEtlNodeService.genCode(dppEtlNewNodeSaveReqVO.getProjectCode());
+        Long code = result == null || CollectionUtils.isEmpty(result.getData()) ? null : result.getData().get(0);
+        if (code == null || code <= 0 || Boolean.FALSE.equals(result.getSuccess())) {
+            throw new ServiceException("dpp.task.nodeCode", "无法获取调度节点编码");
+        }
+        return code;
     }
 
 
@@ -1013,156 +1016,155 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
 
     @Override
     @Transactional
-    public DppEtlTaskSaveReqVO createProcessDefinition(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {
-        //Support creating a task before completing its details.
-        String saveReqVOId = dppEtlNewNodeSaveReqVO.getId();
-        boolean isUpdate = StringUtils.isNotBlank(saveReqVOId);
-        DppEtlTaskDO draft = isUpdate ? dppEtlTaskMapper.selectById(saveReqVOId) : null;
-        if (checkSyncDefinition(dppEtlNewNodeSaveReqVO, draft, true)) {
+    public DppEtlTaskSaveReqVO createProcessDefinition(DppEtlNewNodeSaveReqVO request) {
+        DppEtlTaskDO draft = StringUtils.isBlank(request.getId()) ? null : dppEtlTaskMapper.selectById(request.getId());
+        if (checkSyncDefinition(request, draft, true)) {
             throw new ServiceException("dpp.sync.entry", "整库实时任务请通过整库同步接口保存");
         }
-        if ("4".equals(dppEtlNewNodeSaveReqVO.getType()) || (draft != null && "4".equals(draft.getType()))) {
-            checkWorkflowDefinition(dppEtlNewNodeSaveReqVO.getTaskDefinitionList());
+        if ("4".equals(request.getType()) || (draft != null && "4".equals(draft.getType()))) {
+            checkWorkflowDefinition(request.getTaskDefinitionList());
         }
-        DsTaskSaveReqDTO dsTaskSaveReqDTO = TaskConverter.buildDsTaskSaveReq(dppEtlNewNodeSaveReqVO);
-        //
-        DsTaskSaveRespDTO task = dsEtlTaskService.createTask(dsTaskSaveReqDTO, dppEtlNewNodeSaveReqVO.getProjectCode());
-
-        if (!task.getSuccess()) {
-            throw new ServiceException("创建任务错误:" + task.getMsg().toString()); // Throw exception for task definition creation error
+        DsTaskSaveRespDTO result = dsEtlTaskService.createTask(TaskConverter.buildDsTaskSaveReq(request),
+                request.getProjectCode());
+        if (!result.getSuccess()) {
+            throw new ServiceException("创建任务错误:" + result.getMsg().toString());
         }
-        ProcessDefinition data = task.getData();
-
-        //Save
-        DppEtlTaskSaveReqVO dppEtlTaskSaveReqVO = TaskConverter.convertToDppEtlTaskSaveReqVO(dppEtlNewNodeSaveReqVO, data);
-        try {
-            Long dppEtlTask;
-            if (isUpdate) {
-                dppEtlTask = JSONUtils.convertToLong(saveReqVOId);
-                dppEtlTaskSaveReqVO.setId(dppEtlTask);
-                this.updateDppEtlTask(dppEtlTaskSaveReqVO);
-            } else {
-                dppEtlTask = this.createDppEtlTask(dppEtlTaskSaveReqVO);
-            }
-            dppEtlTaskSaveReqVO.setId(dppEtlTask);
-
-            DppEtlSchedulerSaveReqVO dppEtlSchedulerSaveReqVO = TaskConverter.convertToDppEtlSchedulerSaveReqVO(dppEtlTask, dppEtlTaskSaveReqVO.getCode(), dppEtlNewNodeSaveReqVO);
-            if (isUpdate) {
-                DppEtlSchedulerDO dppEtlSchedulerById = getDppEtlScheduler(dppEtlTaskSaveReqVO.getCode(), dppEtlTaskSaveReqVO.getId());
-                dppEtlSchedulerSaveReqVO.setTaskCode(dppEtlTaskSaveReqVO.getCode());
-                dppEtlSchedulerSaveReqVO.setTaskId(dppEtlTaskSaveReqVO.getId());
-                dppEtlSchedulerSaveReqVO.setId(dppEtlSchedulerById.getId());
-                iDppEtlSchedulerService.updateDppEtlScheduler(dppEtlSchedulerSaveReqVO);
-            } else {
-                iDppEtlSchedulerService.createDppEtlScheduler(dppEtlSchedulerSaveReqVO);
-            }
-
-            DppEtlTaskLogSaveReqVO dppEtlTaskLogSaveReqVO = TaskConverter.fromDppEtlTaskLogSaveReqVO(dppEtlNewNodeSaveReqVO, data);
-            Long dppEtlTaskLog = iDppEtlTaskLogService.createDppEtlTaskLog(dppEtlTaskLogSaveReqVO);
-            dppEtlTaskLogSaveReqVO.setId(dppEtlTaskLog);
-
-            List<DppEtlNodeSaveReqVO> dppEtlNodeSaveReqVOList = TaskConverter.convertToDppEtlNodeSaveReqVOList(data, dppEtlNewNodeSaveReqVO);
-            List<DppEtlNodeDO> dppEtlNodeBatch = iDppEtlNodeService.createDppEtlNodeBatch(dppEtlNodeSaveReqVOList);
-
-            List<DppEtlNodeLogSaveReqVO> dppEtlNodeLogSaveReqVOS = TaskConverter.convertToDppEtlNodeLogSaveReqVOList(data, dppEtlNewNodeSaveReqVO);
-
-            List<DppEtlNodeLogDO> dppEtlNodeLogBatch = iDppEtlNodeLogService.createDppEtlNodeLogBatch(dppEtlNodeLogSaveReqVOS);
-
-            List<DppEtlTaskNodeRelSaveReqVO> dppEtlTaskNodeRelSaveReqVOS = TaskConverter.convertToDppEtlTaskNodeRelSaveReqVOList(data, dppEtlNewNodeSaveReqVO, dppEtlNodeBatch, dppEtlTaskSaveReqVO);
-            iDppEtlTaskNodeRelService.createDppEtlTaskNodeRelBatch(dppEtlTaskNodeRelSaveReqVOS);
-
-            List<DppEtlTaskNodeRelLogSaveReqVO> dppEtlTaskNodeRelLogSaveReqVOS = TaskConverter.convertToDppEtlTaskNodeRelLogSaveReqVOList(data, dppEtlNewNodeSaveReqVO, dppEtlNodeLogBatch, dppEtlTaskLogSaveReqVO);
-            iDppEtlTaskNodeRelLogService.createDppEtlTaskNodeRelLogBatch(dppEtlTaskNodeRelLogSaveReqVOS);
-        } catch (RuntimeException e) {
-            // The workflow was created in DolphinScheduler before the local save.
-            try {
-                DsStatusRespDTO response = dsEtlTaskService.deleteTask(
-                        String.valueOf(dppEtlNewNodeSaveReqVO.getProjectCode()), String.valueOf(data.getCode()));
-                if (response == null || !Boolean.TRUE.equals(response.getSuccess())) {
-                    log.error("Failed to delete DolphinScheduler process definition {} after local save failure",
-                            data.getCode());
-                }
-            } catch (RuntimeException cleanupEx) {
-                log.error("Failed to delete DolphinScheduler process definition {} after local save failure",
-                        data.getCode(), cleanupEx);
-            }
-            throw e;
-        }
-        return dppEtlTaskSaveReqVO; // Return the creation result.
+        ProcessDefinition data = result.getData();
+        registerDefinitionRollback(request.getProjectCode(), data);
+        DppEtlTaskSaveReqVO task = TaskConverter.convertToDppEtlTaskSaveReqVO(request, data);
+        saveNewLocalDefinition(request, data, task, null);
+        return task;
     }
 
+    /** 仅清理本次已确认创建的定义，覆盖本地写入和提交前校验失败。事务结果未知时保留远端定义。 */
+    private void registerDefinitionRollback(Long projectCode, ProcessDefinition data) {
+        String logCode = data == null || data.getProcessDefinitionLog() == null ? null : data.getProcessDefinitionLog().getCode();
+        if (data == null || projectCode == null || !projectCode.toString().equals(data.getProjectCode())
+                || JSONUtils.convertToLong(data.getCode()) <= 0
+                || (StringUtils.isNotBlank(logCode) && !logCode.equals(data.getCode()))) {
+            throw new ServiceException("dpp.task.definition", "无法确认新建的调度流程定义，请核对调度端状态");
+        }
+        String code = data.getCode();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status != STATUS_ROLLED_BACK) {
+                    return;
+                }
+                try {
+                    DsStatusRespDTO response = dsEtlTaskService.deleteTask(projectCode.toString(), code);
+                    if (response == null || !Boolean.TRUE.equals(response.getSuccess())) {
+                        log.error("本地事务回滚，清理调度流程定义失败，项目编码={}，流程编码={}", projectCode, code);
+                    }
+                } catch (RuntimeException e) {
+                    log.error("本地事务回滚，清理调度流程定义失败，项目编码={}，流程编码={}，异常类型={}",
+                            projectCode, code, e.getClass().getSimpleName());
+                }
+            }
+        });
+    }
+
+    /** 首次保存调度定义，兼容先创建任务草稿再配置节点。实时草稿按预检前的版本更新。 */
+    private void saveNewLocalDefinition(DppEtlNewNodeSaveReqVO request, ProcessDefinition data,
+                                        DppEtlTaskSaveReqVO task, DppEtlTaskDO expected) {
+        boolean hasDraft = StringUtils.isNotBlank(request.getId());
+        if (hasDraft) {
+            task.setId(JSONUtils.convertToLong(request.getId()));
+            updateDppEtlTask(task, expected);
+        } else {
+            task.setId(createDppEtlTask(task));
+        }
+
+        DppEtlSchedulerSaveReqVO scheduler = TaskConverter.convertToDppEtlSchedulerSaveReqVO(
+                task.getId(), task.getCode(), request);
+        if (hasDraft) {
+            scheduler.setId(getDppEtlScheduler(task.getCode(), task.getId()).getId());
+            iDppEtlSchedulerService.updateDppEtlScheduler(scheduler);
+        } else {
+            iDppEtlSchedulerService.createDppEtlScheduler(scheduler);
+        }
+
+        DppEtlTaskLogSaveReqVO taskLog = TaskConverter.fromDppEtlTaskLogSaveReqVO(request, data);
+        taskLog.setId(iDppEtlTaskLogService.createDppEtlTaskLog(taskLog));
+        List<DppEtlNodeDO> nodes = iDppEtlNodeService.createDppEtlNodeBatch(
+                TaskConverter.convertToDppEtlNodeSaveReqVOList(data, request));
+        List<DppEtlNodeLogDO> nodeLogs = iDppEtlNodeLogService.createDppEtlNodeLogBatch(
+                TaskConverter.convertToDppEtlNodeLogSaveReqVOList(data, request));
+        iDppEtlTaskNodeRelService.createDppEtlTaskNodeRelBatch(
+                TaskConverter.convertToDppEtlTaskNodeRelSaveReqVOList(data, request, nodes, task));
+        iDppEtlTaskNodeRelLogService.createDppEtlTaskNodeRelLogBatch(
+                TaskConverter.convertToDppEtlTaskNodeRelLogSaveReqVOList(data, request, nodeLogs, taskLog));
+    }
 
     @Override
-    public DppEtlTaskSaveReqVO updateProcessDefinition(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {
-        DppEtlTaskDO dppEtlTaskDO = dppEtlTaskMapper.selectById(dppEtlNewNodeSaveReqVO.getId());
-        if (checkSyncDefinition(dppEtlNewNodeSaveReqVO, dppEtlTaskDO, false)) {
+    public DppEtlTaskSaveReqVO updateProcessDefinition(DppEtlNewNodeSaveReqVO request) {
+        DppEtlTaskDO existing = dppEtlTaskMapper.selectById(request.getId());
+        if (checkSyncDefinition(request, existing, false)) {
             throw new ServiceException("dpp.sync.entry", "整库实时任务请通过整库同步接口保存");
         }
-        if (StringUtils.equals("1", dppEtlTaskDO.getStatus()) || StringUtils.equals("-3", dppEtlTaskDO.getStatus())) {
+        if (StringUtils.equalsAny(existing.getStatus(), "1", "-3")) {
             throw new ServiceException("上线任务，不允许修改，请先下线！");
         }
 
-        if ("4".equals(dppEtlTaskDO.getType())) {
-            checkWorkflowDefinition(dppEtlNewNodeSaveReqVO.getTaskDefinitionList());
+        if ("4".equals(existing.getType())) {
+            checkWorkflowDefinition(request.getTaskDefinitionList());
         }
-        DsTaskSaveReqDTO dsTaskSaveReqDTO = TaskConverter.buildDsTaskSaveReq(dppEtlNewNodeSaveReqVO);
-        DsTaskSaveRespDTO task = dsEtlTaskService.updateTask(dsTaskSaveReqDTO, String.valueOf(dppEtlNewNodeSaveReqVO.getProjectCode()), String.valueOf(dppEtlTaskDO.getCode()));
-
-        if (!task.getSuccess()) {
-            throw new ServiceException("修改任务错误:" + task.getMsg().toString()); // Throw exception for task definition creation error
+        DsTaskSaveRespDTO result = dsEtlTaskService.updateTask(TaskConverter.buildDsTaskSaveReq(request),
+                String.valueOf(request.getProjectCode()), String.valueOf(existing.getCode()));
+        if (!result.getSuccess()) {
+            throw new ServiceException("修改任务错误:" + result.getMsg().toString());
         }
-        ProcessDefinition data = task.getData();
+        ProcessDefinition data = result.getData();
+        releaseTaskCrontab(request);
+        DppEtlTaskSaveReqVO task = TaskConverter.convertToDppEtlTaskSaveReqVO(request, data);
+        task.setId(existing.getId());
+        updateDppEtlTask(task);
 
-        this.releaseTaskCrontab(dppEtlNewNodeSaveReqVO);
+        replaceTaskNodes(existing.getCode(), request, data, task);
+        return task;
+    }
 
-        DppEtlTaskSaveReqVO dppEtlTaskSaveReqVO = TaskConverter.convertToDppEtlTaskSaveReqVO(dppEtlNewNodeSaveReqVO, data);
-        dppEtlTaskSaveReqVO.setId(dppEtlTaskDO.getId());
-        this.updateDppEtlTask(dppEtlTaskSaveReqVO);
+    /** 替换当前节点和关系，保留历史版本。 */
+    private void replaceTaskNodes(String taskCode, DppEtlNewNodeSaveReqVO request,
+                                  ProcessDefinition data, DppEtlTaskSaveReqVO task) {
+        List<DppEtlTaskNodeRelRespVO> oldRelations = iDppEtlTaskNodeRelService.removeOldDppEtlTaskNodeRel(taskCode);
+        iDppEtlNodeService.removeOldDppEtlNode(TaskConverter.getPreAndPostNodeCodeList(oldRelations));
+        List<DppEtlNodeDO> nodes = iDppEtlNodeService.createDppEtlNodeBatch(
+                TaskConverter.convertToDppEtlNodeSaveReqVOList(data, request));
+        iDppEtlTaskNodeRelService.createDppEtlTaskNodeRelBatch(
+                TaskConverter.convertToDppEtlTaskNodeRelSaveReqVOList(data, request, nodes, task));
 
-
-        //Delete relations first, then add new ones
-        List<DppEtlTaskNodeRelRespVO> dppEtlTaskNodeRelRespVOList = iDppEtlTaskNodeRelService.removeOldDppEtlTaskNodeRel(dppEtlTaskDO.getCode());
-        //Delete nodes first, then add new ones
-        iDppEtlNodeService.removeOldDppEtlNode(TaskConverter.getPreAndPostNodeCodeList(dppEtlTaskNodeRelRespVOList));
-
-        //Add new
-        List<DppEtlNodeSaveReqVO> dppEtlNodeSaveReqVOList = TaskConverter.convertToDppEtlNodeSaveReqVOList(data, dppEtlNewNodeSaveReqVO);
-        List<DppEtlNodeDO> dppEtlNodeBatch = iDppEtlNodeService.createDppEtlNodeBatch(dppEtlNodeSaveReqVOList);
-        //Add new
-        List<DppEtlTaskNodeRelSaveReqVO> dppEtlTaskNodeRelSaveReqVOS = TaskConverter.convertToDppEtlTaskNodeRelSaveReqVOList(data, dppEtlNewNodeSaveReqVO, dppEtlNodeBatch, dppEtlTaskSaveReqVO);
-        iDppEtlTaskNodeRelService.createDppEtlTaskNodeRelBatch(dppEtlTaskNodeRelSaveReqVOS);
-
-
-        DppEtlTaskLogSaveReqVO dppEtlTaskLogSaveReqVO = TaskConverter.fromDppEtlTaskLogSaveReqVO(dppEtlNewNodeSaveReqVO, data);
-        DppEtlTaskLogRespVO dppEtlTaskLogByRequest = this.getDppEtlTaskLogByRequest(dppEtlTaskLogSaveReqVO);
-        if (dppEtlTaskLogByRequest == null) {
-            Long dppEtlTaskLog = iDppEtlTaskLogService.createDppEtlTaskLog(dppEtlTaskLogSaveReqVO);
-            dppEtlTaskLogSaveReqVO.setId(dppEtlTaskLog);
+        DppEtlTaskLogSaveReqVO taskLog = TaskConverter.fromDppEtlTaskLogSaveReqVO(request, data);
+        DppEtlTaskLogRespVO existingLog = getDppEtlTaskLogByRequest(taskLog);
+        if (existingLog == null) {
+            taskLog.setId(iDppEtlTaskLogService.createDppEtlTaskLog(taskLog));
         } else {
-            dppEtlTaskLogSaveReqVO.setId(dppEtlTaskLogByRequest.getId());
-            iDppEtlTaskLogService.updateDppEtlTaskLog(dppEtlTaskLogSaveReqVO);
+            taskLog.setId(existingLog.getId());
+            iDppEtlTaskLogService.updateDppEtlTaskLog(taskLog);
         }
 
-
-        List<DppEtlNodeLogSaveReqVO> dppEtlNodeLogSaveReqVOS = TaskConverter.convertToDppEtlNodeLogSaveReqVOList(data, dppEtlNewNodeSaveReqVO);
-        List<DppEtlNodeLogDO> dppEtlNodeLogBatch = new ArrayList<>();
-        for (DppEtlNodeLogSaveReqVO dppEtlNodeLogSaveReqVO : dppEtlNodeLogSaveReqVOS) {
-            DppEtlNodeLogDO dppEtlNodeLogRespVOByReqVO = this.getDppEtlNodeLogByCodeAndVersion(dppEtlNodeLogSaveReqVO);
-            if (dppEtlNodeLogRespVOByReqVO == null) {
-                dppEtlNodeLogRespVOByReqVO = iDppEtlNodeLogService.createDppEtlNodeLogNew(dppEtlNodeLogSaveReqVO);
+        List<DppEtlNodeLogDO> nodeLogs = new ArrayList<>();
+        for (DppEtlNodeLogSaveReqVO node : TaskConverter.convertToDppEtlNodeLogSaveReqVOList(data, request)) {
+            DppEtlNodeLogDO nodeLog = getDppEtlNodeLogByCodeAndVersion(node);
+            if (nodeLog == null) {
+                nodeLog = iDppEtlNodeLogService.createDppEtlNodeLogNew(node);
             }
-            dppEtlNodeLogBatch.add(dppEtlNodeLogRespVOByReqVO);
+            nodeLogs.add(nodeLog);
         }
 
-        List<DppEtlTaskNodeRelLogSaveReqVO> dppEtlTaskNodeRelLogSaveReqVOS = TaskConverter.convertToDppEtlTaskNodeRelLogSaveReqVOList(data, dppEtlNewNodeSaveReqVO, dppEtlNodeLogBatch, dppEtlTaskLogSaveReqVO);
-        for (DppEtlTaskNodeRelLogSaveReqVO dppEtlTaskNodeRelLogSaveReqVO : dppEtlTaskNodeRelLogSaveReqVOS) {
-            DppEtlTaskNodeRelLogRespVO dppEtlTaskNodeRelLogById = this.getDppEtlTaskNodeRelLogByRequest(dppEtlTaskNodeRelLogSaveReqVO);
-            if (dppEtlTaskNodeRelLogById == null) {
-                iDppEtlTaskNodeRelLogService.createDppEtlTaskNodeRelLog(dppEtlTaskNodeRelLogSaveReqVO);
-
+        // 同一流程版本内，关系日志按前后节点的编码和版本判重，不能只保留第一条关系。
+        Set<DppEtlTaskNodeRelLogDO> saved = new HashSet<>(iDppEtlTaskNodeRelLogService.list(
+                Wrappers.lambdaQuery(DppEtlTaskNodeRelLogDO.class)
+                        .select(DppEtlTaskNodeRelLogDO::getPreNodeCode, DppEtlTaskNodeRelLogDO::getPreNodeVersion,
+                                DppEtlTaskNodeRelLogDO::getPostNodeCode, DppEtlTaskNodeRelLogDO::getPostNodeVersion)
+                        .eq(DppEtlTaskNodeRelLogDO::getTaskCode, data.getCode())
+                        .eq(DppEtlTaskNodeRelLogDO::getTaskVersion, data.getVersion())));
+        for (DppEtlTaskNodeRelLogSaveReqVO relation : TaskConverter.convertToDppEtlTaskNodeRelLogSaveReqVOList(
+                data, request, nodeLogs, taskLog)) {
+            if (saved.add(BeanUtils.toBean(relation, DppEtlTaskNodeRelLogDO.class))) {
+                iDppEtlTaskNodeRelLogService.createDppEtlTaskNodeRelLog(relation);
             }
         }
-        return dppEtlTaskSaveReqVO;
     }
 
     private void checkSyncScheduleEditable(DppEtlTaskDO task) {
@@ -1401,31 +1403,6 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
 
         // Call service method to get node log info
         return iDppEtlNodeLogService.getDppEtlNodeLogRespVOByReqVO(reqVO);
-    }
-
-    /**
-     * Create request object and get log by task node log info
-     *
-     * @param dppEtlTaskNodeRelLogSaveReqVO Task node log save request object
-     * @return DppEtlTaskNodeRelLogRespVO Return task node log response object
-     */
-    public DppEtlTaskNodeRelLogRespVO getDppEtlTaskNodeRelLogByRequest(DppEtlTaskNodeRelLogSaveReqVO dppEtlTaskNodeRelLogSaveReqVO) {
-        // Create request object
-        DppEtlTaskNodeRelLogPageReqVO reqVO = new DppEtlTaskNodeRelLogPageReqVO();
-        reqVO.setTaskCode(dppEtlTaskNodeRelLogSaveReqVO.getTaskCode());
-        reqVO.setTaskVersion(dppEtlTaskNodeRelLogSaveReqVO.getTaskVersion());
-
-        List<DppEtlTaskNodeRelLogRespVO> dppEtlTaskNodeRelLogRespVOList = iDppEtlTaskNodeRelLogService.getDppEtlTaskNodeRelLogRespVOList(reqVO);
-        if (CollectionUtils.isNotEmpty(dppEtlTaskNodeRelLogRespVOList)) {
-            for (DppEtlTaskNodeRelLogRespVO dppEtlTaskNodeRelLogRespVO : dppEtlTaskNodeRelLogRespVOList) {
-                if (dppEtlTaskNodeRelLogRespVO != null) {
-                    return dppEtlTaskNodeRelLogRespVO;
-                }
-            }
-        }
-
-        // Call service method to get task node log info
-        return null;
     }
 
     /**
@@ -1789,8 +1766,7 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
         }
 
         //生成任务编码
-        DsNodeGenCodeRespDTO dsTaskGenCodeRespDTO = dsEtlNodeService.genCode(dppEtlNewNodeSaveReqVO.getProjectCode());
-        String taskCode = String.valueOf(dsTaskGenCodeRespDTO.getData().get(0));
+        String taskCode = String.valueOf(getNodeUniqueKey(dppEtlNewNodeSaveReqVO));
 
         DppEtlTaskSaveReqVO createReqVO = new DppEtlTaskSaveReqVO();
         createReqVO.setName(dppEtlNewNodeSaveReqVO.getName());
@@ -2554,192 +2530,64 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
     }
 
     @Override
-    public DppEtlTaskSaveReqVO createDBSyncTask(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {
-        // 兼容先创建任务，再补充流程定义。
-        String saveReqVOId = dppEtlNewNodeSaveReqVO.getId();
-        boolean isUpdate = StringUtils.isNotBlank(saveReqVOId);
-        DppEtlTaskDO draft = isUpdate ? dppEtlTaskMapper.selectById(saveReqVOId) : null;
-        boolean realtime = checkSyncDefinition(dppEtlNewNodeSaveReqVO, draft, true);
-        String token = null;
-        if (realtime) {
-            dppEtlNewNodeSaveReqVO = realtimePlanner.prepare(dppEtlNewNodeSaveReqVO, false);
-            if (draft != null) {
-                token = guardSyncChange(draft);
-            }
-        }
-
-        // 调度返回的流程编码直接保存到任务主表，不再维护扩展表映射。
-        DsNodeGenCodeRespDTO nodeCodeResp = dsEtlNodeService.genCode(dppEtlNewNodeSaveReqVO.getProjectCode());
-        String nodeCode = String.valueOf(nodeCodeResp.getData().get(0));
-        String nodeName = dppEtlNewNodeSaveReqVO.getName() + "-" + DateUtil.today();
-
-        // 保留整库同步的 SEATUNNEL 参数转换，并同步请求中的节点编码供本地转换器匹配。
-        List<DppEtlNodeSaveReqVO> nodeList = JSON.parseArray(dppEtlNewNodeSaveReqVO.getTaskDefinitionList(), DppEtlNodeSaveReqVO.class);
-        DppEtlNodeSaveReqVO nodeSaveReqVO = nodeList.get(0);
-        nodeSaveReqVO.setCode(nodeCode);
-        dppEtlNewNodeSaveReqVO.setTaskDefinitionList(JSON.toJSONString(nodeList));
-
-        DsTaskSaveReqDTO dsTaskSaveReqDTO = new DsTaskSaveReqDTO();
-        dsTaskSaveReqDTO.setName(dppEtlNewNodeSaveReqVO.getName());
-        dsTaskSaveReqDTO.setDescription(dppEtlNewNodeSaveReqVO.getDescription());
-        dsTaskSaveReqDTO.setExecutionType(dppEtlNewNodeSaveReqVO.getExecutionType());
-        dsTaskSaveReqDTO.setTaskDefinitionJson(TaskConverter.buildEtlDBSyncTaskDefinitionJson(
-                nodeSaveReqVO.getComponentType(), null, nodeName, nodeCode, 0,
-                JSON.parseObject(JSON.toJSONString(nodeSaveReqVO), JSONObject.class)));
-        dsTaskSaveReqDTO.setTaskRelationJson(TaskConverter.buildEtlTaskRelationJson(null, nodeCode));
-        dsTaskSaveReqDTO.setLocations(TaskConverter.buildEtlTaskLocationsJson(dppEtlNewNodeSaveReqVO.getLocations(), nodeCode));
-        ProcessDefinition data = saveDBSyncDefinition(dsTaskSaveReqDTO, dppEtlNewNodeSaveReqVO.getProjectCode(),
-                realtime ? draft : null, realtime, token);
-
-        // 使用调度返回的流程信息保存任务主表。
-        DppEtlTaskSaveReqVO dppEtlTaskSaveReqVO = TaskConverter.convertToDppEtlTaskSaveReqVO(dppEtlNewNodeSaveReqVO, data);
-        Long dppEtlTask;
-        if (isUpdate) {
-            dppEtlTask = JSONUtils.convertToLong(saveReqVOId);
-            dppEtlTaskSaveReqVO.setId(dppEtlTask);
-            updateDppEtlTask(dppEtlTaskSaveReqVO, realtime ? draft : null);
-        } else {
-            dppEtlTask = this.createDppEtlTask(dppEtlTaskSaveReqVO);
-        }
-        dppEtlTaskSaveReqVO.setId(dppEtlTask);
-
-        DppEtlSchedulerSaveReqVO dppEtlSchedulerSaveReqVO = TaskConverter.convertToDppEtlSchedulerSaveReqVO(dppEtlTask, dppEtlTaskSaveReqVO.getCode(), dppEtlNewNodeSaveReqVO);
-        if (isUpdate) {
-            DppEtlSchedulerDO dppEtlSchedulerById = getDppEtlScheduler(dppEtlTaskSaveReqVO.getCode(), dppEtlTaskSaveReqVO.getId());
-            dppEtlSchedulerSaveReqVO.setTaskCode(dppEtlTaskSaveReqVO.getCode());
-            dppEtlSchedulerSaveReqVO.setTaskId(dppEtlTaskSaveReqVO.getId());
-            dppEtlSchedulerSaveReqVO.setId(dppEtlSchedulerById.getId());
-            iDppEtlSchedulerService.updateDppEtlScheduler(dppEtlSchedulerSaveReqVO);
-        } else {
-            iDppEtlSchedulerService.createDppEtlScheduler(dppEtlSchedulerSaveReqVO);
-        }
-
-        DppEtlTaskLogSaveReqVO dppEtlTaskLogSaveReqVO = TaskConverter.fromDppEtlTaskLogSaveReqVO(dppEtlNewNodeSaveReqVO, data);
-        Long dppEtlTaskLog = iDppEtlTaskLogService.createDppEtlTaskLog(dppEtlTaskLogSaveReqVO);
-        dppEtlTaskLogSaveReqVO.setId(dppEtlTaskLog);
-
-        List<DppEtlNodeSaveReqVO> dppEtlNodeSaveReqVOList = TaskConverter.convertToDppEtlNodeSaveReqVOList(data, dppEtlNewNodeSaveReqVO);
-        List<DppEtlNodeDO> dppEtlNodeBatch = iDppEtlNodeService.createDppEtlNodeBatch(dppEtlNodeSaveReqVOList);
-
-        List<DppEtlNodeLogSaveReqVO> dppEtlNodeLogSaveReqVOS = TaskConverter.convertToDppEtlNodeLogSaveReqVOList(data, dppEtlNewNodeSaveReqVO);
-
-        List<DppEtlNodeLogDO> dppEtlNodeLogBatch = iDppEtlNodeLogService.createDppEtlNodeLogBatch(dppEtlNodeLogSaveReqVOS);
-
-        List<DppEtlTaskNodeRelSaveReqVO> dppEtlTaskNodeRelSaveReqVOS = TaskConverter.convertToDppEtlTaskNodeRelSaveReqVOList(data, dppEtlNewNodeSaveReqVO, dppEtlNodeBatch, dppEtlTaskSaveReqVO);
-        iDppEtlTaskNodeRelService.createDppEtlTaskNodeRelBatch(dppEtlTaskNodeRelSaveReqVOS);
-
-        List<DppEtlTaskNodeRelLogSaveReqVO> dppEtlTaskNodeRelLogSaveReqVOS = TaskConverter.convertToDppEtlTaskNodeRelLogSaveReqVOList(data, dppEtlNewNodeSaveReqVO, dppEtlNodeLogBatch, dppEtlTaskLogSaveReqVO);
-        iDppEtlTaskNodeRelLogService.createDppEtlTaskNodeRelLogBatch(dppEtlTaskNodeRelLogSaveReqVOS);
-
-        return dppEtlTaskSaveReqVO;
+    public DppEtlTaskSaveReqVO createDBSyncTask(DppEtlNewNodeSaveReqVO request) {
+        return saveDBSyncTask(request, true);
     }
 
-
     @Override
-    public DppEtlTaskSaveReqVO updateDBSyncTask(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {
-        DppEtlTaskDO dppEtlTaskDO = dppEtlTaskMapper.selectById(dppEtlNewNodeSaveReqVO.getId());
-        boolean realtime = checkSyncDefinition(dppEtlNewNodeSaveReqVO, dppEtlTaskDO, false);
-        if (StringUtils.equals("1", dppEtlTaskDO.getStatus()) || StringUtils.equals("-3", dppEtlTaskDO.getStatus())) {
+    public DppEtlTaskSaveReqVO updateDBSyncTask(DppEtlNewNodeSaveReqVO request, boolean localSave) {
+        if (StringUtils.isBlank(request.getId())) {
+            throw new ServiceException("dpp.sync.task", "任务不存在或当前状态不允许操作");
+        }
+        return localSave ? localUpdateEtlTask(request) : saveDBSyncTask(request, false);
+    }
+
+    /** 两种同步方式共用节点、调度定义和本地版本保存。实时节点按本次预检结果生成。 */
+    private DppEtlTaskSaveReqVO saveDBSyncTask(DppEtlNewNodeSaveReqVO request, boolean create) {
+        DppEtlTaskDO existing = StringUtils.isBlank(request.getId()) ? null : dppEtlTaskMapper.selectById(request.getId());
+        boolean realtime = checkSyncDefinition(request, existing, create);
+        if (!create && StringUtils.equalsAny(existing.getStatus(), "1", "-3")) {
             throw new ServiceException("上线任务，不允许修改，请先下线！");
         }
 
-        String token = null;
+        // 实时向导重新打开预建草稿后走修改入口，首次正式保存仍需创建调度定义。
+        boolean firstSave = create || (realtime && !hasSyncDefinition(existing));
         if (realtime) {
-            if (dppEtlTaskDO.getDsId() == null || dppEtlTaskDO.getDsId() == 0L) {
-                // 暂存后重新打开向导会发送 PUT，未建立流程定义的草稿仍走首次创建。
-                return createDBSyncTask(dppEtlNewNodeSaveReqVO);
-            }
-            dppEtlNewNodeSaveReqVO = realtimePlanner.prepare(dppEtlNewNodeSaveReqVO, false);
-            token = guardSyncChange(dppEtlTaskDO);
+            request = realtimePlanner.prepare(request, false);
         }
-
-        // 从任务节点关系读取现有调度节点，替代扩展表中的节点映射。
-        List<DppEtlNodeRespVO> existingNodes = buildTaskDetail(dppEtlTaskDO).getTaskDefinitionList();
-        if (CollectionUtils.isEmpty(existingNodes)) {
-            throw new ServiceException("整库同步任务节点不存在！");
-        }
-        DppEtlNodeRespVO existingNode = existingNodes.get(0);
-        String nodeCode = existingNode.getCode();
-        String nodeName = existingNode.getName();
-
-        // 保留整库同步的 SEATUNNEL 参数转换，并同步请求中的节点编码供本地转换器匹配。
-        List<DppEtlNodeSaveReqVO> nodeList = JSON.parseArray(dppEtlNewNodeSaveReqVO.getTaskDefinitionList(), DppEtlNodeSaveReqVO.class);
-        DppEtlNodeSaveReqVO nodeSaveReqVO = nodeList.get(0);
-        nodeSaveReqVO.setCode(nodeCode);
-        dppEtlNewNodeSaveReqVO.setTaskDefinitionList(JSON.toJSONString(nodeList));
-
-        DsTaskSaveReqDTO dsTaskSaveReqDTO = new DsTaskSaveReqDTO();
-        dsTaskSaveReqDTO.setName(dppEtlNewNodeSaveReqVO.getName());
-        dsTaskSaveReqDTO.setDescription(dppEtlNewNodeSaveReqVO.getDescription());
-        dsTaskSaveReqDTO.setExecutionType(dppEtlNewNodeSaveReqVO.getExecutionType());
-        dsTaskSaveReqDTO.setTaskDefinitionJson(TaskConverter.buildEtlDBSyncTaskDefinitionJson(
-                nodeSaveReqVO.getComponentType(), existingNode.getDsId(), nodeName, nodeCode, existingNode.getVersion().intValue(),
-                JSON.parseObject(JSON.toJSONString(nodeSaveReqVO), JSONObject.class)));
-        dsTaskSaveReqDTO.setTaskRelationJson(TaskConverter.buildEtlTaskRelationJson(null, nodeCode));
-        dsTaskSaveReqDTO.setLocations(TaskConverter.buildEtlTaskLocationsJson(dppEtlNewNodeSaveReqVO.getLocations(), nodeCode));
-        ProcessDefinition data = saveDBSyncDefinition(dsTaskSaveReqDTO, dppEtlNewNodeSaveReqVO.getProjectCode(),
-                dppEtlTaskDO, realtime, token);
-        if (realtime) {
-            // 正式保存已经校验当前任务并占用操作标记，直接复用调度配置更新。
-            releaseTaskCrontab(dppEtlNewNodeSaveReqVO, dppEtlTaskDO);
+        DppEtlTaskDO expected = realtime ? existing : null;
+        String token = expected == null ? null : guardSyncChange(expected);
+        DppEtlNodeSaveReqVO input = TaskConverter.getDBSyncNode(request);
+        DsTaskSaveReqDTO definition;
+        if (firstSave) {
+            definition = TaskConverter.buildDBSyncTaskSaveReq(request, input, null,
+                    request.getName() + "-" + DateUtil.today(), String.valueOf(getNodeUniqueKey(request)), 0);
         } else {
-            this.releaseTaskCrontab(dppEtlNewNodeSaveReqVO);
+            List<DppEtlNodeRespVO> nodes = buildTaskDetail(existing).getTaskDefinitionList();
+            DppEtlNodeRespVO node = CollectionUtils.isEmpty(nodes) ? null : nodes.get(0);
+            if (node == null || JSONUtils.convertToLong(node.getCode()) <= 0 || node.getVersion() == null) {
+                throw new ServiceException("dpp.task.node", "任务节点或节点参数无效");
+            }
+            definition = TaskConverter.buildDBSyncTaskSaveReq(request, input, node.getDsId(),
+                    node.getName(), node.getCode(), node.getVersion().intValue());
         }
-        DppEtlTaskSaveReqVO dppEtlTaskSaveReqVO = TaskConverter.convertToDppEtlTaskSaveReqVO(dppEtlNewNodeSaveReqVO, data);
-        dppEtlTaskSaveReqVO.setId(dppEtlTaskDO.getId());
-        updateDppEtlTask(dppEtlTaskSaveReqVO, realtime ? dppEtlTaskDO : null);
 
-        // 按原任务编码替换当前节点关系和节点，历史版本通过日志表保留。
-        List<DppEtlTaskNodeRelRespVO> dppEtlTaskNodeRelRespVOList = iDppEtlTaskNodeRelService.removeOldDppEtlTaskNodeRel(dppEtlTaskDO.getCode());
-        iDppEtlNodeService.removeOldDppEtlNode(TaskConverter.getPreAndPostNodeCodeList(dppEtlTaskNodeRelRespVOList));
-
-        List<DppEtlNodeSaveReqVO> dppEtlNodeSaveReqVOList = TaskConverter.convertToDppEtlNodeSaveReqVOList(data, dppEtlNewNodeSaveReqVO);
-        List<DppEtlNodeDO> dppEtlNodeBatch = iDppEtlNodeService.createDppEtlNodeBatch(dppEtlNodeSaveReqVOList);
-        List<DppEtlTaskNodeRelSaveReqVO> dppEtlTaskNodeRelSaveReqVOS = TaskConverter.convertToDppEtlTaskNodeRelSaveReqVOList(data, dppEtlNewNodeSaveReqVO, dppEtlNodeBatch, dppEtlTaskSaveReqVO);
-        iDppEtlTaskNodeRelService.createDppEtlTaskNodeRelBatch(dppEtlTaskNodeRelSaveReqVOS);
-
-
-        DppEtlTaskLogSaveReqVO dppEtlTaskLogSaveReqVO = TaskConverter.fromDppEtlTaskLogSaveReqVO(dppEtlNewNodeSaveReqVO, data);
-        DppEtlTaskLogRespVO dppEtlTaskLogByRequest = this.getDppEtlTaskLogByRequest(dppEtlTaskLogSaveReqVO);
-        if (dppEtlTaskLogByRequest == null) {
-            Long dppEtlTaskLog = iDppEtlTaskLogService.createDppEtlTaskLog(dppEtlTaskLogSaveReqVO);
-            dppEtlTaskLogSaveReqVO.setId(dppEtlTaskLog);
+        ProcessDefinition data = saveDBSyncDefinition(definition, request.getProjectCode(), existing, firstSave, realtime, token);
+        DppEtlTaskSaveReqVO task = TaskConverter.convertToDppEtlTaskSaveReqVO(request, data);
+        if (firstSave) {
+            saveNewLocalDefinition(request, data, task, expected);
         } else {
-            dppEtlTaskLogSaveReqVO.setId(dppEtlTaskLogByRequest.getId());
-            iDppEtlTaskLogService.updateDppEtlTaskLog(dppEtlTaskLogSaveReqVO);
+            releaseTaskCrontab(request, existing);
+            task.setId(existing.getId());
+            updateDppEtlTask(task, expected);
+            replaceTaskNodes(existing.getCode(), request, data, task);
         }
-
-
-        List<DppEtlNodeLogSaveReqVO> dppEtlNodeLogSaveReqVOS = TaskConverter.convertToDppEtlNodeLogSaveReqVOList(data, dppEtlNewNodeSaveReqVO);
-        List<DppEtlNodeLogDO> dppEtlNodeLogBatch = new ArrayList<>();
-        for (DppEtlNodeLogSaveReqVO dppEtlNodeLogSaveReqVO : dppEtlNodeLogSaveReqVOS) {
-            DppEtlNodeLogDO dppEtlNodeLogRespVOByReqVO = this.getDppEtlNodeLogByCodeAndVersion(dppEtlNodeLogSaveReqVO);
-            if (dppEtlNodeLogRespVOByReqVO == null) {
-                dppEtlNodeLogRespVOByReqVO = iDppEtlNodeLogService.createDppEtlNodeLogNew(dppEtlNodeLogSaveReqVO);
-            }
-            dppEtlNodeLogBatch.add(dppEtlNodeLogRespVOByReqVO);
-        }
-
-        List<DppEtlTaskNodeRelLogSaveReqVO> dppEtlTaskNodeRelLogSaveReqVOS = TaskConverter.convertToDppEtlTaskNodeRelLogSaveReqVOList(data, dppEtlNewNodeSaveReqVO, dppEtlNodeLogBatch, dppEtlTaskLogSaveReqVO);
-        for (DppEtlTaskNodeRelLogSaveReqVO dppEtlTaskNodeRelLogSaveReqVO : dppEtlTaskNodeRelLogSaveReqVOS) {
-            long existing = iDppEtlTaskNodeRelLogService.count(Wrappers.lambdaQuery(DppEtlTaskNodeRelLogDO.class)
-                    .eq(DppEtlTaskNodeRelLogDO::getTaskCode, dppEtlTaskNodeRelLogSaveReqVO.getTaskCode())
-                    .eq(DppEtlTaskNodeRelLogDO::getTaskVersion, data.getVersion())
-                    .eq(DppEtlTaskNodeRelLogDO::getPreNodeCode, dppEtlTaskNodeRelLogSaveReqVO.getPreNodeCode())
-                    .eq(DppEtlTaskNodeRelLogDO::getPreNodeVersion, dppEtlTaskNodeRelLogSaveReqVO.getPreNodeVersion())
-                    .eq(DppEtlTaskNodeRelLogDO::getPostNodeCode, dppEtlTaskNodeRelLogSaveReqVO.getPostNodeCode())
-                    .eq(DppEtlTaskNodeRelLogDO::getPostNodeVersion, dppEtlTaskNodeRelLogSaveReqVO.getPostNodeVersion()));
-            if (existing == 0) {
-                iDppEtlTaskNodeRelLogService.createDppEtlTaskNodeRelLog(dppEtlTaskNodeRelLogSaveReqVO);
-            }
-        }
-        return dppEtlTaskSaveReqVO;
+        return task;
     }
 
     /** 保存一个整库流程。调度响应可能包含带连接信息的脚本，实时任务不透传远端报错。 */
     private ProcessDefinition saveDBSyncDefinition(DsTaskSaveReqDTO request, Long projectCode,
-                                                    DppEtlTaskDO existing, boolean realtime, String token) {
-        boolean create = existing == null || (realtime && (existing.getDsId() == null || existing.getDsId() == 0L));
+                                                    DppEtlTaskDO existing, boolean create, boolean realtime, String token) {
         String key = token == null ? null : syncStartKey(existing.getProjectCode(), existing.getId());
         if (key != null) {
             renewSyncOperation(key, token);
@@ -2751,6 +2599,9 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
                 throw new ServiceException((create ? "创建任务错误:" : "修改任务错误:") + result.getMsg());
             }
             ProcessDefinition data = result.getData();
+            if (create) {
+                registerDefinitionRollback(projectCode, data);
+            }
             if (realtime && (data == null || data.getProcessDefinitionLog() == null
                     || CollectionUtils.size(data.getTaskDefinitionList()) != 1 || CollectionUtils.size(data.getTaskRelationList()) != 1)) {
                 throw new IllegalStateException("整库实时同步定义应包含一个节点和一条关系");
@@ -2963,6 +2814,32 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
         return false;
     }
 
+    /** 通用入口也可能收到整库实时节点，不能只靠草稿标识判断保存权限。 */
+    private boolean containsRealtimeSyncNode(String definition) {
+        if (StringUtils.isBlank(definition)) {
+            return false;
+        }
+        try {
+            List<JSONObject> nodes = JSON.parseArray(definition, JSONObject.class);
+            if (nodes == null || nodes.contains(null)) {
+                throw new ServiceException("dpp.task.node", "任务节点或节点参数无效");
+            }
+            for (JSONObject node : nodes) {
+                if (!TaskComponentTypeEnum.ALL_DB_SYNC.getCode().equals(node.getString("componentType"))) {
+                    continue;
+                }
+                JSONObject params = node.getJSONObject("taskParams");
+                if (params != null && ("STREAMING".equalsIgnoreCase(StringUtils.trim(params.getString("executionMode")))
+                        || "STREAMING".equalsIgnoreCase(StringUtils.trim(params.getString("job.mode"))))) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (JSONException | IllegalArgumentException e) {
+            throw new ServiceException("dpp.task.node", "任务节点或节点参数无效");
+        }
+    }
+
     /** 新建入口只可补齐预建草稿。项目、模式和编辑权限以已保存记录为准。 */
     private boolean checkSyncDefinition(DppEtlNewNodeSaveReqVO request, DppEtlTaskDO task, boolean create) {
         if ((task == null && (!create || StringUtils.isNotBlank(request.getId())))
@@ -2978,45 +2855,40 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
                 throw new ServiceException("dpp.sync.task", "任务不存在或当前状态不允许操作");
             }
         }
-        boolean streaming = sync && isRealtimeConfig(syncDraft(request.getDraftJson()));
-        if (!streaming && StringUtils.isNotBlank(request.getTaskDefinitionList())) {
-            for (JSONObject node : JSON.parseArray(request.getTaskDefinitionList(), JSONObject.class)) {
-                if (node == null || !"ALL_DB_SYNC".equals(node.getString("componentType"))) {
-                    continue;
-                }
-                JSONObject params = node.getJSONObject("taskParams");
-                if (params != null && ("STREAMING".equalsIgnoreCase(StringUtils.trim(params.getString("executionMode")))
-                        || "STREAMING".equalsIgnoreCase(StringUtils.trim(params.getString("job.mode"))))) {
-                    streaming = true;
-                    break;
-                }
-            }
-        }
+        boolean streaming = (sync && isRealtimeConfig(syncDraft(request.getDraftJson())))
+                || containsRealtimeSyncNode(request.getTaskDefinitionList());
         boolean savedRealtime = task != null && sync && isRealtimeTask(task);
         if (!streaming && !savedRealtime) {
             return false;
         }
-        if (!sync || !streaming || (task != null && !savedRealtime)) {
+        if (!sync) {
             throw new ServiceException("dpp.sync.task", "任务不存在或当前状态不允许操作");
         }
         boolean canEdit = task != null && SecurityUtils.hasPermi("dpp:realTimeDbSync:edit");
-        boolean canAdd = SecurityUtils.hasPermi("dpp:realTimeDbSync:add");
+        if (!canEdit && (!SecurityUtils.hasPermi("dpp:realTimeDbSync:add")
+                || (task != null && !Objects.equals(task.getCreatorId(), SecurityUtils.getUserId())))) {
+            throw new ServiceException("dpp.sync.task", "任务不存在或当前状态不允许操作");
+        }
         if (task == null) {
-            if (!canAdd) {
-                throw new ServiceException("dpp.sync.task", "任务不存在或当前状态不允许操作");
-            }
-        } else if (create || !canEdit) {
-            // 仅新增权限只能补齐本人未配置的草稿，已有节点的版本不能通过首次创建入口覆盖。
-            if ((!canEdit && (!canAdd || !Objects.equals(task.getCreatorId(), SecurityUtils.getUserId())))
-                    || !isUnconfiguredDraft(task)) {
-                throw new ServiceException("dpp.sync.task", "任务不存在或当前状态不允许操作");
-            }
+            return true;
+        }
+        // 首次创建和仅有新增权限的操作都只能补齐无节点的预建草稿。
+        if ((create || !canEdit || (savedRealtime && !hasSyncDefinition(task))) && !isUnconfiguredDraft(task)) {
+            throw new ServiceException("dpp.sync.task", "任务不存在或当前状态不允许操作");
+        }
+        // 确认项目及操作权限后再提示模式不符，避免通过错误信息探测其他任务。
+        if (streaming != savedRealtime) {
+            throw new ServiceException("dpp.sync.modeMismatch", "同步方式与原任务不一致，请从对应的整库实时或整库离线入口重新打开任务");
         }
         return true;
     }
 
+    private boolean hasSyncDefinition(DppEtlTaskDO task) {
+        return task.getDsId() != null && task.getDsId() != 0L;
+    }
+
     private boolean isUnconfiguredDraft(DppEtlTaskDO task) {
-        return "-1".equals(task.getStatus()) && (task.getDsId() == null || task.getDsId() == 0L)
+        return "-1".equals(task.getStatus()) && !hasSyncDefinition(task)
                 && CollectionUtils.isEmpty(getTaskNodeRelList(BeanUtils.toBean(task, DppEtlTaskRespVO.class)));
     }
 

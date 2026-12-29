@@ -38,7 +38,6 @@ import tech.qiantong.qdata.common.database.DialectFactory;
 import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
 import tech.qiantong.qdata.common.database.constants.DbType;
 import tech.qiantong.qdata.common.database.core.DbColumn;
-import tech.qiantong.qdata.common.database.exception.DataQueryException;
 import tech.qiantong.qdata.common.database.utils.DatabaseUtil;
 import tech.qiantong.qdata.common.exception.ServiceException;
 import tech.qiantong.qdata.common.utils.object.BeanUtils;
@@ -52,6 +51,7 @@ import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppRealtimeSyncPla
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppRealtimeSyncPlanRespVO.Table;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppRealtimeSyncSaveReqVO;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppRealtimeSyncSaveReqVO.*;
+import tech.qiantong.qdata.module.dpp.utils.TaskConverter;
 
 import javax.annotation.Resource;
 import java.util.*;
@@ -60,24 +60,6 @@ import java.util.stream.Collectors;
 /** 预检数据源权限、同步范围和表映射。 */
 @Component
 public class RealtimeSyncPlanner {
-
-    private static final Map<DbType, String> SOURCES = new EnumMap<>(DbType.class);
-    private static final Set<DbType> SINKS = EnumSet.of(DbType.MYSQL, DbType.POSTGRE_SQL, DbType.ORACLE,
-            DbType.ORACLE_12C, DbType.SQL_SERVER, DbType.DM8, DbType.KINGBASE8, DbType.HIGHGO,
-            DbType.OPEN_GAUSS, DbType.OCEAN_BASE, DbType.OCEAN_BASE_ORACLE, DbType.TIDB, DbType.DB2, DbType.GBASE8A);
-    private static final Set<DbType> DDL_SINKS = EnumSet.of(DbType.MYSQL, DbType.POSTGRE_SQL, DbType.ORACLE,
-            DbType.ORACLE_12C, DbType.SQL_SERVER, DbType.DM8);
-
-    static {
-        SOURCES.put(DbType.MYSQL, "MySQL-CDC");
-        SOURCES.put(DbType.POSTGRE_SQL, "Postgres-CDC");
-        SOURCES.put(DbType.ORACLE, "Oracle-CDC");
-        SOURCES.put(DbType.ORACLE_12C, "Oracle-CDC");
-        SOURCES.put(DbType.SQL_SERVER, "SqlServer-CDC");
-        SOURCES.put(DbType.OPEN_GAUSS, "Opengauss-CDC");
-        SOURCES.put(DbType.TIDB, "TiDB-CDC");
-        SOURCES.put(DbType.DB2, "DB2-CDC");
-    }
 
     @Resource
     private IAttProjectApi projectApi;
@@ -108,41 +90,11 @@ public class RealtimeSyncPlanner {
 
     public JSONObject capabilities(Long projectId, Long sourceId, Long sinkId) {
         checkQueryProject(projectId, null);
-        DbType source = type(datasource(datasourceApi, projectId, sourceId).getDatasourceType(), true);
-        DbType sink = type(datasource(datasourceApi, projectId, sinkId).getDatasourceType(), false);
-        JSONObject result = JSONObject.of("source", SOURCES.get(source), "sink", sink.getDb(),
-                "startPoints", startPoints(source), "ddlEvents", ddlEvents(source, sink));
-        result.put("tableModes", Arrays.asList("existing", "auto"));
-        result.put("writeMode", "upsert");
-        result.put("caseModes", Arrays.asList("KEEP", "UPPER", "LOWER"));
-        result.put("singleTableRetry", false);
-        result.put("requiresServerId", source == DbType.MYSQL);
-        result.put("multiTableRead", source != DbType.TIDB);
-        result.put("requiresPdAddresses", source == DbType.TIDB);
-        return result;
-    }
-
-    static List<String> startPoints(DbType source) {
-        List<String> points = new ArrayList<>(Collections.singletonList("latest"));
-        if (source != DbType.ORACLE && source != DbType.ORACLE_12C) {
-            points.add("earliest");
-        }
-        if (source == DbType.MYSQL || source == DbType.ORACLE || source == DbType.ORACLE_12C || source == DbType.SQL_SERVER) {
-            points.add("timestamp");
-        }
-        return points;
-    }
-
-    static List<String> ddlEvents(DbType source, DbType sink) {
-        if (DDL_SINKS.contains(sink)) {
-            if (source == DbType.POSTGRE_SQL) {
-                return Collections.singletonList("add.column");
-            }
-            if (source == DbType.MYSQL || source == DbType.ORACLE || source == DbType.ORACLE_12C || source == DbType.SQL_SERVER) {
-                return Arrays.asList("add.column", "drop.column", "change.column", "modify.column");
-            }
-        }
-        return Collections.emptyList();
+        DbType source = RealtimeSyncConfig.requireType(
+                datasource(datasourceApi, projectId, sourceId).getDatasourceType(), true);
+        DbType sink = RealtimeSyncConfig.requireType(
+                datasource(datasourceApi, projectId, sinkId).getDatasourceType(), false);
+        return RealtimeSyncConfig.capabilities(source, sink);
     }
 
     private static DaDatasourceRespDTO datasource(IDaDatasourceApiService api, Long projectId, Long id) {
@@ -192,29 +144,21 @@ public class RealtimeSyncPlanner {
         return identities;
     }
 
-    private DbType type(String datasourceType, boolean source) {
-        DbType type;
-        try {
-            type = DbType.getDbType(datasourceType);
-        } catch (DataQueryException e) {
-            throw new ServiceException("dpp.sync.unsupported", "当前数据源尚不支持整库实时同步");
-        }
-        if (!(source ? SOURCES.containsKey(type) : SINKS.contains(type))) {
-            throw new ServiceException("dpp.sync.unsupported", "当前数据源尚不支持整库实时同步");
-        }
-        return type;
-    }
-
     /** 实时向导只传业务表单，沿用整库任务的新增、暂存和修改接口。 */
     public DppEtlNewNodeSaveReqVO toTask(DppRealtimeSyncSaveReqVO form) {
+        DppEtlNewNodeSaveReqVO task = buildTask(form);
+        task.setDraftJson(JSONObject.of("type", "2", "formState", form).toJSONString());
+        return task;
+    }
+
+    private DppEtlNewNodeSaveReqVO buildTask(DppRealtimeSyncSaveReqVO form) {
         DppEtlNewNodeSaveReqVO task = BeanUtils.toBean(form, DppEtlNewNodeSaveReqVO.class);
         task.setId(Objects.toString(form.getId(), null));
         task.setType("5");
         task.setExecutionType("SERIAL_DISCARD");
         task.setRunMode("2");
-        task.setCrontab("0 0 0 1 * ?");
+        TaskConverter.applyDBSyncDefaults(task);
         task.setLocations(Collections.singletonList(JSONObject.of("x", 0, "y", 0)));
-        task.setDraftJson(JSONObject.of("type", "2", "formState", form).toJSONString());
         return task;
     }
 
@@ -227,7 +171,8 @@ public class RealtimeSyncPlanner {
             JSONObject state = draft == null ? null : draft.getJSONObject("formState");
             if (state == null && StringUtils.isNotBlank(request.getTaskDefinitionList())) {
                 JSONArray nodes = JSON.parseArray(request.getTaskDefinitionList());
-                JSONObject params = nodes.isEmpty() ? null : nodes.getJSONObject(0).getJSONObject("taskParams");
+                JSONObject node = nodes != null && nodes.size() == 1 ? nodes.getJSONObject(0) : null;
+                JSONObject params = node == null ? null : node.getJSONObject("taskParams");
                 state = params == null ? null : params.getJSONObject("businessConfig");
             }
             if (state == null) {
@@ -249,7 +194,7 @@ public class RealtimeSyncPlanner {
         form.setCatCode(request.getCatCode());
         form.setPersonCharge(request.getPersonCharge());
         form.setContactNumber(request.getContactNumber());
-        DppEtlNewNodeSaveReqVO task = toTask(form);
+        DppEtlNewNodeSaveReqVO task = buildTask(form);
         JSONObject draft = JSONObject.of("type", "2", "taskType", "SEATUNNEL", "origin", "7");
         if (draftOnly) {
             // 暂存允许未选库表，只核对已填写的数据源归属，不读外部元数据、不生成脚本。
@@ -283,7 +228,7 @@ public class RealtimeSyncPlanner {
             // 新建弹窗仅选择数据库类型，尚未选择具体连接。
             config.setDatasourceName(null);
             endpoint.setConnectorId(StringUtils.isBlank(config.getDatasourceType()) ? null
-                    : connectorId(type(config.getDatasourceType(), source)));
+                    : connectorId(RealtimeSyncConfig.requireType(config.getDatasourceType(), source)));
         }
     }
 
@@ -377,7 +322,7 @@ public class RealtimeSyncPlanner {
         }
         if (task != null) {
             source.setTableOverrides(overrides);
-            JSONObject params = RealtimeSyncConfig.parameters(request, plan, SOURCES.get(input), origin, target);
+            JSONObject params = RealtimeSyncConfig.parameters(request, plan, input, origin, target);
             JSONObject identities = JSONObject.of("projectId", request.getProjectId());
             identities.put(from.getId().toString(), identity(from));
             identities.put(to.getId().toString(), identity(to));
@@ -390,7 +335,7 @@ public class RealtimeSyncPlanner {
     }
 
     private DbType bind(Endpoint<? extends Datasource> endpoint, DaDatasourceRespDTO datasource, boolean source) {
-        DbType type = type(datasource.getDatasourceType(), source);
+        DbType type = RealtimeSyncConfig.requireType(datasource.getDatasourceType(), source);
         endpoint.getConfig().setDatasourceName(datasource.getDatasourceName());
         endpoint.getConfig().setDatasourceType(type.getDb());
         endpoint.setConnectorId(connectorId(type));

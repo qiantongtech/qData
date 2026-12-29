@@ -381,8 +381,18 @@ export function parseOfflineTaskDetail(data = {}) {
     return acc
   }, {})
   picked.personCharge = toUserId(picked.personCharge)
-  const sourceId = data.source?.connectorId || ''
-  const sinkId = data.sink?.connectorId || ''
+  // 详情快照可能未带 connectorId, 按数据源类型兜底还原, 保证向导内按类型展示
+  const connectorIdFromType = (datasourceType) => {
+    const type = String(datasourceType || "").toLowerCase()
+    if (!type) return ""
+    if (type === "sqlserver" || type === "sql server") return "sqlserver"
+    if (type.startsWith("oracle")) return "oracle"
+    return type
+  }
+  const sourceId =
+    data.source?.connectorId || connectorIdFromType(data.source?.config?.datasourceType)
+  const sinkId =
+    data.sink?.connectorId || connectorIdFromType(data.sink?.config?.datasourceType)
   return {
     ...task,
     ...picked,

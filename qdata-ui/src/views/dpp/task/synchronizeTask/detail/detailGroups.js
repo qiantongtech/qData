@@ -26,21 +26,13 @@
 // 表单里随读取方式、同步范围、目标端类型变化的显隐, 这里按同一条件展开或收起
 
 import {
-  DDL_EVENT_OPTIONS,
-  DML_EVENT_OPTIONS,
-  INCREMENT_POINT_OPTIONS,
   OFFLINE_TABLE_NAMING_RULE_OPTIONS,
   OFFLINE_WRITE_MODE_OPTIONS,
-  REALTIME_READ_MODE_OPTIONS,
-  REALTIME_WRITE_MODE_OPTIONS,
   SYNC_SCOPE_OPTIONS,
-  TABLE_NAMING_RULE_OPTIONS,
   TABLE_STRUCTURE_OPTIONS,
-  TARGET_TABLE_MODE_OPTIONS,
   WAREHOUSE_TABLE_STRUCTURE_OPTIONS,
   WAREHOUSE_TYPES,
   WAREHOUSE_WRITE_MODE_OPTIONS,
-  isDDLAllowed,
   withUnit,
 } from '../model.js'
 import {
@@ -69,20 +61,6 @@ function isWarehouseEndpoint(endpoint = {}) {
   const type = endpoint.config?.datasourceType
   if (type) return ['Doris', 'StarRocks'].includes(type)
   return Boolean(WAREHOUSE_TYPES[endpoint.connectorId])
-}
-
-/**
- * 多选值转展示文案: 勾选项按选项顺序以顿号拼接
- * @param {Array<Object>} options 选项
- * @param {Array<String>} values 已选值
- * @returns {String} 展示文本
- */
-function labelsOf(options, values) {
-  const picked = new Set(values || [])
-  return options
-    .filter((item) => picked.has(item.value))
-    .map((item) => item.label)
-    .join('、')
 }
 
 /**
@@ -300,115 +278,6 @@ function offlineSourceGroups(task) {
 }
 
 /**
- * 实时整库输入端分组: 来源数据源配置 / 数据读取配置 / 同步表配置 / 读取性能 / 捕获变更 / DDL 变更
- * @param {Object} task 任务业务结构
- * @returns {Array<Object>} 展示分组
- */
-function realtimeSourceGroups(task) {
-  const isIncremental = (ctx) => ctx.config.readMode === 'incremental'
-  const isInitial = (ctx) => ctx.config.readMode === 'initial'
-  const isMySQL = task.source.connectorId === 'mysql'
-  // DDL 变更分组与表单同口径: 只看来源端是否支持, 不跟着开关一起收起
-  const ddlAllowed = (ctx) =>
-    isDDLAllowed(ctx.datasourceType, ctx.task.sink?.config?.datasourceType)
-
-  return [
-    {
-      title: '来源数据源配置',
-      items: [
-        categoryItem('数据来源类型'),
-        databaseTypeItem('数据库类型'),
-        datasourceItem('来源数据源'),
-        { label: '数据库/模式', get: (ctx) => ctx.config.database },
-      ],
-    },
-    {
-      title: '数据读取配置',
-      items: [
-        {
-          label: '读取方式',
-          get: (ctx) => ctx.config.readMode,
-          dictOptions: REALTIME_READ_MODE_OPTIONS,
-        },
-        {
-          label: '增量起点',
-          get: (ctx) => ctx.config.startPoint,
-          dictOptions: INCREMENT_POINT_OPTIONS,
-          show: isIncremental,
-        },
-        {
-          label: '指定时间',
-          get: (ctx) => ctx.config.startTime,
-          show: (ctx) => isIncremental(ctx) && ctx.config.startPoint === 'timestamp',
-        },
-        ...(isMySQL
-          ? [{ label: '采集标识', get: (ctx) => ctx.config.serverId }]
-          : []),
-        { label: '字段选择', get: () => '全部字段（整表）' },
-      ],
-    },
-    {
-      title: '同步表配置',
-      items: [
-        {
-          label: '同步范围',
-          get: (ctx) => ctx.config.syncScope,
-          dictOptions: SYNC_SCOPE_OPTIONS,
-        },
-        tableCountItem(),
-      ],
-      table: 'realtimeSource',
-    },
-    {
-      title: '读取性能',
-      items: [
-        {
-          label: '快照分片大小',
-          get: (ctx) => withUnit(ctx.config.splitSize, '行'),
-          show: isInitial,
-        },
-        {
-          label: '快照读取批次',
-          get: (ctx) => withUnit(ctx.config.fetchSize, '行 / 批'),
-          show: isInitial,
-        },
-        {
-          label: '读取限速',
-          get: (ctx) =>
-            ctx.config.readRate ? withUnit(ctx.config.readRate, '行 / 秒') : '不限速',
-        },
-      ],
-    },
-    {
-      title: '捕获变更',
-      items: [
-        {
-          label: '变更事件',
-          get: (ctx) => labelsOf(DML_EVENT_OPTIONS, ctx.config.captureEvents),
-          span: 2,
-        },
-      ],
-    },
-    {
-      title: 'DDL 变更',
-      items: [
-        {
-          label: '同步表结构变更',
-          get: (ctx) => yesNo(ctx.config.syncDDL),
-        },
-        {
-          label: '同步范围',
-          get: (ctx) => labelsOf(DDL_EVENT_OPTIONS, ctx.config.ddlEvents),
-          span: 2,
-          show: (ctx) => Boolean(ctx.config.syncDDL),
-        },
-      ],
-      show: ddlAllowed,
-    },
-  ]
-}
-
-/**
  * 离线整库输出端分组: 目标数据配置 / 目标表命名 / 全局写入策略 / 写入参数,
  * 数仓端按表单口径换成 目标数据源配置 / 目标表命名 / 目标表结构 / 数据写入 / 写入参数 / 扩展参数
  * @param {Object} task 任务业务结构
@@ -536,80 +405,12 @@ function offlineSinkGroups(task) {
 }
 
 /**
- * 实时整库输出端分组: 目标数据源配置 / 目标表命名 / 目标写入配置 / 写入性能 / 扩展参数
- * @returns {Array<Object>} 展示分组
- */
-function realtimeSinkGroups() {
-  const isWarehouse = (ctx) =>
-    ['Doris', 'StarRocks'].includes(ctx.datasourceType)
-  const isStarRocks = (ctx) => ctx.datasourceType === 'StarRocks'
-  return [
-    {
-      title: '目标数据源配置',
-      items: [
-        categoryItem('数据目标类型'),
-        databaseTypeItem('数据库类型'),
-        datasourceItem('目标数据源'),
-        { label: '目标数据库', get: (ctx) => ctx.config.targetDatabase },
-      ],
-    },
-    {
-      ...namingGroup(TABLE_NAMING_RULE_OPTIONS),
-      table: 'tableMapping',
-    },
-    {
-      title: '目标写入配置',
-      items: [
-        {
-          label: '目标表配置',
-          get: (ctx) => ctx.config.tableMode,
-          dictOptions: TARGET_TABLE_MODE_OPTIONS,
-        },
-        { label: '写入前处理', get: () => '保留已有数据' },
-        {
-          label: '写入方式',
-          get: (ctx) => ctx.config.writeMode,
-          dictOptions: REALTIME_WRITE_MODE_OPTIONS,
-        },
-      ],
-    },
-    {
-      title: '写入性能',
-      items: [
-        {
-          label: '写入批次大小',
-          get: (ctx) => withUnit(ctx.config.batchSize, '行'),
-        },
-        {
-          label: '批次刷新间隔',
-          get: (ctx) => withUnit(ctx.config.flushInterval, '毫秒'),
-          show: (ctx) => !isWarehouse(ctx),
-        },
-        {
-          label: '批次失败重试',
-          get: (ctx) => withUnit(ctx.config.retryTimes, '次'),
-          show: (ctx) => !isStarRocks(ctx),
-        },
-      ],
-    },
-    {
-      title: '扩展参数',
-      advanced: true,
-      tip: SINK_ADVANCED_TIP,
-    },
-  ]
-}
-
-/**
- * 按同步方式与方向取整库同步的展示分组
+ * 按方向取整库离线同步的展示分组
  * @param {Object} task 任务业务结构
  * @param {String} direction source | sink
  * @returns {Array<Object>} 展示分组
  */
 export function buildDetailGroups(task, direction) {
-  const realtime = task.processType === '1'
-  if (direction === 'source') {
-    return realtime ? realtimeSourceGroups(task) : offlineSourceGroups(task)
-  }
-  return realtime ? realtimeSinkGroups(task) : offlineSinkGroups(task)
+  if (direction === 'source') return offlineSourceGroups(task)
+  return offlineSinkGroups(task)
 }

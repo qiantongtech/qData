@@ -113,9 +113,6 @@ export function getDatasourceCategoryLabel(datasourceType = '') {
   return (category && DATASOURCE_CATEGORY_INDEX[category]?.label) || ''
 }
 
-// 实时同步源端把 relational 分类叫「数据库CDC」, 与新增弹窗的分类文案同一口径
-export const SOURCE_CATEGORY_LABEL_OVERRIDES = { relational: '数据库CDC' }
-
 /**
  * 取平台数据源类型所属分类的图标
  * 优先使用主题高亮版本的分类图标, 使其带有主题色; 主题资源缺失时回退到默认灰色图标

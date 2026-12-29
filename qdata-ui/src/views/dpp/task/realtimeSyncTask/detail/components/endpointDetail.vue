@@ -60,75 +60,6 @@
           @detail="openTableDetail"
         />
 
-        <!-- 实时端表清单与新增页同列口径: 主键/唯一键与快照分片字段 -->
-        <el-table
-          v-else-if="group.table === 'realtimeSource'"
-          class="mt15"
-          :data="realtimeTables"
-          row-key="tableName"
-          height="250"
-        >
-          <el-table-column label="表名称" prop="tableName" min-width="160" />
-          <el-table-column label="表描述" prop="tableComment" min-width="140" />
-          <el-table-column label="字段数" width="80" align="center">
-            <template #default="{ row }">
-              {{ row.fields?.length || "-" }}
-            </template>
-          </el-table-column>
-          <el-table-column label="主键" min-width="120" show-overflow-tooltip>
-            <template #default="{ row }">
-              {{ keyFieldsText(row, "primaryKey") }}
-            </template>
-          </el-table-column>
-          <el-table-column label="唯一键" min-width="120" show-overflow-tooltip>
-            <template #default="{ row }">
-              {{ keyFieldsText(row, "uniqueKey") }}
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="sourceConfig.readMode === 'initial'"
-            label="快照分片字段"
-            min-width="120"
-          >
-            <template #default="{ row }">
-              {{ sourceConfig.tableOverrides?.[row.tableName] || "自动识别" }}
-            </template>
-          </el-table-column>
-          <template #empty>
-            <div class="emptyBg">
-              <img src="@/assets/common/images/empty-state/empty-nodata.png" alt="" />
-              <p>暂无数据</p>
-            </div>
-          </template>
-        </el-table>
-
-        <!-- 实时端表名映射: 与新增页同一套前缀后缀与匹配键口径 -->
-        <el-table
-          v-else-if="group.table === 'tableMapping'"
-          class="mt15"
-          :data="mappingRows"
-          border
-          height="250"
-        >
-          <el-table-column label="来源表" prop="sourceTable" min-width="160" />
-          <el-table-column label="目标表" min-width="220">
-            <template #default="{ row }">
-              <span class="qt-mono">{{ row.targetTable }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="更新匹配键" min-width="140">
-            <template #default="{ row }">
-              {{ row.matchKey || "待确认" }}
-            </template>
-          </el-table-column>
-          <template #empty>
-            <div class="emptyBg">
-              <img src="@/assets/common/images/empty-state/empty-nodata.png" alt="" />
-              <p>暂无表名映射</p>
-            </div>
-          </template>
-        </el-table>
-
         <!-- 扩展参数: 复用新增页同一个表格组件, 只读态自带显隐列与说明 -->
         <AdvancedConfigTable
           v-if="group.advanced"
@@ -163,7 +94,7 @@ import {
 } from "../../model.js";
 
 /**
- * 整库同步端点只读配置详情: 分组标题与描述项由 detail/detailGroups.js 按同步方式声明,
+ * 整库同步端点只读配置详情: 分组标题与描述项由 detail/detailGroups.js 按方向声明,
  * 视觉沿用 QtDescriptionsInfo 描述块, 与任务详情页其它页签同一套样式
  * @props direction source | sink
  * @props endpoint 端点业务结构 { connectorId, config, fields }
@@ -211,49 +142,6 @@ const advancedRows = computed(() => {
     );
   }
   return config.advancedConfig || [];
-});
-
-// 实时端同步表: 全部表取快照清单, 指定表只取勾选行
-const realtimeTables = computed(() => {
-  const all = props.task.sourceTables || [];
-  if (sourceConfig.value.syncScope === "all") return all;
-  const selected = sourceConfig.value.selectedTables || [];
-  return all.filter((table) => selected.includes(table.tableName));
-});
-
-// 实时端表名映射: 前缀后缀与匹配键口径对齐输出表单
-const mappingRows = computed(() => {
-  const config = props.task.sink?.config || {};
-  const rule = config.namingRule;
-  const usePrefix = ["prefix", "both"].includes(rule);
-  const useSuffix = ["suffix", "both"].includes(rule);
-  const TARGET_PATHS = {
-    PostgreSQL: "public",
-    SQL_Server: "dbo",
-    Oracle: "ODS",
-    DM8: "ODS",
-  };
-  const path =
-    TARGET_PATHS[
-      config.datasourceType ||
-        getConnector(props.task.sink?.connectorId)?.datasourceTypes?.[0] ||
-        ""
-    ] || "";
-  return realtimeTables.value.map((table) => {
-    const name = `${usePrefix ? config.prefix || "" : ""}${table.tableName}${
-      useSuffix ? config.suffix || "" : ""
-    }`;
-    const key =
-      table.fields?.find((field) => field.primaryKey) ||
-      table.fields?.find((field) => field.uniqueKey);
-    return {
-      sourceTable: table.tableName,
-      targetTable: [config.targetDatabase, path, name]
-        .filter(Boolean)
-        .join("."),
-      matchKey: key?.name || "",
-    };
-  });
 });
 
 const DESCRIPTION_COLUMNS = 2;
@@ -318,22 +206,6 @@ function displayItems(items) {
 function resolveDictOptions(dictOptions) {
   if (typeof dictOptions === "function") return dictOptions(ctx.value);
   return dictOptions;
-}
-
-/**
- * 表的主键/唯一键字段文案
- * @param {Object} row 同步表行
- * @param {String} flag primaryKey | uniqueKey
- * @returns {String} 字段名, 顿号分隔
- */
-function keyFieldsText(row, flag) {
-  const names = [
-    ...(row.fields || [])
-      .filter((field) => field[flag])
-      .map((field) => field.name),
-    ...(row.primaryKeys || []).filter(Boolean),
-  ];
-  return [...new Set(names)].join("、") || "-";
 }
 
 // 表详情弹窗: 仅在点开时按需请求字段结构与源表样例

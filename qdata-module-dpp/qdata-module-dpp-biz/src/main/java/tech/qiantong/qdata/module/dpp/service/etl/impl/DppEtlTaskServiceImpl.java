@@ -64,6 +64,7 @@ import tech.qiantong.qdata.common.enums.TaskComponentTypeEnum;
 import tech.qiantong.qdata.common.enums.TaskExecutionStatus;
 import tech.qiantong.qdata.common.enums.WorkflowExecutionStatus;
 import tech.qiantong.qdata.common.exception.ServiceException;
+import tech.qiantong.qdata.common.utils.MessageUtils;
 import tech.qiantong.qdata.common.utils.JSONUtils;
 import tech.qiantong.qdata.common.utils.DateUtils;
 import tech.qiantong.qdata.common.utils.StringUtils;
@@ -81,6 +82,7 @@ import tech.qiantong.qdata.module.dpp.dal.mapper.etl.DppEtlNodeMapper;
 import tech.qiantong.qdata.module.dpp.dal.mapper.etl.DppEtlTaskMapper;
 import tech.qiantong.qdata.module.dpp.service.etl.*;
 import tech.qiantong.qdata.module.dpp.service.instance.IDppTaskInstanceStatService;
+import tech.qiantong.qdata.module.dpp.utils.ds.DppShellProperties;
 import tech.qiantong.qdata.module.dpp.utils.TaskConverter;
 import tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig;
 import tech.qiantong.qdata.mybatis.core.util.MyBatisUtils;
@@ -365,6 +367,7 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
         if (task == null) {
             throw new ServiceException("任务不存在");
         }
+        checkShellProjectAccess(task);
         DppEtlTaskDO updateObj = new DppEtlTaskDO();
         updateObj.setId(id);
         updateObj.setName(taskName);
@@ -380,6 +383,7 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
                 sum++;
                 continue;
             }
+            dppEtlTaskDO = lockShellTask(dppEtlTaskDO);
             //1: Offline task 2: Real-time task 3: Data development task 4: Job task 5：整库同步
             String type = dppEtlTaskDO.getType();
             int i = dppEtlTaskMapper.checkTaskIdInSubTasks(id);
@@ -390,7 +394,8 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
             if (StringUtils.equals("1", dppEtlTaskDO.getStatus())) {
                 throw new ServiceException("上线任务，不允删除，请先下线！");
             }
-            if (dppEtlTaskDO.getDsId() != null) {
+            if (dppEtlTaskDO.getDsId() != null
+                    && (!DppShellTaskService.isShellTask(dppEtlTaskDO) || dppEtlTaskDO.getDsId() > 0)) {
                 dsEtlTaskService.deleteTask(dppEtlTaskDO.getProjectCode(), dppEtlTaskDO.getCode());
                 sum += dppEtlTaskMapper.deleteById(id);
             } else {
@@ -518,6 +523,7 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
     @Override
     public Map<String, Object> updateReleaseJobTask(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {
         DppEtlTaskDO dppEtlTaskDO = dppEtlTaskMapper.selectById(dppEtlNewNodeSaveReqVO.getId());
+        dppEtlTaskDO = lockShellTask(dppEtlTaskDO);
         if ("1".equals(dppEtlNewNodeSaveReqVO.getReleaseState())) {
             validateTaskResources(dppEtlTaskDO, new HashSet<>());
         }
@@ -570,11 +576,11 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
         }
 
         DsStatusRespDTO dsStatusRespDTO = dsEtlTaskService.releaseTask("ONLINE", String.valueOf(dppEtlTaskDO.getProjectCode()), dppEtlTaskDO.getCode());
-        String responseMsg = dsStatusRespDTO.getMsg();
+        String responseMsg = dsStatusRespDTO == null ? "" : StringUtils.defaultString(dsStatusRespDTO.getMsg());
         if (responseMsg.contains("SubWorkflowDefinition") && responseMsg.contains("is not online")) {
             throw new RuntimeException("存在未上线的子工作流，请先将所有子工作流上线");
         }
-        if (!dsStatusRespDTO.getSuccess()) {
+        if (dsStatusRespDTO == null || !Boolean.TRUE.equals(dsStatusRespDTO.getSuccess())) {
             throw new ServiceException("发布任务失败！");
         }
 
@@ -591,6 +597,7 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
     @Override
     public Map<String, Object> updateReleaseSchedule(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {
         DppEtlTaskDO dppEtlTaskDO = dppEtlTaskMapper.selectById(dppEtlNewNodeSaveReqVO.getId());
+        dppEtlTaskDO = lockShellTask(dppEtlTaskDO);
         if ("1".equals(dppEtlNewNodeSaveReqVO.getSchedulerState())) {
             validateTaskResources(dppEtlTaskDO, new HashSet<>());
         }
@@ -648,6 +655,9 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
         // 更新调度器并上线
         DppEtlSchedulerSaveReqVO dppEtlSchedulerSaveReqVO = TaskConverter.convertToDppEtlSchedulerSaveReqVO(dsSchedulerRespDTO, dppEtlTaskDO);
         dppEtlSchedulerSaveReqVO.setId(dppEtlSchedulerById.getId());
+        if (DppShellTaskService.isShellTask(dppEtlTaskDO)) {
+            dppEtlSchedulerSaveReqVO.setFailureStrategy(dppEtlSchedulerById.getFailureStrategy());
+        }
         dppEtlSchedulerSaveReqVO.setStatus(dppEtlNewNodeSaveReqVO.getSchedulerState());
 
         DsStatusRespDTO dsStatusRespDTO1 = iDsEtlSchedulerService.onlineScheduler(dppEtlTaskDO.getProjectCode(), dppEtlSchedulerSaveReqVO.getDsId());
@@ -760,8 +770,40 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
     }
 
     // Create or update scheduler
+    @Resource
+    private DppShellProperties shellProperties;
+
+    private String shellSchedule(DppEtlSchedulerDO schedule) {
+        java.time.ZoneId zone = java.time.ZoneId.of(schedule.getTimezoneId());
+        java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter
+                .ofPattern("uuuu-MM-dd HH:mm:ss").withZone(zone);
+        return JSONObject.of("startTime", formatter.format(schedule.getStartTime().toInstant()),
+                "endTime", formatter.format(schedule.getEndTime().toInstant()),
+                "crontab", schedule.getCronExpression(), "timezoneId", schedule.getTimezoneId()).toJSONString();
+    }
+
+    private DsSchedulerSaveReqDTO schedulerRequest(DppEtlSchedulerDO schedule, DppEtlTaskDO task) {
+        DsSchedulerSaveReqDTO request = TaskConverter.createSchedulerRequest(schedule.getCronExpression(), task.getCode());
+        if (DppShellTaskService.isShellTask(task)) {
+            request.setSchedule(shellSchedule(schedule));
+            request.setWorkerGroup(shellProperties.getWorkerGroup());
+            request.setFailureStrategy("0".equals(schedule.getFailureStrategy()) ? "END" : "CONTINUE");
+        }
+        return request;
+    }
+
+    private DsSchedulerUpdateReqDTO schedulerUpdateRequest(Long id, DppEtlSchedulerDO schedule, DppEtlTaskDO task) {
+        DsSchedulerUpdateReqDTO request = TaskConverter.createSchedulerUpdateRequest(id, schedule.getCronExpression(), task.getCode());
+        if (DppShellTaskService.isShellTask(task)) {
+            request.setSchedule(shellSchedule(schedule));
+            request.setWorkerGroup(shellProperties.getWorkerGroup());
+            request.setFailureStrategy("0".equals(schedule.getFailureStrategy()) ? "END" : "CONTINUE");
+        }
+        return request;
+    }
+
     private DsSchedulerRespDTO createOrUpdateScheduler(DppEtlSchedulerDO dppEtlSchedulerById, DppEtlTaskDO dppEtlTaskDO) {
-        DsSchedulerSaveReqDTO dsSchedulerSaveReqDTO = TaskConverter.createSchedulerRequest(dppEtlSchedulerById.getCronExpression(), dppEtlTaskDO.getCode());
+        DsSchedulerSaveReqDTO dsSchedulerSaveReqDTO = schedulerRequest(dppEtlSchedulerById, dppEtlTaskDO);
         DsSchedulerRespDTO dsSchedulerRespDTO = iDsEtlSchedulerService.saveScheduler(dsSchedulerSaveReqDTO, String.valueOf(dppEtlTaskDO.getProjectCode()));
         if (dsSchedulerRespDTO == null || !dsSchedulerRespDTO.getSuccess()) {
             DsSchedulerRespDTO byTaskCode = iDsEtlSchedulerService.getByTaskCode(String.valueOf(dppEtlTaskDO.getProjectCode()), dppEtlTaskDO.getCode());
@@ -769,7 +811,7 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
                 throw new ServiceException("创建调度器，失败！");
             }
             Schedule data = byTaskCode.getData();
-            DsSchedulerUpdateReqDTO schedulerUpdateRequest = TaskConverter.createSchedulerUpdateRequest(data.getId(), dppEtlSchedulerById.getCronExpression(), dppEtlTaskDO.getCode());
+            DsSchedulerUpdateReqDTO schedulerUpdateRequest = schedulerUpdateRequest(data.getId(), dppEtlSchedulerById, dppEtlTaskDO);
             dsSchedulerRespDTO = iDsEtlSchedulerService.updateScheduler(schedulerUpdateRequest, String.valueOf(dppEtlTaskDO.getProjectCode()));
             if (dsSchedulerRespDTO == null || !dsSchedulerRespDTO.getSuccess()) {
                 throw new ServiceException("更新调度器，失败！");
@@ -780,20 +822,20 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
 
     // Update existing scheduler
     private DsSchedulerRespDTO updateExistingScheduler(DppEtlSchedulerDO dppEtlSchedulerById, DppEtlTaskDO dppEtlTaskDO) {
-        DsSchedulerUpdateReqDTO schedulerUpdateRequest = TaskConverter.createSchedulerUpdateRequest(dppEtlSchedulerById.getDsId(), dppEtlSchedulerById.getCronExpression(), dppEtlTaskDO.getCode());
+        DsSchedulerUpdateReqDTO schedulerUpdateRequest = schedulerUpdateRequest(dppEtlSchedulerById.getDsId(), dppEtlSchedulerById, dppEtlTaskDO);
         DsSchedulerRespDTO dsSchedulerRespDTO = iDsEtlSchedulerService.updateScheduler(schedulerUpdateRequest, String.valueOf(dppEtlTaskDO.getProjectCode()));
         if (dsSchedulerRespDTO == null || !dsSchedulerRespDTO.getSuccess()) {
             DsSchedulerRespDTO byTaskCode = iDsEtlSchedulerService.getByTaskCode(String.valueOf(dppEtlTaskDO.getProjectCode()), dppEtlTaskDO.getCode());
             if (byTaskCode == null || !byTaskCode.getSuccess()) {
-                DsSchedulerSaveReqDTO dsSchedulerSaveReqDTO = TaskConverter.createSchedulerRequest(dppEtlSchedulerById.getCronExpression(), dppEtlTaskDO.getCode());
+                DsSchedulerSaveReqDTO dsSchedulerSaveReqDTO = schedulerRequest(dppEtlSchedulerById, dppEtlTaskDO);
                 DsSchedulerRespDTO saveScheduler = iDsEtlSchedulerService.saveScheduler(dsSchedulerSaveReqDTO, String.valueOf(dppEtlTaskDO.getProjectCode()));
                 if (saveScheduler == null || !saveScheduler.getSuccess()) {
                     throw new ServiceException("创建调度器，失败！");
                 }
-                return byTaskCode;
+                return DppShellTaskService.isShellTask(dppEtlTaskDO) ? saveScheduler : byTaskCode;
             }
             Schedule data = byTaskCode.getData();
-            DsSchedulerUpdateReqDTO updateRequest = TaskConverter.createSchedulerUpdateRequest(data.getId(), dppEtlSchedulerById.getCronExpression(), dppEtlTaskDO.getCode());
+            DsSchedulerUpdateReqDTO updateRequest = schedulerUpdateRequest(data.getId(), dppEtlSchedulerById, dppEtlTaskDO);
             dsSchedulerRespDTO = iDsEtlSchedulerService.updateScheduler(updateRequest, String.valueOf(dppEtlTaskDO.getProjectCode()));
             if (dsSchedulerRespDTO == null || !dsSchedulerRespDTO.getSuccess()) {
                 throw new ServiceException("修改调度器，失败！");
@@ -830,6 +872,7 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
         if (stored != null && StringUtils.equalsAny(stored.getStatus(), "1", "-3")) {
             throw new ServiceException("上线任务，不允许修改，请先下线！");
         }
+        checkShellDefinitionAccess(dppEtlNewNodeSaveReqVO);
         Map<String, List<AttResolvedResource>> pinned = taskResources.resolve(dppEtlNewNodeSaveReqVO, stored);
         DsTaskSaveReqDTO dsTaskSaveReqDTO = TaskConverter.buildDsTaskSaveReq(dppEtlNewNodeSaveReqVO, pinned);
         //
@@ -907,6 +950,7 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
             throw new ServiceException("上线任务，不允许修改，请先下线！");
         }
 
+        checkShellDefinitionAccess(dppEtlNewNodeSaveReqVO);
         Map<String, List<AttResolvedResource>> pinned = taskResources.resolve(dppEtlNewNodeSaveReqVO, dppEtlTaskDO);
         DsTaskSaveReqDTO dsTaskSaveReqDTO = TaskConverter.buildDsTaskSaveReq(dppEtlNewNodeSaveReqVO, pinned);
         DsTaskSaveRespDTO task = dsEtlTaskService.updateTask(dsTaskSaveReqDTO, String.valueOf(dppEtlNewNodeSaveReqVO.getProjectCode()), String.valueOf(dppEtlTaskDO.getCode()));
@@ -985,6 +1029,7 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
     @Override
     public Map<String, Object> releaseTaskCrontab(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {
         DppEtlTaskDO dppEtlTaskDO = dppEtlTaskMapper.selectById(dppEtlNewNodeSaveReqVO.getId());
+        checkShellProjectAccess(dppEtlTaskDO);
         DppEtlSchedulerPageReqVO dppEtlSchedulerPageReqVO = new DppEtlSchedulerPageReqVO();
         dppEtlSchedulerPageReqVO.setTaskId(dppEtlTaskDO.getId());
         dppEtlSchedulerPageReqVO.setTaskCode(dppEtlTaskDO.getCode());
@@ -1007,27 +1052,29 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
         if (StringUtils.isEmpty(dppEtlNewNodeSaveReqVO.getCrontab()) || StringUtils.equals(dppEtlSchedulerById.getCronExpression(), dppEtlNewNodeSaveReqVO.getCrontab())) {
             return new HashMap<>();
         }
-        DsSchedulerRespDTO dsSchedulerRespDTO = null;
-        DppEtlSchedulerSaveReqVO dppEtlSchedulerSaveReqVO;
-        if (dppEtlSchedulerById.getDsId() != null && dppEtlSchedulerById.getDsId() > 0) {
-            //     * Update scheduler (only callable after task is published)
-            DsSchedulerUpdateReqDTO schedulerUpdateRequest = TaskConverter.createSchedulerUpdateRequest(dppEtlSchedulerById.getDsId(), dppEtlNewNodeSaveReqVO.getCrontab(), dppEtlTaskDO.getCode());
-            dsSchedulerRespDTO = iDsEtlSchedulerService.updateScheduler(schedulerUpdateRequest, String.valueOf(dppEtlTaskDO.getProjectCode()));
-            if (dsSchedulerRespDTO == null || !dsSchedulerRespDTO.getSuccess()) {
-                DsSchedulerRespDTO byTaskCode = iDsEtlSchedulerService.getByTaskCode(String.valueOf(dppEtlTaskDO.getProjectCode()), dppEtlTaskDO.getCode());
+        DppEtlSchedulerSaveReqVO dppEtlSchedulerSaveReqVO = new DppEtlSchedulerSaveReqVO();
+        String cron = dppEtlNewNodeSaveReqVO.getCrontab();
+        dppEtlSchedulerSaveReqVO.setCronExpression(cron);
+        Long schedulerId = dppEtlSchedulerById.getDsId();
+        if (schedulerId != null && schedulerId > 0) {
+            dppEtlSchedulerById.setCronExpression(cron);
+            String projectCode = dppEtlTaskDO.getProjectCode();
+            DsSchedulerRespDTO dsSchedulerRespDTO = iDsEtlSchedulerService.updateScheduler(
+                    schedulerUpdateRequest(schedulerId, dppEtlSchedulerById, dppEtlTaskDO), projectCode);
+            if (dsSchedulerRespDTO == null || !Boolean.TRUE.equals(dsSchedulerRespDTO.getSuccess())) {
+                DsSchedulerRespDTO byTaskCode = iDsEtlSchedulerService.getByTaskCode(projectCode, dppEtlTaskDO.getCode());
                 if (byTaskCode != null && byTaskCode.getSuccess()) {
-                    Schedule data = byTaskCode.getData();
-                    DsSchedulerUpdateReqDTO updateRequest = TaskConverter.createSchedulerUpdateRequest(data.getId(), dppEtlNewNodeSaveReqVO.getCrontab(), dppEtlTaskDO.getCode());
-                    dsSchedulerRespDTO = iDsEtlSchedulerService.updateScheduler(updateRequest, String.valueOf(dppEtlTaskDO.getProjectCode()));
-                    if (dsSchedulerRespDTO == null || !dsSchedulerRespDTO.getSuccess()) {
-                        throw new ServiceException("修改调度器，失败！");
-                    }
+                    dsSchedulerRespDTO = iDsEtlSchedulerService.updateScheduler(
+                            schedulerUpdateRequest(byTaskCode.getData().getId(), dppEtlSchedulerById, dppEtlTaskDO), projectCode);
                 }
             }
+            if (dsSchedulerRespDTO == null || !Boolean.TRUE.equals(dsSchedulerRespDTO.getSuccess())) {
+                throw new ServiceException("dpp.shell.scheduleUpdateFailed", "Could not update the schedule.");
+            }
             dppEtlSchedulerSaveReqVO = TaskConverter.convertToDppEtlSchedulerSaveReqVO(dsSchedulerRespDTO, dppEtlTaskDO);
-        } else {
-            dppEtlSchedulerSaveReqVO = new DppEtlSchedulerSaveReqVO();
-            dppEtlSchedulerSaveReqVO.setCronExpression(dppEtlNewNodeSaveReqVO.getCrontab());
+            if (DppShellTaskService.isShellTask(dppEtlTaskDO)) {
+                dppEtlSchedulerSaveReqVO.setFailureStrategy(dppEtlSchedulerById.getFailureStrategy());
+            }
         }
         dppEtlSchedulerSaveReqVO.setId(dppEtlSchedulerById.getId());
         iDppEtlSchedulerService.updateDppEtlScheduler(dppEtlSchedulerSaveReqVO);
@@ -1043,6 +1090,7 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
                 .eq(DppEtlTaskDO::getId, id);
 
         DppEtlTaskDO dppEtlTaskDO = dppEtlTaskMapper.selectJoinOne(DppEtlTaskDO.class, lambdaWrapper);
+        checkShellProjectAccess(dppEtlTaskDO);
 
         String catName = attCatService.getCatNameByTableNameAndCatCode("ATT_TASK_CAT", dppEtlTaskDO.getCatCode());
         dppEtlTaskDO.setCatName(catName);
@@ -1247,6 +1295,9 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
                 || !attProjectApi.hasCurrentUserProjectAccess(dppEtlTaskDO.getProjectId())) {
             return error("任务不存在，请刷新后重试！");
         }
+        if (DppShellTaskService.isShellTask(dppEtlTaskDO) && !"1".equals(dppEtlTaskDO.getStatus())) {
+            return error(MessageUtils.messageWithFallback("dpp.shell.publishFirst", "Save the Shell task and bring it online first."));
+        }
         validateTaskResources(dppEtlTaskDO, new HashSet<>());
         boolean syncTask = isSyncTask(dppEtlTaskDO.getType());
         String startKey = syncStartKey(dppEtlTaskDO.getProjectCode(), id);
@@ -1289,6 +1340,11 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
                 //            return error("任务状态错误，请刷新后重试！");
             }
             DsStartTaskReqDTO dsStartTaskReqDTO = TaskConverter.createDsStartTaskReqDTO(dppEtlTaskDO.getCode());
+            if (DppShellTaskService.isShellTask(dppEtlTaskDO)) {
+                dsStartTaskReqDTO.setWorkerGroup(shellProperties.getWorkerGroup());
+                DppEtlSchedulerDO settings = getDppEtlScheduler(dppEtlTaskDO.getCode(), id);
+                dsStartTaskReqDTO.setFailureStrategy("0".equals(settings.getFailureStrategy()) ? "END" : "CONTINUE");
+            }
 
             // 统计实例创建时由统计服务补齐执行人 ID 和姓名。
             dppTaskInstanceStatService.cacheManualExecutor(
@@ -1519,6 +1575,7 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
 
     @Override
     public DppEtlNewNodeSaveReqVO createEtlTaskFront(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {
+        checkShellDefinitionAccess(dppEtlNewNodeSaveReqVO);
         //为空时默认值的处理
         if(StringUtils.isBlank(dppEtlNewNodeSaveReqVO.getExecutionType())){
             dppEtlNewNodeSaveReqVO.setExecutionType("SERIAL_DISCARD");
@@ -1616,6 +1673,10 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
     @Override
     public DppEtlTaskSaveReqVO localUpdateEtlTask(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {
         DppEtlTaskDO dppEtlTaskDO = dppEtlTaskMapper.selectById(dppEtlNewNodeSaveReqVO.getId());
+        checkShellProjectAccess(dppEtlTaskDO);
+        if (DppShellTaskService.isShellTask(dppEtlTaskDO)) {
+            throw new ServiceException("dpp.shell.draftEditorRequired", "Save the draft from the Shell editor.");
+        }
         if (StringUtils.equals("1", dppEtlTaskDO.getStatus()) || StringUtils.equals("-3", dppEtlTaskDO.getStatus())) {
             throw new ServiceException("上线任务，不允许修改，请先下线！");
         }
@@ -2419,12 +2480,46 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
         return dppEtlTaskMapper.updateCatCode(oldCatCode, newCatCode, listType);
     }
 
+    private DppEtlTaskDO lockShellTask(DppEtlTaskDO task) {
+        if (!DppShellTaskService.isShellTask(task)) {
+            return task;
+        }
+        DppEtlTaskDO locked = dppEtlTaskMapper.selectByIdForUpdate(task.getId());
+        if (locked == null) {
+            throw new ServiceException("dpp.shell.taskMissing", "The Shell task does not exist.");
+        }
+        checkShellProjectAccess(locked);
+        return locked;
+    }
+
+    private void checkShellDefinitionAccess(DppEtlNewNodeSaveReqVO request) {
+        String draft = request.getDraftJson();
+        boolean shell = JSON.isValidObject(draft) && "6".equals(JSON.parseObject(draft).getString("datasourceType"));
+        if (!shell && StringUtils.isNotBlank(request.getTaskDefinitionList())) {
+            shell = JSON.parseArray(request.getTaskDefinitionList()).stream().map(JSONObject.class::cast)
+                    .anyMatch(node -> "SHELL".equalsIgnoreCase(node.getString("taskType"))
+                            || TaskComponentTypeEnum.SHELL_DEV.getCode().equals(node.getString("componentType")));
+        }
+        if (shell && (request.getProjectId() == null || request.getProjectCode() == null
+                || !attProjectApi.hasCurrentUserProjectAccess(request.getProjectId())
+                || !request.getProjectId().equals(attProjectApi.getProjectIdByProjectCode(request.getProjectCode().toString())))) {
+            throw new ServiceException("dpp.shell.projectInaccessible", "The Shell project does not exist or you do not have access.");
+        }
+    }
+
+    private void checkShellProjectAccess(DppEtlTaskDO task) {
+        if (DppShellTaskService.isShellTask(task) && !attProjectApi.hasCurrentUserProjectAccess(task.getProjectId())) {
+            throw new ServiceException("dpp.shell.taskInaccessible", "The Shell task does not exist or you do not have access.");
+        }
+    }
+
     private DppEtlTaskDO getTaskForDefinitionSave(DppEtlNewNodeSaveReqVO request) {
         Long id = JSONUtils.convertToLong(request.getId());
         DppEtlTaskDO task = dppEtlTaskMapper.selectById(id);
         if (task == null) {
             throw new ServiceException("任务不存在");
         }
+        checkShellProjectAccess(task);
         String scriptType = DppTaskTypeEnum.DATA_DEVELOPMENT.getValue();
         if (scriptType.equals(task.getType()) || scriptType.equals(request.getType())) {
             task = dppEtlTaskMapper.selectByIdForUpdate(id);

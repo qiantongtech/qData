@@ -25,6 +25,8 @@
 /* Layout */
 import Layout from '@/layout/index.vue';
 
+const activeMenu = '/dpp/integratioTask/wholeWarehouseRealTime';
+
 // 数据研发模块公共路由
 export default [
     {
@@ -37,7 +39,7 @@ export default [
                 path: '',
                 component: () => import('@/views/dpp/task/realtimeSyncTask/detail/index.vue'),
                 name: 'realtimeSyncTaskDetail',
-                meta: { title: '整库实时任务详情', activeMenu: '/dpp/integratioTask/realtimeSyncTask' }
+                meta: { title: '整库实时任务详情', activeMenu }
             }
         ]
     },
@@ -51,7 +53,7 @@ export default [
                 path: '',
                 component: () => import('@/views/dpp/task/realtimeSyncTask/editor/index.vue'),
                 name: 'realtimeSyncTaskEdit',
-                meta: { title: '编辑整库实时任务', activeMenu: '/dpp/integratioTask/realtimeSyncTask' }
+                meta: { title: '编辑整库实时任务', activeMenu }
             }
         ]
     }

@@ -43,6 +43,7 @@ import {
   getDatasourceTypeLabel,
   getDatasourceTypeTagColor,
 } from '../connectors/shared/datasource.js'
+import { isMysqlSync, DDL_EVENTS } from '../connectors/mysql/realtime.js'
 import { SINK_ADVANCED_TIP } from '../connectors/shared/detailGroups.js'
 
 // 开关类配置在详情页按「开启/关闭」展示, 与表单的开关文案一致
@@ -214,7 +215,8 @@ function namingGroup(ruleOptions) {
  * @param {Object} task 任务业务结构
  * @returns {Array<Object>} 展示分组
  */
-function offlineSourceGroups(task) {
+function offlineSourceGroups(task, t) {
+  const mysql = isMysqlSync(task.source?.connectorId, task.sink?.connectorId)
   const warehouse = isWarehouseEndpoint(task.source)
   return [
     {
@@ -329,12 +331,31 @@ function offlineSourceGroups(task) {
           label: '自动发现表',
           get: (ctx) => yesNo(ctx.config.autoDiscover),
           dictOptions: SWITCH_OPTIONS,
-          show: (ctx) => (warehouse || ctx.config.syncScope === 'all') && task.source.connectorId !== 'starrocks',
+          show: (ctx) => !mysql && (warehouse || ctx.config.syncScope === 'all') && task.source.connectorId !== 'starrocks',
         },
         tableCountItem(),
       ],
       table: 'source',
     },
+    ...(mysql ? [
+      {
+        title: t('dpp.mysqlSync.capture'),
+        items: [{ label: t('dpp.mysqlSync.events'), get: ({ config }) => (config.captureEvents || []).join(', ') }],
+      },
+      {
+        title: t('dpp.mysqlSync.ddl'),
+        items: [
+          { label: t('dpp.mysqlSync.syncDDL'), get: ({ config }) => yesNo(config.syncDDL) },
+          {
+            label: t('dpp.mysqlSync.scope'),
+            show: ({ config }) => config.syncDDL,
+            get: ({ config }) => DDL_EVENTS.filter(item => config.ddlEvents?.includes(item.value))
+              .map(item => t('dpp.mysqlSync.' + item.label)).join(', '),
+          },
+        ],
+      },
+      { title: t('dpp.mysqlSync.options'), advanced: true },
+    ] : []),
   ]
 }
 
@@ -471,7 +492,7 @@ function offlineSinkGroups(task) {
  * @param {String} direction source | sink
  * @returns {Array<Object>} 展示分组
  */
-export function buildDetailGroups(task, direction) {
-  if (direction === 'source') return offlineSourceGroups(task)
+export function buildDetailGroups(task, direction, t) {
+  if (direction === 'source') return offlineSourceGroups(task, t)
   return offlineSinkGroups(task)
 }

@@ -28,6 +28,7 @@
  *
  * 离线整库的 draftJson 保存展示摘要，完整配置通过节点 businessConfig 回显。
  */
+import { buildMysqlStreaming, isMysqlSync, mysqlSourceDefaults, mysqlSourceSnapshot } from '../connectors/mysql/realtime.js'
 import { v4 as uuid } from 'uuid'
 import { buildSourceSchema } from '../../offlineIntegration/connectors/starrocks/adapter.js'
 import { buildStarRocksCreateTemplate } from '@/utils/dpp/task/starrocksCreateTemplate.js'
@@ -153,10 +154,34 @@ export function buildSyncDraft(snapshot) {
  * @param {Object} sourceConfig 输入端有效配置
  * @param {Object} sinkConfig 输出端有效配置
  * @param {Object} context 项目、节点标识
- * @returns {Object} 后端请求体
+ * @param {Object} options 暂存标记、预检接口与数仓表配置
+ * @returns {Promise<Object>} 后端请求体
  * @throws {Error} 运行参数或全局参数无效
  */
-export function buildOfflineSyncRequest(task, sourceConfig, sinkConfig, context = {}, options = {}) {
+export async function buildSyncRequest(task, sourceConfig, sinkConfig, context = {}, options = {}) {
+  if (task.processType !== '1' || !isMysqlSync(task.source.connectorId, task.sink.connectorId)) {
+    return buildOfflineSyncRequest(task, sourceConfig, sinkConfig, context, options)
+  }
+  const snapshot = buildOfflineBusinessSnapshot(task, mysqlSourceSnapshot(sourceConfig), sinkConfig, context)
+  snapshot.nodeCode = context.nodeCode ?? task.nodeCode
+  snapshot.nodeVersion = context.nodeVersion ?? task.nodeVersion ?? 1
+  const { localSave, preview } = options
+  if (localSave) {
+    return buildTaskRequest(task, context, DEFAULT_RUN_CONFIG, snapshot, {
+      executionMode: 'STREAMING', localParams: [],
+    })
+  }
+  snapshot.runConfig = validateRunConfig(task.runConfig)
+  // 来源表由预检按勾选范围确定，不提交页面缓存的整库表清单。
+  delete snapshot.sourceTables
+  const params = await buildMysqlStreaming(snapshot, preview)
+  applyExecutionParallelism(params, snapshot.runConfig)
+  return buildTaskRequest(task, context, snapshot.runConfig, snapshot, {
+    ...params, localParams: buildLocalParams(task.globalParams),
+  })
+}
+
+function buildOfflineSyncRequest(task, sourceConfig, sinkConfig, context, options) {
   const { localSave = false } = options
   const runConfig = localSave ? DEFAULT_RUN_CONFIG : validateRunConfig(task.runConfig)
   const snapshot = buildOfflineBusinessSnapshot(task, sourceConfig, sinkConfig, context)
@@ -232,6 +257,20 @@ export function buildOfflineSyncRequest(task, sourceConfig, sinkConfig, context 
 
   if (!localSave) applyExecutionParallelism(executionEndpoints, runConfig)
 
+  return buildTaskRequest(task, context, runConfig, snapshot, {
+    executionMode: 'BATCH',
+    env: {
+      parallelism: runConfig.parallelism,
+      'job.name': task.name,
+      ...(runConfig.tableFailStrategy === 'continue'
+        ? { multi_table: { failure_policy: 'CONTINUE_OTHER_TABLES' } } : {}),
+    },
+    ...executionEndpoints,
+    localParams: localSave ? [] : buildLocalParams(task.globalParams),
+  })
+}
+
+function buildTaskRequest(task, context, runConfig, snapshot, params) {
   const code = String(context.nodeCode ?? task.nodeCode ?? 'preview-node')
   const version = context.nodeVersion ?? task.nodeVersion ?? 1
   const node = {
@@ -241,18 +280,7 @@ export function buildOfflineSyncRequest(task, sourceConfig, sinkConfig, context 
     componentType: 'ALL_DB_SYNC',
     name: task.name,
     code,
-    taskParams: {
-      executionMode: 'BATCH',
-      env: {
-        parallelism: runConfig.parallelism,
-        'job.name': task.name,
-        ...(runConfig.tableFailStrategy === 'continue'
-          ? { multi_table: { failure_policy: 'CONTINUE_OTHER_TABLES' } } : {}),
-      },
-      ...executionEndpoints,
-      localParams: localSave ? [] : buildLocalParams(task.globalParams || []),
-      businessConfig: snapshot,
-    },
+    taskParams: { ...params, businessConfig: snapshot },
     failRetryTimes: runConfig.failRetryTimes,
     failRetryInterval: runConfig.failRetryInterval,
     cpuQuota: runConfig.cpuQuota,
@@ -393,9 +421,12 @@ export function parseOfflineTaskDetail(data = {}) {
     data.source?.connectorId || connectorIdFromType(data.source?.config?.datasourceType)
   const sinkId =
     data.sink?.connectorId || connectorIdFromType(data.sink?.config?.datasourceType)
+  const mysql = isMysqlSync(sourceId, sinkId)
+  const sourceConfig = { ...DEFAULT_OFFLINE_SOURCE_CONFIG, ...getWarehouseReplicaDefaults(sourceId, 'source'), ...data.source?.config }
   return {
     ...task,
     ...picked,
+    processType: data.processType ?? task.processType,
     executionType: data.executionType,
     remark: data.remark,
     schedule: { ...task.schedule, ...(data.schedule || {}) },
@@ -403,12 +434,12 @@ export function parseOfflineTaskDetail(data = {}) {
     runConfig: { ...DEFAULT_RUN_CONFIG, ...(data.runConfig || {}) },
     source: {
       connectorId: sourceId,
-      config: { ...DEFAULT_OFFLINE_SOURCE_CONFIG, ...getWarehouseReplicaDefaults(sourceId, 'source'), ...data.source?.config },
+      config: mysql ? mysqlSourceDefaults(sourceConfig) : sourceConfig,
       fields: [],
     },
     sink: {
       connectorId: sinkId,
-      config: normalizeOfflineSinkConfig(sinkId, data.sink?.config),
+      config: normalizeOfflineSinkConfig(sinkId, mysql ? { writeMode: 'upsert', ...data.sink?.config } : data.sink?.config),
       fields: [],
     },
     sourceTables: (data.sourceTables || []).map((item) => ({ ...item })),

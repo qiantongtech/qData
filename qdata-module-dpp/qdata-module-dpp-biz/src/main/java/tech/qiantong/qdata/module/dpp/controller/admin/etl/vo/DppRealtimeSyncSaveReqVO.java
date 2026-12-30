@@ -104,6 +104,8 @@ public class DppRealtimeSyncSaveReqVO {
         private String name;
         @Schema(description = "参数值")
         private String value;
+        @Schema(description = "参数描述，仅用于表单回显")
+        private String description;
     }
 
     @Data
@@ -117,6 +119,8 @@ public class DppRealtimeSyncSaveReqVO {
         private List<String> selectedTables = Collections.emptyList();
         @Schema(description = "按来源表名指定快照分片主键列")
         private Map<String, String> tableOverrides = Collections.emptyMap();
+        @Schema(description = "按来源表名设置的行过滤条件，不含 WHERE")
+        private Map<String, String> tableFilters;
         @Schema(description = "读取方式，initial 首次全量加增量，incremental 仅增量")
         private String readMode = "initial";
         @Schema(description = "仅增量起点，latest、earliest 或 timestamp，以来源能力为准")
@@ -158,15 +162,28 @@ public class DppRealtimeSyncSaveReqVO {
         @Schema(description = "来源表名大小写转换，KEEP、LOWER 或 UPPER")
         private String caseMode = "KEEP";
         @Schema(description = "建表方式，existing 使用已有表，auto 自动建表")
-        private String tableMode = "existing";
+        private String tableStructure;
         @Schema(description = "写入方式，固定为 upsert")
         private String writeMode = "upsert";
         @Schema(description = "每批写入行数")
         private int batchSize = 1000;
-        @Schema(description = "写入刷新间隔，单位毫秒")
-        private int flushInterval;
+        @Schema(description = "批次间隔，单位毫秒，0 表示不等待")
+        private Integer batchInterval;
         @Schema(description = "写入失败重试次数")
         private int retryTimes = 3;
+
+        // 旧草稿可能同时带有两套字段，始终以整库离线表单使用的字段为准。
+        public void setTableMode(String tableMode) {
+            if (tableStructure == null) {
+                tableStructure = tableMode;
+            }
+        }
+
+        public void setFlushInterval(Integer flushInterval) {
+            if (batchInterval == null) {
+                batchInterval = flushInterval;
+            }
+        }
     }
 
     @Data
@@ -178,6 +195,8 @@ public class DppRealtimeSyncSaveReqVO {
         private int sourceParallelism = 1;
         @Schema(description = "目标并行度")
         private int sinkParallelism = 1;
+        @Schema(description = "是否启用检查点")
+        private boolean checkpointEnabled = true;
         @Schema(description = "检查点间隔，单位秒")
         private int checkpointInterval = 30;
         @Schema(description = "检查点超时，单位秒")

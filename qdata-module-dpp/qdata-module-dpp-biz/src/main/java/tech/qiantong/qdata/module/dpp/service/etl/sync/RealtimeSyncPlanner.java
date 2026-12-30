@@ -144,15 +144,18 @@ public class RealtimeSyncPlanner {
         return identities;
     }
 
-    /** 实时向导只传业务表单，沿用整库任务的新增、暂存和修改接口。 */
+    /** 仅旧版专用接口接收纯表单，通用保存接口不能通过省略节点跳过校验。 */
+    private static class FormRequest extends DppEtlNewNodeSaveReqVO {
+    }
+
     public DppEtlNewNodeSaveReqVO toTask(DppRealtimeSyncSaveReqVO form) {
-        DppEtlNewNodeSaveReqVO task = buildTask(form);
+        DppEtlNewNodeSaveReqVO task = buildTask(form, FormRequest.class);
         task.setDraftJson(JSONObject.of("type", "2", "formState", form).toJSONString());
         return task;
     }
 
-    private DppEtlNewNodeSaveReqVO buildTask(DppRealtimeSyncSaveReqVO form) {
-        DppEtlNewNodeSaveReqVO task = BeanUtils.toBean(form, DppEtlNewNodeSaveReqVO.class);
+    private DppEtlNewNodeSaveReqVO buildTask(DppRealtimeSyncSaveReqVO form, Class<? extends DppEtlNewNodeSaveReqVO> type) {
+        DppEtlNewNodeSaveReqVO task = BeanUtils.toBean(form, type);
         task.setId(Objects.toString(form.getId(), null));
         task.setType("5");
         task.setExecutionType("SERIAL_DISCARD");
@@ -162,13 +165,14 @@ public class RealtimeSyncPlanner {
         return task;
     }
 
-    /** 通用整库入口同样只接受业务参数。丢弃客户端提交的连接、执行节点、主键和预检结果。 */
+    /** 暂存只保存业务表单，正式保存校验执行节点并绑定项目内的实际连接。 */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public DppEtlNewNodeSaveReqVO prepare(DppEtlNewNodeSaveReqVO request, boolean draftOnly) {
         DppRealtimeSyncSaveReqVO form;
+        JSONObject state;
         try {
             JSONObject draft = JSON.parseObject(request.getDraftJson());
-            JSONObject state = draft == null ? null : draft.getJSONObject("formState");
+            state = draft == null ? null : draft.getJSONObject("formState");
             if (state == null && StringUtils.isNotBlank(request.getTaskDefinitionList())) {
                 JSONArray nodes = JSON.parseArray(request.getTaskDefinitionList());
                 JSONObject node = nodes != null && nodes.size() == 1 ? nodes.getJSONObject(0) : null;
@@ -194,7 +198,7 @@ public class RealtimeSyncPlanner {
         form.setCatCode(request.getCatCode());
         form.setPersonCharge(request.getPersonCharge());
         form.setContactNumber(request.getContactNumber());
-        DppEtlNewNodeSaveReqVO task = buildTask(form);
+        DppEtlNewNodeSaveReqVO task = buildTask(form, DppEtlNewNodeSaveReqVO.class);
         JSONObject draft = JSONObject.of("type", "2", "taskType", "SEATUNNEL", "origin", "7");
         if (draftOnly) {
             // 暂存允许未选库表，只核对已填写的数据源归属，不读外部元数据、不生成脚本。
@@ -202,7 +206,11 @@ public class RealtimeSyncPlanner {
             checkDraftEndpoint(form.getProjectId(), form.getSink(), false);
             draft.put("formState", form);
         } else {
-            plan(form, task);
+            plan(form, task, request instanceof FormRequest ? null : request, state);
+            if (!(request instanceof FormRequest) && "mysql".equals(form.getSource().getConnectorId())
+                    && "mysql".equals(form.getSink().getConnectorId())) {
+                draft.put("formState", state);
+            }
         }
         if (form.getSource() != null && form.getSource().getConfig() != null) {
             draft.put("originDb", form.getSource().getConfig().getDatasourceName());
@@ -233,11 +241,12 @@ public class RealtimeSyncPlanner {
     }
 
     public DppRealtimeSyncPlanRespVO preview(DppRealtimeSyncSaveReqVO request) {
-        return plan(request, null);
+        return plan(request, null, null, null);
     }
 
     /** 每次正式保存重新读取元数据，将本版本有效表固定到同一个 CDC Source。 */
-    private DppRealtimeSyncPlanRespVO plan(DppRealtimeSyncSaveReqVO request, DppEtlNewNodeSaveReqVO task) {
+    private DppRealtimeSyncPlanRespVO plan(DppRealtimeSyncSaveReqVO request, DppEtlNewNodeSaveReqVO task,
+                                           DppEtlNewNodeSaveReqVO submitted, JSONObject state) {
         checkProject(request.getProjectId(), String.valueOf(request.getProjectCode()));
         if (!"1".equals(request.getProcessType()) || request.getSource() == null || request.getSink() == null
                 || request.getSource().getConfig() == null || request.getSink().getConfig() == null || request.getRunConfig() == null) {
@@ -301,34 +310,49 @@ public class RealtimeSyncPlanner {
         }
         Map<String, DaSyncTableRespDTO> targets = metadata(request.getProjectId(), sink.getDatasourceId(), target, names);
         Map<String, String> overrides = new LinkedHashMap<>();
+        Map<String, String> filters = new LinkedHashMap<>();
         for (Table table : plan.getTables()) {
             DaSyncTableRespDTO existing = targets.get(table.getTargetTable());
-            if (existing == null && !"auto".equals(sink.getTableMode())) {
+            if (existing == null && !"auto".equals(sink.getTableStructure())) {
                 throw new ServiceException("dpp.sync.target", "目标表不存在，请选择自动建表或检查目标表 {0}", table.getTargetTable());
             }
             if (existing != null && !existing.getPrimaryKeys().equals(table.getPrimaryKeys())) {
                 throw new ServiceException("dpp.sync.key", "源表与目标表主键不一致，请检查 {0}", table.getTargetTable());
             }
             table.setCreateTable(existing == null);
-            plan.getFieldMappings().put(table.getSourceTable(),
-                    mapColumns(table, sources.get(table.getSourceTable()), existing, input, output));
-            String split = source.getTableOverrides() == null ? null : source.getTableOverrides().get(table.getSourceTable());
+            String name = table.getSourceTable();
+            List<Column> columns = mapColumns(table, sources.get(name), existing, input, output);
+            plan.getFieldMappings().put(name, columns);
+            String condition = source.getTableFilters() == null ? null : StringUtils.trimToNull(source.getTableFilters().get(name));
+            if (condition != null) {
+                RealtimeTableFilter.validate(name, condition, columns);
+                filters.put(name, condition);
+            }
+            String split = source.getTableOverrides() == null ? null : source.getTableOverrides().get(name);
             if ("initial".equals(source.getReadMode()) && StringUtils.isNotBlank(split)) {
                 if (!table.getPrimaryKeys().contains(split)) {
                     throw new ServiceException("dpp.sync.split", "分片字段必须属于对应来源表主键");
                 }
-                overrides.put(table.getSourceTable(), split);
+                overrides.put(name, split);
             }
         }
         if (task != null) {
             source.setTableOverrides(overrides);
-            JSONObject params = RealtimeSyncConfig.parameters(request, plan, input, origin, target);
+            source.setTableFilters(filters.isEmpty() ? null : filters);
+            JSONObject node;
+            if (submitted != null && input == DbType.MYSQL && output == DbType.MYSQL) {
+                node = RealtimeSyncConfig.validateMysqlNode(submitted.getTaskDefinitionList(), state, request, plan);
+            } else {
+                node = JSONObject.of("componentType", "ALL_DB_SYNC", "taskType", "SEATUNNEL", "name", task.getName(),
+                        "taskParams", RealtimeSyncConfig.parameters(request, plan, input, origin, target));
+            }
+            JSONObject params = node.getJSONObject("taskParams");
+            params.put("syncTableSummary", JSONObject.of("tableCount", plan.getTables().size(),
+                    "excludedTableCount", plan.getExcludedTables().size()));
             JSONObject identities = JSONObject.of("projectId", request.getProjectId());
             identities.put(from.getId().toString(), identity(from));
             identities.put(to.getId().toString(), identity(to));
             params.put("syncDatasourceIdentity", identities);
-            JSONObject node = JSONObject.of("componentType", "ALL_DB_SYNC", "taskType", "SEATUNNEL",
-                    "name", task.getName(), "taskParams", params);
             task.setTaskDefinitionList(JSON.toJSONString(Collections.singletonList(node)));
         }
         return plan;

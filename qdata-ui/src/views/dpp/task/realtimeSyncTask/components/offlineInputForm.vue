@@ -166,7 +166,10 @@
           label="快照并行读取"
           tip="开启后按分片并行读取各表, 提升首次全量读取效率; 关闭后按单片读取。"
         >
-          <el-switch v-bind="bind('enableConcurrentRead')" />
+          <el-radio-group v-bind="bind('enableConcurrentRead')">
+            <el-radio :value="true">{{ $t('dpp.mysqlSync.on') }}</el-radio>
+            <el-radio :value="false">{{ $t('dpp.mysqlSync.off') }}</el-radio>
+          </el-radio-group>
         </qt-form-item>
         <qt-form-item
           label="快照分片大小"
@@ -294,7 +297,7 @@
     <div class="row-full">
       <QtGuideTipPanel
         type="hint"
-        title="默认自动识别主键或唯一索引作为分片字段，未识别到可用字段时，该表将按单片读取，可按表切换为手动指定。"
+        :title="mysqlSync ? $t('dpp.mysqlSync.keyTip') : '默认自动识别主键或唯一索引作为分片字段，未识别到可用字段时，该表将按单片读取，可按表切换为手动指定。'"
         allow-wrap
       />
     </div>
@@ -305,8 +308,9 @@
       :sync-scope="config.syncScope"
       :selected-tables="config.selectedTables"
       :table-overrides="config.tableOverrides"
-      :table-filters="config.tableFilters"
-      :show-split-field="true"
+      :table-filters="config.tableFilters || {}"
+      :mysql-sync="mysqlSync"
+      :show-split-field="!mysqlSync || showSnapshotReadConfig"
       @pick="openTablePicker"
       @remove="handleRemoveTable"
       @detail="openTableDetail"
@@ -329,6 +333,43 @@
         </el-button>
       </template>
     </offline-table-list>
+
+    <template v-if="mysqlSync">
+      <div class="h2-titles row-full">{{ $t('dpp.mysqlSync.capture') }}</div>
+      <qt-form-item :label="$t('dpp.mysqlSync.events')" class="row-full" required>
+        <el-checkbox-group v-bind="bind('captureEvents')">
+          <el-checkbox
+            v-for="item in CAPTURE_EVENT_OPTIONS"
+            :key="item.value"
+            :value="item.value"
+          >
+            {{ $t('dpp.mysqlSync.' + item.value) }}
+          </el-checkbox>
+        </el-checkbox-group>
+      </qt-form-item>
+      <div class="h2-titles row-full">{{ $t('dpp.mysqlSync.ddl') }}</div>
+      <qt-form-item :label="$t('dpp.mysqlSync.syncDDL')" :tip="$t('dpp.mysqlSync.ddlTip')">
+        <el-radio-group v-bind="bind('syncDDL')">
+          <el-radio :value="true">{{ $t('dpp.mysqlSync.on') }}</el-radio>
+          <el-radio :value="false">{{ $t('dpp.mysqlSync.off') }}</el-radio>
+        </el-radio-group>
+      </qt-form-item>
+      <qt-form-item v-if="config.syncDDL" :label="$t('dpp.mysqlSync.scope')" required>
+        <el-checkbox-group v-bind="bind('ddlEvents')">
+          <el-checkbox v-for="item in DDL_EVENTS" :key="item.value" :value="item.value">
+            {{ $t('dpp.mysqlSync.' + item.label) }}
+          </el-checkbox>
+        </el-checkbox-group>
+      </qt-form-item>
+      <div class="row-full">
+        <advanced-config-table
+          ref="advancedTableRef"
+          collapsible
+          :readonly="readonly"
+          v-bind="bind('advancedConfig')"
+        />
+      </div>
+    </template>
 
     <RealtimeTablePicker
       v-model="pickerVisible"
@@ -362,7 +403,7 @@
       <el-form label-width="100px" @submit.prevent>
         <qt-form-item
           label="分片字段"
-          tip="默认自动识别主键或唯一索引，未识别到时按单片读取。"
+          :tip="mysqlSync ? $t('dpp.mysqlSync.keyTip') : '默认自动识别主键或唯一索引，未识别到时按单片读取。'"
           class="split-mode-item"
         >
           <el-radio-group v-model="splitMode">
@@ -373,7 +414,7 @@
         <qt-form-item
           v-if="splitMode === 'manual'"
           label="选择字段"
-          tip="可选择数值、字符串或 DATE 类型字段，无需为主键；不支持的字段已置灰。"
+          :tip="mysqlSync ? $t('dpp.mysqlSync.splitTip') : '可选择数值、字符串或 DATE 类型字段，无需为主键；不支持的字段已置灰。'"
           class="split-mode-item"
         >
           <el-select
@@ -391,7 +432,7 @@
               :label="`${item.name}（${item.type || '未知类型'}）`"
               :value="item.name"
               :disabled="!item.supported"
-              :title="item.unsupportedReason"
+              :title="mysqlSync && !item.supported ? $t('dpp.mysqlSync.splitTip') : item.unsupportedReason"
             />
             <template
               v-if="
@@ -440,6 +481,9 @@ import OfflineTableList from "./offlineTableList.vue";
 import RealtimeTablePicker from "./realtimeTablePicker.vue";
 import TableDetailDialog from "./tableDetailDialog.vue";
 import DatasourceSelect from "../../components/datasourceSelect.vue";
+import AdvancedConfigTable from "../../components/advancedConfigTable.vue";
+import { CAPTURE_EVENT_OPTIONS } from "../../realtimeIntegration/model.js";
+import { DDL_EVENTS } from "../connectors/mysql/realtime.js";
 import { SYNC_SCOPE_OPTIONS } from "../model.js";
 
 const props = defineProps({
@@ -455,6 +499,8 @@ const emit = defineEmits(["update:modelValue", "update:sourceTables"]);
 
 const {
   config,
+  advancedTableRef,
+  mysqlSync,
   dataCategoryLabel,
   dataTypeTagColor,
   dataCategoryIcon,

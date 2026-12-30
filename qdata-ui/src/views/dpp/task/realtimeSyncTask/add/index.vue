@@ -166,7 +166,6 @@ import DatasourceList from "@/components/QtDatasource/List.vue";
 import { DatasourceConfig } from "@/components/QtDatasource/config";
 import { matchConnectorId } from "../connectors/index.js";
 import { createRealtimeDraft } from "../api/index.js";
-import { MOCK_TASK_ID, MOCK_PG_TASK_ID } from "../mockTask.js";
 
 const TASK_TYPE_LABEL = "数据集成 - 整库实时同步";
 // 后端处理类型口径: 1 流处理(实时)
@@ -399,35 +398,16 @@ async function handleSubmit(configure) {
       }),
     });
     if (Number(res?.code) !== 200 || !res.data?.id) {
-      if (configure) return enterWithMockDraft(initialTask);
       proxy.$modal.msgError(res?.msg || "创建任务失败");
       return;
     }
     visibleDialog.value = false;
     emit("success", { ...initialTask, id: res.data.id }, configure);
   } catch {
-    // 请求失败由全局拦截器提示；配置流程场景下用本地假数据兜底进入编辑页。
-    if (configure) enterWithMockDraft(initialTask);
+    // 请求失败由全局拦截器提示。
   } finally {
     submitting.value = false;
   }
-}
-
-/**
- * 联调临时兜底: 后端新增失败时, 按所选来源类型用本地假数据进入配置向导
- * @param {Object} initialTask 弹窗组装的草稿
- */
-function enterWithMockDraft(initialTask) {
-  const isPg =
-    initialTask.source?.connectorId === "postgresql" ||
-    initialTask.source?.config?.datasourceType === "PostgreSQL";
-  const label = isPg ? "PostgreSQL → PostgreSQL" : "MySQL → MySQL";
-  const mockId = isPg ? MOCK_PG_TASK_ID : MOCK_TASK_ID;
-  proxy.$modal.msgWarning(
-    `后端新增失败，已使用本地假数据进入配置页（${label}）`
-  );
-  visibleDialog.value = false;
-  emit("success", { ...initialTask, id: mockId }, true);
 }
 </script>
 

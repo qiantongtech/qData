@@ -54,6 +54,9 @@
             :type="splitFieldOf(row).type"
           />
         </template>
+        <template #primaryKeys="{ row }">
+          {{ primaryKeyText(row) }}
+        </template>
         <template #filter="{ row }">
           {{ tableFilters[row.tableName] || "-" }}
         </template>
@@ -96,7 +99,7 @@
             class="batch-check-all"
             :model-value="checkState.all"
             :indeterminate="checkState.some"
-            :disabled="!filteredTables.length"
+            :disabled="!checkableTables.length"
             @change="toggleAllFiltered"
           >
             {{ tableSearch.trim() ? "全选搜索结果" : "全选" }}
@@ -152,6 +155,7 @@
           <template #check="{ row }">
             <el-checkbox
               :model-value="checked.has(row.tableName)"
+              :disabled="isExcluded(row)"
               @change="(value) => toggleChecked(row.tableName, value)"
             />
           </template>
@@ -159,15 +163,21 @@
             {{ row.fields?.length || row.columnCount || "-" }}
           </template>
           <template #splitField="{ row }">
+            <span v-if="isExcluded(row)">-</span>
             <qt-dict-tag
+              v-else
               :value="splitFieldOf(row).text"
               :type="splitFieldOf(row).type"
               @click="emit('configure', row)"
             />
           </template>
+          <template #primaryKeys="{ row }">
+            {{ primaryKeyText(row) }}
+          </template>
           <template #filter="{ row }">
             <!-- 只读文本 + 点击编辑: 已配置/未配置一眼可辨, 编辑走弹窗 -->
-            <div class="filter-cell" @click="openFilterEditor([row.tableName])">
+            <span v-if="isExcluded(row)">-</span>
+            <div v-else class="filter-cell" @click="openFilterEditor([row.tableName])">
               <span
                 v-if="tableFilters[row.tableName]"
                 class="filter-text"
@@ -190,6 +200,7 @@
             </el-button>
             <el-button
               v-if="showSplitField || showTableSettings"
+              :disabled="isExcluded(row)"
               link
               type="primary"
               icon="Setting"
@@ -237,6 +248,7 @@
             :table-names="filterEditor.names"
             :column-loader="columnLoader"
             :connector-id="connectorId"
+            :realtime="mysqlSync"
             @open-presets="paramPresetsVisible = true"
           >
             <el-form-item v-if="filterEditor.names.length > 1" label="应用范围">
@@ -293,11 +305,13 @@
  *             batch-split-reset(tableNames) 批量恢复自动识别分片
  */
 import { computed, reactive, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage, ElMessageBox } from "element-plus";
 
 import ParamPresets from "@/views/dpp/task/offlineIntegration/connectors/shared/paramPresets.vue";
 import FilterConditionEditor from "../../components/sqlCondition/FilterConditionEditor.vue";
 
+const { t } = useI18n();
 const props = defineProps({
   // 来源表全量列表
   tables: { type: Array, default: () => [] },
@@ -312,6 +326,7 @@ const props = defineProps({
   readonly: { type: Boolean, default: false },
   // 只读模式是否追加「操作」列（仅「详情」按钮）；默认关闭, 避免误伤其他只读复用页
   showDetailAction: { type: Boolean, default: false },
+  mysqlSync: { type: Boolean, default: false },
   showSplitField: { type: Boolean, default: true },
   showTableSettings: { type: Boolean, default: false },
   fitContent: { type: Boolean, default: false },
@@ -383,6 +398,7 @@ const qtColumns = computed(() =>
           },
         ]
       : []),
+    ...(props.mysqlSync ? [{ label: t("dpp.mysqlSync.primary"), slot: "primaryKeys", minWidth: 160 }] : []),
     {
       label: "过滤条件",
       slot: "filter",
@@ -437,9 +453,13 @@ function toggleChecked(tableName, value) {
   checked.value = next;
 }
 
+// 无主键表仍保留详情和移除入口，不参与分片或过滤配置。
+const isExcluded = (row) => props.mysqlSync && row.primaryKeys?.length === 0;
+const checkableTables = computed(() => filteredTables.value.filter((row) => !isExcluded(row)));
+
 // 「全选」复选框状态: 针对当前搜索结果
 const checkState = computed(() => {
-  const list = filteredTables.value;
+  const list = checkableTables.value;
   if (!list.length || !checked.value.size) return { all: false, some: false };
   let hit = 0;
   for (const { tableName } of list) if (checked.value.has(tableName)) hit++;
@@ -452,7 +472,7 @@ const checkState = computed(() => {
  */
 function toggleAllFiltered(value) {
   const next = new Set(checked.value);
-  for (const { tableName } of filteredTables.value) {
+  for (const { tableName } of checkableTables.value) {
     if (value) next.add(tableName);
     else next.delete(tableName);
   }
@@ -461,7 +481,7 @@ function toggleAllFiltered(value) {
 
 // 参与同步的表名集合: 用于剔除失效勾选
 const activeNames = computed(() => {
-  const names = (props.tables || []).map((t) => t.tableName);
+  const names = props.tables.filter((row) => !isExcluded(row)).map((row) => row.tableName);
   if (props.syncScope !== "selected") return new Set(names);
   const selected = new Set(props.selectedTables);
   return new Set(names.filter((name) => selected.has(name)));
@@ -650,10 +670,12 @@ const editColumns = computed(() =>
           },
         ]
       : []),
+    ...(props.mysqlSync ? [{ label: t("dpp.mysqlSync.primary"), slot: "primaryKeys", minWidth: 160, align: "left" }] : []),
     { label: "过滤条件", slot: "filter", minWidth: 160, align: "left" },
     {
       label: "操作",
       slot: "action",
+      fixed: props.mysqlSync ? "right" : undefined,
       width: props.syncScope === "selected" ? 220 : 150,
       minWidth: props.syncScope === "selected" ? 220 : 150,
       align: "center",
@@ -680,16 +702,27 @@ const editStore = reactive({
   columns: editColumns,
 });
 
-// 关键字搜索后回到第一页并重新取数
-watch(tableSearch, () => {
+// 切换范围或搜索后回到第一页并重新取数
+watch([tableSearch, () => props.syncScope], () => {
   editTableRef.value?.resetQuery();
 });
+
+function primaryKeyText(row) {
+  if (!Array.isArray(row.primaryKeys)) return "-";
+  return row.primaryKeys.join(", ") || t("dpp.mysqlSync.excluded");
+}
 
 const tableCountText = computed(() => {
   const total = (props.tables || []).length;
   // 计数文案对齐原型: 共X张表　已选Y / Z 张表(Z 为当前可见表数)
   // 全部表模式同步全部可见表, selectedTables 可能残留切换前「指定表」的勾选, 不能参与计数
   const selected = props.syncScope === "all" ? total : props.selectedTables.length;
+  if (props.mysqlSync) {
+    const names = new Set(props.selectedTables);
+    const rows = props.syncScope === "all" ? props.tables : props.tables.filter(row => names.has(row.tableName));
+    const excluded = rows.filter(isExcluded).length;
+    return t("dpp.mysqlSync.count", { total, selected, excluded });
+  }
   const base = `共 ${total} 张表　已选 ${selected} / ${filteredTables.value.length} 张表`;
   // 配置概况: 仅统计参与同步的表, 纯展示
   const { filtered, overridden } = configSummary.value;

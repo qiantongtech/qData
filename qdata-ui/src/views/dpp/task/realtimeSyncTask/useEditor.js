@@ -29,7 +29,9 @@
  *              提交走平台任务信封（createDBSyncTask），节点 businessConfig 用于回显。
  *              对齐 offlineIntegration 口径：jumpToStep / loadTask(identityOnly) / saveDraft 完整流程。
  */
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, provide, reactive, ref, watch } from 'vue'
+import { previewRealtimeSyncTask } from './api/index.js'
+import { isMysqlSync, mysqlSourceDefaults, validateMysqlSource } from './connectors/mysql/realtime.js'
 import { normalizeJdbcSplitField } from './connectors/shared/jdbcSplitFields.js'
 import { ElMessage } from 'element-plus'
 
@@ -95,7 +97,7 @@ import {
 } from './model.js'
 import {
   buildWarehouseReplicaSink,
-  buildOfflineSyncRequest,
+  buildSyncRequest,
   readSyncBusinessDetail,
   parseOfflineTaskDetail,
 } from './payload/offlineRequest.js'
@@ -167,6 +169,10 @@ function mergeInitialTask(initialTask) {
     task.sink.connectorId = initialTask.sink.connectorId || ''
     task.sink.config = normalizeOfflineSinkConfig(task.sink.connectorId, initialTask.sink.config)
   }
+  if (isMysqlSync(task.source.connectorId, task.sink.connectorId)) {
+    task.source.config = mysqlSourceDefaults(task.source.config)
+    task.sink.config.writeMode = initialTask.sink.config?.writeMode || 'upsert'
+  }
   return task
 }
 
@@ -195,6 +201,7 @@ export function useEditor() {
   const platformCreated = ref(false)
   // 详情带回的项目上下文, 优先于用户当前切换的项目
   const projectContext = ref({})
+  provide('realtimeSyncProject', context)
 
   // 基本信息表单是受控组件, 只持有 BASIC_KEYS 这一段, 其余业务数据留在 task
   const basicModel = computed(() => {
@@ -218,6 +225,9 @@ export function useEditor() {
    * @param {Object} initialTask 新增弹窗产出的草稿
    */
   function initFromDraft(initialTask) {
+    if (initialTask.projectCode) {
+      projectContext.value = { projectId: initialTask.projectId, projectCode: initialTask.projectCode }
+    }
     Object.assign(task, mergeInitialTask(initialTask))
     newTaskSession.value = true
   }
@@ -274,9 +284,6 @@ export function useEditor() {
    * @returns {Promise<Boolean>} 是否通过
    */
   async function validateStep(index) {
-    // 临时联调: 配置向导各步骤校验先跳过, 允许直接下一步/跳步; 恢复时改回 false
-    const SKIP_STEP_VALIDATION = true
-    if (SKIP_STEP_VALIDATION) return true
     if (index === 1 && !task.source.connectorId) {
       ElMessage.warning('输入数据源类型缺失，请重新新增任务')
       return false
@@ -380,7 +387,7 @@ export function useEditor() {
       // 草稿不跑运行参数校验, 输入/输出配置直接取当前表单数据, 允许未配置完整
       const warehouseWriteRows = outputFormRef.value?.getTableRows?.()
       // 整库实时任务固定按 processType=1 组装: 外层 type=5、draftJson.type=2、formState.processType=1
-      const payload = buildOfflineSyncRequest({ ...task, processType: '1' }, task.source.config, task.sink.config, context(), {
+      const payload = await buildSyncRequest({ ...task, processType: '1' }, task.source.config, task.sink.config, context(), {
         localSave: true,
         warehouseWriteRows,
       })
@@ -424,7 +431,9 @@ export function useEditor() {
       const outputForm = outputFormRef.value
       const warehouseWriteRows = await outputForm.getWriteRows?.()
       // 整库实时任务固定按 processType=1 组装: 外层 type=5、draftJson.type=2、formState.processType=1
-      const payload = buildOfflineSyncRequest({ ...task, processType: '1' }, sourceConfig, outputForm.getData(), context(), { sourceSchemas, warehouseWriteRows })
+      const payload = await buildSyncRequest({ ...task, processType: '1' }, sourceConfig, outputForm.getData(), context(), {
+        sourceSchemas, warehouseWriteRows, preview: previewRealtimeSyncTask,
+      })
       const request = platformCreated.value ? updateOfflineIntegrationTask : createOfflineIntegrationTask
       const res = await request(payload).catch(() => null)
       if (!res) return false
@@ -481,10 +490,14 @@ export function useOfflineInputState(props, emit) {
   );
 
   const formRef = ref(null);
+  const advancedTableRef = ref(null);
   const isWarehouse = computed(() => Object.hasOwn(WAREHOUSE_TYPES, props.connectorId));
+  const mysqlSync = computed(() => isMysqlSync(props.connectorId, props.targetConnectorId));
   const showWarehouseReadOptions = computed(() => props.connectorId === "starrocks");
   const fixedTableScope = computed(() => isWarehouse.value || Object.hasOwn(WAREHOUSE_TYPES, props.targetConnectorId));
-  const showAllTableRefresh = computed(() => fixedTableScope.value && config.value.syncScope === "all" && !props.readonly);
+  const showAllTableRefresh = computed(() =>
+    (fixedTableScope.value || mysqlSync.value) && config.value.syncScope === "all" && !props.readonly
+  );
   const advancedRows = computed(() => getWarehouseAdvancedRows(props.connectorId, "source", config.value));
   const displayTables = computed(() => {
     if (!fixedTableScope.value || config.value.syncScope !== "all" || !Array.isArray(config.value.frozenTables)) return props.sourceTables;
@@ -513,7 +526,7 @@ export function useOfflineInputState(props, emit) {
   );
   const showAutoDiscover = computed(
     () =>
-      !props.readonly &&
+      !props.readonly && !mysqlSync.value &&
       (isWarehouse.value ||
         (supportsJdbcReplicaAutoDiscover(props.connectorId) &&
           !fixedTableScope.value &&
@@ -561,7 +574,6 @@ export function useOfflineInputState(props, emit) {
   const SNAPSHOT_READ_RESET = {
     enableConcurrentRead: DEFAULT_OFFLINE_SOURCE_CONFIG.enableConcurrentRead,
     splitSize: DEFAULT_OFFLINE_SOURCE_CONFIG.splitSize,
-    incrementalParallelism: DEFAULT_OFFLINE_SOURCE_CONFIG.incrementalParallelism,
   };
   const showStartTime = computed(
     () =>
@@ -572,7 +584,10 @@ export function useOfflineInputState(props, emit) {
   function handleReadModeChange(value) {
     const capability = realtimeReadCapability.value;
     const patch = { readMode: value };
-    if (value !== "initial") Object.assign(patch, SNAPSHOT_READ_RESET);
+    if (value !== "initial") {
+      Object.assign(patch, SNAPSHOT_READ_RESET);
+      if (!mysqlSync.value) patch.incrementalParallelism = DEFAULT_OFFLINE_SOURCE_CONFIG.incrementalParallelism;
+    }
     if (capability && !capability.startPoints.includes(config.value.startPoint)) {
       patch.startPoint = "latest";
       patch.startTime = "";
@@ -802,13 +817,13 @@ export function useOfflineInputState(props, emit) {
         tableName: item.tableName,
         tableComment: item.tableComment || "",
         columnCount: item.columnCount ?? null,
-        ...(props.targetConnectorId === "starrocks" ? {} : { primaryKeys: [] }),
+        ...(props.targetConnectorId === "starrocks" || mysqlSync.value ? {} : { primaryKeys: [] }),
         fields: [],
       }));
       emit("update:sourceTables", list);
       const includeTableModel = isWarehouse.value && Object.hasOwn(WAREHOUSE_TYPES, props.targetConnectorId);
       const keyRequest = loadTablePrimaryKeys(datasourceId, scope, list, currentId, includeTableModel);
-      if (includeTableModel) await keyRequest;
+      if (includeTableModel || mysqlSync.value) await keyRequest;
       return list;
     } catch {
       if (currentId !== tableRequestId) return;
@@ -915,8 +930,9 @@ export function useOfflineInputState(props, emit) {
   async function refreshWarehouseTables() {
     const id = config.value.datasourceId;
     const database = config.value.database;
+    columnCache.clear();
     const rows = await loadTables(id, { force: true });
-    if (rows && id === config.value.datasourceId && database === config.value.database && config.value.syncScope === "all") {
+    if (fixedTableScope.value && rows && id === config.value.datasourceId && database === config.value.database && config.value.syncScope === "all") {
       update({ frozenTables: rows.map(({ tableName }) => tableName) });
     }
   }
@@ -1077,7 +1093,14 @@ export function useOfflineInputState(props, emit) {
         tableName: splitTableName.value,
       });
       if (requestId !== splitFieldsRequestId) return;
-      splitFields.value = (response.data || []).map(normalizeJdbcSplitField).filter((field) => field.name);
+      splitFields.value = (response.data || []).map((column) => {
+        const field = normalizeJdbcSplitField(column);
+        if (mysqlSync.value) {
+          field.supported = String(column.pkFlag) === "1" || column.primaryKey === true;
+          field.unsupportedReason = "";
+        }
+        return field;
+      }).filter((field) => field.name);
     } catch {
       if (requestId === splitFieldsRequestId) splitFieldsError.value = true;
     } finally {
@@ -1268,8 +1291,16 @@ export function useOfflineInputState(props, emit) {
       ElMessage.warning("当前数据库/模式下没有可同步的表");
       return false;
     }
+    if (mysqlSync.value) {
+      if (advancedTableRef.value && !advancedTableRef.value.validate()) return false;
+      try {
+        validateMysqlSource(config.value, props.parallelism);
+      } catch (error) {
+        ElMessage.warning(error.message);
+        return false;
+      }
+    }
     if (isWarehouse.value) {
-      // 输入表单已无高级读取参数表（StarRocks 改为扫描内存上限字段），无需再校验 advancedTableRef
       try {
         parseWarehouseInteger(config.value.fetchSize, "读取批次大小");
         if (config.value.tabletSize != null) parseWarehouseInteger(config.value.tabletSize, "Tablet 分片大小");
@@ -1305,8 +1336,10 @@ export function useOfflineInputState(props, emit) {
     if (form.readMode !== "initial") {
       delete form.enableConcurrentRead;
       delete form.splitSize;
-      delete form.incrementalParallelism;
-      delete form.readRate;
+      if (!mysqlSync.value) {
+        delete form.incrementalParallelism;
+        delete form.readRate;
+      }
     }
     if (["oracle", "oceanbase_oracle", "dm8"].includes(props.connectorId) && !form.database_scope.schemaName) {
       // 这几种连接的元数据接口会把单层模式名放在 dbName 中。
@@ -1370,6 +1403,8 @@ export function useOfflineInputState(props, emit) {
     dataTypeLabel,
     currentDatasourceType,
     rules,
+    mysqlSync,
+    advancedTableRef,
     showRealtimeServerId,
     serverIdTip,
     showRealtimeReadConfig,
@@ -1873,6 +1908,11 @@ export function useOfflineOutputState(props, emit) {
     supportsJdbcReplicaAutoDiscover(props.sourceConnectorId)
   );
   const jdbcSourceNames = computed(() => {
+    if (isMysqlSync(props.sourceConnectorId, props.connectorId)) {
+      const selected = new Set(props.selectedTables || []);
+      return (props.sourceTables || []).filter(row => row.primaryKeys?.length !== 0 &&
+        (props.syncScope === "all" || selected.has(row.tableName))).map(row => row.tableName);
+    }
     if (props.syncScope !== "all") return [...new Set(props.selectedTables || [])].filter(Boolean);
     const sourceTables = props.sourceTables || [];
     if (isJdbcReplicaConnector(props.sourceConnectorId)) {

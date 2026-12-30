@@ -200,9 +200,9 @@
                 重新执行
               </el-button>
 
-              <!-- 隐藏详情时下载日志直接平铺在操作列, 不再收进更多弹层(仅离线实例有日志文件) -->
+              <!-- 隐藏详情时，离线和实时实例都在操作列直接展示下载日志 -->
               <el-button
-                v-if="hideDetail && isOffline(rowProcessType(row))"
+                v-if="hideDetail"
                 v-hasPermi="['dppSynchronizeTask:instance:downloadLog']"
                 link
                 type="warning"

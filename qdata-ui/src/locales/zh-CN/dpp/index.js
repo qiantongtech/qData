@@ -24,6 +24,36 @@
 
 // DPP module language pack
 export default {
+  mysqlSync: {
+    filterTip: '只填写 WHERE 后的条件，支持比较、IN、LIKE、IS NULL 及 AND、OR 组合。字段名区分大小写，不支持调度参数。单表留空保存即清除。',
+    splitTip: '分片字段必须属于对应来源表主键。',
+    keyTip: '只同步有主键的表，无主键表即使有唯一键也会排除。',
+    primary: '主键',
+    excluded: '无主键，已排除',
+    count: '已选 {selected} / {total} 张表，无主键排除 {excluded} 张',
+    capture: '捕获变更',
+    events: '变更事件',
+    INSERT: '新增（INSERT）',
+    UPDATE: '修改（UPDATE）',
+    DELETE: '删除（DELETE）',
+    ddl: 'DDL 变更',
+    syncDDL: '同步表结构变更',
+    ddlTip: '仅同步已选表的字段变更，需勾选全部行事件。',
+    on: '启用',
+    off: '禁用',
+    scope: '同步范围',
+    addColumn: '新增字段',
+    dropColumn: '删除字段',
+    renameColumn: '重命名字段',
+    modifyColumn: '修改字段类型',
+    options: '扩展参数',
+    supportedOptions: '扩展参数仅支持 {names}',
+    duplicateOption: '扩展参数重复：{name}',
+    invalidOption: '{name} 须填写 1 至 999999999 之间的整数',
+    timeout: '连接超时（毫秒）',
+    retries: '连接最大重试次数',
+    pool: '连接池大小',
+  },
   datasource: {
     // Page title
     title: '数据源管理',

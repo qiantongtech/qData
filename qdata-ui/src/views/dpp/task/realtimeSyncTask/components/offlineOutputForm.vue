@@ -148,7 +148,7 @@
     >
       <el-radio-group v-bind="bind('tableStructure')">
         <el-radio
-          v-for="item in TABLE_STRUCTURE_OPTIONS"
+          v-for="item in tableOptions"
           :key="item.value"
           :value="item.value"
         >
@@ -164,7 +164,7 @@
     >
       <el-radio-group v-bind="bind('writeMode')">
         <el-radio
-          v-for="item in OFFLINE_WRITE_MODE_OPTIONS"
+          v-for="item in writeOptions"
           :key="item.value"
           :value="item.value"
         >
@@ -242,6 +242,7 @@
  * @description 离线整库关系型数据库输出配置。
  */
 
+import { isMysqlSync } from "../connectors/mysql/realtime.js";
 import { computed } from "vue";
 import { useOfflineOutputState } from "../useEditor.js";
 import DatasourceSelect from "../../components/datasourceSelect.vue";
@@ -264,6 +265,14 @@ const props = defineProps({
   sourceForm: { type: Object, default: () => ({}) },
   readonly: { type: Boolean, default: false },
 });
+
+const mysqlSync = computed(() => isMysqlSync(props.sourceConnectorId, props.connectorId));
+const tableOptions = computed(() => mysqlSync.value
+  ? TABLE_STRUCTURE_OPTIONS.filter(item => item.value !== "recreate")
+  : TABLE_STRUCTURE_OPTIONS);
+const writeOptions = computed(() => mysqlSync.value
+  ? OFFLINE_WRITE_MODE_OPTIONS.filter(item => item.value === "upsert")
+  : OFFLINE_WRITE_MODE_OPTIONS);
 
 const emit = defineEmits(["update:modelValue"]);
 

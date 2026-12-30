@@ -320,6 +320,7 @@ async function loadDetail() {
     // 同步表清单随任务快照一起下发给两端只读配置, 不再回调数据源实时查询
     task.value = {
       ...parsed,
+      excludedTables: business.excludedTables || [],
       sourceTables: (business.sourceTables || []).map((item) => ({ ...item })),
     };
     raw.value = {

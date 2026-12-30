@@ -37,6 +37,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.github.yulichang.wrapper.MPJLambdaWrapper;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.math.NumberUtils;
 import org.apache.seatunnel.shade.com.typesafe.config.ConfigFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.util.CollectionUtils;
@@ -48,6 +49,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import tech.qiantong.qdata.api.ds.api.base.DsStatusRespDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DSExecuteDTO;
 import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessInstance;
+import tech.qiantong.qdata.api.ds.api.etl.ds.TaskInstance;
 import tech.qiantong.qdata.api.ds.api.service.etl.IDsEtlExecutorService;
 import tech.qiantong.qdata.api.ds.api.service.etl.IDsEtlTaskService;
 import tech.qiantong.qdata.api.seatunnel.api.job.StJobInfoRespDTO;
@@ -517,7 +519,11 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
                 if (!renewJobMetricsLock(lockToken)) {
                     return;
                 }
-                if (realtime) {
+                if (realtime && "0".equals(instance.getStatus()) && info != null
+                        && jobId.equals(info.getJobId()) && StringUtils.isBlank(info.getJobStatus())) {
+                    // 引擎可能在分配编号后、注册作业前拒绝提交；空状态本身不能认定失败。
+                    pendingJobs.add(instance);
+                } else if (realtime) {
                     refreshRealtimeJob(instance, info, jobId);
                 } else if (info != null) {
                     DppEtlTaskInstanceDO metrics = new DppEtlTaskInstanceDO();
@@ -530,7 +536,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
                 log.warn("刷新实例 {} 的 SeaTunnel 作业 {} 指标失败，异常类型={}", instance.getId(), jobId, e.getClass().getSimpleName());
             }
         }
-        // 先采集已有作业，每轮最多补查一个缺失编号，慢日志不会逐个阻塞原来的离线和单表实时采集。
+        // 先采集已有作业，每轮最多补查一个待确认实例，慢日志不会逐个阻塞原来的离线和单表实时采集。
         if (!pendingJobs.isEmpty() && renewJobMetricsLock(lockToken)) {
             pendingJobs.sort(Comparator.comparing(DppEtlTaskInstanceDO::getId));
             DppEtlTaskInstanceDO pending = pendingJobs.get(Math.floorMod(pendingJobCursor++, pendingJobs.size()));
@@ -553,6 +559,8 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     }
 
     private static final Pattern JOB_CANDIDATE = Pattern.compile("(?:Start submit job|Submit job finished), job id:\\s*([0-9]+)");
+
+    private static final Pattern CLIENT_EXIT_ERROR = Pattern.compile("process has exited\\..*\\bexitStatusCode:1\\b");
 
     /** 同一份 Worker 日志出现多个不同编号时，不用最后一个编号猜测作业归属。 */
     static String findSubmittedJob(String workerLog, boolean submittedOnly) {
@@ -580,22 +588,38 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         if (!matchesExecution(instance, process)) {
             return;
         }
+        boolean bound = StringUtils.isNotBlank(instance.getJobId());
+        if (bound && !process.getState().isFailure()) {
+            return;
+        }
+        // 派发前即被终止的节点没有 Worker 日志，不能等日志下载成功后才处理。
+        if (process.getState().isStop() && killedBeforeDispatch(instance, process)) {
+            if (renewJobMetricsLock(lockToken)) {
+                changeRealtimeStatus(instance, "5");
+            }
+            return;
+        }
         String worker = dsEtlTaskService.getSeaTunnelWorkerLog(instance.getProjectCode(), instance.getDsId());
         String jobId = findSubmittedJob(worker, false);
+        if (bound && !instance.getJobId().equals(jobId)) {
+            return;
+        }
         if (jobId == null) {
-            // 只有插件初始化阶段明确拒绝参数才能证明尚未发出提交。空日志、截断和客户端退出均不能证明。
             if ((process.getState().isStop() || process.getState().isFailure())
-                    && StringUtils.contains(worker, "TaskException: SeaTunnel task params is not valid")
-                    && worker.contains("SeaTunnelTask.init(")
-                    && !worker.contains("SeaTunnel task command:") && !JOB_CANDIDATE.matcher(worker).find()
-                    && renewJobMetricsLock(lockToken)) {
-                changeRealtimeStatus(instance, "4".equals(instance.getStatus()) ? "5" : String.valueOf(process.getState().getCode()));
+                    && failedBeforeSubmission(worker, false) && renewJobMetricsLock(lockToken)) {
+                String status = "4".equals(instance.getStatus()) ? "5" : String.valueOf(process.getState().getCode());
+                changeRealtimeStatus(instance, status, process.getEndTime());
             }
             return;
         }
         StJobInfoRespDTO info = seatunnelMonitorService.jobInfo(jobId);
-        if (info == null || !jobId.equals(info.getJobId()) || StringUtils.isBlank(info.getJobStatus())
-                || !renewJobMetricsLock(lockToken)) {
+        if (info == null || !jobId.equals(info.getJobId()) || !renewJobMetricsLock(lockToken)) {
+            return;
+        }
+        if (StringUtils.isBlank(info.getJobStatus())) {
+            if (process.getState().isFailure() && failedBeforeSubmission(worker, true)) {
+                changeRealtimeStatus(instance, "4".equals(instance.getStatus()) ? "5" : "6", process.getEndTime());
+            }
             return;
         }
         // 提交中尚不能取消，继续保留未绑定的停止意图。首次确认运行并成功抢到空编号时才发送停止。
@@ -607,9 +631,61 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         refreshRealtimeJob(instance, info, jobId);
     }
 
+    /** 仅确认首次执行中未分配 Worker 的单个 SeaTunnel 节点，不能用流程停止推断远端作业已停止。 */
+    private boolean killedBeforeDispatch(DppEtlTaskInstanceDO instance, ProcessInstance process) {
+        if (process.getEndTime() == null || !Integer.valueOf(1).equals(process.getRunTimes())) {
+            return false;
+        }
+        TaskInstance node = dsEtlTaskService.getSeaTunnelTaskInstance(instance.getProjectCode(), instance.getDsId());
+        return node != null && node.getState() == TaskExecutionStatus.KILL && node.getEndTime() != null
+                && instance.getDsId().equals(node.getProcessInstanceId()) && instance.getProjectCode().equals(node.getProjectCode())
+                && node.getRetryTimes() == 0 && node.getStartTime() == null
+                && StringUtils.isAllBlank(node.getHost(), node.getExecutePath(), node.getLogPath());
+    }
+
+    /** 只认提交完成前的明确失败。空日志、普通退出或已提交成功时继续等引擎确认。 */
+    private boolean failedBeforeSubmission(String worker, boolean hasJobId) {
+        if (StringUtils.isBlank(worker) || worker.contains("Submit job finished")
+                || (!hasJobId && worker.contains("Start submit job"))) {
+            return false;
+        }
+        String command = "SeaTunnel task command:";
+        int start = worker.indexOf(command);
+        if (start >= 0) {
+            Matcher exit = CLIENT_EXIT_ERROR.matcher(worker);
+            if (start != worker.lastIndexOf(command) || !exit.find(start)) {
+                return false;
+            }
+            String output = worker.substring(start, exit.start());
+            if (hasJobId) {
+                // JobMaster 在注册作业前执行建表。仅接受同一次提交的建表失败堆栈。
+                return StringUtils.countMatches(output, "Start submit job") == 1
+                        && output.contains("ErrorCode:[API-09]")
+                        && output.contains("JobMaster.handleSaveMode(")
+                        && output.contains("JdbcSaveModeHandler.createTable(");
+            }
+            // JDK 检查及构建逻辑 DAG 均早于提交。
+            return (output.contains("Error: SeaTunnel requires Java ") && output.contains(" or newer, but Java "))
+                    || (output.contains("FactoryException: ErrorCode:[API-06]")
+                    && output.contains("MultipleTableJobConfigParser.parseSource(")
+                    && output.contains("ClientJobExecutionEnvironment.getLogicalDag("));
+        }
+        if (hasJobId) {
+            return false;
+        }
+        return (worker.contains("TaskException: SeaTunnel task params is not valid") && worker.contains("SeaTunnelTask.init("))
+                || (worker.contains("Task execute failed, due to meet an exception")
+                && worker.contains("WorkerTaskExecutor.beforeExecute("));
+    }
+
     private boolean changeRealtimeStatus(DppEtlTaskInstanceDO instance, String status) {
+        return changeRealtimeStatus(instance, status, null);
+    }
+
+    private boolean changeRealtimeStatus(DppEtlTaskInstanceDO instance, String status, Date endTime) {
         DppEtlTaskInstanceDO result = new DppEtlTaskInstanceDO();
         result.setStatus(status);
+        result.setEndTime(endTime);
         return saveRealtimeSample(instance, result, false);
     }
 
@@ -1061,15 +1137,22 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     }
 
     private DppEtlTaskInstanceDO fillInstanceDetail(DppEtlTaskInstanceDO instance) {
-        if (isStreamingInstance(instance)) {
+        boolean realtime = isStreamingInstance(instance);
+        if (realtime) {
             fillInstanceDisplayInfo(instance);
         }
         fillInstanceDatasources(Collections.singletonList(instance), true);
         exposeTableMetrics(instance);
-        if (instance.getCreatorId() != null) {
-            SysUser creator = sysUserService.selectUserById(instance.getCreatorId());
-            if (creator != null && "0".equals(creator.getDelFlag())) {
-                instance.setCreatePhone(StringUtils.defaultIfBlank(creator.getPhonenumber(), null));
+        SysUser creator = instance.getCreatorId() == null ? null : sysUserService.selectUserById(instance.getCreatorId());
+        if (creator != null && "0".equals(creator.getDelFlag())) {
+            instance.setCreatePhone(StringUtils.defaultIfBlank(creator.getPhonenumber(), null));
+        }
+        // 与实例列表一致，按本次执行的负责人取昵称，不读取任务当前配置。
+        long ownerId = realtime ? NumberUtils.toLong(instance.getPersonCharge()) : 0;
+        if (ownerId > 0) {
+            SysUser owner = Long.valueOf(ownerId).equals(instance.getCreatorId()) ? creator : sysUserService.selectUserById(ownerId);
+            if (owner != null && "0".equals(owner.getDelFlag())) {
+                instance.setPersonChargeName(owner.getNickName());
             }
         }
         if (instance.getProjectId() == null || StringUtils.isBlank(instance.getCatCode())) {

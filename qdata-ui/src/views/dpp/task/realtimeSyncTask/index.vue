@@ -475,7 +475,6 @@ import {
   delAttTaskCat,
 } from "@/api/att/cat/taskCat/taskCat.js";
 import { TASK_CONFIRM_TEXT } from "./model.js";
-import { MOCK_TASK_ROWS } from "./mockTask.js";
 import { batchDelete } from "@/utils/batchDelete";
 import { batchEnable, batchDisable } from "@/utils/batchEnable";
 
@@ -494,35 +493,8 @@ const REALTIME_PROCESS_TYPE = "1";
 
 const tableRef = ref(null);
 
-// 联调临时假数据: 无筛选条件时在第一页插入一条 MySQL -> MySQL 草稿, 方便进入配置向导
-function shouldInjectMock(params = {}) {
-  const pageNum = Number(params.pageNum || params.page || 1);
-  return (
-    pageNum === 1 &&
-    !params.name &&
-    !params.originDb &&
-    !params.targetDb &&
-    !params.currentStatus &&
-    !params.catCode
-  );
-}
-
-async function fetchSyncTasks(params) {
-  const res = await listRealtimeDbSyncTask(params);
-  const data = res?.data;
-  if (data && Array.isArray(data.rows) && shouldInjectMock(params)) {
-    const mockIds = new Set(MOCK_TASK_ROWS.map((row) => row.id));
-    data.rows = [
-      ...MOCK_TASK_ROWS,
-      ...data.rows.filter((row) => !mockIds.has(row.id)),
-    ];
-    data.total = Number(data.total || 0) + MOCK_TASK_ROWS.length;
-  }
-  return res;
-}
-
 const listPolling = useSyncListPolling(
-  fetchSyncTasks,
+  listRealtimeDbSyncTask,
   (row) => isStarting(row) || isRunning(row),
   () => tableRef.value?.getList(),
   // 已上线且开启调度的任务会被调度器启动, 低频轮询以便列表及时展示运行状态

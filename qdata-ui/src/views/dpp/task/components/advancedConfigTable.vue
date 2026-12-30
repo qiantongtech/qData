@@ -222,7 +222,6 @@ watch(
   (list = []) => {
     if (JSON.stringify(toPlainRows()) === JSON.stringify(list)) return;
     rows.value = list.map(createRow);
-    tableRef.value?.getList();
   }
 );
 
@@ -295,27 +294,13 @@ const tableStore = reactive({
   events: {
     // 行对象保持原引用, 编号/多选/增删改都靠它在 rows 里定位; 降序即整表倒序展示
     formatData: (data, params) => {
-      isDescending.value = params.isAsc === "descending";
-      return isDescending.value ? [...data].reverse() : data;
+      return params.isAsc === "descending" ? [...data].reverse() : data;
     },
   },
 });
 
-// 当前编号列是否降序: 降序时表格数据是 rows 的倒序副本, 增删后需重新取数
-const isDescending = ref(false);
-
-// 搜索关键字变化后按新关键字重新取数
-watch(searchKeyword, () => tableRef.value?.getList());
-
-/**
- * 增删行后同步表格: 无搜索且未降序时 store.data 与 rows 同源, 行变化自动生效,
- * 不走 getList 避免闪出刷新 loading; 命中搜索或降序时数据是快照, 必须重新取数
- */
-function syncTableAfterMutation() {
-  if (searchKeyword.value.trim() || isDescending.value) {
-    tableRef.value?.getList();
-  }
-}
+// QtTable 取数时计算分页总数，回填、增删或搜索时刷新，行内输入不触发刷新。
+watch([rows, () => rows.value.length, searchKeyword], () => tableRef.value?.getList());
 
 /**
  * 去掉行内唯一 key, 还原为父组件使用的参数数据
@@ -344,7 +329,6 @@ function handleAdd() {
   searchKeyword.value = "";
   rows.value.push(createRow());
   emitRows();
-  syncTableAfterMutation();
 }
 
 /**
@@ -354,10 +338,8 @@ function handleAdd() {
 function handleDelete(row) {
   const index = rows.value.findIndex((item) => item.rowKey === row.rowKey);
   if (index === -1) return;
-  // 原位删行保持表格数据与 rows 同源, 行变化无需重新取数即可生效
   rows.value.splice(index, 1);
   emitRows();
-  syncTableAfterMutation();
 }
 
 /**
@@ -370,7 +352,6 @@ function handleBatchDelete() {
   }
   selectedRows.value = [];
   emitRows();
-  syncTableAfterMutation();
 }
 
 /**

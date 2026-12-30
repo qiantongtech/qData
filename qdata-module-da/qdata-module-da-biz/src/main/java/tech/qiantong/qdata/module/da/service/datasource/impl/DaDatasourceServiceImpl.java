@@ -1912,13 +1912,11 @@ public class DaDatasourceServiceImpl extends ServiceImpl<DaDatasourceMapper, DaD
         }
         DbQuery query = dataSourceFactory.createDbQuery(property);
         try {
-            if (!query.valid()) {
-                throw new DataQueryException("数据库连接失败");
-            }
             if (owner) {
                 property.setDbName(schema == null ? database : schema);
             }
             Set<String> selected = tableNames == null ? null : new HashSet<>(tableNames);
+            // 以必查的表清单验证连接，避免 valid() 单独建连后立即关闭。
             List<String> names = query.getTables(property, false, false).stream()
                     .filter(table -> !"VIEW".equalsIgnoreCase(table.getTableType()))
                     .map(DbTable::getTableName)

@@ -24,6 +24,9 @@
 
 package tech.qiantong.qdata.module.dpp.service.etl.sync;
 
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONObject;
 import org.apache.commons.lang3.StringUtils;
 import tech.qiantong.qdata.common.database.constants.DbType;
@@ -37,7 +40,7 @@ import java.time.*;
 import java.time.format.DateTimeParseException;
 import java.util.*;
 
-/** 将服务端确认的表清单转为一个整库节点。连接和脚本只在社区版组件生成配置时解析。 */
+/** 校验整库实时节点，兼容旧接口的纯表单组装。连接和脚本只在社区版组件生成配置时解析。 */
 public final class RealtimeSyncConfig {
 
     private static final Map<DbType, String> SOURCES = new EnumMap<>(DbType.class);
@@ -154,13 +157,20 @@ public final class RealtimeSyncConfig {
                 || src.getDdlEvents().isEmpty() || !ddlEvents(from, to).containsAll(src.getDdlEvents()))) {
             throw new ServiceException("dpp.sync.ddl", "结构同步须监听全部行变更，且仅可选择源端和目标端都支持的 DDL");
         }
-        if (!"upsert".equals(dst.getWriteMode()) || !StringUtils.equalsAny(dst.getTableMode(), "auto", "existing")) {
+        // 暂存时未填写的字段留给页面初始化，正式执行仍沿用原有的安全默认值。
+        if (dst.getTableStructure() == null) {
+            dst.setTableStructure("existing");
+        }
+        if (dst.getBatchInterval() == null) {
+            dst.setBatchInterval(0);
+        }
+        if (!"upsert".equals(dst.getWriteMode()) || !StringUtils.equalsAny(dst.getTableStructure(), "auto", "existing")) {
             throw new ServiceException("dpp.sync.write", "实时同步仅支持按主键 Upsert 写入");
         }
         if (run.getParallelism() < 1 || run.getSourceParallelism() < 1 || run.getSinkParallelism() < 1
                 || run.getCheckpointInterval() < 1 || run.getCheckpointTimeout() < 1
                 || run.getMaxRestoreTimes() < 0 || run.getRestoreDelay() < 0
-                || dst.getBatchSize() < 1 || dst.getFlushInterval() < 0 || dst.getRetryTimes() < 0
+                || dst.getBatchSize() < 1 || dst.getBatchInterval() < 0 || dst.getRetryTimes() < 0
                 || (src.getReadRate() != null && src.getReadRate() < 0)
                 || (initial && (src.getSplitSize() == null || src.getSplitSize() < 1
                 || src.getFetchSize() == null || src.getFetchSize() < 1))) {
@@ -214,19 +224,23 @@ public final class RealtimeSyncConfig {
     }
 
     private static List<Option> connectionOptions(List<Option> rows) {
-        Map<String, String> values = new LinkedHashMap<>(CONNECTION_DEFAULTS);
+        Map<String, Option> saved = new HashMap<>();
         if (rows != null) {
             for (Option row : rows) {
-                if (row != null && StringUtils.isNotBlank(row.getValue())) {
-                    values.replace(row.getName(), row.getValue());
+                if (row != null) {
+                    saved.put(row.getName(), row);
                 }
             }
         }
         List<Option> options = new ArrayList<>();
-        values.forEach((key, value) -> {
+        CONNECTION_DEFAULTS.forEach((key, value) -> {
+            Option row = saved.get(key);
             Option option = new Option();
             option.setName(key);
-            option.setValue(value);
+            option.setValue(row == null ? value : StringUtils.defaultIfBlank(row.getValue(), value));
+            if (row != null) {
+                option.setDescription(row.getDescription());
+            }
             options.add(option);
         });
         return options;
@@ -234,7 +248,19 @@ public final class RealtimeSyncConfig {
 
     /** 只补齐回显表单，不改存量节点的运行参数或历史版本。 */
     public static void fillInputDefaults(JSONObject form) {
-        if (form == null || !(form.get("source") instanceof JSONObject)) {
+        if (form == null) {
+            return;
+        }
+        if (form.get("sink") instanceof JSONObject && form.getJSONObject("sink").get("config") instanceof JSONObject) {
+            JSONObject sink = form.getJSONObject("sink").getJSONObject("config");
+            if (sink.containsKey("tableMode")) {
+                sink.putIfAbsent("tableStructure", sink.remove("tableMode"));
+            }
+            if (sink.containsKey("flushInterval")) {
+                sink.putIfAbsent("batchInterval", sink.remove("flushInterval"));
+            }
+        }
+        if (!(form.get("source") instanceof JSONObject)) {
             return;
         }
         JSONObject source = form.getJSONObject("source");
@@ -260,6 +286,154 @@ public final class RealtimeSyncConfig {
                 fillInputDefaults((JSONObject) params.get("businessConfig"));
             }
         }
+    }
+
+    /** 按已核验的连接和实时元数据检查前端节点，不接受脚本、连接配置或附加插件。 */
+    static JSONObject validateMysqlNode(String definition, JSONObject state, DppRealtimeSyncSaveReqVO form,
+                                        DppRealtimeSyncPlanRespVO plan) {
+        JSONArray nodes;
+        try {
+            nodes = JSON.parseArray(definition);
+        } catch (JSONException e) {
+            throw invalidNode();
+        }
+        require(nodes != null && nodes.size() == 1 && nodes.get(0) instanceof JSONObject);
+        JSONObject node = nodes.getJSONObject(0);
+        require(Arrays.asList("id", "version", "taskType", "componentType", "name", "code", "taskParams",
+                "failRetryTimes", "failRetryInterval", "cpuQuota", "memoryMax", "delayTime").containsAll(node.keySet()));
+        require("ALL_DB_SYNC".equals(node.get("componentType")) && "SEATUNNEL".equals(node.get("taskType"))
+                && form.getName().equals(node.get("name")));
+        JSONObject params = section(node, "taskParams");
+        require(params.size() == 7 && "STREAMING".equals(params.get("executionMode"))
+                && state.equals(params.get("businessConfig")) && Collections.emptyList().equals(params.get("localParams")));
+        require("1".equals(state.get("processType")) && form.getName().equals(state.get("name"))
+                && form.getProjectId().toString().equals(String.valueOf(state.get("projectId")))
+                && form.getProjectCode().toString().equals(String.valueOf(state.get("projectCode"))));
+        Source source = form.getSource().getConfig();
+        Sink sink = form.getSink().getConfig();
+        RunConfig run = form.getRunConfig();
+        JSONObject reader = section(params, "source");
+        JSONObject writer = section(params, "sink");
+        require(reader.size() == 4 && "MySQL-CDC".equals(reader.get("connectorType"))
+                && source.getDatasourceId().toString().equals(String.valueOf(reader.get("datasourceId")))
+                && writer.size() == 3 && "Jdbc".equals(writer.get("connectorType"))
+                && sink.getDatasourceId().toString().equals(String.valueOf(writer.get("datasourceId"))));
+        for (String side : Arrays.asList("source", "sink")) {
+            JSONObject endpoint = section(state, side);
+            JSONObject config = section(endpoint, "config");
+            require("mysql".equals(endpoint.get("connectorId")) && "mysql".equalsIgnoreCase(config.getString("datasourceType"))
+                    && Collections.disjoint(config.keySet(), Arrays.asList("datasourceConfig", "password", "username", "url", "rawScript")));
+        }
+        JSONObject settings = section(state, "runConfig");
+        checkNodeSetting(node, settings, "failRetryTimes", "failRetryTimes", 0);
+        checkNodeSetting(node, settings, "failRetryInterval", "failRetryInterval", 0);
+        checkNodeSetting(node, settings, "cpuQuota", "cpuQuota", -1);
+        checkNodeSetting(node, settings, "memoryMax", "maxMemory", -1);
+        checkNodeSetting(node, settings, "delayTime", "delayExecTime", -1);
+
+        JSONObject env = section(params, "env");
+        checkOptions(env, "parallelism", run.getParallelism(), "job.name", form.getName(),
+                "checkpoint.interval", run.isCheckpointEnabled() ? run.getCheckpointInterval() * 1000L : null,
+                "checkpoint.timeout", run.isCheckpointEnabled() ? run.getCheckpointTimeout() * 1000L : null,
+                "job.retry.times", run.isAutoRestore() ? run.getMaxRestoreTimes() : 0,
+                "job.retry.interval.seconds", run.isAutoRestore() ? run.getRestoreDelay() : null,
+                "read_limit.rows_per_second", source.getReadRate() != null && source.getReadRate() > 0 ? source.getReadRate() : null);
+
+        JSONObject input = section(reader, "config");
+        validateTables(section(reader, "dataSourceOption"), input, source, state, plan);
+        boolean initial = "initial".equals(source.getReadMode());
+        String mode = initial ? "initial" : source.getStartPoint();
+        JSONObject options = new JSONObject(input);
+        options.remove("table-names-config");
+        for (Option row : source.getAdvancedConfig()) {
+            require(Integer.valueOf(row.getValue()).equals(options.remove(row.getName())));
+        }
+        checkOptions(options, "parallelism", run.getSourceParallelism(), "server-id", source.getServerId(),
+                "startup.mode", mode, "startup.timestamp", "timestamp".equals(mode) ? timestamp(source.getStartTime()) : null,
+                "incremental.parallelism", source.getIncrementalParallelism(),
+                "enable_concurrent_read", initial ? source.getEnableConcurrentRead() : null,
+                "snapshot.split.size", initial ? source.getSplitSize() : null,
+                "snapshot.fetch.size", initial ? source.getFetchSize() : null,
+                "schema-changes.enabled", source.isSyncDDL(), "schema-changes.include", source.isSyncDDL() ? source.getDdlEvents() : null);
+
+        String prefix = StringUtils.equalsAny(sink.getNamingRule(), "prefix", "both") ? sink.getPrefix() : "";
+        String suffix = StringUtils.equalsAny(sink.getNamingRule(), "suffix", "both") ? sink.getSuffix() : "";
+        JSONObject output = new JSONObject(section(writer, "config"));
+        for (Option row : sink.getAdvancedConfig() == null ? Collections.<Option>emptyList() : sink.getAdvancedConfig()) {
+            if (row != null && StringUtils.isNotBlank(row.getValue())) {
+                require(Integer.valueOf(row.getValue()).equals(output.remove(row.getName())));
+            }
+        }
+        checkOptions(output, "database", sink.getTargetDatabase(), "table", prefix + "${table_name}" + suffix,
+                "generate_sink_sql", true, "enable_upsert", true, "data_save_mode", "APPEND_DATA",
+                "schema_save_mode", "auto".equals(sink.getTableStructure()) ? "CREATE_SCHEMA_WHEN_NOT_EXIST" : "ERROR_WHEN_SCHEMA_NOT_EXIST",
+                "batch_size", sink.getBatchSize(), "batch_interval_ms", sink.getBatchInterval(), "max_retries", sink.getRetryTimes());
+        List<JSONObject> transforms = transforms(source, sink, true, source.getDatabase());
+        if (run.getSourceParallelism() != run.getSinkParallelism()) {
+            transforms.add(JSONObject.of("connectorType", "TableFilter", "config",
+                    JSONObject.of("table_pattern", ".*", "parallelism", run.getSinkParallelism())));
+        }
+        require(transforms.equals(params.get("transforms")));
+        return node;
+    }
+
+    private static void checkNodeSetting(JSONObject node, JSONObject settings, String key, String field, int min) {
+        Object value = node.get(key);
+        require(value instanceof Integer && (Integer) value >= min && value.equals(settings.get(field)));
+    }
+
+    private static void validateTables(JSONObject selection, JSONObject input, Source source, JSONObject state,
+                                       DppRealtimeSyncPlanRespVO plan) {
+        require(selection.size() == 2 && Collections.singletonList(source.getDatabase()).equals(selection.get("databases"))
+                && plan.getExcludedTables().equals(state.get("excludedTables")));
+        int count = plan.getTables().size();
+        JSONArray names = array(selection, "tables", count);
+        JSONArray configs = array(input, "table-names-config", count);
+        JSONArray rows = array(state, "sourceTables", count);
+        for (int i = 0; i < count; i++) {
+            DppRealtimeSyncPlanRespVO.Table table = plan.getTables().get(i);
+            String name = table.getSourceTable();
+            require(name.equals(names.get(i)) && configs.get(i) instanceof JSONObject && rows.get(i) instanceof JSONObject);
+            checkOptions(configs.getJSONObject(i), "table", source.getDatabase() + "." + name,
+                    "primaryKeys", table.getPrimaryKeys(), "snapshotSplitColumn", source.getTableOverrides().get(name));
+            checkOptions(rows.getJSONObject(i), "tableName", name, "targetTable", table.getTargetTable(),
+                    "primaryKeys", table.getPrimaryKeys(), "createTable", table.isCreateTable());
+        }
+    }
+
+    private static JSONArray array(JSONObject parent, String key, int size) {
+        require(parent.get(key) instanceof JSONArray && parent.getJSONArray(key).size() == size);
+        return parent.getJSONArray(key);
+    }
+
+    private static JSONObject section(JSONObject parent, String key) {
+        require(parent.get(key) instanceof JSONObject);
+        return parent.getJSONObject(key);
+    }
+
+    /** null 表示该模式不允许下发此项，同时拒绝所有未声明的引擎参数。 */
+    private static void checkOptions(JSONObject config, Object... pairs) {
+        int count = 0;
+        for (int i = 0; i < pairs.length; i += 2) {
+            Object expected = pairs[i + 1];
+            if (expected != null) {
+                Object actual = config.get(pairs[i]);
+                require(expected.equals(actual) || (expected instanceof Long && actual instanceof Integer
+                        && expected.equals(((Integer) actual).longValue())));
+                count++;
+            }
+        }
+        require(config.size() == count);
+    }
+
+    private static void require(boolean valid) {
+        if (!valid) {
+            throw invalidNode();
+        }
+    }
+
+    private static ServiceException invalidNode() {
+        return new ServiceException("dpp.sync.node", "整库实时执行节点无效或与本次预检不一致，请刷新表清单并重新保存");
     }
 
     static JSONObject parameters(DppRealtimeSyncSaveReqVO form, DppRealtimeSyncPlanRespVO plan,
@@ -329,23 +503,22 @@ public final class RealtimeSyncConfig {
         if (target[1] != null) {
             output.put("table", target[1] + ".${table_name}");
         }
-        output.put("schema_save_mode", "auto".equals(sink.getTableMode()) ? "CREATE_SCHEMA_WHEN_NOT_EXIST" : "ERROR_WHEN_SCHEMA_NOT_EXIST");
+        output.put("schema_save_mode", "auto".equals(sink.getTableStructure()) ? "CREATE_SCHEMA_WHEN_NOT_EXIST" : "ERROR_WHEN_SCHEMA_NOT_EXIST");
         output.put("batch_size", sink.getBatchSize());
-        output.put("batch_interval_ms", sink.getFlushInterval());
+        output.put("batch_interval_ms", sink.getBatchInterval());
         output.put("max_retries", sink.getRetryTimes());
         addOptions(output, sink);
         JSONObject writer = JSONObject.of("connectorType", "Jdbc", "datasourceId", sink.getDatasourceId(), "config", output);
         JSONObject params = JSONObject.of("executionMode", "STREAMING", "env", env, "source", reader, "sink", writer,
-                "transforms", transforms(source, sink));
+                "transforms", transforms(source, sink, false, origin[1] == null ? origin[0] : origin[0] + "." + origin[1]));
         JSONObject snapshot = JSONObject.from(form);
         snapshot.put("sourceTables", sourceTables);
         snapshot.put("excludedTables", plan.getExcludedTables());
         params.put("businessConfig", snapshot);
-        params.put("syncTableSummary", JSONObject.of("tableCount", tables.size(), "excludedTableCount", plan.getExcludedTables().size()));
         return params;
     }
 
-    private static List<JSONObject> transforms(Source source, Sink sink) {
+    private static List<JSONObject> transforms(Source source, Sink sink, boolean jdbcTableTemplate, String sourcePath) {
         List<JSONObject> steps = new ArrayList<>();
         if (!source.getCaptureEvents().containsAll(EVENTS)) {
             List<String> kinds = new ArrayList<>(source.getCaptureEvents());
@@ -355,14 +528,22 @@ public final class RealtimeSyncConfig {
             }
             steps.add(JSONObject.of("connectorType", "FilterRowKind", "config", JSONObject.of("include_kinds", kinds)));
         }
+        // 在改名之前按来源表路径过滤，未配置条件的表原样通过。
+        if (source.getTableFilters() != null && !source.getTableFilters().isEmpty()) {
+            List<JSONObject> rules = new ArrayList<>();
+            source.getTableFilters().forEach((name, condition) -> rules.add(JSONObject.of(
+                    "table_path", sourcePath + "." + name, "query", "SELECT * FROM DUAL WHERE " + condition)));
+            steps.add(JSONObject.of("connectorType", "Sql", "config", JSONObject.of(
+                    "query", "SELECT * FROM DUAL", "table_match_regex", "(?!)", "table_transform", rules)));
+        }
         JSONObject rename = new JSONObject();
         if (!"KEEP".equals(sink.getCaseMode())) {
             rename.put("convert_case", sink.getCaseMode());
         }
-        if (StringUtils.equalsAny(sink.getNamingRule(), "prefix", "both")) {
+        if (!jdbcTableTemplate && StringUtils.equalsAny(sink.getNamingRule(), "prefix", "both")) {
             rename.put("prefix", sink.getPrefix());
         }
-        if (StringUtils.equalsAny(sink.getNamingRule(), "suffix", "both")) {
+        if (!jdbcTableTemplate && StringUtils.equalsAny(sink.getNamingRule(), "suffix", "both")) {
             rename.put("suffix", sink.getSuffix());
         }
         if (!rename.isEmpty()) {

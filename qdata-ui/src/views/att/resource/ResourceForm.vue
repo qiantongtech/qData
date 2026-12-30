@@ -282,26 +282,83 @@ async function save() {
 </script>
 
 <style scoped>
-.form-notice { margin-bottom: 15px; }
-.el-select, .help, .file-preview, .upload-area { width: 100%; }
-.help { color: var(--qt-text-secondary, var(--el-text-color-secondary)); font-size: 12px; line-height: 20px; }
-.help .el-button { margin-left: 6px; }
-.file-preview, .upload-area { display: flex; align-items: center; gap: 8px; }
-.file-preview {
-  margin-top: 6px; padding: 8px 10px; border: 1px solid var(--el-border-color);
-  border-radius: var(--el-border-radius-base); background: var(--el-fill-color-light);
+.form-notice {
+  margin-bottom: 15px;
 }
-.file-info { flex: 1; min-width: 0; }
-.file-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
-.upload-area {
-  flex-direction: column; justify-content: center; gap: 4px; padding: 15px;
-  color: var(--el-text-color-regular); background: var(--el-fill-color-blank);
-  border: 1px dashed var(--el-border-color); border-radius: var(--el-border-radius-base);
-  cursor: pointer; line-height: 1.5;
-}
-.upload-area .el-icon { color: var(--el-text-color-secondary); font-size: 24px; }
-.upload-area small { color: var(--el-text-color-secondary); }
-.upload-area:hover, .upload-area:focus-visible { border-color: var(--el-color-primary); }
 
-:global(.resource-form-dialog > .el-dialog__body) { max-height: calc(100dvh - 145px); overflow: auto; }
+.el-select,
+.help,
+.file-preview,
+.upload-area {
+  width: 100%;
+}
+
+.help {
+  color: var(--qt-text-secondary, var(--el-text-color-secondary));
+  font-size: 12px;
+  line-height: var(--qt-space-5);
+}
+
+.help .el-button {
+  margin-left: 6px;
+}
+
+.file-preview,
+.upload-area {
+  display: flex;
+  align-items: center;
+  gap: var(--qt-space-2);
+}
+
+.file-preview {
+  margin-top: 6px;
+  padding: var(--qt-space-2) 10px;
+  border: 1px solid var(--el-border-color);
+  border-radius: var(--el-border-radius-base);
+  background: var(--el-fill-color-light);
+}
+
+.file-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.file-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.5;
+}
+
+.upload-area {
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--qt-space-1);
+  padding: 15px;
+  color: var(--el-text-color-regular);
+  background: var(--el-fill-color-blank);
+  border: 1px dashed var(--el-border-color);
+  border-radius: var(--el-border-radius-base);
+  cursor: pointer;
+  line-height: 1.5;
+}
+
+.upload-area .el-icon {
+  color: var(--el-text-color-secondary);
+  font-size: 24px;
+}
+
+.upload-area small {
+  color: var(--el-text-color-secondary);
+}
+
+.upload-area:hover,
+.upload-area:focus-visible {
+  border-color: var(--el-color-primary);
+}
+
+:global(.resource-form-dialog > .el-dialog__body) {
+  max-height: calc(100dvh - 145px);
+  overflow: auto;
+}
 </style>

@@ -368,15 +368,58 @@ async function openTask(row) {
 </script>
 
 <style scoped>
-.resource-heading { min-width: 0; margin-right: 16px; }
-.task-id { flex-shrink: 0; }
-.infotop-title .task-id.long-id { aspect-ratio: auto; }
-.detail-search { width: 100%; min-width: 0; }
-.detail-search :deep(.el-form-item) { margin-bottom: 0; }
-.detail-search :deep(.el-form) { row-gap: 12px; }
-.detail-search :deep(.search-btns .el-form-item__content) { gap: var(--qt-space-3); }
-.file-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.file-name :deep(.resource-file-icon) { width: 18px; height: 18px; flex-shrink: 0; }
-.ellipsis { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
-.ellipsis :deep(span) { overflow: hidden; text-overflow: ellipsis; }
+.resource-heading {
+  min-width: 0;
+  margin-right: var(--qt-space-4);
+}
+
+.task-id {
+  flex-shrink: 0;
+}
+
+.infotop-title .task-id.long-id {
+  aspect-ratio: auto;
+}
+
+.detail-search {
+  width: 100%;
+  min-width: 0;
+}
+
+.detail-search :deep(.el-form) {
+  row-gap: var(--qt-space-3);
+}
+
+.detail-search :deep(.el-form-item) {
+  margin-bottom: 0;
+}
+
+.detail-search :deep(.search-btns .el-form-item__content) {
+  gap: var(--qt-space-3);
+}
+
+.file-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.file-name :deep(.resource-file-icon) {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.ellipsis {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.ellipsis :deep(span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 </style>

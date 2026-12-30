@@ -74,5 +74,11 @@ const icon = computed(() => icons.get(normalizeFileType(props.type)) || defaultI
 </script>
 
 <style scoped>
-.resource-file-icon { width: 16px; height: 16px; object-fit: contain; flex: none; vertical-align: middle; }
+.resource-file-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  flex: none;
+  vertical-align: middle;
+}
 </style>

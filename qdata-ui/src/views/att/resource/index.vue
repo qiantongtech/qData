@@ -372,18 +372,48 @@ async function remove(selection, batch = false) {
 </script>
 
 <style scoped>
-.resource-table :deep(.cell) { white-space: nowrap; }
-.resource-name, .reference-counts { display: flex; align-items: center; gap: 6px; }
-.reference-counts .el-button + .el-button { margin-left: 4px; }
-.secondary { color: var(--qt-text-secondary, var(--el-text-color-secondary)); font-size: 12px; }
-.truncate { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.truncate :deep(span) { display: block; overflow: hidden; text-overflow: ellipsis; }
+.resource-table :deep(.cell) {
+  white-space: nowrap;
+}
+
+.resource-name,
+.reference-counts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.reference-counts .el-button + .el-button {
+  margin-left: var(--qt-space-1);
+}
+
+.secondary {
+  color: var(--qt-text-secondary, var(--el-text-color-secondary));
+  font-size: 12px;
+}
+
+.truncate {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.truncate :deep(span) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .resource-table :deep(td.resource-actions > .cell) {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: var(--qt-space-3);
 }
+
 .resource-table :deep(.resource-actions .el-button + .el-button),
-.butgdlist .el-button { margin-left: 0; }
+.butgdlist .el-button {
+  margin-left: 0;
+}
 </style>

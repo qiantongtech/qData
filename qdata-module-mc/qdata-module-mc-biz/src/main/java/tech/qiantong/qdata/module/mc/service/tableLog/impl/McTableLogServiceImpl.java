@@ -233,8 +233,18 @@ public class McTableLogServiceImpl  extends ServiceImpl<McTableLogMapper,McTable
         mcTableMapper.update(new McTableDO(), Wrappers.lambdaUpdate(McTableDO.class)
                 .eq(McTableDO::getId, tableId)
                 .set(McTableDO::getFinalVersion, confirm ? versionNumber(log) : null));
+        boolean fillTech = confirm && table.getTechLeader() != null
+                && (log.getTechLeader() == null || Objects.equals(log.getTechLeader(), table.getTechLeader()))
+                && StringUtils.isBlank(log.getTechLeaderPhone());
+        boolean fillBusiness = confirm && table.getBusinessLeader() != null
+                && (log.getBusinessLeader() == null || Objects.equals(log.getBusinessLeader(), table.getBusinessLeader()))
+                && StringUtils.isBlank(log.getBusinessLeaderPhone());
         int count = mcTableLogMapper.update(new McTableLogDO(), Wrappers.lambdaUpdate(McTableLogDO.class)
                 .eq(McTableLogDO::getId, log.getId())
+                .set(fillTech, McTableLogDO::getTechLeader, table.getTechLeader())
+                .set(fillTech, McTableLogDO::getTechLeaderPhone, table.getTechLeaderPhone())
+                .set(fillBusiness, McTableLogDO::getBusinessLeader, table.getBusinessLeader())
+                .set(fillBusiness, McTableLogDO::getBusinessLeaderPhone, table.getBusinessLeaderPhone())
                 .set(McTableLogDO::getFinalFlag, request.getFinalFlag()));
         if (count != 1) {
             throw new ServiceException("定版状态更新失败");

@@ -95,26 +95,6 @@
         </el-form-item>
 
         <el-form-item
-          :label="td('meta.unreleased.structured.table.detail.belongingLayer')"
-        >
-          <el-select
-            clearable
-            v-model="store.form.belongingLayer"
-            disabled
-            :placeholder="
-              td('meta.unreleased.structured.table.handle.selectBelongingLayer')
-            "
-          >
-            <el-option
-              v-for="dict in toValue(dicts.meta_dw_layers)"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-            />
-          </el-select>
-        </el-form-item>
-
-        <el-form-item
           :label="td('meta.unreleased.structured.table.detail.belongingSystem')"
           prop="belongingSystem"
         >
@@ -289,7 +269,7 @@
           :label="td('meta.unreleased.structured.table.detail.techLeaderPhone')"
         >
           <el-input
-            clearable
+            disabled
             v-model="store.form.techLeaderPhone"
             :placeholder="
               td('meta.unreleased.structured.table.handle.inputTechLeaderPhone')
@@ -330,7 +310,7 @@
           "
         >
           <el-input
-            clearable
+            disabled
             v-model="store.form.businessLeaderPhone"
             :placeholder="
               td(
@@ -493,7 +473,6 @@ const rules = {
 
 const dicts = proxy.useDict(
   "meta_task_status",
-  "meta_dw_layers",
   "sys_yes_no",
   "table_yes_no"
 );
@@ -560,8 +539,8 @@ function handleDatasourceChange(id) {
 
 // Switch user
 function handleUserChange(id, key) {
-  const data = store.userList.find((item) => item.userId === id);
-  store.form[key] = data.phonenumber;
+  const user = store.userList.find((item) => String(item.userId) === String(id));
+  store.form[key] = user?.phonenumber || "";
 }
 
 // Switch library metadata
@@ -627,6 +606,11 @@ async function getDetail() {
       ...form
     } = res.data;
     store.form = form;
+    for (const key of ["techLeader", "businessLeader"]) {
+      if (form[key] != null && !form[key + "Phone"]) {
+        handleUserChange(form[key], key + "Phone");
+      }
+    }
     handleMetaDBChange(res.data.dbId);
   });
 }
@@ -634,8 +618,7 @@ async function getDetail() {
 getMetaDatabases();
 // getSensitiveLevel();
 getDatasources();
-getUserList();
-getDetail();
+getUserList().then(getDetail, getDetail);
 </script>
 
 <style lang="scss" scoped>

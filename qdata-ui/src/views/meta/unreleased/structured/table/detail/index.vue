@@ -242,6 +242,11 @@ async function getDetail() {
     const res = await getTable(route.query.id);
     if (released) {
       const { data } = await getMcTableLogFinalVersion({ tableId: route.query.id });
+      for (const key of ["techLeader", "businessLeader"]) {
+        if (data[key] == null || String(data[key]) === String(res.data[key])) {
+          data[key + "Phone"] ||= res.data[key + "Phone"];
+        }
+      }
       res.data = { ...res.data, ...data, id: data.tableId, columnCount: data.columnLogList.length };
     }
     const datasource = res.data?.dbRespVO?.datasource;

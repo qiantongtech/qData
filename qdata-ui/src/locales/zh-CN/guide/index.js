@@ -33,7 +33,7 @@ export default {
     extensionLabel: '公告',
     extensionContent: '<span class="guide-tip-announcement-brand">qData 开源版</span> <span class="guide-tip-announcement-dict-tag">v2.0.0</span> 正式发布！重构<span class="guide-tip-announcement-keyword">数据同步与作业调度</span>，完善数仓建模、指标管理和质量治理，新增<span class="guide-tip-announcement-keyword">主数据管理与数据集市</span>。',
     type: 'danger',
-    version: '2.0.1'
+    version: '2.0.2'
   },
   attAuditRule: {
     title: '稽查规则 —— 是保障数据质量的核心手段，基于 <u>标准数据元</u> 的定义（如字段类型、值域等）制定具体的检查逻辑，用于评估数据的质量表现。',

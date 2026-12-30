@@ -32,20 +32,6 @@
         <el-col :span="8">
           <div class="infotop-row border-top">
             <div class="infotop-row-lable">
-              {{ td("meta.unreleased.structured.table.detail.belongingLayer") }}
-            </div>
-            <div class="infotop-row-value">
-              <qt-dict-tag
-                :options="toValue(dicts.meta_dw_layers)"
-                :value="detail.dbRespVO?.belongingLayer"
-              />
-            </div>
-          </div>
-        </el-col>
-
-        <el-col :span="8">
-          <div class="infotop-row border-top">
-            <div class="infotop-row-lable">
               {{
                 td("meta.unreleased.structured.table.detail.belongingSystem")
               }}
@@ -299,7 +285,6 @@ const { td } = useDefaultLang();
 const { proxy } = getCurrentInstance();
 const dicts = proxy.useDict(
   "datasource_type",
-  "meta_dw_layers",
   "table_yes_no"
 );
 

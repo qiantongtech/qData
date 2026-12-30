@@ -171,7 +171,7 @@ const items = computed(() => {
       "HighGo",
     ];
     if (oracleTypes.includes(data.datasourceType)) {
-      result.push({ label: "模式名称", key: "sid" });
+      result.push({ label: ["Oracle", "Oracle11"].includes(data.datasourceType) ? "服务名" : "模式名称", key: "sid" });
     }
     if (["Doris", "StarRocks"].includes(data.datasourceType)) {
       result.push({ label: "FE HTTP端口", key: "feHttpPort" });

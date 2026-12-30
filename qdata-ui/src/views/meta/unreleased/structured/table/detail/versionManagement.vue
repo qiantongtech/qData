@@ -47,6 +47,7 @@
             :loading="finalLoading[row.id]"
             @click="handleSetActiveVersion(row)"
           >
+            <qt-svg-icon icon-class="meta-finalize" class="handle-svg-icon" />
             {{ label("setFinal") }}
           </el-button>
           <el-button
@@ -56,6 +57,7 @@
             :loading="finalLoading[row.id]"
             @click="handleCancelActiveVersion(row)"
           >
+            <qt-svg-icon icon-class="meta-cancel" class="handle-svg-icon" />
             {{ label("cancelFinal") }}
           </el-button>
         </template>

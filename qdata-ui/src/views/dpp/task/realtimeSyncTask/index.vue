@@ -82,28 +82,6 @@
               批量禁用
             </el-button>
             <el-button
-              type="primary"
-              plain
-              icon="VideoPlay"
-              :loading="batchUpdating"
-              :disabled="!canBatchStartSchedule || batchUpdating"
-              @click="handleBatchStartSchedule"
-              v-hasPermi="['dpp:realTimeDbSync:edit']"
-            >
-              批量启用调度
-            </el-button>
-            <el-button
-              type="warning"
-              plain
-              icon="VideoPause"
-              :loading="batchUpdating"
-              :disabled="!canBatchStopSchedule || batchUpdating"
-              @click="handleBatchStopSchedule"
-              v-hasPermi="['dpp:realTimeDbSync:edit']"
-            >
-              批量暂停调度
-            </el-button>
-            <el-button
               type="danger"
               plain
               icon="Delete"
@@ -698,54 +676,6 @@ function handleBatchDisable() {
     ...batchStatusOptions("0"),
     blocked: cannotDisable,
     blockedReason: "调度中或运行中",
-  });
-}
-
-// 批量启用/暂停调度: 仅任务状态为上线、非手动执行且未在运行的任务可操作, 跳过已是目标调度状态的任务
-const isScheduleOn = (row) => String(row?.schedulerState) === "1";
-const cannotToggleSchedule = (row) =>
-  isManualExecution(row) || !canToggleSchedule(row);
-const canBatchStartSchedule = computed(() =>
-  selectedRows.value.some(
-    (row) => !isScheduleOn(row) && !cannotToggleSchedule(row)
-  )
-);
-const canBatchStopSchedule = computed(() =>
-  selectedRows.value.some(
-    (row) => isScheduleOn(row) && !cannotToggleSchedule(row)
-  )
-);
-function batchScheduleOptions(schedulerState) {
-  return {
-    rows: selectedRows.value,
-    isEnabled: isScheduleOn,
-    update: (row) =>
-      updateReleaseSchedule({
-        id: row.id,
-        schedulerState,
-        projectCode: userStore.projectCode,
-        projectId: userStore.projectId,
-      }),
-    entityName: "同步任务",
-    unit: "个",
-    blocked: cannotToggleSchedule,
-    blockedReason: "未上线、手动执行或运行中",
-    loading: batchUpdating,
-    onDone: () => handleQuery(),
-  };
-}
-function handleBatchStartSchedule() {
-  return batchEnable({
-    ...batchScheduleOptions("1"),
-    action: "启用调度",
-    doneState: "启用调度",
-  });
-}
-function handleBatchStopSchedule() {
-  return batchDisable({
-    ...batchScheduleOptions("0"),
-    action: "暂停调度",
-    doneState: "暂停调度",
   });
 }
 

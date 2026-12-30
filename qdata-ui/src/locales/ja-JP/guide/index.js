@@ -26,6 +26,7 @@
 const QDATA_COMMUNITY_URL = 'https://docs.qdata.tech';
 
 export default {
+  attResource: {"title": "リソース管理", "content": "データ開発用のスクリプト、依存パッケージ、設定ファイルなどを管理します。作成後、一覧から現行バージョンの保存パスをコピーできます。"},
   index: {
     title: '重要なお知らせ：本システムはデモサイトです。<u>毎日午前2:30に全ユーザーデータが削除</u>され、システムの健全性と安定運用を確保しています。',
     content: `完全な機能をご利用いただくには、オープンソースコードをダウンロードしてご自身でデプロイしてください。<u>オープンソース版ブランドライセンス</u>または<u>商用版のお問い合わせ</u>は、詳細ページをご覧ください： 👉  <a href="${QDATA_COMMUNITY_URL}/ja/business/policy.html" target="_blank">ライセンス詳細</a>`,

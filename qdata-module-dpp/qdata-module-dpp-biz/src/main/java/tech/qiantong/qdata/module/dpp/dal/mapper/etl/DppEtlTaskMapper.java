@@ -50,6 +50,13 @@ import tech.qiantong.qdata.mybatis.core.mapper.BaseMapperX;
  */
 public interface DppEtlTaskMapper extends BaseMapperX<DppEtlTaskDO> {
 
+    default DppEtlTaskDO selectByIdForUpdate(Long id) {
+        return selectOne(com.baomidou.mybatisplus.core.toolkit.Wrappers.lambdaQuery(DppEtlTaskDO.class)
+                .eq(DppEtlTaskDO::getId, id)
+                .last("FOR UPDATE"));
+    }
+
+
     IPage<DppEtlTaskRespVO> getDppEtlTaskPage(Page page, @Param("params") DppEtlTaskPageReqVO reqVO);
 
     List<Long> getDppEtlTaskIdList(@Param("params") DppEtlTaskPageReqVO reqVO);

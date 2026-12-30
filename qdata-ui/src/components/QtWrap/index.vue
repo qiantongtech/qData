@@ -40,7 +40,7 @@
           <slot name="actions-data"></slot>
         </div>
         <div class="table-actions" v-if="config.actions.table.show">
-          <el-tooltip effect="dark" content="隐藏搜索" placement="top">
+          <el-tooltip effect="dark" :content="t(store.search ? 'components.qtWrap.hideSearch' : 'components.qtWrap.showSearch')" placement="top">
             <el-button
               circle
               @click="store.search = !store.search"
@@ -50,7 +50,7 @@
             </el-button>
           </el-tooltip>
 
-          <el-tooltip effect="dark" content="刷新" placement="top">
+          <el-tooltip effect="dark" :content="t('common.button.refresh')" placement="top">
             <el-button
               circle
               v-show="config.actions.table.refresh"
@@ -60,7 +60,7 @@
             </el-button>
           </el-tooltip>
 
-          <el-tooltip effect="dark" content="显隐列" placement="top">
+          <el-tooltip effect="dark" :content="t('components.qtWrap.showHideColumns')" placement="top">
             <el-dropdown
               trigger="click"
               :hide-on-click="false"
@@ -95,8 +95,11 @@
 </template>
 
 <script setup name="QtWrap">
+import { useI18n } from "vue-i18n";
 import { computed, reactive } from "vue";
 import { merge } from "lodash-es";
+
+const { t } = useI18n();
 
 const DEFAULT_CONFIG = {
   fullContent: true, // 是否撑满全屏高度

@@ -85,6 +85,8 @@ public enum TaskComponentTypeEnum {
     PROCEDURE_DEV("52", "存储过程开发", "DEV"),
     SPARK_SQL_DEV("53", "SparkSql开发", "DEV"),
     SHELL_DEV("54", "SHELL开发", "DEV"),
+    SPARK_JAR_DEV("SPARK_JAR_DEV", "Spark JAR", "DEV"),
+    FLINK_JAR_DEV("FLINK_JAR_DEV", "Flink JAR", "DEV"),
     FLINK_DEV("55", "FLINE开发", "DEV"),
     SUB_PROCESS("71", "子任务", (String)null),
     DB_WRITER("91", "数据库输出", "WRITER"),

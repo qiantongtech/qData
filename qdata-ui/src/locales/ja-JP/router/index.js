@@ -23,6 +23,9 @@
  */
 
 export default {
+  resource: "リソース管理",
+  developResources: "リソース管理",
+  attResourceDetail: "リソース管理詳細",
   dynamic: {
     "more": "その他のメニュー",
     "att": "基本管理",

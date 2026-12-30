@@ -24,6 +24,13 @@
 
 package tech.qiantong.qdata.module.dpp.utils;
 
+import org.springframework.beans.factory.annotation.Value;
+import tech.qiantong.qdata.module.att.api.resource.AttResolvedResource;
+import tech.qiantong.qdata.module.dpp.api.enums.DppTaskExecuteEngineEnum;
+import tech.qiantong.qdata.module.dpp.utils.ds.DppJarEngineProperties;
+import tech.qiantong.qdata.module.dpp.utils.ds.DppFlinkConnectionProperties;
+import tech.qiantong.qdata.module.dpp.utils.ds.component.other.FlinkComponent;
+import tech.qiantong.qdata.module.dpp.utils.ds.component.other.ResourceTaskParameters;
 import cn.hutool.core.date.DateUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
@@ -97,7 +104,37 @@ public class TaskConverter {
 
     public static final String ETL_TRANSITION_ADDSEQUENCE_ID_KEY = "etl:transition:addSequence:id:";
 
-    public static DsTaskSaveReqDTO buildDsTaskSaveReq(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {//name
+    private static DppJarEngineProperties jarEngines = new DppJarEngineProperties();
+    private static DppFlinkConnectionProperties flinkConnection;
+    private static String sparkMaster;
+    private static String flinkMaster;
+
+    @Resource
+    private void setJarEngines(DppJarEngineProperties properties) {
+        jarEngines = properties;
+    }
+
+    @Resource
+    private void setFlinkConnection(DppFlinkConnectionProperties properties) {
+        flinkConnection = properties;
+    }
+
+    @Value("${ds.spark.master_url:}")
+    private void setSparkMaster(String address) {
+        sparkMaster = address;
+    }
+
+    @Value("${ds.flink.master_url:}")
+    private void setFlinkMaster(String address) {
+        flinkMaster = address;
+    }
+
+    public static DsTaskSaveReqDTO buildDsTaskSaveReq(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {
+        return buildDsTaskSaveReq(dppEtlNewNodeSaveReqVO, Collections.emptyMap());
+    }
+
+    public static DsTaskSaveReqDTO buildDsTaskSaveReq(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO,
+            Map<String, List<AttResolvedResource>> resources) {//name
         //Create return entity
         DsTaskSaveReqDTO dsTaskSaveReqDTO = new DsTaskSaveReqDTO();
         //1. Wrap basic parameters
@@ -110,7 +147,7 @@ public class TaskConverter {
 
 
         //2. Wrap node definitions
-        String taskDefinition = buildTaskDefinition(dppEtlNewNodeSaveReqVO.getTaskDefinitionList());
+        String taskDefinition = buildTaskDefinition(dppEtlNewNodeSaveReqVO.getTaskDefinitionList(), resources);
 
         String taskRelation = buildTaskRelationJson(dppEtlNewNodeSaveReqVO.getTaskRelationJson());
 
@@ -181,6 +218,11 @@ public class TaskConverter {
      * @return Built task definition JSON string
      */
     public static String buildTaskDefinition(String taskDefinitionJson) {
+        return buildTaskDefinition(taskDefinitionJson, Collections.emptyMap());
+    }
+
+    private static String buildTaskDefinition(String taskDefinitionJson,
+            Map<String, List<AttResolvedResource>> resources) {
         List<Map<String, Object>> list = JSONUtils.convertTaskDefinitionJson(taskDefinitionJson);
 
         List<Map<String, Object>> result = new ArrayList<>();
@@ -215,7 +257,26 @@ public class TaskConverter {
 
             //Wrap component taskParams
             String componentType = String.valueOf(task.get("componentType")); //Component type
-            Map<String, Object> params = (Map<String, Object>) MapUtils.getObject(task, "taskParams");
+            Map<String, Object> supplied = (Map<String, Object>) MapUtils.getObject(task, "taskParams");
+            Map<String, Object> params = supplied == null ? new HashMap<>() : new HashMap<>(supplied);
+            params.remove(ResourceTaskParameters.RESOLVED);
+            List<AttResolvedResource> pinned = resources.get(String.valueOf(task.get("code")));
+            if (pinned != null) {
+                params.put(ResourceTaskParameters.RESOLVED, pinned);
+            }
+            if (TaskComponentTypeEnum.SPARK_JAR_DEV.getCode().equals(componentType)) {
+                taskMap.put("taskType", DppTaskExecuteEngineEnum.SPARK.getValue());
+                params.put("master", jarEngines.address(DppTaskExecuteEngineEnum.SPARK,
+                        params.get("computeEngineCode"), sparkMaster));
+            } else if (TaskComponentTypeEnum.FLINK_JAR_DEV.getCode().equals(componentType)) {
+                taskMap.put("taskType", DppTaskExecuteEngineEnum.FLINK.getValue());
+                params.put("jobManagerAddress", jarEngines.address(DppTaskExecuteEngineEnum.FLINK,
+                        params.get("computeEngineCode"), flinkMaster));
+            }
+
+            if (TaskComponentTypeEnum.FLINK_DEV.getCode().equals(componentType)) {
+                params.put(FlinkComponent.CONNECTION_PROPERTIES, flinkConnection);
+            }
 
             // Add the task's taskParams to taskMap
             taskMap.put("taskParams", ComponentFactory.getComponentItem(componentType).parse(params));

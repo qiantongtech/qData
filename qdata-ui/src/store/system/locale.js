@@ -28,6 +28,8 @@ import ja from 'element-plus/es/locale/lang/ja'
 
 const LANG_KEY = 'qdata_lang'
 
+export const DEFAULT_LANG = 'en-US'
+
 const SUPPORTED_LANGS = ['zh-CN', 'en-US', 'ja-JP']
 
 const elLocaleMap = {
@@ -38,7 +40,18 @@ const elLocaleMap = {
 
 export const getStoredLang = () => {
   const raw = localStorage.getItem(LANG_KEY)
-  return SUPPORTED_LANGS.includes(raw) ? raw : 'zh-CN'
+  if (SUPPORTED_LANGS.includes(raw)) {
+    return raw
+  }
+
+  for (const language of navigator.languages?.length ? navigator.languages : [navigator.language]) {
+    const base = language?.toLowerCase().split('-')[0]
+    const supported = SUPPORTED_LANGS.find(lang => lang.split('-')[0] === base)
+    if (supported) {
+      return supported
+    }
+  }
+  return DEFAULT_LANG
 }
 
 const useLocaleStore = defineStore('locale', {

@@ -28,7 +28,6 @@ import Layout from '@/layout/index.vue';
 // 数据资研发模块公共路由
 export default [
 
-
     {
         path: '/dpp/job/add',
         component: Layout,
@@ -56,6 +55,19 @@ export default [
         ]
     },
     {
+        path: '/dpp/instance/job/detail',
+        component: Layout,
+        hidden: true,
+        children: [
+            {
+                path: '',
+                component: () => import('@/views/dpp/instance/job/detail/index.vue'),
+                name: 'jobInstanceDetail',
+                meta: { title: '作业实例详情', activeMenu: '/dpp/instance/job', lang: 'dpp.jobDag.detail' }
+            }
+        ]
+    },
+    {
         path: '/dpp/job/detail',
         component: Layout,
         hidden: true,
@@ -68,7 +80,5 @@ export default [
             }
         ]
     },
-
-
 
 ];

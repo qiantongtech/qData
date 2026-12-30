@@ -108,6 +108,13 @@ public class DppEtlTaskInstanceController extends BaseController {
 
 
 
+    @Operation(summary = "查询作业实例详情")
+    @PreAuthorize("@ss.hasAnyPermi('dpp:jobInstance:list,dpp:job:instance:list')")
+    @GetMapping("/jobDetail/{taskInstanceId}")
+    public CommonResult<DppEtlJobInstanceDetailRespVO> jobDetail(@PathVariable Long taskInstanceId) {
+        return CommonResult.success(dppEtlTaskInstanceService.getJobInstanceDetail(taskInstanceId));
+    }
+
     @Operation(summary = "获取数据集成任务实例详细信息")
 //    @PreAuthorize("@ss.hasPermi('dpp:etlTaskInstance:query')")
     @GetMapping(value = "/{id}")
@@ -149,8 +156,14 @@ public class DppEtlTaskInstanceController extends BaseController {
     }
 
     @Operation(summary = "通过作业实例id获取平铺汇总日志")
+    @PreAuthorize("@ss.hasAnyPermi('dpp:jobInstance:list,dpp:job:instance:list')")
     @GetMapping("/getJobLogByTaskInstanceId")
-    public CommonResult<DppEtlTaskInstanceLogDetailRespVO> getJobLogByTaskInstanceId(@RequestParam Long taskInstanceId) {
+    public CommonResult<DppEtlTaskInstanceLogDetailRespVO> getJobLogByTaskInstanceId(
+            @RequestParam Long taskInstanceId, @RequestParam(required = false) Long jobInstanceId,
+            @RequestParam(required = false) Long nodeInstanceId) {
+        if (jobInstanceId != null || nodeInstanceId != null) {
+            return CommonResult.success(dppEtlTaskInstanceService.getJobNodeLog(jobInstanceId, nodeInstanceId, taskInstanceId));
+        }
         return CommonResult.success(dppEtlTaskInstanceService.getJobLogDetailByTaskInstanceId(taskInstanceId));
     }
 
@@ -182,12 +195,15 @@ public class DppEtlTaskInstanceController extends BaseController {
         }
     }
 
+    @PreAuthorize("@ss.hasAnyPermi('dpp:jobInstance:list,dpp:job:instance:list')")
     @RequestMapping(value = "/downloadJobLog", method = RequestMethod.POST)
     @Operation(summary = "下载作业平铺汇总日志")
-    public void downloadJobLog(HttpServletResponse response, Long taskInstanceId, String name) {
+    public void downloadJobLog(HttpServletResponse response, Long taskInstanceId, String name,
+                               Long jobInstanceId, Long nodeInstanceId) {
         try {
-            DppEtlTaskInstanceLogDetailRespVO detail =
-                    dppEtlTaskInstanceService.getJobLogDetailByTaskInstanceId(taskInstanceId);
+            DppEtlTaskInstanceLogDetailRespVO detail = jobInstanceId != null || nodeInstanceId != null
+                    ? dppEtlTaskInstanceService.getJobNodeLog(jobInstanceId, nodeInstanceId, taskInstanceId)
+                    : dppEtlTaskInstanceService.getJobLogDetailByTaskInstanceId(taskInstanceId);
             response.setContentType("application/octet-stream");
             String downloadName = StringUtils.isBlank(name) ? detail.getTaskName() : name;
             response.setHeader("Content-Disposition", "attachment;filename=" + downloadName + ".log");
@@ -199,6 +215,8 @@ public class DppEtlTaskInstanceController extends BaseController {
                     out.write(buffer, 0, length);
                 }
             }
+        } catch (ServiceException e) {
+            throw e;
         } catch (Exception e) {
             logger.error(e.getMessage(), e);
             try {

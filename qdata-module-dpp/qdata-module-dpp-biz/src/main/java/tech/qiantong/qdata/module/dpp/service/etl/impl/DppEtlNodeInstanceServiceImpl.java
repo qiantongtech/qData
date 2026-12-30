@@ -39,6 +39,7 @@ import tech.qiantong.qdata.api.ds.api.etl.ds.TaskInstance;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.common.enums.TaskExecutionStatus;
 import tech.qiantong.qdata.common.exception.ServiceException;
+import tech.qiantong.qdata.common.utils.SecurityUtils;
 import tech.qiantong.qdata.common.httpClient.constants.QianTongDCApiType;
 import tech.qiantong.qdata.common.utils.StringUtils;
 import tech.qiantong.qdata.module.att.api.project.IAttProjectApi;
@@ -117,7 +118,13 @@ public class DppEtlNodeInstanceServiceImpl extends ServiceImpl<DppEtlNodeInstanc
 
     @Override
     public DppEtlNodeInstanceDO getDppEtlNodeInstanceById(Long id) {
-        return dppEtlNodeInstanceMapper.selectById(id);
+        DppEtlNodeInstanceDO node = dppEtlNodeInstanceMapper.selectById(id);
+        if (node != null && "4".equals(node.getTaskType())
+                && ((!SecurityUtils.hasPermi("dpp:jobInstance:list") && !SecurityUtils.hasPermi("dpp:job:instance:list"))
+                || node.getProjectId() == null || !attProjectApi.hasCurrentUserProjectAccess(node.getProjectId()))) {
+            throw new ServiceException("dpp.job.instance.access", "作业实例不存在或无权访问");
+        }
+        return node;
     }
 
     @Override

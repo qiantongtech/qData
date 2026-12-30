@@ -36,9 +36,13 @@ import tech.qiantong.qdata.api.ds.api.base.DsStatusRespDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsStartTaskReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveRespDTO;
+import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessDefinition;
 import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessInstance;
+import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessTaskRelation;
+import tech.qiantong.qdata.api.ds.api.etl.ds.TaskDefinition;
 import tech.qiantong.qdata.api.ds.api.service.etl.IDsEtlTaskService;
 import tech.qiantong.qdata.common.enums.CommandType;
+import tech.qiantong.qdata.common.enums.Flag;
 import tech.qiantong.qdata.common.enums.WorkflowExecutionStatus;
 import tech.qiantong.qdata.common.exception.ServiceException;
 import tech.qiantong.qdata.common.httpClient.DsRequestUtils;
@@ -88,6 +92,91 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
                 apiType.getMethod(),
                 JSONObject.parseObject(JSONObject.toJSONString(dsTaskSaveReqDTO)),
                 DsTaskSaveRespDTO.class);
+    }
+
+    @Override
+    public ProcessDefinition getJobDefinition(String projectCode, String taskCode) {
+        try (HttpResponse response = schedulerGet("/projects/" + projectCode + "/process-definition/" + taskCode).execute()) {
+            JSONObject responseBody = response.isOk() ? JSONObject.parseObject(response.body()) : null;
+            JSONObject data = responseBody != null && Integer.valueOf(0).equals(responseBody.getInteger("code"))
+                    ? responseBody.getJSONObject("data") : null;
+            return jobDefinition(data, projectCode, taskCode);
+        }
+    }
+
+    @Override
+    public ProcessInstance getJobProcess(String projectCode, String taskCode, Long processId) {
+        if (!StringUtils.isNumeric(projectCode) || !StringUtils.isNumeric(taskCode) || processId == null || processId <= 0) {
+            return null;
+        }
+        String path = DsRequestUtils.replaceProjectCodeAndId(
+                QianTongDCApiType.GET_PROCESS_INSTANCE_BY_ID.getUrl(), projectCode, processId);
+        try (HttpResponse response = schedulerGet(path).timeout(2000).execute()) {
+            JSONObject body = response.isOk() ? JSONObject.parseObject(response.body()) : null;
+            JSONObject data = body != null && Integer.valueOf(0).equals(body.getInteger("code"))
+                    ? body.getJSONObject("data") : null;
+            if (data == null || !processId.equals(data.getLong("id")) || !projectCode.equals(data.getString("projectCode"))
+                    || !taskCode.equals(data.getString("processDefinitionCode"))) {
+                return null;
+            }
+            ProcessInstance process = convertToProcessInstance(body);
+            String subProcess = parseCode(data.get("isSubProcess"));
+            if (subProcess == null) {
+                subProcess = data.getString("isSubProcess");
+            }
+            if ("NO".equals(subProcess) || "0".equals(subProcess)) {
+                process.setIsSubProcess(Flag.NO);
+            } else if ("YES".equals(subProcess) || "1".equals(subProcess)) {
+                process.setIsSubProcess(Flag.YES);
+            }
+            // DS 通过执行版本从定义日志生成 dagData，不能用后续发布的定义覆盖它。
+            ProcessDefinition definition = jobDefinition(data.getJSONObject("dagData"), projectCode, taskCode);
+            if (definition != null && definition.getVersion() == process.getProcessDefinitionVersion()) {
+                process.setProcessDefinition(definition);
+            }
+            return process;
+        } catch (RuntimeException e) {
+            log.warn("作业执行版本不可用，项目编码={}，流程实例ID={}", projectCode, processId);
+            return null;
+        }
+    }
+
+    private ProcessDefinition jobDefinition(JSONObject data, String projectCode, String taskCode) {
+        JSONObject definition = data == null ? null : data.getJSONObject("processDefinition");
+        if (definition == null || definition.getIntValue("version") <= 0
+                || data.getJSONArray("taskDefinitionList") == null || data.getJSONArray("processTaskRelationList") == null
+                || !taskCode.equals(definition.getString("code")) || !projectCode.equals(definition.getString("projectCode"))) {
+            return null;
+        }
+        ProcessDefinition result = definition.to(ProcessDefinition.class);
+        result.setTaskDefinitionList(data.getList("taskDefinitionList", TaskDefinition.class));
+        result.setTaskRelationList(data.getList("processTaskRelationList", ProcessTaskRelation.class));
+        for (ProcessTaskRelation relation : result.getTaskRelationList()) {
+            if (relation == null || relation.getProcessDefinitionVersion() != result.getVersion()
+                    || (relation.getProcessDefinitionCode() != null && !taskCode.equals(relation.getProcessDefinitionCode()))
+                    || (relation.getProjectCode() != null && !projectCode.equals(relation.getProjectCode()))) {
+                return null;
+            }
+        }
+        return result;
+    }
+
+    @Override
+    public Long getSubProcessInstanceId(String projectCode, Long taskInstanceId) {
+        if (!StringUtils.isNumeric(projectCode) || taskInstanceId == null || taskInstanceId <= 0) {
+            return null;
+        }
+        String path = "/projects/" + projectCode + "/process-instances/query-sub-by-parent?taskId=" + taskInstanceId;
+        // 关联补查不能长时间阻塞回调和详情轮询。
+        try (HttpResponse response = schedulerGet(path).timeout(2000).execute()) {
+            JSONObject result = response.isOk() ? JSONObject.parseObject(response.body()) : null;
+            JSONObject data = result != null && Integer.valueOf(0).equals(result.getInteger("code"))
+                    ? result.getJSONObject("data") : null;
+            return data == null ? null : data.getLong("subProcessInstanceId");
+        } catch (RuntimeException e) {
+            log.warn("查询调度子流程实例失败，项目编码={}，节点实例ID={}", projectCode, taskInstanceId);
+            return null;
+        }
     }
 
     @Override

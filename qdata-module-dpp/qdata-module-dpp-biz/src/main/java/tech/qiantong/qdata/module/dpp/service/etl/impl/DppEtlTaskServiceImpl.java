@@ -26,6 +26,7 @@ package tech.qiantong.qdata.module.dpp.service.etl.impl;
 
 import cn.hutool.core.date.DateUtil;
 import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -47,6 +48,7 @@ import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessDefinition;
 import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessInstance;
 import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessTaskRelation;
 import tech.qiantong.qdata.api.ds.api.etl.ds.Schedule;
+import tech.qiantong.qdata.api.ds.api.etl.ds.TaskDefinition;
 import tech.qiantong.qdata.api.ds.api.service.etl.IDsEtlNodeService;
 import tech.qiantong.qdata.api.ds.api.service.etl.IDsEtlSchedulerService;
 import tech.qiantong.qdata.api.ds.api.service.etl.IDsEtlTaskService;
@@ -58,10 +60,13 @@ import tech.qiantong.qdata.common.core.classLoader.ClassLoaderUtil;
 import tech.qiantong.qdata.common.core.domain.AjaxResult;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.common.enums.CommandType;
+import tech.qiantong.qdata.common.enums.Flag;
 import tech.qiantong.qdata.common.enums.TaskComponentTypeEnum;
 import tech.qiantong.qdata.common.enums.TaskExecutionStatus;
 import tech.qiantong.qdata.common.enums.WorkflowExecutionStatus;
 import tech.qiantong.qdata.common.exception.ServiceException;
+import tech.qiantong.qdata.common.utils.MessageUtils;
+import tech.qiantong.qdata.common.utils.SecurityUtils;
 import tech.qiantong.qdata.common.utils.JSONUtils;
 import tech.qiantong.qdata.common.utils.DateUtils;
 import tech.qiantong.qdata.common.utils.StringUtils;
@@ -1219,6 +1224,14 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
                 || !attProjectApi.hasCurrentUserProjectAccess(dppEtlTaskDO.getProjectId())) {
             return error("任务不存在，请刷新后重试！");
         }
+        if ("4".equals(dppEtlTaskDO.getType())) {
+            if (!SecurityUtils.hasPermi("dpp:job:once")) {
+                throw new ServiceException("dpp.job.instance.access", "作业实例不存在或无权访问");
+            }
+            if (!"1".equals(dppEtlTaskDO.getStatus())) {
+                return error(MessageUtils.messageWithFallback("dpp.job.instance.offline", "任务未上线，请在配置页调试或先手动上线"));
+            }
+        }
         boolean syncTask = isSyncTask(dppEtlTaskDO.getType());
         String startKey = syncStartKey(dppEtlTaskDO.getProjectCode(), id);
         String startMarker = null;
@@ -1699,12 +1712,46 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
         if (events == null) {
             throw new ServiceException("DolphinScheduler 回调参数必须为 JSON 数组");
         }
+        // 在取得行锁前按流程实例去重查询。普通任务沿用原回调，不请求调度器。
+        Map<String, ProcessInstance> processes = new HashMap<>();
+        Map<String, Long> children = new HashMap<>();
         for (JSONObject event : events) {
-            saveDsEvent(event);
+            if (event == null || event.getLong("processId") == null || StringUtils.isNotBlank(event.getString("jobId"))) {
+                continue;
+            }
+            String projectCode = event.getString("projectCode");
+            String code = event.getString("processDefinitionCode");
+            Long processId = event.getLong("processId");
+            String key = projectCode + ":" + processId;
+            if (projectCode == null || code == null) {
+                continue;
+            }
+            if (!processes.containsKey(key)) {
+                DppEtlTaskDO task = baseMapper.selectOne(Wrappers.lambdaQuery(DppEtlTaskDO.class)
+                        .select(DppEtlTaskDO::getId, DppEtlTaskDO::getType)
+                        .eq(DppEtlTaskDO::getProjectCode, projectCode).eq(DppEtlTaskDO::getCode, code));
+                boolean job = task != null && ("4".equals(task.getType())
+                        || (task.getId() != null && baseMapper.checkTaskIdInSubTasks(task.getId()) > 0));
+                processes.put(key, job ? dsEtlTaskService.getJobProcess(projectCode, code, processId) : null);
+            }
+            if ("SUB_PROCESS".equals(event.getString("taskType")) && StringUtils.isNotBlank(event.getString("taskState"))) {
+                Long nodeId = resolveDsNodeInstanceId(event, processId);
+                String nodeKey = projectCode + ":" + nodeId;
+                if (nodeId != null && !children.containsKey(nodeKey)) {
+                    children.put(nodeKey, dsEtlTaskService.getSubProcessInstanceId(projectCode, nodeId));
+                }
+            }
         }
+        List<Runnable> links = new ArrayList<>();
+        for (JSONObject event : events) {
+            ProcessInstance process = event == null ? null : processes.get(event.getString("projectCode") + ":" + event.getLong("processId"));
+            saveDsEvent(event, process, children, links);
+        }
+        // 父节点事件可能先于子流程事件，必须等同批实例全部保存后再更新。
+        links.forEach(Runnable::run);
     }
 
-    private void saveDsEvent(JSONObject event) {
+    private void saveDsEvent(JSONObject event, ProcessInstance process, Map<String, Long> children, List<Runnable> links) {
         if (event == null) {
             throw new ServiceException("DolphinScheduler 回调事件不能为空");
         }
@@ -1749,9 +1796,10 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
             log.warn("DolphinScheduler 回调未匹配本地任务，项目编码={}，流程编码={}", projectCode, processCode);
             return;
         }
-        DppEtlNodeDO node = processEvent ? null : iDppEtlNodeService.getOne(Wrappers.lambdaQuery(DppEtlNodeDO.class)
-                .eq(DppEtlNodeDO::getProjectCode, projectCode)
-                .eq(DppEtlNodeDO::getCode, nodeCode));
+        if (process != null && !processCode.equals(process.getProcessDefinitionCode())) {
+            throw new ServiceException("DolphinScheduler 回调流程编码不一致");
+        }
+        DppEtlNodeDO node = processEvent ? null : executionNode(task, nodeCode, process);
         if (!processEvent && node == null) {
             log.warn("DolphinScheduler 回调未匹配本地节点，项目编码={}，节点编码={}", projectCode, nodeCode);
             return;
@@ -1787,6 +1835,12 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
             taskInstance.setUpdatorId(task.getCreatorId());
             taskInstance.setUpdateTime(DateUtils.getNowDate());
         }
+        if (process != null && process.getProcessDefinitionVersion() > 0) {
+            taskInstance.setTaskVersion(process.getProcessDefinitionVersion());
+            if (process.getIsSubProcess() == Flag.YES || (process.getIsSubProcess() == null && StringUtils.isNotBlank(process.getCommandParam()))) {
+                addChildLink(process, taskInstance, links);
+            }
+        }
         if (processEvent || newTaskInstance) {
             taskInstance.setName(event.getString("processName"));
             if (processEvent) {
@@ -1801,6 +1855,87 @@ public class DppEtlTaskServiceImpl extends ServiceImpl<DppEtlTaskMapper, DppEtlT
         }
 
         saveDsNodeInstance(event, taskInstance, node, nodeInstanceId, startEvent, state, startTime, endTime);
+        Long childId = children.get(projectCode + ":" + nodeInstanceId);
+        if ("4".equals(taskInstance.getTaskType()) && "SUB_PROCESS".equals(event.getString("taskType"))
+                && childId != null && childId > 0 && !childId.equals(taskInstance.getDsId())) {
+            DppEtlTaskInstanceDO parent = taskInstance;
+            links.add(() -> linkChild(parent, nodeInstanceId, childId));
+        }
+    }
+
+    /** 跨批迟到的子流程按调度命令恢复归属。命令缺失时仍保存执行记录，等待父节点关联。 */
+    private void addChildLink(ProcessInstance process, DppEtlTaskInstanceDO child, List<Runnable> links) {
+        if (process.getIsSubProcess() == Flag.YES) {
+            child.setSubTaskFlag("1");
+        }
+        if (StringUtils.isBlank(process.getCommandParam())) {
+            return;
+        }
+        try {
+            JSONObject params = JSONObject.parseObject(process.getCommandParam());
+            Long parentDsId = params == null ? null : params.getLong("parentProcessInstanceId");
+            Long nodeId = params == null ? null : params.getLong("parentTaskInstanceId");
+            if (parentDsId == null || parentDsId <= 0 || nodeId == null || nodeId <= 0) {
+                return;
+            }
+            child.setSubTaskFlag("1");
+            links.add(() -> {
+                DppEtlNodeInstanceDO node = dppEtlNodeInstanceService.getByDsId(nodeId);
+                if (node == null || !"SUB_PROCESS".equals(node.getNodeType())
+                        || !parentDsId.equals(node.getDsTaskInstanceId()) || !child.getProjectId().equals(node.getProjectId())) {
+                    return;
+                }
+                DppEtlTaskInstanceDO parent = dppEtlTaskInstanceService.getById(node.getTaskInstanceId());
+                if (parent != null && parentDsId.equals(parent.getDsId()) && child.getProjectId().equals(parent.getProjectId())
+                        && child.getProjectCode().equals(parent.getProjectCode())) {
+                    linkChild(parent, nodeId, child.getDsId());
+                }
+            });
+        } catch (JSONException | NumberFormatException e) {
+            log.warn("子流程实例 {} 的调度关联参数不可用", child.getDsId());
+        }
+    }
+
+    private DppEtlNodeDO executionNode(DppEtlTaskDO task, String nodeCode, ProcessInstance process) {
+        ProcessDefinition definition = process == null ? null : process.getProcessDefinition();
+        if (definition != null && definition.getTaskDefinitionList() != null) {
+            for (TaskDefinition executed : definition.getTaskDefinitionList()) {
+                if (!nodeCode.equals(executed.getCode())) {
+                    continue;
+                }
+                DppEtlNodeLogDO history = iDppEtlNodeLogService.getByNodeCodeAndVersion(nodeCode, executed.getVersion());
+                if (history != null && task.getProjectId().equals(history.getProjectId())) {
+                    return BeanUtils.toBean(history, DppEtlNodeDO.class);
+                }
+                // 已删除节点仍可根据本次调度定义接收回调，不能借用新版本的参数。
+                return DppEtlNodeDO.builder().code(nodeCode).version((long) executed.getVersion())
+                        .taskType(task.getType()).type(executed.getTaskType()).parameters(executed.getTaskParams()).build();
+            }
+        }
+        return iDppEtlNodeService.getOne(Wrappers.lambdaQuery(DppEtlNodeDO.class)
+                .eq(DppEtlNodeDO::getProjectCode, task.getProjectCode())
+                .eq(DppEtlNodeDO::getCode, nodeCode));
+    }
+
+    private void linkChild(DppEtlTaskInstanceDO taskInstance, Long nodeInstanceId, Long childId) {
+        if (taskInstance == null || !"4".equals(taskInstance.getTaskType()) || childId == null || childId.equals(taskInstance.getDsId())) {
+            return;
+        }
+        Long parentId = taskInstance.getId();
+        dppEtlTaskInstanceService.update(Wrappers.lambdaUpdate(DppEtlTaskInstanceDO.class)
+                .eq(DppEtlTaskInstanceDO::getProjectId, taskInstance.getProjectId())
+                .eq(DppEtlTaskInstanceDO::getProjectCode, taskInstance.getProjectCode())
+                .eq(DppEtlTaskInstanceDO::getDsId, childId)
+                .ne(DppEtlTaskInstanceDO::getId, parentId)
+                .and(w -> w.isNull(DppEtlTaskInstanceDO::getParentTaskInstanceId)
+                        .or().eq(DppEtlTaskInstanceDO::getParentTaskInstanceId, 0L)
+                        .or().eq(DppEtlTaskInstanceDO::getParentTaskInstanceId, parentId))
+                // 批量重跑会复用子流程，迟到的旧回调不能覆盖新节点。
+                .and(w -> w.isNull(DppEtlTaskInstanceDO::getParentNodeInstanceId)
+                        .or().le(DppEtlTaskInstanceDO::getParentNodeInstanceId, nodeInstanceId))
+                .set(DppEtlTaskInstanceDO::getParentTaskInstanceId, parentId)
+                .set(DppEtlTaskInstanceDO::getParentNodeInstanceId, nodeInstanceId)
+                .set(DppEtlTaskInstanceDO::getSubTaskFlag, "1"));
     }
 
     private Long resolveDsNodeInstanceId(JSONObject event, Long processId) {

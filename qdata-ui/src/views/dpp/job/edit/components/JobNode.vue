@@ -23,8 +23,8 @@
 -->
 
 <template>
-  <!-- 数据血缘节点 -->
   <div class="data-processing-dag-node">
+    <!-- 数据血缘节点 -->
     <div
       class="main-area"
       :class="{
@@ -41,11 +41,12 @@
         :style="taskNodeContainerStyle"
       >
         <div class="task-left-bar flex-col" :style="taskLeftBarStyle">
-          <span class="task-type-text" v-html="verticalTaskTypeText"></span>
+          <span v-if="nodeData.instance" class="instance-type" :title="nodeData.typeLabel">{{ nodeData.typeLabel }}</span>
+          <span v-else class="task-type-text" v-html="verticalTaskTypeText"></span>
         </div>
         <div class="task-right-content flex-col">
           <div class="task-title-row flex-row align-center">
-            <img class="node-icon" :src="nodeIconSrc || nodeData.taskParams?.icon || ''" alt="" />
+            <img v-if="!nodeData.instance || nodeIconSrc" class="node-icon" :src="nodeIconSrc || nodeData.taskParams?.icon || ''" alt="" />
             <el-tooltip
               :content="nodeData.name"
               placement="top"
@@ -53,6 +54,13 @@
             >
               <span class="task-name-text">{{ nodeData.name }}</span>
             </el-tooltip>
+            <QtDictTag
+              v-if="nodeData.instance && nodeData.releaseState"
+              class="instance-release"
+              :options="dpp_etl_task_status"
+              :value="nodeData.releaseState"
+              size="small"
+            />
           </div>
           <div class="task-info-card flex-col" :class="taskInfoItems.length === 1 ? 'justify-center' : 'justify-between'">
             <div
@@ -63,9 +71,10 @@
               <img class="node-mini-icon" :src="item.icon" alt="" />
               <span class="info-label shrink-0">{{ item.label }}：</span>
               <div class="info-value">
-                <template v-if="item.slot === 'exec-status'">
+                <StatusTag v-if="item.slot === 'run-status'" :status="item.value" />
+                <template v-else-if="item.slot === 'exec-status'">
                   <QtDictTag
-                      :dict="'dpp_etl_task_status'"
+                    :options="dpp_etl_task_status"
                     :value="item.value"
                     size="small"
                   />
@@ -93,9 +102,11 @@
 
 <script setup name="DataProcessingDagNode">
 import { ref, computed, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
+import StatusTag from "@/views/dpp/components/logs/statusTag.vue";
 import { getAssetsFile } from "@/utils/anivia";
 import { useDict } from "@/utils/dict";
-import DictTag from "@/components/QtDictTag/index.vue";
+import QtDictTag from "@/components/QtDictTag/index.vue";
 import { ElTooltip } from "element-plus";
 import msBlueSvg from '@/assets/modules/dpp/icons/job/desc-blue.svg';
 import msGreenSvg from '@/assets/modules/dpp/icons/job/desc-green.svg';
@@ -213,7 +224,18 @@ const verticalTaskTypeText = computed(() => {
   return toVerticalText(getTaskTypeText(tKey));
 });
 
+const { t } = useI18n();
 const taskInfoItems = computed(() => {
+  if (nodeData.value.instance) {
+    return [
+      {
+        label: t("dpp.jobList.status"),
+        icon: lastExecStatusIconSrc.value,
+        slot: "run-status",
+        value: nodeData.value.runStatus,
+      },
+    ];
+  }
   const execStatusRow = {
     label: "状态",
     icon: lastExecStatusIconSrc.value,
@@ -247,6 +269,20 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
+.instance-release {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding-left: var(--qt-space-1);
+}
+.instance-type {
+  color: var(--qt-text-inverse);
+  writing-mode: vertical-rl;
+  font-size: 12px;
+  white-space: nowrap;
+  max-height: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 // 设计变量
 $text-dark: #000;
 $text-primary: rgba(0, 0, 0, 0.85);

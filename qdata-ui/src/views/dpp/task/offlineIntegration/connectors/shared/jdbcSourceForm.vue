@@ -161,9 +161,9 @@
             </el-button>
           </div>
         </div>
-        <!-- 预计执行 SQL: 参数按当前时间翻译, 仅展示 -->
+        <!-- 解析字段与预览共用同一份参数推算结果 -->
         <div class="editor-section sql-preview-section mb10">
-          <sql-param-preview :sql="config.query_sql || ''" />
+          <sql-param-preview ref="sqlPreviewRef" :sql="config.query_sql || ''" />
         </div>
       </el-form-item>
       <ToolbarWithTip class="sql-parse-toolbar">
@@ -548,24 +548,17 @@ const DEFAULT_CONFIG = {
 };
 
 // 自定义 SQL 为空时预填的示例语句, 用户可直接在其上改写
-const DEFAULT_QUERY_SQL = `-- ============================================
--- 示例：用户表查询
--- ============================================
+const DEFAULT_QUERY_SQL = `-- 示例：同步前一天新增的启用用户，请按实际表名和字段修改
 SELECT
-  id AS id,
-  username AS username,
-  email AS email,
-  status AS status,
+  id,
+  username,
+  email,
+  status,
   created_at AS createdAt
-FROM
-  users
-WHERE
--- 【固定列名 + 动态参数】username 是固定存在的，而 \${ :username } 负责动态填充传入的值或占位符
-username = \${ :username }
-
--- 【动态条件】如果传入了 status 参数，则拼接此行；没传则忽略整行（带有 AND 前缀起衔接作用）
-\${ AND status = :status}
-;`;
+FROM users
+WHERE status = 1
+  AND created_at >= '$[yyyy-MM-dd-1] 00:00:00'
+  AND created_at < '$[yyyy-MM-dd] 00:00:00'`;
 
 const JDBC_ADVANCED_PRESETS = [
   {
@@ -655,6 +648,7 @@ const datasource = useDatasourceOptions(() => props.datasourceTypes);
 const formRef = ref(null);
 const advancedTableRef = ref(null);
 const sqlEditorRef = ref(null);
+const sqlPreviewRef = ref(null);
 const paramPresetsVisible = ref(false);
 const filterDialogVisible = ref(false);
 const columns = ref([]);
@@ -805,9 +799,23 @@ async function fetchColumns({ silent = false } = {}) {
 
   columnsLoading.value = true;
   try {
+    // 仅字段解析使用预览值，保存任务时仍保留 query_sql 中的调度表达式。
+    const preview = sqlPreviewRef.value?.resolved;
+    if (readMode === "sql" && (!preview?.text.trim() || preview.unresolved.length)) {
+      columns.value = [];
+      emit("schemaChange", []);
+      if (!silent) {
+        ElMessage.warning(
+          preview?.unresolved.length
+            ? `未识别参数：${preview.unresolved.join("、")}，请修改后重新解析`
+            : "请填写有效的 SQL 查询语句"
+        );
+      }
+      return;
+    }
     const res =
       readMode === "sql"
-        ? await sqlParse({ sourceId: datasourceId, sql: querySql })
+        ? await sqlParse({ sourceId: datasourceId, sql: preview.text.replace(/;\s*$/, "") })
         : await loadTableColumns(datasourceId, tableName);
     if (currentId !== columnsRequestId) return;
     columns.value = mergeColumns(res.data || []);

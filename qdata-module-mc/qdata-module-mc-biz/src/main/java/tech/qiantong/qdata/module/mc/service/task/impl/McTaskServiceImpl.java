@@ -650,6 +650,9 @@ public class McTaskServiceImpl extends ServiceImpl<McTaskMapper, McTaskDO> imple
                 instance.setTotalCount(tableProcessResult.getTotalCount());
                 instance.setSuccessCount(tableProcessResult.getSuccessCount());
                 instance.setFailCount(tableProcessResult.getTotalCount() - tableProcessResult.getSuccessCount());
+                if (instance.getFailCount() > 0 && instance.getSuccessCount() == 0) {
+                    throw new DataQueryException(MessageUtils.messageEn("mc.error.task.all.tables.failed", instance.getFailCount()));
+                }
 
                 if (StringUtils.equals("2", task.getCollectType())) {
                     if ((addCount != null && addCount != 0L)
@@ -1086,7 +1089,6 @@ public class McTaskServiceImpl extends ServiceImpl<McTaskMapper, McTaskDO> imple
         }
         int size = tables.size();
         safeLog(instanceId, taskId, MessageUtils.messageEn("mc.log.db.tables.detail", dbScope.getDbName(), (StringUtils.isNotBlank(dbScope.getSchemaName()) ? ", schema=" + dbScope.getSchemaName() : ""), size));
-        totalCount = size + totalCount;
         List<McTableRespVO> tableRespDTOList = getMcTableById(task, instance, dbScope);
 
         // 2. Table-level comparison
@@ -1126,6 +1128,7 @@ public class McTaskServiceImpl extends ServiceImpl<McTaskMapper, McTaskDO> imple
 
             }
 
+            totalCount++;
             List<DbColumn> dbColumns = tableColumnMap.get(table.getTableName());
             final List<DbColumn> finalDbColumns;
             if (DbType.HIVE.getDb().equals(dbQuery.getProperty().getDbType())) {

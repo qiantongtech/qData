@@ -137,6 +137,7 @@ function confirmDialog(texts, canDeleteCount, cannotDeleteCount, checkData) {
  * @param {Function} options.remove 批量删除接口，入参为可删 id 数组，可返回 data.deletedCount 或 data.failIds
  * @param {Object} [options.texts] 文案覆盖。提供 nothing(checkData) 时，全部不可删直接提示原因
  * @param {Object} [options.loading] ref，执行期间置 true
+ * @param {boolean} [options.warnWhenNothing=true] 确认后没有可删除记录时是否提示
  * @param {Function} [options.onSuccess] 有记录删除成功时回调
  * @returns {Promise<{status: string, successCount: number, failCount: number}>}
  *          status: empty 未勾选 | cancel 取消 | nothing 全部不可删 | success | partial | fail
@@ -149,6 +150,7 @@ export async function batchDelete(options = {}) {
     remove,
     texts: textOverride,
     loading,
+    warnWhenNothing = true,
     onSuccess,
   } = options;
 
@@ -194,9 +196,9 @@ export async function batchDelete(options = {}) {
       return { status: "cancel", successCount: 0, failCount: 0 };
     }
 
-    // 4. 一条都不可删，不发请求，给黄色提示
+    // 4. 一条都不可删，不发请求
     if (!canDeleteIds.length) {
-      ElMessage.warning(texts.fail());
+      if (warnWhenNothing) ElMessage.warning(texts.fail());
       return { status: "nothing", successCount: 0, failCount: 0 };
     }
 

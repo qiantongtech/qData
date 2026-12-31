@@ -116,7 +116,7 @@
                     <template #empty>
                       <div class="empty-bg">
                         <span class="empty-bg-image" aria-hidden="true"></span>
-                        <p>{{ t('att.resource.emptyVersions') }}</p>
+                        <p>{{ t('common.noData') }}</p>
                       </div>
                     </template>
                   </el-table>
@@ -159,7 +159,7 @@
                 <template #empty>
                   <div class="empty-bg">
                     <span class="empty-bg-image" aria-hidden="true"></span>
-                    <p>{{ emptyTasksText }}</p>
+                    <p>{{ t('common.noData') }}</p>
                   </div>
                 </template>
               </QtTable>
@@ -194,13 +194,12 @@ import LastRunInfo from '@/views/dpp/task/components/lastRunInfo.vue';
 import { getScriptTypeIcon } from '@/views/dpp/task/developTask/taskIcon';
 import ResourceFileIcon from './ResourceFileIcon.vue';
 import { downloadAttResource } from '@/api/att/resource/resource';
-import { copyPath, detectFileType, getEngines, getExecutionStates, formatSize, formatTime, formatVersion, getTaskTabs } from './resourceDisplay';
+import { copyPath, detectFileType, getEngines, getExecutionStates, formatSize, formatTime, formatVersion } from './resourceDisplay';
 
 const { t } = useI18n();
 const { dpp_script_type } = useDict('dpp_script_type');
 const taskTypeLabel = type => dpp_script_type.value?.find(item => item.value === type)?.label || type;
 const executionStates = computed(() => getExecutionStates(t));
-const taskTabs = computed(() => getTaskTabs(t));
 const engines = computed(() => getEngines(t));
 
 const props = defineProps({
@@ -286,7 +285,6 @@ const searchItems = computed(() => tab.value === 'versions' ? [
   } },
 ]);
 const tasks = computed(() => (props.resource.tasks || []).filter(row => row.kind === tab.value));
-const emptyTasksText = computed(() => tasks.value.length ? t('att.resource.emptyMatchingTasks') : t('att.resource.emptyTaskRefs', { type: taskTabs.value[tab.value] }));
 const filtered = computed(() => {
   const query = applied.value;
   if (tab.value === 'versions') {

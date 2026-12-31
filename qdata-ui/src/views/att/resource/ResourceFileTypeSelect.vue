@@ -51,13 +51,13 @@
           <button type="button" class="category-option" :class="{ active: !activeCategory }"
                   :aria-pressed="!activeCategory" @click="activeCategory = ''"
           >
-            <span class="category-icon" :style="{ '--category-icon': `url(${allIcon})` }" aria-hidden="true"></span><span>{{ t('att.resource.all') }}</span><small>({{ allMatches.length }})</small>
+            <span class="category-icon" :style="{ '--category-icon': iconMask(allIcon) }" aria-hidden="true"></span><span>{{ t('att.resource.all') }}</span><small>({{ allMatches.length }})</small>
           </button>
           <button v-for="category in categories" :key="category.name" type="button"
                   class="category-option" :class="{ active: activeCategory === category.name }"
                   :aria-pressed="activeCategory === category.name" @click="activeCategory = category.name"
           >
-            <span class="category-icon" :style="{ '--category-icon': `url(${category.icon})` }" aria-hidden="true"></span>
+            <span class="category-icon" :style="{ '--category-icon': iconMask(category.icon) }" aria-hidden="true"></span>
             <span>{{ t('att.resource.' + category.name) }}</span><small>({{ category.types.length }})</small>
           </button>
         </nav>
@@ -92,14 +92,15 @@ import { useI18n } from 'vue-i18n';
 import { computed, nextTick, ref, useId, watch } from 'vue';
 import { ArrowDown, ArrowUp, Search } from '@element-plus/icons-vue';
 import allIcon from '@/assets/common/icons/datasource/db/all.svg';
-import documentIcon from '@/assets/common/icons/svg/file-list-2-line.svg';
-import configIcon from '@/assets/common/icons/svg/settings-line.svg';
-import scriptIcon from '@/assets/common/icons/svg/code-box-line.svg';
-import archiveIcon from '@/assets/common/icons/svg/archive-2-line.svg';
+import documentIcon from '@/assets/modules/att/icons/file-category/document.svg';
+import configIcon from '@/assets/modules/att/icons/file-category/config.svg';
+import scriptIcon from '@/assets/modules/att/icons/file-category/script.svg';
+import archiveIcon from '@/assets/modules/att/icons/file-category/archive.svg';
 import ResourceFileIcon from './ResourceFileIcon.vue';
 import { fileTypeGroups, normalizeFileType, validFileType } from './resourceDisplay';
 
 const { t } = useI18n();
+const iconMask = url => `url("${url}")`;
 
 const props = defineProps({
   validateEvent: { type: Boolean, default: true },
@@ -222,8 +223,8 @@ function chooseSearch() {
 }
 
 .category-icon {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
   background-color: var(--qt-text-regular, #636363);
   mask: var(--category-icon) center / contain no-repeat;

@@ -29,146 +29,139 @@
       <p>{{ t('att.resource.projectRequired') }}</p>
     </div>
     <template v-else>
-      <el-tabs v-if="!projectScope" v-model="activeTab" class="pagecont-top demo-tabs">
-        <el-tab-pane :label="t('att.resource.resourceList')" name="resource" />
-        <el-tab-pane :label="t('att.resource.udfFunctions')" name="functions" />
-      </el-tabs>
-      <ResourceFunctions v-if="activeTab === 'functions'" :key="projectId ?? 'public'" :project-id="projectId" />
-      <template v-else>
-        <GuideTip tip-id="att/resource.list" />
-        <QtWrap :columns="columns" :table-ref="tableActions">
-          <template #search>
-            <QtSearchBar :items="searchItems" :params="filters" :table-ref="searchActions">
-              <template #fileType>
-                <div class="search-content">
-                  <ResourceFileTypeSelect v-model="filters.fileType" :placeholder="t('att.resource.pickFileType')"
-                                          :disabled="filters.resourceType === 'JAR'" :additional-types="filterFileTypes"
-                  />
-                </div>
-              </template>
-            </QtSearchBar>
-          </template>
-          <template #actions-data>
-            <el-button v-if="canCreate" v-hasPermi="['att:resource:add']" type="primary" plain @click="openForm()">
-              <i class="iconfont-mini icon-xinzeng mr5"></i>{{ t('att.resource.add') }}
-            </el-button>
-            <el-button v-hasPermi="['att:resource:edit']" type="success" plain icon="CircleCheck" :disabled="!selected.length || mutating" @click="changeStatus(selected, true, true)">{{ t('att.resource.batchEnable') }}</el-button>
-            <el-button v-hasPermi="['att:resource:edit']" type="warning" plain icon="CircleClose" :disabled="!selected.length || mutating" @click="changeStatus(selected, false, true)">{{ t('att.resource.batchDisable') }}</el-button>
-            <el-button v-hasPermi="['att:resource:remove']" type="danger" plain icon="Delete" :disabled="!selected.length || mutating" @click="remove(selected, true)">{{ t('att.resource.batchDelete') }}</el-button>
-            <span v-if="selected.length" class="secondary">{{ t('att.resource.selectedCount', { count: selected.length }) }}</span>
-          </template>
-          <div class="qt-table">
-            <div class="qt-table--main" :class="{ 'is-empty': !rows.length }">
-              <el-table ref="table" v-loading="loading" :data="rows" stripe row-key="id" class="resource-table"
-                        :default-sort="{ prop: sort.orderByColumn, order: sort.isAsc === 'asc' ? 'ascending' : 'descending' }"
-                        @selection-change="selectRows" @sort-change="sortRows"
-              >
-                <el-table-column v-if="canCreate" type="selection" width="55" align="center" :selectable="row => row.writable" />
-                <el-table-column v-if="visible('id')" :label="t('att.resource.id')" prop="id" width="80" align="center" sortable="custom" />
-                <el-table-column v-if="visible('info')" :label="t('att.resource.info')" min-width="220">
-                  <template #default="{ row }">
-                    <div class="qt-table-info">
-                      <div class="qt-table-info__main">
-                        <ResourceFileIcon :type="row.resourceType === 'JAR' ? 'JAR' : row.fileType" />
-                        <el-button v-if="canQuery" link type="primary" class="info-title truncate" :title="row.name" @click="openDetail(row)">{{ row.name }}</el-button>
-                        <span v-else class="info-title truncate">{{ row.name }}</span>
-                      </div>
-                      <div class="info-desc" :title="row.description">
-                        {{ row.resourceType === 'JAR' ? 'JAR' : row.fileType ? 'File（' + row.fileType + '）' : 'File' }}{{ row.description ? ' · ' + row.description : '' }}
-                      </div>
+      <GuideTip tip-id="att/resource.list" />
+      <QtWrap :columns="columns" :table-ref="tableActions">
+        <template #search>
+          <QtSearchBar :items="searchItems" :params="filters" :table-ref="searchActions">
+            <template #fileType>
+              <div class="search-content">
+                <ResourceFileTypeSelect v-model="filters.fileType" :placeholder="t('att.resource.pickFileType')"
+                                        :disabled="filters.resourceType === 'JAR'" :additional-types="filterFileTypes"
+                />
+              </div>
+            </template>
+          </QtSearchBar>
+        </template>
+        <template #actions-data>
+          <el-button v-if="canCreate" v-hasPermi="['att:resource:add']" type="primary" plain @click="openForm()">
+            <i class="iconfont-mini icon-xinzeng mr5"></i>{{ t('att.resource.add') }}
+          </el-button>
+          <el-button v-hasPermi="['att:resource:edit']" type="success" plain icon="CircleCheck" :disabled="!selected.length || mutating" @click="changeStatus(selected, true, true)">{{ t('att.resource.batchEnable') }}</el-button>
+          <el-button v-hasPermi="['att:resource:edit']" type="warning" plain icon="CircleClose" :disabled="!selected.length || mutating" @click="changeStatus(selected, false, true)">{{ t('att.resource.batchDisable') }}</el-button>
+          <el-button v-hasPermi="['att:resource:remove']" type="danger" plain icon="Delete" :disabled="!selected.length || mutating" @click="remove(selected, true)">{{ t('att.resource.batchDelete') }}</el-button>
+          <span v-if="selected.length" class="secondary">{{ t('att.resource.selectedCount', { count: selected.length }) }}</span>
+        </template>
+        <div class="qt-table">
+          <div class="qt-table--main" :class="{ 'is-empty': !rows.length }">
+            <el-table ref="table" v-loading="loading" :data="rows" stripe row-key="id" class="resource-table"
+                      :default-sort="{ prop: sort.orderByColumn, order: sort.isAsc === 'asc' ? 'ascending' : 'descending' }"
+                      @selection-change="selectRows" @sort-change="sortRows"
+            >
+              <el-table-column v-if="canCreate" type="selection" width="55" align="center" :selectable="row => row.writable" />
+              <el-table-column v-if="visible('id')" :label="t('att.resource.id')" prop="id" width="80" align="center" sortable="custom" />
+              <el-table-column v-if="visible('info')" :label="t('att.resource.info')" min-width="220">
+                <template #default="{ row }">
+                  <div class="qt-table-info">
+                    <div class="qt-table-info__main">
+                      <ResourceFileIcon :type="row.resourceType === 'JAR' ? 'JAR' : row.fileType" />
+                      <el-button v-if="canQuery" link type="primary" class="info-title truncate" :title="row.name" @click="openDetail(row)">{{ row.name }}</el-button>
+                      <span v-else class="info-title truncate">{{ row.name }}</span>
                     </div>
-                  </template>
-                </el-table-column>
-                <el-table-column v-if="visible('path')" :label="t('att.resource.path')" min-width="145">
-                  <template #default="{ row }">
-                    <div v-if="row.referencePath" class="resource-name">
-                      <span class="truncate" :title="row.referencePath">{{ row.referencePath }}</span>
-                      <el-button link icon="CopyDocument" :aria-label="t('att.resource.copyPath')" @click="copyPath(row.referencePath)" />
+                    <div class="info-desc" :title="row.description">
+                      {{ row.resourceType === 'JAR' ? 'JAR' : row.fileType ? 'File（' + row.fileType + '）' : 'File' }}{{ row.description ? ' · ' + row.description : '' }}
                     </div>
-                    <span v-else>—</span>
-                  </template>
-                </el-table-column>
-                <el-table-column v-if="visible('refs')" :label="t('att.resource.refCount')" min-width="205">
-                  <template #default="{ row }">
-                    <div class="reference-counts">
-                      <button v-for="(label, kind) in taskTabs" :key="kind" type="button" class="reference-link"
-                              :disabled="!canQuery" @click="openDetail(row, kind)">
-                        <el-tag size="small" :type="kind === 'offline' ? 'primary' : 'success'">
-                          {{ label }} {{ row[kind + 'Count'] ?? 0 }}
-                        </el-tag>
-                      </button>
-                    </div>
-                  </template>
-                </el-table-column>
-                <el-table-column v-if="visible('size')" :label="t('att.resource.size')" width="76" align="center">
-                  <template #default="{ row }">{{ formatSize(row.fileSize) }}</template>
-                </el-table-column>
-                <el-table-column v-if="visible('engine')" :label="t('att.resource.engineType')" width="104" align="center">
-                  <template #default="{ row }">
-                    <el-tag v-if="engines[row.engineType]" size="small" :type="engineIcons[row.engineType] ? 'primary' : 'info'">
-                      <span class="engine-tag">
-                        <img v-if="engineIcons[row.engineType]" :src="engineIcons[row.engineType]" alt="" />
-                        {{ engines[row.engineType] }}
-                      </span>
-                    </el-tag>
-                    <span v-else>—</span>
-                  </template>
-                </el-table-column>
-                <el-table-column v-if="visible('status')" :label="t('att.resource.status')" width="65" align="center">
-                  <template #default="{ row }">
-                    <el-switch :model-value="Boolean(row.validFlag)" :disabled="!row.writable || !canEdit || mutating"
-                               :aria-label="t('att.resource.statusLabel', { name: row.name })" :before-change="() => changeRowStatus(row)"
-                    />
-                  </template>
-                </el-table-column>
-                <el-table-column v-if="visible('owner')" :label="t('att.resource.owner')" width="120" align="left">
-                  <template #default="{ row }">
-                    <div class="truncate" :title="row.ownerName">{{ row.ownerName || '—' }}</div>
-                    <div class="secondary truncate" :title="row.ownerPhone">{{ row.ownerPhone || '—' }}</div>
-                  </template>
-                </el-table-column>
-                <el-table-column v-if="visible('creator')" :label="t('att.resource.creator')" width="120" align="left">
-                  <template #default="{ row }">
-                    <div class="truncate" :title="row.creatorName">{{ row.creatorName || '—' }}</div>
-                    <div class="secondary truncate" :title="row.creatorPhone">{{ row.creatorPhone || '—' }}</div>
-                  </template>
-                </el-table-column>
-                <el-table-column v-if="visible('created')" :label="t('att.resource.createdAt')" prop="createTime" width="165" align="center" sortable="custom">
-                  <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
-                </el-table-column>
-                <el-table-column :label="t('att.resource.action')" width="240" align="center" class-name="small-padding fixed-width resource-actions" fixed="right">
-                  <template #default="{ row }">
-                    <el-button v-hasPermi="['att:resource:query']" link type="primary" icon="View" @click="openDetail(row)">{{ t('att.resource.detail') }}</el-button>
-                    <el-button v-hasPermi="['att:resource:download']" link type="primary" icon="Download" :disabled="!row.currentVersionId"
-                               @click="downloadAttResource(row.currentVersionId, row.fileName)"
-                    >{{ t('att.resource.download') }}</el-button>
-                    <el-popover v-if="row.writable && (canEdit || canRemove)" placement="bottom" :width="100" trigger="click">
-                      <template #reference>
-                        <el-button link type="primary" icon="ArrowDown">{{ t('att.resource.more') }}</el-button>
-                      </template>
-                      <div class="butgdlist">
-                        <el-button v-if="canEdit" link type="primary" icon="Edit" @click="openForm(row)">{{ t('att.resource.editResource') }}</el-button>
-                        <el-button v-if="canRemove" link type="danger" icon="Delete" @click="remove([row])">{{ t('att.resource.deleteResource') }}</el-button>
-                      </div>
-                    </el-popover>
-                  </template>
-                </el-table-column>
-                <template #empty>
-                  <div class="emptyBg">
-                    <img src="@/assets/common/images/empty-state/empty-nodata.png" alt="" />
-                    <p>{{ t('att.resource.emptyResources') }}</p>
                   </div>
                 </template>
-              </el-table>
-            </div>
-            <div v-if="total" class="qt-table--pagination">
-              <el-pagination v-model:current-page="pageNum" v-model:page-size="pageSize" background
-                             :total="total" :page-sizes="[5, 10, 20, 50]" layout="total, sizes, prev, pager, next, jumper"
-              />
-            </div>
+              </el-table-column>
+              <el-table-column v-if="visible('path')" :label="t('att.resource.path')" min-width="145">
+                <template #default="{ row }">
+                  <div v-if="row.referencePath" class="resource-name">
+                    <span class="truncate" :title="row.referencePath">{{ row.referencePath }}</span>
+                    <el-button link icon="CopyDocument" :aria-label="t('att.resource.copyPath')" @click="copyPath(row.referencePath)" />
+                  </div>
+                  <span v-else>—</span>
+                </template>
+              </el-table-column>
+              <el-table-column v-if="visible('refs')" :label="t('att.resource.refCount')" min-width="205">
+                <template #default="{ row }">
+                  <div class="reference-counts">
+                    <button v-for="(label, kind) in taskTabs" :key="kind" type="button" class="reference-link"
+                            :disabled="!canQuery" @click="openDetail(row, kind)">
+                      <el-tag size="small" :type="kind === 'offline' ? 'primary' : 'success'">
+                        {{ label }} {{ row[kind + 'Count'] ?? 0 }}
+                      </el-tag>
+                    </button>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column v-if="visible('size')" :label="t('att.resource.size')" width="76" align="center">
+                <template #default="{ row }">{{ formatSize(row.fileSize) }}</template>
+              </el-table-column>
+              <el-table-column v-if="visible('engine')" :label="t('att.resource.engineType')" width="104" align="center">
+                <template #default="{ row }">
+                  <el-tag v-if="engines[row.engineType]" size="small" :type="engineIcons[row.engineType] ? 'primary' : 'info'">
+                    <span class="engine-tag">
+                      <img v-if="engineIcons[row.engineType]" :src="engineIcons[row.engineType]" alt="" />
+                      {{ engines[row.engineType] }}
+                    </span>
+                  </el-tag>
+                  <span v-else>—</span>
+                </template>
+              </el-table-column>
+              <el-table-column v-if="visible('status')" :label="t('att.resource.status')" width="65" align="center">
+                <template #default="{ row }">
+                  <el-switch :model-value="Boolean(row.validFlag)" :disabled="!row.writable || !canEdit || mutating"
+                             :aria-label="t('att.resource.statusLabel', { name: row.name })" :before-change="() => changeRowStatus(row)"
+                  />
+                </template>
+              </el-table-column>
+              <el-table-column v-if="visible('owner')" :label="t('att.resource.owner')" width="120" align="left">
+                <template #default="{ row }">
+                  <div class="truncate" :title="row.ownerName">{{ row.ownerName || '—' }}</div>
+                  <div class="secondary truncate" :title="row.ownerPhone">{{ row.ownerPhone || '—' }}</div>
+                </template>
+              </el-table-column>
+              <el-table-column v-if="visible('creator')" :label="t('att.resource.creator')" width="120" align="left">
+                <template #default="{ row }">
+                  <div class="truncate" :title="row.creatorName">{{ row.creatorName || '—' }}</div>
+                  <div class="secondary truncate" :title="row.creatorPhone">{{ row.creatorPhone || '—' }}</div>
+                </template>
+              </el-table-column>
+              <el-table-column v-if="visible('created')" :label="t('att.resource.createdAt')" prop="createTime" width="165" align="center" sortable="custom">
+                <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
+              </el-table-column>
+              <el-table-column :label="t('att.resource.action')" width="240" align="center" class-name="small-padding fixed-width resource-actions" fixed="right">
+                <template #default="{ row }">
+                  <el-button v-hasPermi="['att:resource:query']" link type="primary" icon="View" @click="openDetail(row)">{{ t('att.resource.detail') }}</el-button>
+                  <el-button v-hasPermi="['att:resource:download']" link type="primary" icon="Download" :disabled="!row.currentVersionId"
+                             @click="downloadAttResource(row.currentVersionId, row.fileName)"
+                  >{{ t('att.resource.download') }}</el-button>
+                  <el-popover v-if="row.writable && (canEdit || canRemove)" placement="bottom" :width="100" trigger="click">
+                    <template #reference>
+                      <el-button link type="primary" icon="ArrowDown">{{ t('att.resource.more') }}</el-button>
+                    </template>
+                    <div class="butgdlist">
+                      <el-button v-if="canEdit" link type="primary" icon="Edit" @click="openForm(row)">{{ t('att.resource.editResource') }}</el-button>
+                      <el-button v-if="canRemove" link type="danger" icon="Delete" @click="remove([row])">{{ t('att.resource.deleteResource') }}</el-button>
+                    </div>
+                  </el-popover>
+                </template>
+              </el-table-column>
+              <template #empty>
+                <div class="emptyBg">
+                  <img src="@/assets/common/images/empty-state/empty-nodata.png" alt="" />
+                  <p>{{ t('common.noData') }}</p>
+                </div>
+              </template>
+            </el-table>
           </div>
-        </QtWrap>
-      </template>
+          <div v-if="total" class="qt-table--pagination">
+            <el-pagination v-model:current-page="pageNum" v-model:page-size="pageSize" background
+                           :total="total" :page-sizes="[5, 10, 20, 50]" layout="total, sizes, prev, pager, next, jumper"
+            />
+          </div>
+        </div>
+      </QtWrap>
       <ResourceForm v-if="formModel" :key="formModel.id ?? 'new'" :resource="formModel" :project-id="projectId"
                     @close="formModel = null" @saved="saved"
       />
@@ -195,7 +188,6 @@ import sparkIcon from '@/assets/common/icons/spark.svg';
 import ResourceForm from './ResourceForm.vue';
 import ResourceFileIcon from './ResourceFileIcon.vue';
 import ResourceFileTypeSelect from './ResourceFileTypeSelect.vue';
-import ResourceFunctions from './ResourceFunctions.vue';
 import { copyPath, getEngines, formatSize, formatTime, normalizeFileType, getTaskTabs, validFileType } from './resourceDisplay';
 
 const { t } = useI18n();
@@ -212,7 +204,6 @@ const canCreate = computed(() => projectScope.value || String(user.id) === '1');
 const canQuery = computed(() => auth.hasPermi('att:resource:query'));
 const canEdit = computed(() => auth.hasPermi('att:resource:edit'));
 const canRemove = computed(() => auth.hasPermi('att:resource:remove'));
-const activeTab = ref('resource');
 const formModel = ref(null);
 const rows = ref([]);
 const table = ref();
@@ -253,17 +244,16 @@ const filterFileTypes = computed(() => [...seenFileTypes.value].sort());
 let loadId = 0;
 
 watch([projectScope, projectId], () => {
-  if (projectScope.value) activeTab.value = 'resource';
   formModel.value = null;
   rows.value = [];
   total.value = 0;
   reset();
 });
-watch([activeTab, pageNum, pageSize, applied, sort], load, { immediate: true });
+watch([pageNum, pageSize, applied, sort], load, { immediate: true });
 
 async function load() {
   const id = ++loadId;
-  if (activeTab.value !== 'resource' || (projectScope.value && !projectId.value)) return;
+  if (projectScope.value && !projectId.value) return;
   loading.value = true;
   table.value?.clearSelection();
   try {
@@ -331,7 +321,7 @@ async function changeStatus(selection, enabled, batch = false) {
     const { data } = await checkAttResourceStatus(ids, enabled);
     const eligibleIds = checkedIds(ids, data?.eligibleIds);
     const hasReferences = data?.hasReferences;
-    if (!eligibleIds.length) {
+    if (!batch && !eligibleIds.length) {
       ElMessage.warning(hasReferences ? t('att.resource.disableHasRefs') : t('att.resource.noEligibleStatus', { action }));
       return;
     }
@@ -341,8 +331,7 @@ async function changeStatus(selection, enabled, batch = false) {
       ? t('att.resource.batchStatusQuestion', { action, count: eligibleIds.length })
       : t(enabled ? 'att.resource.enableQuestion' : 'att.resource.disableQuestion', { target });
     const lines = [question];
-    if (skipped) lines.push(t('att.resource.statusSkipped', { action, count: skipped }));
-    if (hasReferences) lines.push(t('att.resource.disableHasRefs'));
+    if (batch) lines.push(t('att.resource.statusSkipped', { action, count: skipped }));
     await ElMessageBox.confirm(
       h('p', { style: 'white-space: pre-wrap; margin: 0;' }, lines.join('\n')),
       t(batch
@@ -350,6 +339,7 @@ async function changeStatus(selection, enabled, batch = false) {
         : (enabled ? 'att.resource.enableResource' : 'att.resource.disableResource')),
       { type: 'warning', confirmButtonText: t('att.resource.confirmStatus', { action }), cancelButtonText: t('att.resource.cancel') },
     );
+    if (!eligibleIds.length) return;
     const { data: result } = await setAttResourceStatus(eligibleIds, enabled);
     const changed = operationCount(result, eligibleIds.length);
     const failed = eligibleIds.length - changed;
@@ -389,7 +379,7 @@ async function remove(selection, batch = false) {
       checkApi: async ids => {
         const { data } = await checkAttResourceDelete(ids);
         const allowed = checkedIds(ids, data);
-        if (!allowed.length) {
+        if (!batch && !allowed.length) {
           ElMessage.warning(t('att.resource.noEligibleDelete'));
           throw new Error('No resources can be deleted');
         }
@@ -400,6 +390,7 @@ async function remove(selection, batch = false) {
         return { data: { deletedCount: operationCount(data, ids.length) } };
       },
       loading: mutating,
+      warnWhenNothing: !batch,
       onSuccess: load,
       texts: {
         title: t(batch ? 'att.resource.batchDelete' : 'att.resource.deleteResource'),

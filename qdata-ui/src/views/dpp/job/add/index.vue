@@ -113,31 +113,33 @@
           }}
         </div>
       </qt-form-item>
-      <qt-form-item
-        label="调度周期"
-        prop="crontab"
-        class="row-full"
-        tip="定义任务自动触发的时间和频率"
-      >
-        <el-input
-          v-if="title != '任务详情'"
-          v-model="form.crontab"
-          placeholder="请配置调度周期"
-          readonly
+      <ScheduleConfig v-if="visibleDialog" v-model="form.crontab" prop="crontab" :readonly="title === '任务详情'" full>
+        <qt-form-item
+          label="调度周期"
+          prop="crontab"
+          class="row-full"
+          tip="定义任务自动触发的时间和频率"
         >
-          <template #append>
-            <el-button
-              type="primary"
-              @click="handleShowCron"
-              class="qt-btn-theme"
-            >
-              配置
-              <i class="el-icon-time el-icon--right"></i>
-            </el-button>
-          </template>
-        </el-input>
-        <div class="form-readonly" v-else>{{ form.crontab }}</div>
-      </qt-form-item>
+          <el-input
+            v-if="title != '任务详情'"
+            v-model="form.crontab"
+            placeholder="请配置调度周期"
+            readonly
+          >
+            <template #append>
+              <el-button
+                type="primary"
+                @click="handleShowCron"
+                class="qt-btn-theme"
+              >
+                配置
+                <i class="el-icon-time el-icon--right"></i>
+              </el-button>
+            </template>
+          </el-input>
+          <div class="form-readonly" v-else>{{ form.crontab }}</div>
+        </qt-form-item>
+      </ScheduleConfig>
       <el-form-item label="任务状态" prop="releaseState" class="row-full">
         <el-radio-group
           v-if="title != '任务详情'"
@@ -217,6 +219,7 @@
 </template>
 
 <script setup>
+import ScheduleConfig from "@/components/QtScheduleSelect/ScheduleConfig.vue";
 import {
   defineProps,
   defineEmits,

@@ -253,13 +253,13 @@
       destroy-on-close
       :appendTo="'#app'"
     >
-      <crontab
+      <ScheduleConfig dialog
         ref="crontabRef"
         @hide="openCron = false"
         @fill="crontabFill"
         :expression="expression"
       >
-      </crontab>
+      </ScheduleConfig>
     </el-dialog>
     <!-- 新增 -->
     <add
@@ -304,7 +304,7 @@ import { usePageRefresh } from "@/composables/usePageRefresh";
 import { showTaskVerifyError } from "@/api/dpp/componentVerify/componentVerify.js";
 import { cronToZh } from "@/utils/cronUtils";
 import { timeAgo } from "@/utils/time";
-import Crontab from "@/components/QtCrontab/index.vue";
+import ScheduleConfig from "@/components/QtScheduleSelect/ScheduleConfig.vue";
 import instance from "@/views/dpp/components/logs/instance.vue";
 import TaskLogDialog from "@/views/dpp/components/logs/taskLog.vue";
 const userStore = useUserStore();

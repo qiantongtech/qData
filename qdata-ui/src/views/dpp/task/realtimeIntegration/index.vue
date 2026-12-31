@@ -372,7 +372,7 @@
       draggable
       destroy-on-close
     >
-      <Crontab
+      <ScheduleConfig dialog
         :expression="cronExpression"
         @hide="openCron = false"
         @fill="crontabFill"
@@ -396,7 +396,7 @@ import { useRoute, useRouter } from "vue-router";
 import { ElMessageBox } from "element-plus";
 import useUserStore from "@/store/system/user";
 import DatasourceLink from "@/components/QtDatasource/DatasourceLink.vue";
-import Crontab from "@/components/QtCrontab/index.vue";
+import ScheduleConfig from "@/components/QtScheduleSelect/ScheduleConfig.vue";
 import StatusTag from "@/views/dpp/components/logs/statusTag.vue";
 import RealtimeInstanceList from "@/views/dpp/instance/realtimeIntegration/index.vue";
 import InstanceStatistics from "@/views/dpp/components/logs/instanceStatistics.vue";

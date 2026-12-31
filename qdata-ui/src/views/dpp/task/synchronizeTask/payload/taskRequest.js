@@ -75,7 +75,6 @@ export function buildSubmissionPreview(task, sourceConfig, sinkConfig, context =
     taskRelationJson: JSON.stringify([{ name: '', preTaskCode: 0, preTaskVersion: 0, postTaskCode: code, postTaskVersion: version, conditionType: 'NONE', conditionParams: {} }]),
     draftJson: JSON.stringify(draft), taskDefinitionList: JSON.stringify([node]),
   }
-  if (runMode === '1' && task.schedule?.mode === 'EXISTING') pending.push({ path: 'schedule.bindTaskId', value: task.schedule.bindTaskId, reason: '当前仅输出 Cron，已有调度绑定协议待定义' })
   return {
     request, pending, previewOnly: true,
     notes: [

@@ -312,7 +312,7 @@
       <div class="h2-title row-full">
         调度设置<span class="form-item-description">设置任务的调度周期。</span>
       </div>
-      <el-form-item v-if="form.executionMode === 'CRON'" label="配置方式">
+      <el-form-item v-if="form.executionMode === 'CRON'" label="调度配置方式">
         <el-radio-group
           v-model="form.scheduleMode"
           @change="handleScheduleModeChange"
@@ -325,30 +325,17 @@
         v-if="form.executionMode === 'CRON' && form.scheduleMode === 'EXISTING'"
         label="调度配置"
         prop="bindTaskId"
-        class="row-full"
         :rules="[
           { required: true, message: '请选择已有调度', trigger: 'change' },
         ]"
       >
-        <el-select
-          v-model="form.bindTaskId"
-          filterable
+        <schedule-select
+          :model-value="form.bindTaskId"
+          :label="selectedScheduleLabel"
+          :options="scheduleOptions"
           :loading="scheduleLoading"
-          placeholder="请选择已有调度的任务"
-          class="w100"
-          @change="handleBindScheduleChange"
-        >
-          <el-option
-            v-for="item in scheduleOptions"
-            :key="item.id"
-            :label="
-              item.cronExpression
-                ? `${item.name} / ${formatScheduleTime(item.cronExpression)}`
-                : item.name
-            "
-            :value="item.id"
-          />
-        </el-select>
+          @select="handleBindScheduleSelect"
+        />
       </el-form-item>
       <qt-form-item
         v-if="form.executionMode === 'CRON' && form.scheduleMode === 'CUSTOM'"
@@ -427,12 +414,15 @@ import {
 } from "vue";
 
 import Crontab from "@/components/QtCrontab/index.vue";
+import ScheduleSelect from "@/components/QtScheduleSelect/index.vue";
 import { getDatasourceIcon } from "@/components/QtDatasource/config.js";
 import { listAttTaskCat } from "@/api/att/cat/taskCat/taskCat.js";
-import { listDppEtlTask } from "@/api/dpp/task/index.js";
 import { listDaDatasource } from "@/api/da/dataSource/dataSource.js";
 import { deptUserTree } from "@/api/system/system/user.js";
-import { EXECUTION_MODE_OPTIONS } from "@/utils/dpp/task/model.js";
+import {
+  EXECUTION_MODE_OPTIONS,
+  fetchScheduleOptions,
+} from "@/utils/dpp/task/model.js";
 import { formatScheduleTime } from "@/utils/cronUtils";
 import useUserStore from "@/store/system/user";
 
@@ -497,6 +487,19 @@ const scheduleLoading = ref(false);
 const sourceGroups = listConnectorGroups("source");
 const sinkGroups = listConnectorGroups("sink");
 
+// Display text for the selected schedule: prefer its name, fall back to Cron if the schedule was deleted
+const selectedScheduleLabel = computed(() => {
+  const target = scheduleOptions.value.find(
+    (item) => item.id === form.bindTaskId
+  );
+  if (target?.name) {
+    return target.cronExpression
+      ? `${target.name} / ${formatScheduleTime(target.cronExpression)}`
+      : target.name;
+  }
+  return form.crontab ? formatScheduleTime(form.crontab) : "";
+});
+
 // 责任人树是部门+人员混合结构, 联系电话要按人员 id 递归查
 const userMap = computed(() => {
   const map = {};
@@ -560,11 +563,13 @@ function handleScheduleModeChange() {
 }
 
 /**
- * 选择已有调度: 沿用目标任务上的 Cron
- * @param {Number} taskId 被绑定的任务 id
+ * Select an existing schedule and reuse its Cron expression
+ * @param {Number} taskId selected schedule id
  */
-function handleBindScheduleChange(taskId) {
+function handleBindScheduleSelect(taskId) {
   const target = scheduleOptions.value.find((item) => item.id === taskId);
+  addFormRef.value?.clearValidate("bindTaskId");
+  form.bindTaskId = taskId;
   form.crontab = target?.cronExpression || "";
 }
 
@@ -712,15 +717,9 @@ async function loadDatasourceList() {
 async function loadScheduleOptions() {
   scheduleLoading.value = true;
   try {
-    const res = await listDppEtlTask({
-      pageNum: 1,
-      pageSize: 9999,
-      projectId: userStore.projectId,
-      projectCode: userStore.projectCode,
-    });
-    scheduleOptions.value = (res.data?.rows || []).filter(
-      (item) => item.cronExpression
-    );
+    scheduleOptions.value = await fetchScheduleOptions();
+  } catch {
+    scheduleOptions.value = [];
   } finally {
     scheduleLoading.value = false;
   }

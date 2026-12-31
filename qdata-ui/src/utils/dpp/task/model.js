@@ -22,6 +22,8 @@
  * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
  */
 
+import { listSchedules } from '@/api/att/schedulerTemp'
+
 // 任务侧三个 model.js 逐字相同的展示口径与结构工厂: 只收完全一致的定义,
 // 各任务差异化的运行默认值、写入方式、读取方式等仍留在各自目录的 model.js 中
 
@@ -41,6 +43,29 @@ export const SCHEDULE_MODE_OPTIONS = [
   { label: '选择已有调度', value: 'EXISTING', elTagType: 'primary' },
   { label: '自定义配置', value: 'CUSTOM', elTagType: 'success' },
 ]
+
+/**
+ * Load schedule periods maintained in schedule management for selecting an existing schedule.
+ * Only enabled schedules are returned; disabled ones cannot be newly selected.
+ * @returns {Promise<Array<{id:Number,name:String,cronExpression:String,validFlag:Boolean}>>} schedule options
+ */
+export async function fetchScheduleOptions() {
+  const rows = []
+  for (let pageNum = 1; ; pageNum++) {
+    // PageParam caps pageSize at 100; paginate by total to load all rows
+    const res = await listSchedules({ pageNum, pageSize: 100, validFlag: true, orderByColumn: 'sortOrder', isAsc: 'asc' })
+    const page = res.data?.rows || []
+    rows.push(...page)
+    if (page.length < 100 || rows.length >= (res.data?.total || 0)) break
+  }
+  return rows
+    .filter((item) => item.content && item.validFlag === true)
+    .map((item) => ({
+      ...item,
+      cronExpression: item.content,
+      validFlag: true,
+    }))
+}
 
 // 开关型配置的统一展示口径: 启用/禁用 与 是/否
 export const ENABLE_OPTIONS = [

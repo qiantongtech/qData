@@ -296,6 +296,12 @@ export const guideTipConfig = {
     `,
         type: 'remind', version: '1.0'
     },
+    // 脚本模板
+    'dpp/tasker/scriptTemplate.list': {
+        title: '脚本模板 <span class="tip-unbold">—— 沉淀通用开发逻辑，提升脚本复用效率</span>',
+        content: `统一管理七种类型的脚本模板，支持代码编辑、参数定义、脚本调试及启用管理；新增开发任务时可选择对应模板快速创建脚本。`,
+        type: 'remind', version: '1.0'
+    },
 
     // 作业管理
     'dpp/tasks.list': {

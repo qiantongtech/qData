@@ -205,13 +205,13 @@
       destroy-on-close
       :appendTo="'#app'"
     >
-      <qt-cron-editor
+      <ScheduleConfig dialog :editor="QtCronEditor"
         ref="crontabRef"
         @hide="openCron = false"
         @fill="crontabFill"
         :expression="expression"
       >
-      </qt-cron-editor>
+      </ScheduleConfig>
       <!--      <crontab-->
       <!--        ref="crontabRef"-->
       <!--        @hide="openCron = false"-->
@@ -226,6 +226,7 @@
 </template>
 
 <script setup name="QualityTask">
+import ScheduleConfig from "@/components/QtScheduleSelect/ScheduleConfig.vue";
 import { treeData } from "./data.js";
 import {
   createEtlTaskFront

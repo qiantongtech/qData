@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  This file is part of qData.
+
+  Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+
+  Use, reproduction, modification, and distribution of this file are
+  subject to the terms of the LICENSE file in the project root directory.
+
+  For both commercial and non-commercial use, you must comply with the
+  requirements in LICENSE to retain the qData logo, copyright notices,
+  license notices, and attribution information. Any removal, concealment,
+  obscuring, replacement, or modification of such marks or notices requires
+  a separate commercial license obtained in advance from
+  Jiangsu Qiantong Technology Co., Ltd.
+
+  When reproducing, modifying, or distributing this file or derivative
+  source code, you must retain this file header notice in its entirety.
+
+  This notice is a summary of the license terms. The LICENSE file governs
+  the specific rights and obligations.
+
+  Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+-->
+
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tech.qiantong.qdata.module.att.dal.mapper.schedulerTemp.AttSchedulerTempMapper">
+
+    <select id="getAttSchedulerTempPage" resultType="tech.qiantong.qdata.module.att.dal.dataobject.schedulerTemp.AttSchedulerTempDO">
+        SELECT t.*, o.nick_name AS owner_name, c.nick_name AS creator_name,
+               c.phonenumber AS creator_contact
+        FROM att_scheduler_temp t
+        LEFT JOIN system_user o ON t.owner_user_id = o.user_id AND o.del_flag = '0'
+        LEFT JOIN system_user c ON t.creator_id = c.user_id AND c.del_flag = '0'
+        WHERE t.del_flag = '0'
+        <if test="params.id != null">
+            AND t.id = #{params.id}
+        </if>
+        <if test="params.name != null and params.name.trim() != ''">
+            AND t.name LIKE CONCAT(CONCAT('%', #{params.name}), '%')
+        </if>
+        <if test="params.validFlag != null">
+            AND t.valid_flag = #{params.validFlag}
+        </if>
+        <if test="params.creatorId != null">
+            AND t.creator_id = #{params.creatorId}
+        </if>
+        <if test="params.beginTime != null">
+            AND t.create_time &gt;= #{params.beginTime}
+        </if>
+        <if test="params.endTime != null">
+            AND t.create_time &lt;= #{params.endTime}
+        </if>
+        ORDER BY
+        <choose>
+            <when test="params.orderByColumn == 'id'">t.id</when>
+            <when test="params.orderByColumn == 'name'">t.name</when>
+            <when test="params.orderByColumn == 'createTime'">t.create_time</when>
+            <when test="params.orderByColumn == 'updateTime'">t.update_time</when>
+            <when test="params.orderByColumn == 'validFlag'">t.valid_flag</when>
+            <otherwise>t.sort_order</otherwise>
+        </choose>
+        <choose>
+            <when test="'desc'.equalsIgnoreCase(params.isAsc)">DESC</when>
+            <otherwise>ASC</otherwise>
+        </choose>
+        <if test="params.orderByColumn != 'id'">, t.id DESC</if>
+    </select>
+</mapper>

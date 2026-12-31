@@ -403,7 +403,6 @@ export function useEditor() {
           return false
         }
       }
-      if (task.schedule?.mode === 'EXISTING' && task.executionMode === 'CRON') throw new Error('已有调度绑定尚未接入，请使用自定义 Cron')
       if (!(await loadTask(task.id, true)) || !(await ensureNodeCode())) return false
       const sourceConfig = inputFormRef.value.getData()
       const sourceSchemas = task.source.connectorId === 'starrocks' ? await inputFormRef.value.loadSourceSchemas(sourceConfig) : undefined

@@ -33,7 +33,6 @@ import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.web.context.request.RequestContextHolder;
 import tech.qiantong.qdata.common.utils.spring.SpringUtils;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -48,7 +47,7 @@ public class MessageUtils
     private static final Logger log = LoggerFactory.getLogger(MessageUtils.class);
 
     /** Final fallback error message */
-    private static final String DEFAULT_ERROR_MESSAGE = "系统异常，请联系管理员";
+    private static final String DEFAULT_ERROR_MESSAGE = "An unexpected error occurred. Contact your administrator.";
 
     /**
      * Fallback used by standalone executors which intentionally do not start a
@@ -212,6 +211,7 @@ public class MessageUtils
         List<String> basenames = new ArrayList<>();
         addBasenameIfPresent(basenames, "i18n/messages");
         addBasenameIfPresent(basenames, "i18n/etl-messages");
+        addBasenameIfPresent(basenames, "i18n/att-messages");
         messageSource.setBasenames(basenames.toArray(new String[0]));
         messageSource.setDefaultEncoding("UTF-8");
         messageSource.setFallbackToSystemLocale(false);
@@ -227,51 +227,12 @@ public class MessageUtils
         }
     }
 
-    /**
-     * Use the request locale only when the browser provides Accept-Language.
-     * If there is no web request or the header is missing, default to English.
-     */
     private static Locale getCurrentLocaleOrEnglishDefault()
     {
-        Object attributes = RequestContextHolder.getRequestAttributes();
-        if (attributes == null)
-        {
-            return Locale.US;
-        }
-
-        if (StringUtils.isEmpty(getRequestHeader(attributes, "Accept-Language")))
+        if (RequestContextHolder.getRequestAttributes() == null || LocaleContextHolder.getLocaleContext() == null)
         {
             return Locale.US;
         }
         return LocaleContextHolder.getLocale();
-    }
-
-    /**
-     * Read a request header without linking against javax.servlet or jakarta.servlet.
-     *
-     * Spring Framework 5 and 6 expose ServletRequestAttributes#getRequest with
-     * different return types. Invoking it reflectively keeps this shared module
-     * binary-compatible with both servlet namespaces.
-     */
-    private static String getRequestHeader(Object attributes, String headerName)
-    {
-        try
-        {
-            Method getRequest = attributes.getClass().getMethod("getRequest");
-            Object request = getRequest.invoke(attributes);
-            if (request == null)
-            {
-                return null;
-            }
-
-            Method getHeader = request.getClass().getMethod("getHeader", String.class);
-            Object headerValue = getHeader.invoke(request, headerName);
-            return headerValue instanceof String ? (String) headerValue : null;
-        }
-        catch (ReflectiveOperationException | SecurityException e)
-        {
-            log.trace("Unable to read request header '{}'; using the English locale fallback", headerName, e);
-            return null;
-        }
     }
 }

@@ -43,7 +43,7 @@ public class I18nConfig implements WebMvcConfigurer
     @Bean
     public LocaleResolver localeResolver()
     {
-        // Custom parser: supports lang parameter + Accept-Language request header, defaults to Simplified Chinese
+        // Custom parser: supports lang parameter + Accept-Language request header, defaults to US English
         return new HeaderLocaleResolver();
     }
 

@@ -26,6 +26,7 @@
 const QDATA_COMMUNITY_URL = 'https://docs.qdata.tech';
 
 export default {
+  attResource: {"title": "资源管理", "content": "资源用于管理数据开发过程中所需的脚本、依赖包、配置文件及其他文件资源，创建后可在列表查看和复制当前版本的存储路径。"},
   index: {
     title: '重要提醒：本系统为演示站点，<u>每日凌晨 02:30 清除所有用户数据</u>，以保障系统整洁与稳定运行。',
     content: `如需体验完整功能，请下载开源代码自行部署。如需 <u>开源版品牌授权</u> 或 <u>咨询商业版</u>，请点击查看详情： 👉  <a href="${QDATA_COMMUNITY_URL}/business/policy.html" target="_blank">了解授权详情</a>`,

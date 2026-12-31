@@ -78,6 +78,7 @@ export default {
     specify: '指定'
   },
   deleteConfirmDialog: {
+    itemVerificationText: "{name} ID {id} の項目",
     delete: '削除',
     warning: '警告:',
     cannotUndo: '削除は元に戻せません！慎重に操作してください！',

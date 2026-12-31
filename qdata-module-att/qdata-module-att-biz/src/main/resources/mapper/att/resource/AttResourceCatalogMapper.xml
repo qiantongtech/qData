@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  This file is part of qData.
+
+  Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+
+  Use, reproduction, modification, and distribution of this file are
+  subject to the terms of the LICENSE file in the project root directory.
+
+  For both commercial and non-commercial use, you must comply with the
+  requirements in LICENSE to retain the qData logo, copyright notices,
+  license notices, and attribution information. Any removal, concealment,
+  obscuring, replacement, or modification of such marks or notices requires
+  a separate commercial license obtained in advance from
+  Jiangsu Qiantong Technology Co., Ltd.
+
+  When reproducing, modifying, or distributing this file or derivative
+  source code, you must retain this file header notice in its entirety.
+
+  This notice is a summary of the license terms. The LICENSE file governs
+  the specific rights and obligations.
+
+  Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+-->
+
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tech.qiantong.qdata.module.att.dal.mapper.resource.AttResourceCatalogMapper">
+    <select id="people" resultType="tech.qiantong.qdata.module.att.controller.admin.resource.vo.AttResourcePersonRespVO">
+        SELECT u.USER_ID AS id, u.NICK_NAME AS name, u.PHONENUMBER AS phone
+        FROM SYSTEM_USER u
+        WHERE u.DEL_FLAG='0'
+        <if test="ids != null">
+            AND u.USER_ID IN <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        </if>
+        <if test="ids == null or projectId != null">
+            AND u.STATUS='0'
+            <if test="projectId != null">
+                AND EXISTS (SELECT 1 FROM ATT_PROJECT_USER_REL p WHERE p.PROJECT_ID=#{projectId}
+                    AND p.USER_ID=u.USER_ID AND p.DEL_FLAG='0' AND p.VALID_FLAG='1')
+            </if>
+            <if test="search != null and search != ''">
+                AND (u.NICK_NAME LIKE CONCAT(CONCAT('%', #{search}), '%')
+                    OR u.USER_NAME LIKE CONCAT(CONCAT('%', #{search}), '%'))
+            </if>
+        </if>
+        ORDER BY u.USER_ID
+    </select>
+
+    <select id="tasks" resultType="tech.qiantong.qdata.module.att.controller.admin.resource.vo.AttResourceTaskRespVO">
+        SELECT t.ID, t.PROJECT_ID, t.NAME, t.DESCRIPTION, t.STATUS, t.EXECUTION_TYPE, t.CREATE_TIME,
+               JSON_VALUE(t.DRAFT_JSON, '$.typaCode') AS taskType,
+               COALESCE(u.NICK_NAME, t.CREATE_BY) AS creatorName, u.PHONENUMBER AS creatorPhone,
+               t.PERSON_CHARGE AS ownerName, t.CONTACT_NUMBER AS ownerPhone,
+               s.STATUS AS schedulerState, s.CRON_EXPRESSION AS cronExpression,
+               ti.START_TIME AS lastExecuteTime, ti.END_TIME AS lastExecuteEndTime, ti.STATUS AS lastExecuteStatus
+        FROM DPP_ETL_TASK t
+        LEFT JOIN SYSTEM_USER u ON t.CREATOR_ID=u.USER_ID AND u.DEL_FLAG='0'
+        LEFT JOIN DPP_ETL_SCHEDULER s ON s.ID=(
+            SELECT MAX(sc.ID) FROM DPP_ETL_SCHEDULER sc WHERE sc.TASK_ID=t.ID AND sc.DEL_FLAG='0')
+        LEFT JOIN DPP_ETL_TASK_INSTANCE ti ON ti.ID=(
+            SELECT MAX(i.ID) FROM DPP_ETL_TASK_INSTANCE i WHERE i.TASK_ID=t.ID AND i.DEL_FLAG='0')
+        WHERE t.DEL_FLAG='0' AND t.TYPE='3' AND t.ID IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY t.ID DESC
+    </select>
+
+    <select id="links" resultType="tech.qiantong.qdata.module.att.controller.admin.resource.vo.AttResourceLinkRespVO">
+        SELECT DISTINCT f.TASK_ID, r.ID AS resourceId, r.NAME, r.RESOURCE_TYPE, v.ID AS versionId, v.VERSION_NO
+        FROM ATT_RESOURCE_REF f
+        JOIN ATT_RESOURCE r ON r.ID=f.RESOURCE_ID AND r.DEL_FLAG='0'
+            AND (r.SCOPE='PUBLIC' OR r.PROJECT_ID=f.PROJECT_ID)
+        JOIN ATT_RESOURCE_VERSION v ON v.ID=f.VERSION_ID AND v.RESOURCE_ID=r.ID AND v.DEL_FLAG='0'
+        WHERE f.DEL_FLAG='0' AND f.TASK_ID IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+</mapper>

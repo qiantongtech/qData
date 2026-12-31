@@ -316,7 +316,6 @@ async function loadDetail() {
       return;
     }
     const parsed =
-      business.processType === "1" ||
       business.mappings?.length ||
       business.fieldRules?.length
         ? { ...parseTaskDetail(business), processType: business.processType }
@@ -325,7 +324,7 @@ async function loadDetail() {
     task.value = {
       ...parsed,
       excludedTables: business.excludedTables || [],
-      sourceTables: (business.sourceTables || []).map((item) => ({ ...item })),
+      sourceTables: parsed.sourceTables || business.sourceTables || [],
     };
     raw.value = {
       ...res.data,

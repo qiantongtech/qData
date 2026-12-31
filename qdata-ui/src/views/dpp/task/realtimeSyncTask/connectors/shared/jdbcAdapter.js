@@ -28,6 +28,7 @@
  * @author lhy
  * @created 2026-11-04
  */
+import { td } from '@/utils/i18n'
 import { buildTableOptions, collectUnmapped, createEndpointParams, hasValue, mapConfig, convertValue } from '../../payload/adapterUtils.js'
 import { sourceTypes, sinkTypes } from './jdbcOptions.js'
 import { getWarehouseTargetName } from '../../model.js'
@@ -270,37 +271,39 @@ export function jdbcReplicaSinkUsesSchema(connectorId, sourceConfig = {}) {
     : REPLICA_JDBC_DIALECTS[connectorId].path !== 'database'
 }
 
-export function buildJdbcReplicaSinkConfig(form, connectorId = 'mysql', sourceConfig = {}) {
-  const connectionDatabase = getJdbcReplicaConnectionDatabase(connectorId, form.datasourceConfig)
-  // 达梦与输入端同口径：写入用户选中的模式，不再优先取连接库名
-  const database = connectorId === 'oceanbase_oracle'
-    ? connectionDatabase || form.targetDatabase : form.targetDatabase
-  if (!form.datasourceId || !database) throw new Error('请选择目标数据源和数据库')
-  const schemaSaveMode = SCHEMA_SAVE_MODES[form.tableStructure]
-  if (!schemaSaveMode) throw new Error('请选择目标表结构策略')
-  if (!['append', 'upsert', 'overwrite'].includes(form.writeMode)) throw new Error('请选择目标写入方式')
+export function validateRealtimeWrite(form, { readMode, captureEvents: events }) {
+  if (!Object.hasOwn(SCHEMA_SAVE_MODES, form.tableStructure) || !['append', 'upsert', 'overwrite'].includes(form.writeMode)) {
+    throw new Error(td('dpp.realtimeWrite.invalid', '请选择有效的目标表结构和写入方式。'))
+  }
+  if (readMode !== 'initial' && (form.tableStructure === 'recreate' || form.writeMode === 'overwrite')) {
+    throw new Error(td('dpp.realtimeWrite.initialOnly', '删除并重建目标表和覆盖写入仅支持首次全量+增量。'))
+  }
+  if (form.writeMode === 'append' && (!Array.isArray(events) || events.length !== 1 || events[0] !== 'INSERT')) {
+    throw new Error(td('dpp.realtimeWrite.insertOnly', '追加写入时，请在输入配置的变更事件中仅勾选新增。'))
+  }
+}
 
-  const withSchema = jdbcReplicaSinkUsesSchema(connectorId, sourceConfig)
+export function buildJdbcReplicaSinkConfig(form, connectorId, scope = form) {
+  const { targetDatabase: database, targetSchema: schema } = scope
+  if (!isJdbcReplicaConnector(connectorId) || !form.datasourceId || !database) throw new Error('请选择目标数据源和数据库')
+
   const table = getWarehouseTargetName(form, '${table_name}')
-  const requiresTargetSchema = usesOfflineDatabaseSchema(connectorId)
-  const targetSchema = requiresTargetSchema ? form.targetSchema : ''
-  if (requiresTargetSchema && !targetSchema) throw new Error('请选择目标数据库/模式')
-  // Oracle / 达梦的目标下拉选择 owner（模式），目标表需带限定名才能写入所选模式。
-  const targetTable = ['oracle', 'dm8'].includes(connectorId) ? `${database}.${table}`
-    : targetSchema ? `${targetSchema}.${table}`
-    : withSchema ? '${schema_name}.' + table : table
+  if (usesOfflineDatabaseSchema(connectorId) && !schema) throw new Error('请选择目标数据库/模式')
+  const timeout = form.advancedConfig?.find(row => row.name === 'connection_check_timeout_sec')?.value
   // 整库同步由 JDBC 根据各目标表解析主键，不下发 primary_keys 占位符。
-  const enableUpsert = form.writeMode === 'upsert'
+  const enableUpsert = form.writeMode !== 'append'
   return {
     database,
-    table: targetTable,
+    table: schema ? `${schema}.${table}` : table,
     generate_sink_sql: true,
     enable_upsert: enableUpsert,
-    schema_save_mode: schemaSaveMode,
+    schema_save_mode: SCHEMA_SAVE_MODES[form.tableStructure],
+    ...(connectorId === 'oceanbase' && form.tableStructure !== 'existing'
+      ? { table_options: { charset: 'utf8mb4', collate: 'utf8mb4_general_ci' } } : {}),
     data_save_mode: form.writeMode === 'overwrite' ? 'DROP_DATA' : 'APPEND_DATA',
     batch_size: integer(form.batchSize, '写入批次大小', 1),
     batch_interval_ms: integer(form.batchInterval, '批次间隔'),
     max_retries: integer(form.retryTimes, '批次失败重试次数'),
-    ...(form.field_ide ? { field_ide: form.field_ide } : {}),
+    ...(timeout ? { connection_check_timeout_sec: integer(timeout, 'connection_check_timeout_sec', 1) } : {}),
   }
 }

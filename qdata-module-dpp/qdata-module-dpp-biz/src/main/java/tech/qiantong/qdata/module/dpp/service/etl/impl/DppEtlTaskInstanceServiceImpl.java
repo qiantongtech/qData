@@ -658,11 +658,11 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
             }
             String output = worker.substring(start, exit.start());
             if (hasJobId) {
-                // JobMaster 在注册作业前执行建表。仅接受同一次提交的建表失败堆栈。
+                // JobMaster 注册作业前先检查目标表再建表，仅接受同一次提交的失败堆栈。
                 return StringUtils.countMatches(output, "Start submit job") == 1
                         && output.contains("ErrorCode:[API-09]")
                         && output.contains("JobMaster.handleSaveMode(")
-                        && output.contains("JdbcSaveModeHandler.createTable(");
+                        && StringUtils.containsAny(output, "DefaultSaveModeHandler.tableExists(", "JdbcSaveModeHandler.createTable(");
             }
             // JDK 检查及构建逻辑 DAG 均早于提交。
             return (output.contains("Error: SeaTunnel requires Java ") && output.contains(" or newer, but Java "))
@@ -1695,7 +1695,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
             if (!SecurityUtils.hasPermi("dppSynchronizeTask:instance:downloadLog")) {
                 throw new ServiceException("dpp.sync.instance", "同步实例不存在或无权访问");
             }
-            return readTaskInstanceLogWithStatusSync(instance);
+            return readTaskInstanceLogWithStatusSync(instance, false);
         }
         checkSyncInstance(instance);
         return StringUtils.defaultString(readTaskInstanceLog(instance).getLog());
@@ -1704,7 +1704,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     /**
      * 读取任务级日志并同步实例状态，供节点日志缺失和 SeaTunnel 实时日志回退时使用。
      */
-    private String readTaskInstanceLogWithStatusSync(DppEtlTaskInstanceDO dppEtlTaskInstanceDO) {
+    private String readTaskInstanceLogWithStatusSync(DppEtlTaskInstanceDO dppEtlTaskInstanceDO, boolean preview) {
         Long taskInstanceId = dppEtlTaskInstanceDO.getId();
         dppEtlTaskInstanceDO = syncRunningTaskInstanceStatus(dppEtlTaskInstanceDO);
         String taskType = dppEtlTaskInstanceDO.getTaskType();
@@ -1712,11 +1712,12 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         if (StringUtils.equalsAny(taskType, "1", "2", "5")) {
             // 查看和下载共用展示文本，原始日志保留在执行端。
             taskLog = SCHEDULER_NAME_IN_LOG.matcher(getSyncInstanceLog(dppEtlTaskInstanceDO)).replaceAll("[执行服务]");
-            if (StringUtils.isNotBlank(taskLog)) {
+            // 运行中暂未产生可用日志时仍返回实例信息，供弹窗继续刷新。
+            if (StringUtils.isNotBlank(taskLog) || (preview && isLocalRunningStatus(dppEtlTaskInstanceDO.getStatus())
+                    && isStreamingInstance(dppEtlTaskInstanceDO))) {
                 return taskLog;
-            } else {
-                throw new ServiceException("节点日志已过期或被清理，无法查看", 601);
             }
+            throw new ServiceException("节点日志已过期或被清理，无法查看", 601);
         }
 
         List<DppEtlNodeInstanceDO> dppEtlNodeInstanceDOList = dppEtlTNodeInstanceService.list(Wrappers.lambdaQuery(DppEtlNodeInstanceDO.class)
@@ -1808,7 +1809,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     }
 
     private DppEtlTaskInstanceLogDetailRespVO readLogDetail(DppEtlTaskInstanceDO instance) {
-        String log = readTaskInstanceLogWithStatusSync(instance);
+        String log = readTaskInstanceLogWithStatusSync(instance, true);
         // 日志查询可能补写调度状态和结束时间。
         instance = getById(instance.getId());
         return buildTaskInstanceLogDetail(instance, log);
@@ -2034,12 +2035,10 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
 
     private String getSyncInstanceLog(DppEtlTaskInstanceDO instance) {
         if (isStreamingInstance(instance)) {
-            // 同一任务可能存在多个执行版本。仅用本实例的 JobId，不从日志文本推断其他作业。
-            String content = null;
-            if (validJobId(instance.getJobId())) {
-                content = readSeaTunnelJobLog(instance.getId(), instance.getJobId());
-            } else if (StringUtils.isBlank(instance.getJobId()) && instance.getDsId() != null) {
-                content = dsEtlTaskService.getSeaTunnelWorkerLog(instance.getProjectCode(), instance.getDsId());
+            String jobId = instance.getJobId();
+            String content = validJobId(jobId) ? readSeaTunnelJobLog(instance.getId(), jobId) : null;
+            if (StringUtils.isBlank(content)) {
+                content = readRealtimeWorkerLog(instance);
             }
             return DppEtlNodeInstanceServiceImpl.maskSyncLog(content);
         }
@@ -2050,6 +2049,26 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         return StringUtils.defaultString(readSeaTunnelLog(instance));
     }
 
+
+    /** 只回退到同次调度执行，恢复前的 Worker 日志不能串到新作业。 */
+    private String readRealtimeWorkerLog(DppEtlTaskInstanceDO instance) {
+        String projectCode = instance.getProjectCode();
+        Long processId = instance.getDsId();
+        if (processId == null || processId <= 0 || StringUtils.isBlank(projectCode)) {
+            return null;
+        }
+        try {
+            if (!matchesExecution(instance, dsEtlTaskService.getProcessInstanceById(projectCode, processId))) {
+                return null;
+            }
+            String worker = dsEtlTaskService.getSeaTunnelWorkerLog(projectCode, processId);
+            String jobId = instance.getJobId();
+            return StringUtils.isBlank(jobId) || jobId.equals(findSubmittedJob(worker, true)) ? worker : null;
+        } catch (RuntimeException e) {
+            log.warn("读取整库实时 Worker 日志失败，实例={}，异常类型={}", instance.getId(), e.getClass().getSimpleName());
+            return null;
+        }
+    }
 
     /**
      * 整场日志会重复包含节点输出，扣除已读取的节点日志后仅保留调度信息和缺失的异常片段。

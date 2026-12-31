@@ -24,15 +24,14 @@
 
 /**
  * @file offlineRequest.js
- * @description 离线整库同步提交与回显。
- *
- * 离线整库的 draftJson 保存展示摘要，完整配置通过节点 businessConfig 回显。
+ * @description 整库同步提交与回显。实时向导暂存表单，正式保存按预检结果组装流式节点。
  */
-import { buildMysqlStreaming, isMysqlSync, mysqlSourceDefaults, mysqlSourceSnapshot } from '../connectors/mysql/realtime.js'
+import { buildStreaming, cdcSourceDefaults, cdcSourceSnapshot } from '../connectors/shared/realtime.js'
 import { v4 as uuid } from 'uuid'
 import { buildSourceSchema } from '../../offlineIntegration/connectors/starrocks/adapter.js'
 import { buildStarRocksCreateTemplate } from '@/utils/dpp/task/starrocksCreateTemplate.js'
 import {
+  getRealtimeReadCapability,
   getWarehouseReplicaDefaults,
   normalizeOfflineSinkConfig,
   getWarehouseTableNames,
@@ -56,12 +55,12 @@ import {
 import { BASIC_FIELDS } from './businessConfig.js'
 import { CONNECTOR_CATEGORIES, getConnectorTypeName } from './adapterRegistry.js'
 import { validateRunConfig } from './taskParams.js'
-import { buildJdbcReplicaSourceConfig, buildJdbcReplicaSinkConfig, isJdbcReplicaConnector } from '../connectors/shared/jdbcAdapter.js'
+import { buildJdbcReplicaSourceConfig, buildJdbcReplicaSinkConfig, isJdbcReplicaConnector, validateRealtimeWrite } from '../connectors/shared/jdbcAdapter.js'
 
 // 业务快照里不进引擎的连接凭证: 由 datasourceId 解析, 不复制账号密码
 function stripCredentials(config = {}) {
   const rest = { ...(config || {}) }
-  delete rest.datasourceConfig
+  for (const key of ['datasourceConfig', 'password', 'username', 'url', 'rawScript']) delete rest[key]
   return rest
 }
 
@@ -159,22 +158,24 @@ export function buildSyncDraft(snapshot) {
  * @throws {Error} 运行参数或全局参数无效
  */
 export async function buildSyncRequest(task, sourceConfig, sinkConfig, context = {}, options = {}) {
-  if (task.processType !== '1' || !isMysqlSync(task.source.connectorId, task.sink.connectorId)) {
+  if (task.processType !== '1') {
     return buildOfflineSyncRequest(task, sourceConfig, sinkConfig, context, options)
   }
-  const snapshot = buildOfflineBusinessSnapshot(task, mysqlSourceSnapshot(sourceConfig), sinkConfig, context)
+  const { localSave, preview } = options
+  // 正式保存只使用预检表清单，避免复制页面加载的全部表。
+  const snapshot = buildOfflineBusinessSnapshot(
+    localSave ? task : { ...task, sourceTables: [] }, cdcSourceSnapshot(sourceConfig), sinkConfig, context,
+  )
   snapshot.nodeCode = context.nodeCode ?? task.nodeCode
   snapshot.nodeVersion = context.nodeVersion ?? task.nodeVersion ?? 1
-  const { localSave, preview } = options
   if (localSave) {
     return buildTaskRequest(task, context, DEFAULT_RUN_CONFIG, snapshot, {
       executionMode: 'STREAMING', localParams: [],
     })
   }
   snapshot.runConfig = validateRunConfig(task.runConfig)
-  // 来源表由预检按勾选范围确定，不提交页面缓存的整库表清单。
   delete snapshot.sourceTables
-  const params = await buildMysqlStreaming(snapshot, preview)
+  const params = await buildStreaming(snapshot, preview)
   applyExecutionParallelism(params, snapshot.runConfig)
   return buildTaskRequest(task, context, snapshot.runConfig, snapshot, {
     ...params, localParams: buildLocalParams(task.globalParams),
@@ -218,7 +219,8 @@ function buildOfflineSyncRequest(task, sourceConfig, sinkConfig, context, option
     })
   }
   if (!localSave && isJdbcReplicaConnector(task.sink.connectorId)) {
-    Object.assign(sink, { connectorType: 'Jdbc', config: buildJdbcReplicaSinkConfig(sinkConfig, task.sink.connectorId, sourceConfig) })
+    validateRealtimeWrite(sinkConfig, sourceConfig)
+    Object.assign(sink, { connectorType: 'Jdbc', config: buildJdbcReplicaSinkConfig(sinkConfig, task.sink.connectorId) })
   }
   if (!localSave && Object.hasOwn(WAREHOUSE_TYPES, task.source.connectorId)) {
     Object.assign(source, buildWarehouseReplicaSource(task.source.connectorId, sourceExecutionConfig, task.sourceTables, options.sourceSchemas))
@@ -394,7 +396,7 @@ function readOfflineDraftSummary(data, draft) {
 function toUserId(value) {
   if (value === null || value === undefined || value === '') return value
   const num = Number(value)
-  return Number.isNaN(num) ? value : num
+  return Number.isSafeInteger(num) ? num : value
 }
 
 /**
@@ -413,7 +415,7 @@ export function parseOfflineTaskDetail(data = {}) {
   const connectorIdFromType = (datasourceType) => {
     const type = String(datasourceType || "").toLowerCase()
     if (!type) return ""
-    if (type === "sqlserver" || type === "sql server") return "sqlserver"
+    if (type === "sqlserver" || type === "sql server" || type === "sql_server") return "sqlserver"
     if (type.startsWith("oracle")) return "oracle"
     return type
   }
@@ -421,8 +423,17 @@ export function parseOfflineTaskDetail(data = {}) {
     data.source?.connectorId || connectorIdFromType(data.source?.config?.datasourceType)
   const sinkId =
     data.sink?.connectorId || connectorIdFromType(data.sink?.config?.datasourceType)
-  const mysql = isMysqlSync(sourceId, sinkId)
   const sourceConfig = { ...DEFAULT_OFFLINE_SOURCE_CONFIG, ...getWarehouseReplicaDefaults(sourceId, 'source'), ...data.source?.config }
+  const cdc = getRealtimeReadCapability(sourceId, sourceConfig.datasourceType)
+  // 旧草稿的增量起点可能不受当前来源支持，要求重新选择，避免静默跳过变更。
+  if (cdc && sourceConfig.readMode === 'incremental' && !cdc.startPoints.includes(sourceConfig.startPoint)) {
+    sourceConfig.startPoint = ''
+    sourceConfig.startTime = ''
+  }
+  if (cdc && !sourceConfig.database_scope && /^[^.]+\.[^.]+$/.test(sourceConfig.database)) {
+    const [dbName, schemaName] = sourceConfig.database.split('.')
+    sourceConfig.database_scope = { dbName, schemaName }
+  }
   return {
     ...task,
     ...picked,
@@ -434,12 +445,12 @@ export function parseOfflineTaskDetail(data = {}) {
     runConfig: { ...DEFAULT_RUN_CONFIG, ...(data.runConfig || {}) },
     source: {
       connectorId: sourceId,
-      config: mysql ? mysqlSourceDefaults(sourceConfig) : sourceConfig,
+      config: cdc ? cdcSourceDefaults(sourceConfig) : sourceConfig,
       fields: [],
     },
     sink: {
       connectorId: sinkId,
-      config: normalizeOfflineSinkConfig(sinkId, mysql ? { writeMode: 'upsert', ...data.sink?.config } : data.sink?.config),
+      config: normalizeOfflineSinkConfig(sinkId, data.sink?.config),
       fields: [],
     },
     sourceTables: (data.sourceTables || []).map((item) => ({ ...item })),

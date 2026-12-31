@@ -24,6 +24,23 @@
 
 // DPP module translation
 export default {
+  realtimeWrite: {
+    append: 'Append',
+    upsert: 'Upsert',
+    overwrite: 'Overwrite',
+    invalid: 'Select a valid target table policy and write mode.',
+    initialOnly: 'Recreating tables and overwriting data require an initial full load followed by incremental sync.',
+    recreate: 'Drop and recreate target tables',
+    recreateTip: 'Each new run drops and recreates the target tables. All existing data will be lost.',
+    overwriteTip: 'Each new run clears all target rows, including those excluded by source filters, then upserts by primary key.',
+    start: 'Starting a new run clears existing target data if table recreation or overwrite is enabled. Start now?',
+    retry: 'Rerunning “{name}” uses the current settings. Table recreation or overwrite will clear existing target data. Rerun?',
+    batchRetry: 'New runs use the current settings. Check the sync scope. Tasks with table recreation or overwrite enabled will clear existing target data.',
+    insertOnly: 'For Append, select only Insert under Change events in the input settings.',
+    events: 'Select at least one event. An initial snapshot requires inserts.',
+    upsertTip: 'Update rows with matching primary keys and insert new rows.',
+    appendTip: 'Only insert events are supported. Duplicate primary or unique keys may cause writes to fail.',
+  },
   mysqlSync: {
     filterTip: 'Enter the condition after WHERE. Use comparisons, IN, LIKE, IS NULL, AND or OR. Column names are case-sensitive. Schedule parameters are unavailable. Leave blank to clear a single filter.',
     splitTip: 'Choose a column from the source primary key.',

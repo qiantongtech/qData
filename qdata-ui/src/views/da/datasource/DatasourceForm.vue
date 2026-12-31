@@ -303,7 +303,25 @@ watch(
 
 // 当前数据源类型的字段配置
 const currentFields = computed(() => {
-  return getDatasourceFields(props.datasourceType);
+  const type = props.datasourceType;
+  const fields = getDatasourceFields(type);
+  const oracle = type === "Oracle" || type === "Oracle11";
+  if (!oracle && type !== "DM8") return fields;
+
+  // Oracle 的 sid 用于连接实例，Oracle 和达梦的 dbname 对应模式。
+  return fields.map((field) => {
+    if (field.prop === "dbname") {
+      return {
+        ...field,
+        label: proxy.$t("da.datasource.schemaName"),
+        placeholder: proxy.$t("da.datasource.schemaNamePlaceholder"),
+      };
+    }
+    if (oracle && field.prop === "sid") {
+      return { ...field, label: "SID", placeholder: "ORCL" };
+    }
+    return field;
+  });
 });
 
 // 可见字段（根据 showWhen 条件过滤）
@@ -480,7 +498,7 @@ function getFieldRules(field) {
           return;
         }
         if (value === null || value === undefined || value === "") {
-          callback(new Error("模式不能为空"));
+          callback(new Error(`${field.label}不能为空`));
           return;
         }
         callback();

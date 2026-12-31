@@ -207,8 +207,7 @@ public class RealtimeSyncPlanner {
             draft.put("formState", form);
         } else {
             plan(form, task, request instanceof FormRequest ? null : request, state);
-            if (!(request instanceof FormRequest) && "mysql".equals(form.getSource().getConnectorId())
-                    && "mysql".equals(form.getSink().getConnectorId())) {
+            if (!(request instanceof FormRequest)) {
                 draft.put("formState", state);
             }
         }
@@ -259,7 +258,7 @@ public class RealtimeSyncPlanner {
         DbType input = bind(request.getSource(), from, true);
         DbType output = bind(request.getSink(), to, false);
         String[] origin = scope(source.getDatabase(), from);
-        String[] target = scope(sink.getTargetDatabase(), to);
+        String[] target = targetScope(sink, to);
         boolean all = "all".equals(source.getSyncScope());
         List<String> selected = source.getSelectedTables();
         if (!all) {
@@ -291,6 +290,11 @@ public class RealtimeSyncPlanner {
         }
         DppRealtimeSyncPlanRespVO plan = mapTables(keys, sink);
         plan.setId(request.getId());
+        plan.setCapabilities(RealtimeSyncConfig.capabilities(input, output));
+        plan.setSourceDatabase(origin[0]);
+        plan.setSourceSchema(origin[1]);
+        plan.setTargetDatabase(target[0]);
+        plan.setTargetSchema(target[1]);
         if (plan.getTables().isEmpty()) {
             if (task != null) {
                 throw new ServiceException("dpp.sync.noKeys", "来源表均无主键，无法按主键写入，请调整同步范围");
@@ -309,11 +313,13 @@ public class RealtimeSyncPlanner {
             throw new ServiceException("dpp.sync.loop", "目标表不能写回来源同步范围");
         }
         Map<String, DaSyncTableRespDTO> targets = metadata(request.getProjectId(), sink.getDatasourceId(), target, names);
+        boolean recreate = "recreate".equals(sink.getTableStructure());
         Map<String, String> overrides = new LinkedHashMap<>();
         Map<String, String> filters = new LinkedHashMap<>();
         for (Table table : plan.getTables()) {
-            DaSyncTableRespDTO existing = targets.get(table.getTargetTable());
-            if (existing == null && !"auto".equals(sink.getTableStructure())) {
+            // 重建仍需检查目标库连接，但新表按来源生成，不受旧表主键和字段限制。
+            DaSyncTableRespDTO existing = recreate ? null : targets.get(table.getTargetTable());
+            if (existing == null && "existing".equals(sink.getTableStructure())) {
                 throw new ServiceException("dpp.sync.target", "目标表不存在，请选择自动建表或检查目标表 {0}", table.getTargetTable());
             }
             if (existing != null && !existing.getPrimaryKeys().equals(table.getPrimaryKeys())) {
@@ -339,13 +345,11 @@ public class RealtimeSyncPlanner {
         if (task != null) {
             source.setTableOverrides(overrides);
             source.setTableFilters(filters.isEmpty() ? null : filters);
-            JSONObject node;
-            if (submitted != null && input == DbType.MYSQL && output == DbType.MYSQL) {
-                node = RealtimeSyncConfig.validateMysqlNode(submitted.getTaskDefinitionList(), state, request, plan);
-            } else {
-                node = JSONObject.of("componentType", "ALL_DB_SYNC", "taskType", "SEATUNNEL", "name", task.getName(),
-                        "taskParams", RealtimeSyncConfig.parameters(request, plan, input, origin, target));
-            }
+            JSONObject expected = RealtimeSyncConfig.parameters(request, plan, input, origin, target);
+            JSONObject node = submitted == null
+                    ? JSONObject.of("componentType", "ALL_DB_SYNC", "taskType", "SEATUNNEL", "name", task.getName(),
+                            "taskParams", expected)
+                    : RealtimeSyncConfig.validateNode(submitted.getTaskDefinitionList(), state, request, expected);
             JSONObject params = node.getJSONObject("taskParams");
             params.put("syncTableSummary", JSONObject.of("tableCount", plan.getTables().size(),
                     "excludedTableCount", plan.getExcludedTables().size()));
@@ -447,6 +451,13 @@ public class RealtimeSyncPlanner {
 
     private static long size(String value) {
         return value != null && value.matches("[0-9]{1,12}") ? Long.parseLong(value) : -1;
+    }
+
+    static String[] targetScope(Sink sink, DaDatasourceRespDTO datasource) {
+        // 整库输出表单分开保存库名和模式，旧任务仍可使用“库名.模式名”。
+        String database = StringUtils.defaultString(sink.getTargetDatabase());
+        String schema = sink.getTargetSchema();
+        return scope(StringUtils.isEmpty(schema) ? database : database + "." + schema, datasource);
     }
 
     static String[] scope(String value, DaDatasourceRespDTO datasource) {

@@ -146,13 +146,18 @@
       :rules="rules.tableStructure"
       :tip="tableStructureTip"
     >
+      <template v-if="config.tableStructure === 'recreate'" #tip>
+        <div class="text-danger">{{ tableStructureTip }}</div>
+      </template>
       <el-radio-group v-bind="bind('tableStructure')">
         <el-radio
-          v-for="item in tableOptions"
+          v-for="item in TABLE_STRUCTURE_OPTIONS"
           :key="item.value"
           :value="item.value"
+          :disabled="item.value === 'recreate' && !initialRead"
+          :title="item.value === 'recreate' && !initialRead ? t('dpp.realtimeWrite.initialOnly') : undefined"
         >
-          {{ item.label }}
+          {{ item.value === "recreate" ? t("dpp.realtimeWrite.recreate") : item.label }}
         </el-radio>
       </el-radio-group>
     </qt-form-item>
@@ -161,14 +166,20 @@
       prop="writeMode"
       :rules="rules.writeMode"
       :tip="writeModeTip"
+      wrap-tip
     >
+      <template v-if="config.writeMode === 'overwrite'" #tip>
+        <div class="text-danger">{{ writeModeTip }}</div>
+      </template>
       <el-radio-group v-bind="bind('writeMode')">
         <el-radio
-          v-for="item in writeOptions"
+          v-for="item in OFFLINE_WRITE_MODE_OPTIONS"
           :key="item.value"
           :value="item.value"
+          :disabled="item.value === 'overwrite' && !initialRead"
+          :title="item.value === 'overwrite' && !initialRead ? t('dpp.realtimeWrite.initialOnly') : undefined"
         >
-          {{ item.label }}
+          {{ $t('dpp.realtimeWrite.' + item.value) }}
         </el-radio>
       </el-radio-group>
     </qt-form-item>
@@ -239,11 +250,11 @@
 <script setup name="OfflineOutputForm">
 /**
  * @file offlineOutputForm.vue
- * @description 离线整库关系型数据库输出配置。
+ * @description 整库实时关系型数据库输出配置。
  */
 
-import { isMysqlSync } from "../connectors/mysql/realtime.js";
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { useOfflineOutputState } from "../useEditor.js";
 import DatasourceSelect from "../../components/datasourceSelect.vue";
 import JdbcTargetTableList from "./jdbcTargetTableList.vue";
@@ -266,13 +277,8 @@ const props = defineProps({
   readonly: { type: Boolean, default: false },
 });
 
-const mysqlSync = computed(() => isMysqlSync(props.sourceConnectorId, props.connectorId));
-const tableOptions = computed(() => mysqlSync.value
-  ? TABLE_STRUCTURE_OPTIONS.filter(item => item.value !== "recreate")
-  : TABLE_STRUCTURE_OPTIONS);
-const writeOptions = computed(() => mysqlSync.value
-  ? OFFLINE_WRITE_MODE_OPTIONS.filter(item => item.value === "upsert")
-  : OFFLINE_WRITE_MODE_OPTIONS);
+const { t } = useI18n();
+const initialRead = computed(() => props.sourceForm.readMode === "initial");
 
 const emit = defineEmits(["update:modelValue"]);
 

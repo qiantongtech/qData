@@ -158,8 +158,8 @@
         />
       </qt-form-item>
       <!-- 首次全量+增量: 快照阶段读取参数, 不单独配置分片字段 -->
+      <div class="h2-titles row-full">读取性能</div>
       <template v-if="showSnapshotReadConfig">
-        <div class="h2-titles row-full">读取性能</div>
         <qt-form-item
           label="快照并行读取"
           tip="开启后按分片并行读取各表, 提升首次全量读取效率; 关闭后按单片读取。"
@@ -201,38 +201,38 @@
             <span class="unit-input__unit">行/批</span>
           </div>
         </qt-form-item>
-        <qt-form-item
-          label="增量读取并行度"
-          prop="incrementalParallelism"
-          :rules="rules.incrementalParallelism"
-          tip="增量阶段读取变更数据的并行度, 建议与来源库可承载的连接数匹配。"
-        >
-          <div class="unit-input">
-            <el-input-number
-              v-bind="bind('incrementalParallelism')"
-              :min="1"
-              controls-position="right"
-              class="unit-input__control"
-            />
-            <span class="unit-input__unit">个</span>
-          </div>
-        </qt-form-item>
-        <qt-form-item
-          label="读取限速"
-          tip="限制每秒读取的行数, 留空表示不限速。"
-        >
-          <div class="unit-input">
-            <el-input-number
-              v-bind="bind('readRate')"
-              :min="0"
-              controls-position="right"
-              placeholder="不限速"
-              class="unit-input__control"
-            />
-            <span class="unit-input__unit">行/秒</span>
-          </div>
-        </qt-form-item>
       </template>
+      <qt-form-item
+        label="增量读取并行度"
+        prop="incrementalParallelism"
+        :rules="rules.incrementalParallelism"
+        tip="增量阶段读取变更数据的并行度, 建议与来源库可承载的连接数匹配。"
+      >
+        <div class="unit-input">
+          <el-input-number
+            v-bind="bind('incrementalParallelism')"
+            :min="1"
+            controls-position="right"
+            class="unit-input__control"
+          />
+          <span class="unit-input__unit">个</span>
+        </div>
+      </qt-form-item>
+      <qt-form-item
+        label="读取限速"
+        tip="限制每秒读取的行数, 留空表示不限速。"
+      >
+        <div class="unit-input">
+          <el-input-number
+            v-bind="bind('readRate')"
+            :min="0"
+            controls-position="right"
+            placeholder="不限速"
+            class="unit-input__control"
+          />
+          <span class="unit-input__unit">行/秒</span>
+        </div>
+      </qt-form-item>
     </template>
     <qt-form-item
       v-if="!showRealtimeReadConfig"
@@ -295,7 +295,7 @@
     <div class="row-full">
       <QtGuideTipPanel
         type="hint"
-        :title="mysqlSync ? $t('dpp.mysqlSync.keyTip') : '默认自动识别主键或唯一索引作为分片字段，未识别到可用字段时，该表将按单片读取，可按表切换为手动指定。'"
+        :title="showRealtimeReadConfig ? $t('dpp.mysqlSync.keyTip') : '默认自动识别主键或唯一索引作为分片字段，未识别到可用字段时，该表将按单片读取，可按表切换为手动指定。'"
         allow-wrap
       />
     </div>
@@ -307,8 +307,8 @@
       :selected-tables="config.selectedTables"
       :table-overrides="config.tableOverrides"
       :table-filters="config.tableFilters || {}"
-      :mysql-sync="mysqlSync"
-      :show-split-field="!mysqlSync || showSnapshotReadConfig"
+      :realtime="showRealtimeReadConfig"
+      :show-split-field="!showRealtimeReadConfig || showSnapshotReadConfig"
       @pick="openTablePicker"
       @remove="handleRemoveTable"
       @detail="openTableDetail"
@@ -332,7 +332,7 @@
       </template>
     </offline-table-list>
 
-    <template v-if="mysqlSync">
+    <template v-if="showRealtimeReadConfig">
       <div class="h2-titles row-full">{{ $t('dpp.mysqlSync.capture') }}</div>
       <qt-form-item :label="$t('dpp.mysqlSync.events')" class="row-full" required>
         <el-checkbox-group v-bind="bind('captureEvents')">
@@ -345,6 +345,8 @@
           </el-checkbox>
         </el-checkbox-group>
       </qt-form-item>
+    </template>
+    <template v-if="ddlEvents.length">
       <div class="h2-titles row-full">{{ $t('dpp.mysqlSync.ddl') }}</div>
       <qt-form-item :label="$t('dpp.mysqlSync.syncDDL')" :tip="$t('dpp.mysqlSync.ddlTip')">
         <el-radio-group v-bind="bind('syncDDL')">
@@ -354,20 +356,20 @@
       </qt-form-item>
       <qt-form-item v-if="config.syncDDL" :label="$t('dpp.mysqlSync.scope')" required>
         <el-checkbox-group v-bind="bind('ddlEvents')">
-          <el-checkbox v-for="item in DDL_EVENTS" :key="item.value" :value="item.value">
+          <el-checkbox v-for="item in ddlEvents" :key="item.value" :value="item.value">
             {{ $t('dpp.mysqlSync.' + item.label) }}
           </el-checkbox>
         </el-checkbox-group>
       </qt-form-item>
-      <div class="row-full">
-        <advanced-config-table
-          ref="advancedTableRef"
-          collapsible
-          :readonly="readonly"
-          v-bind="bind('advancedConfig')"
-        />
-      </div>
     </template>
+    <div v-if="showRealtimeReadConfig" class="row-full">
+      <advanced-config-table
+        ref="advancedTableRef"
+        collapsible
+        :readonly="readonly"
+        v-bind="bind('advancedConfig')"
+      />
+    </div>
 
     <RealtimeTablePicker
       v-model="pickerVisible"
@@ -401,7 +403,7 @@
       <el-form label-width="100px" @submit.prevent>
         <qt-form-item
           label="分片字段"
-          :tip="mysqlSync ? $t('dpp.mysqlSync.keyTip') : '默认自动识别主键或唯一索引，未识别到时按单片读取。'"
+          :tip="showRealtimeReadConfig ? $t('dpp.mysqlSync.keyTip') : '默认自动识别主键或唯一索引，未识别到时按单片读取。'"
           class="split-mode-item"
         >
           <el-radio-group v-model="splitMode">
@@ -412,7 +414,7 @@
         <qt-form-item
           v-if="splitMode === 'manual'"
           label="选择字段"
-          :tip="mysqlSync ? $t('dpp.mysqlSync.splitTip') : '可选择数值、字符串或 DATE 类型字段，无需为主键；不支持的字段已置灰。'"
+          :tip="showRealtimeReadConfig ? $t('dpp.mysqlSync.splitTip') : '可选择数值、字符串或 DATE 类型字段，无需为主键；不支持的字段已置灰。'"
           class="split-mode-item"
         >
           <el-select
@@ -430,7 +432,7 @@
               :label="`${item.name}（${item.type || '未知类型'}）`"
               :value="item.name"
               :disabled="!item.supported"
-              :title="mysqlSync && !item.supported ? $t('dpp.mysqlSync.splitTip') : item.unsupportedReason"
+              :title="showRealtimeReadConfig && !item.supported ? $t('dpp.mysqlSync.splitTip') : item.unsupportedReason"
             />
             <template
               v-if="
@@ -481,7 +483,6 @@ import TableDetailDialog from "./tableDetailDialog.vue";
 import DatasourceSelect from "../../components/datasourceSelect.vue";
 import AdvancedConfigTable from "../../components/advancedConfigTable.vue";
 import { CAPTURE_EVENT_OPTIONS } from "../../realtimeIntegration/model.js";
-import { DDL_EVENTS } from "../connectors/mysql/realtime.js";
 import { SYNC_SCOPE_OPTIONS } from "../model.js";
 
 const props = defineProps({
@@ -498,7 +499,7 @@ const emit = defineEmits(["update:modelValue", "update:sourceTables"]);
 const {
   config,
   advancedTableRef,
-  mysqlSync,
+  ddlEvents,
   dataCategoryLabel,
   dataTypeTagColor,
   dataCategoryIcon,

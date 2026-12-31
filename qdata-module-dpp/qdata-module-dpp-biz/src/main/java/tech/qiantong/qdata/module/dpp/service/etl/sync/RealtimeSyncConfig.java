@@ -52,6 +52,8 @@ public final class RealtimeSyncConfig {
     private static final Set<DbType> DDL_SINKS = EnumSet.of(DbType.MYSQL, DbType.POSTGRE_SQL, DbType.ORACLE,
             DbType.ORACLE_12C, DbType.SQL_SERVER, DbType.DM8);
 
+    private static final Map<String, String> SCHEMA_SAVE_MODES = new LinkedHashMap<>();
+    private static final List<String> WRITE_MODES = Arrays.asList("append", "upsert", "overwrite");
     private static final List<String> EVENTS = Arrays.asList("INSERT", "UPDATE", "DELETE");
 
     // 当前支持的关系型 CDC 连接器共用这三项默认值，同时作为来源扩展参数白名单。
@@ -59,6 +61,8 @@ public final class RealtimeSyncConfig {
 
     static {
         SOURCES.put(DbType.MYSQL, "MySQL-CDC");
+        // OceanBase MySQL 租户通过启用 Binlog 服务的 ODP 地址提供 MySQL 复制协议。
+        SOURCES.put(DbType.OCEAN_BASE, "MySQL-CDC");
         SOURCES.put(DbType.POSTGRE_SQL, "Postgres-CDC");
         SOURCES.put(DbType.ORACLE, "Oracle-CDC");
         SOURCES.put(DbType.ORACLE_12C, "Oracle-CDC");
@@ -66,6 +70,10 @@ public final class RealtimeSyncConfig {
         SOURCES.put(DbType.OPEN_GAUSS, "Opengauss-CDC");
         SOURCES.put(DbType.TIDB, "TiDB-CDC");
         SOURCES.put(DbType.DB2, "DB2-CDC");
+
+        SCHEMA_SAVE_MODES.put("existing", "ERROR_WHEN_SCHEMA_NOT_EXIST");
+        SCHEMA_SAVE_MODES.put("auto", "CREATE_SCHEMA_WHEN_NOT_EXIST");
+        SCHEMA_SAVE_MODES.put("recreate", "RECREATE_SCHEMA");
 
         CONNECTION_DEFAULTS.put("connect.timeout.ms", "30000");
         CONNECTION_DEFAULTS.put("connect.max-retries", "3");
@@ -91,14 +99,19 @@ public final class RealtimeSyncConfig {
     static JSONObject capabilities(DbType source, DbType sink) {
         JSONObject result = JSONObject.of("source", SOURCES.get(source), "sink", sink.getDb(),
                 "startPoints", startPoints(source), "ddlEvents", ddlEvents(source, sink));
-        result.put("tableModes", Arrays.asList("existing", "auto"));
+        result.put("tableModes", new ArrayList<>(SCHEMA_SAVE_MODES.keySet()));
         result.put("writeMode", "upsert");
+        result.put("writeModes", WRITE_MODES);
         result.put("caseModes", Arrays.asList("KEEP", "UPPER", "LOWER"));
         result.put("singleTableRetry", false);
-        result.put("requiresServerId", source == DbType.MYSQL);
+        result.put("requiresServerId", requiresServerId(source));
         result.put("multiTableRead", source != DbType.TIDB);
         result.put("requiresPdAddresses", source == DbType.TIDB);
         return result;
+    }
+
+    private static boolean requiresServerId(DbType source) {
+        return source == DbType.MYSQL || source == DbType.OCEAN_BASE;
     }
 
     private static List<String> startPoints(DbType source) {
@@ -126,7 +139,7 @@ public final class RealtimeSyncConfig {
         if (from == DbType.TIDB) {
             throw new ServiceException("dpp.sync.tidb", "TiDB-CDC 不支持整库多表读取，请使用单表实时同步");
         }
-        if (from == DbType.MYSQL) {
+        if (requiresServerId(from)) {
             String value = StringUtils.trimToEmpty(src.getServerId());
             if (!value.matches("[0-9]{1,10}(-[0-9]{1,10})?")) {
                 throw new ServiceException("dpp.sync.serverId", "采集标识应为 1 至 4294967295 的数字或连续区间，数量不能少于来源并行度");
@@ -153,6 +166,9 @@ public final class RealtimeSyncConfig {
                 || (initial && !events.contains("INSERT"))) {
             throw new ServiceException("dpp.sync.events", "至少监听一类变更，首次全量须包含新增");
         }
+        if ("append".equals(dst.getWriteMode()) && !Collections.singletonList("INSERT").equals(events)) {
+            throw new ServiceException("dpp.sync.appendEvents", "追加写入时，请在输入配置的变更事件中仅勾选新增。");
+        }
         if (src.isSyncDDL() && (!events.containsAll(EVENTS) || src.getDdlEvents() == null
                 || src.getDdlEvents().isEmpty() || !ddlEvents(from, to).containsAll(src.getDdlEvents()))) {
             throw new ServiceException("dpp.sync.ddl", "结构同步须监听全部行变更，且仅可选择源端和目标端都支持的 DDL");
@@ -164,8 +180,11 @@ public final class RealtimeSyncConfig {
         if (dst.getBatchInterval() == null) {
             dst.setBatchInterval(0);
         }
-        if (!"upsert".equals(dst.getWriteMode()) || !StringUtils.equalsAny(dst.getTableStructure(), "auto", "existing")) {
-            throw new ServiceException("dpp.sync.write", "实时同步仅支持按主键 Upsert 写入");
+        if (!WRITE_MODES.contains(dst.getWriteMode()) || !SCHEMA_SAVE_MODES.containsKey(dst.getTableStructure())) {
+            throw new ServiceException("dpp.sync.write", "请选择有效的目标表结构和写入方式。");
+        }
+        if (!initial && ("recreate".equals(dst.getTableStructure()) || "overwrite".equals(dst.getWriteMode()))) {
+            throw new ServiceException("dpp.sync.initialOnly", "删除并重建目标表和覆盖写入仅支持首次全量+增量。");
         }
         if (run.getParallelism() < 1 || run.getSourceParallelism() < 1 || run.getSinkParallelism() < 1
                 || run.getCheckpointInterval() < 1 || run.getCheckpointTimeout() < 1
@@ -289,8 +308,8 @@ public final class RealtimeSyncConfig {
     }
 
     /** 按已核验的连接和实时元数据检查前端节点，不接受脚本、连接配置或附加插件。 */
-    static JSONObject validateMysqlNode(String definition, JSONObject state, DppRealtimeSyncSaveReqVO form,
-                                        DppRealtimeSyncPlanRespVO plan) {
+    static JSONObject validateNode(String definition, JSONObject state, DppRealtimeSyncSaveReqVO form,
+                                   JSONObject expected) {
         JSONArray nodes;
         try {
             nodes = JSON.parseArray(definition);
@@ -304,25 +323,24 @@ public final class RealtimeSyncConfig {
         require("ALL_DB_SYNC".equals(node.get("componentType")) && "SEATUNNEL".equals(node.get("taskType"))
                 && form.getName().equals(node.get("name")));
         JSONObject params = section(node, "taskParams");
-        require(params.size() == 7 && "STREAMING".equals(params.get("executionMode"))
-                && state.equals(params.get("businessConfig")) && Collections.emptyList().equals(params.get("localParams")));
         require("1".equals(state.get("processType")) && form.getName().equals(state.get("name"))
                 && form.getProjectId().toString().equals(String.valueOf(state.get("projectId")))
                 && form.getProjectCode().toString().equals(String.valueOf(state.get("projectCode"))));
-        Source source = form.getSource().getConfig();
-        Sink sink = form.getSink().getConfig();
-        RunConfig run = form.getRunConfig();
-        JSONObject reader = section(params, "source");
-        JSONObject writer = section(params, "sink");
-        require(reader.size() == 4 && "MySQL-CDC".equals(reader.get("connectorType"))
-                && source.getDatasourceId().toString().equals(String.valueOf(reader.get("datasourceId")))
-                && writer.size() == 3 && "Jdbc".equals(writer.get("connectorType"))
-                && sink.getDatasourceId().toString().equals(String.valueOf(writer.get("datasourceId"))));
+        JSONObject snapshot = expected.getJSONObject("businessConfig");
+        require(snapshot.get("sourceTables").equals(state.get("sourceTables"))
+                && snapshot.get("excludedTables").equals(state.get("excludedTables")));
         for (String side : Arrays.asList("source", "sink")) {
+            Endpoint<? extends Datasource> bound = "source".equals(side) ? form.getSource() : form.getSink();
             JSONObject endpoint = section(state, side);
             JSONObject config = section(endpoint, "config");
-            require("mysql".equals(endpoint.get("connectorId")) && "mysql".equalsIgnoreCase(config.getString("datasourceType"))
+            require(bound.getConnectorId().equals(endpoint.get("connectorId"))
+                    && bound.getConfig().getDatasourceType().equalsIgnoreCase(config.getString("datasourceType"))
                     && Collections.disjoint(config.keySet(), Arrays.asList("datasourceConfig", "password", "username", "url", "rawScript")));
+            // 平台长编码也可按字符串提交，按实际数据源核对后保留前端的表示形式。
+            Object id = section(params, side).get("datasourceId");
+            String datasourceId = bound.getConfig().getDatasourceId().toString();
+            require(datasourceId.equals(String.valueOf(id)) && datasourceId.equals(config.getString("datasourceId")));
+            expected.getJSONObject(side).put("datasourceId", id);
         }
         JSONObject settings = section(state, "runConfig");
         checkNodeSetting(node, settings, "failRetryTimes", "failRetryTimes", 0);
@@ -331,49 +349,9 @@ public final class RealtimeSyncConfig {
         checkNodeSetting(node, settings, "memoryMax", "maxMemory", -1);
         checkNodeSetting(node, settings, "delayTime", "delayExecTime", -1);
 
-        JSONObject env = section(params, "env");
-        checkOptions(env, "parallelism", run.getParallelism(), "job.name", form.getName(),
-                "checkpoint.interval", run.isCheckpointEnabled() ? run.getCheckpointInterval() * 1000L : null,
-                "checkpoint.timeout", run.isCheckpointEnabled() ? run.getCheckpointTimeout() * 1000L : null,
-                "job.retry.times", run.isAutoRestore() ? run.getMaxRestoreTimes() : 0,
-                "job.retry.interval.seconds", run.isAutoRestore() ? run.getRestoreDelay() : null,
-                "read_limit.rows_per_second", source.getReadRate() != null && source.getReadRate() > 0 ? source.getReadRate() : null);
-
-        JSONObject input = section(reader, "config");
-        validateTables(section(reader, "dataSourceOption"), input, source, state, plan);
-        boolean initial = "initial".equals(source.getReadMode());
-        String mode = initial ? "initial" : source.getStartPoint();
-        JSONObject options = new JSONObject(input);
-        options.remove("table-names-config");
-        for (Option row : source.getAdvancedConfig()) {
-            require(Integer.valueOf(row.getValue()).equals(options.remove(row.getName())));
-        }
-        checkOptions(options, "parallelism", run.getSourceParallelism(), "server-id", source.getServerId(),
-                "startup.mode", mode, "startup.timestamp", "timestamp".equals(mode) ? timestamp(source.getStartTime()) : null,
-                "incremental.parallelism", source.getIncrementalParallelism(),
-                "enable_concurrent_read", initial ? source.getEnableConcurrentRead() : null,
-                "snapshot.split.size", initial ? source.getSplitSize() : null,
-                "snapshot.fetch.size", initial ? source.getFetchSize() : null,
-                "schema-changes.enabled", source.isSyncDDL(), "schema-changes.include", source.isSyncDDL() ? source.getDdlEvents() : null);
-
-        String prefix = StringUtils.equalsAny(sink.getNamingRule(), "prefix", "both") ? sink.getPrefix() : "";
-        String suffix = StringUtils.equalsAny(sink.getNamingRule(), "suffix", "both") ? sink.getSuffix() : "";
-        JSONObject output = new JSONObject(section(writer, "config"));
-        for (Option row : sink.getAdvancedConfig() == null ? Collections.<Option>emptyList() : sink.getAdvancedConfig()) {
-            if (row != null && StringUtils.isNotBlank(row.getValue())) {
-                require(Integer.valueOf(row.getValue()).equals(output.remove(row.getName())));
-            }
-        }
-        checkOptions(output, "database", sink.getTargetDatabase(), "table", prefix + "${table_name}" + suffix,
-                "generate_sink_sql", true, "enable_upsert", true, "data_save_mode", "APPEND_DATA",
-                "schema_save_mode", "auto".equals(sink.getTableStructure()) ? "CREATE_SCHEMA_WHEN_NOT_EXIST" : "ERROR_WHEN_SCHEMA_NOT_EXIST",
-                "batch_size", sink.getBatchSize(), "batch_interval_ms", sink.getBatchInterval(), "max_retries", sink.getRetryTimes());
-        List<JSONObject> transforms = transforms(source, sink, true, source.getDatabase());
-        if (run.getSourceParallelism() != run.getSinkParallelism()) {
-            transforms.add(JSONObject.of("connectorType", "TableFilter", "config",
-                    JSONObject.of("table_pattern", ".*", "parallelism", run.getSinkParallelism())));
-        }
-        require(transforms.equals(params.get("transforms")));
+        // 保留向导的回显字段，节点中的业务快照必须与表单一致，执行参数必须与预检结果一致。
+        expected.put("businessConfig", state);
+        require(expected.equals(params));
         return node;
     }
 
@@ -382,48 +360,9 @@ public final class RealtimeSyncConfig {
         require(value instanceof Integer && (Integer) value >= min && value.equals(settings.get(field)));
     }
 
-    private static void validateTables(JSONObject selection, JSONObject input, Source source, JSONObject state,
-                                       DppRealtimeSyncPlanRespVO plan) {
-        require(selection.size() == 2 && Collections.singletonList(source.getDatabase()).equals(selection.get("databases"))
-                && plan.getExcludedTables().equals(state.get("excludedTables")));
-        int count = plan.getTables().size();
-        JSONArray names = array(selection, "tables", count);
-        JSONArray configs = array(input, "table-names-config", count);
-        JSONArray rows = array(state, "sourceTables", count);
-        for (int i = 0; i < count; i++) {
-            DppRealtimeSyncPlanRespVO.Table table = plan.getTables().get(i);
-            String name = table.getSourceTable();
-            require(name.equals(names.get(i)) && configs.get(i) instanceof JSONObject && rows.get(i) instanceof JSONObject);
-            checkOptions(configs.getJSONObject(i), "table", source.getDatabase() + "." + name,
-                    "primaryKeys", table.getPrimaryKeys(), "snapshotSplitColumn", source.getTableOverrides().get(name));
-            checkOptions(rows.getJSONObject(i), "tableName", name, "targetTable", table.getTargetTable(),
-                    "primaryKeys", table.getPrimaryKeys(), "createTable", table.isCreateTable());
-        }
-    }
-
-    private static JSONArray array(JSONObject parent, String key, int size) {
-        require(parent.get(key) instanceof JSONArray && parent.getJSONArray(key).size() == size);
-        return parent.getJSONArray(key);
-    }
-
     private static JSONObject section(JSONObject parent, String key) {
         require(parent.get(key) instanceof JSONObject);
         return parent.getJSONObject(key);
-    }
-
-    /** null 表示该模式不允许下发此项，同时拒绝所有未声明的引擎参数。 */
-    private static void checkOptions(JSONObject config, Object... pairs) {
-        int count = 0;
-        for (int i = 0; i < pairs.length; i += 2) {
-            Object expected = pairs[i + 1];
-            if (expected != null) {
-                Object actual = config.get(pairs[i]);
-                require(expected.equals(actual) || (expected instanceof Long && actual instanceof Integer
-                        && expected.equals(((Integer) actual).longValue())));
-                count++;
-            }
-        }
-        require(config.size() == count);
     }
 
     private static void require(boolean valid) {
@@ -436,13 +375,25 @@ public final class RealtimeSyncConfig {
         return new ServiceException("dpp.sync.node", "整库实时执行节点无效或与本次预检不一致，请刷新表清单并重新保存");
     }
 
+    // Fastjson 按数值范围解析整数，统一三处毫秒值的类型，避免为比较参数重新序列化整库表清单。
+    private static Number jsonMillis(long millis) {
+        if (millis <= Integer.MAX_VALUE) {
+            return (int) millis;
+        }
+        return millis;
+    }
+
     static JSONObject parameters(DppRealtimeSyncSaveReqVO form, DppRealtimeSyncPlanRespVO plan,
                                  DbType from, String[] origin, String[] target) {
         Source source = form.getSource().getConfig();
         Sink sink = form.getSink().getConfig();
         RunConfig run = form.getRunConfig();
-        JSONObject env = JSONObject.of("parallelism", run.getParallelism(), "checkpoint.interval", run.getCheckpointInterval() * 1000L,
-                "checkpoint.timeout", run.getCheckpointTimeout() * 1000L, "job.retry.times", run.isAutoRestore() ? run.getMaxRestoreTimes() : 0);
+        JSONObject env = JSONObject.of("parallelism", run.getParallelism(), "job.name", form.getName(),
+                "job.retry.times", run.isAutoRestore() ? run.getMaxRestoreTimes() : 0);
+        if (run.isCheckpointEnabled()) {
+            env.put("checkpoint.interval", jsonMillis(run.getCheckpointInterval() * 1000L));
+            env.put("checkpoint.timeout", jsonMillis(run.getCheckpointTimeout() * 1000L));
+        }
         if (run.isAutoRestore()) {
             env.put("job.retry.interval.seconds", run.getRestoreDelay());
         }
@@ -454,8 +405,12 @@ public final class RealtimeSyncConfig {
         JSONObject input = JSONObject.of("parallelism", run.getSourceParallelism(),
                 "incremental.parallelism", source.getIncrementalParallelism(),
                 "startup.mode", initial ? "initial" : source.getStartPoint());
-        if (from == DbType.MYSQL) {
+        if (requiresServerId(from)) {
             input.put("server-id", source.getServerId());
+        }
+        if (from == DbType.OCEAN_BASE) {
+            // 仅让采集会话的 SHOW CREATE TABLE 隐去 MySQL DDL 解析器无法识别的存储选项。
+            input.put("debezium", JSONObject.of("database.sessionVariables", "_show_ddl_in_compat_mode=ON"));
         } else if (from == DbType.ORACLE || from == DbType.ORACLE_12C) {
             input.put("schema-names", Collections.singletonList(origin[1]));
         } else if (from == DbType.POSTGRE_SQL) {
@@ -466,7 +421,7 @@ public final class RealtimeSyncConfig {
             input.put("snapshot.split.size", source.getSplitSize());
             input.put("snapshot.fetch.size", source.getFetchSize());
         } else if ("timestamp".equals(source.getStartPoint())) {
-            input.put("startup.timestamp", timestamp(source.getStartTime()));
+            input.put("startup.timestamp", jsonMillis(timestamp(source.getStartTime())));
         }
         if (DDL_SOURCES.contains(from)) {
             input.put("schema-changes.enabled", source.isSyncDDL());
@@ -498,19 +453,32 @@ public final class RealtimeSyncConfig {
                 "dataSourceOption", selection, "config", input);
 
         // JdbcSinkFactory 在未指定 primary_keys 时使用当前 CatalogTable 的所有主键列。
-        JSONObject output = JSONObject.of("parallelism", run.getSinkParallelism(), "generate_sink_sql", true,
-                "enable_upsert", true, "database", target[0], "data_save_mode", "APPEND_DATA");
-        if (target[1] != null) {
-            output.put("table", target[1] + ".${table_name}");
+        JSONObject output = JSONObject.of("generate_sink_sql", true,
+                "enable_upsert", !"append".equals(sink.getWriteMode()), "database", target[0],
+                "data_save_mode", "overwrite".equals(sink.getWriteMode()) ? "DROP_DATA" : "APPEND_DATA");
+        // 先转换来源表名大小写，前后缀只拼入 JDBC 表名模板。
+        String prefix = StringUtils.equalsAny(sink.getNamingRule(), "prefix", "both") ? sink.getPrefix() : "";
+        String suffix = StringUtils.equalsAny(sink.getNamingRule(), "suffix", "both") ? sink.getSuffix() : "";
+        output.put("table", (target[1] == null ? "" : target[1] + ".") + prefix + "${table_name}" + suffix);
+        output.put("schema_save_mode", SCHEMA_SAVE_MODES.get(sink.getTableStructure()));
+        // OceanBase 4.2 不支持 MySQL 8 默认的 utf8mb4_0900_ai_ci，建表时覆盖上游排序规则。
+        if (DbType.OCEAN_BASE.getDb().equals(sink.getDatasourceType()) && !"existing".equals(sink.getTableStructure())) {
+            output.put("table_options", JSONObject.of("charset", "utf8mb4", "collate", "utf8mb4_general_ci"));
         }
-        output.put("schema_save_mode", "auto".equals(sink.getTableStructure()) ? "CREATE_SCHEMA_WHEN_NOT_EXIST" : "ERROR_WHEN_SCHEMA_NOT_EXIST");
         output.put("batch_size", sink.getBatchSize());
         output.put("batch_interval_ms", sink.getBatchInterval());
         output.put("max_retries", sink.getRetryTimes());
         addOptions(output, sink);
         JSONObject writer = JSONObject.of("connectorType", "Jdbc", "datasourceId", sink.getDatasourceId(), "config", output);
+        List<JSONObject> steps = transforms(source, sink, origin[1] == null ? origin[0] : origin[0] + "." + origin[1]);
+        // Zeta 的 Sink 继承上游并行度，读写并行度不同时由最后一个透传转换调整。
+        if (run.getSourceParallelism() != run.getSinkParallelism()) {
+            steps.add(JSONObject.of("connectorType", "TableFilter", "config",
+                    JSONObject.of("table_pattern", ".*", "parallelism", run.getSinkParallelism())));
+        }
         JSONObject params = JSONObject.of("executionMode", "STREAMING", "env", env, "source", reader, "sink", writer,
-                "transforms", transforms(source, sink, false, origin[1] == null ? origin[0] : origin[0] + "." + origin[1]));
+                "transforms", steps);
+        params.put("localParams", Collections.emptyList());
         JSONObject snapshot = JSONObject.from(form);
         snapshot.put("sourceTables", sourceTables);
         snapshot.put("excludedTables", plan.getExcludedTables());
@@ -518,7 +486,7 @@ public final class RealtimeSyncConfig {
         return params;
     }
 
-    private static List<JSONObject> transforms(Source source, Sink sink, boolean jdbcTableTemplate, String sourcePath) {
+    private static List<JSONObject> transforms(Source source, Sink sink, String sourcePath) {
         List<JSONObject> steps = new ArrayList<>();
         if (!source.getCaptureEvents().containsAll(EVENTS)) {
             List<String> kinds = new ArrayList<>(source.getCaptureEvents());
@@ -536,18 +504,8 @@ public final class RealtimeSyncConfig {
             steps.add(JSONObject.of("connectorType", "Sql", "config", JSONObject.of(
                     "query", "SELECT * FROM DUAL", "table_match_regex", "(?!)", "table_transform", rules)));
         }
-        JSONObject rename = new JSONObject();
         if (!"KEEP".equals(sink.getCaseMode())) {
-            rename.put("convert_case", sink.getCaseMode());
-        }
-        if (!jdbcTableTemplate && StringUtils.equalsAny(sink.getNamingRule(), "prefix", "both")) {
-            rename.put("prefix", sink.getPrefix());
-        }
-        if (!jdbcTableTemplate && StringUtils.equalsAny(sink.getNamingRule(), "suffix", "both")) {
-            rename.put("suffix", sink.getSuffix());
-        }
-        if (!rename.isEmpty()) {
-            steps.add(JSONObject.of("connectorType", "TableRename", "config", rename));
+            steps.add(JSONObject.of("connectorType", "TableRename", "config", JSONObject.of("convert_case", sink.getCaseMode())));
         }
         return steps;
     }

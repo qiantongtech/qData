@@ -168,16 +168,14 @@ public abstract class AbstractDbQueryFactory implements DbQuery {
             return OdpsDialect.listDbColumns(dbQueryProperty);
         }
         String sql = dbDialect.getDbColumns(dbQueryProperty);
-        System.out.println(sql);
         if (dbDialect instanceof OracleDialect) {
-            List<DbColumn> longColumns = jdbcTemplate.query(sql, dbDialect.columnLongMapper());
-            List<DbColumn> queryColumns = jdbcTemplate.query(sql, dbDialect.columnMapper());
-            for (int i = 0; i < longColumns.size(); i++) {
-                DbColumn longColumn = longColumns.get(i);
-                DbColumn otherColumn = queryColumns.get(i);
-                otherColumn.setDataDefault(longColumn.getDataDefault());
-            }
-            return queryColumns;
+            return jdbcTemplate.query(sql, (rs, rowNum) -> {
+                DbColumn column = dbDialect.columnMapper().mapRow(rs, rowNum);
+                column.setTableName(rs.getString("TABLENAME"));
+                // DATA_DEFAULT 是 LONG 类型，放在结果集末尾并在当前行读取。
+                column.setDataDefault(rs.getString("DATADEFAULT"));
+                return column;
+            });
         }
         List<DbColumn> query = jdbcTemplate.query(sql, dbDialect.columnMapper());
         if (CollectionUtils.isEmpty(query)) {

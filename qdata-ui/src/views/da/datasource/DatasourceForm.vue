@@ -480,7 +480,7 @@ function getFieldRules(field) {
           return;
         }
         if (value === null || value === undefined || value === "") {
-          callback(new Error("模式不能为空"));
+          callback(new Error(field.label + "不能为空"));
           return;
         }
         callback();

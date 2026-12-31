@@ -4149,8 +4149,19 @@ const handleStop = async () => {
 const handletaskConfig = (obj) => {
   const previousName = String(nodeData.value?.name || "").trim();
   nodeData.value = {
+    ...nodeData.value,
     ...obj,
   };
+  form.value = {
+    ...form.value,
+    executionType: nodeData.value.executionType,
+    taskConfig: {
+      ...(form.value?.taskConfig || {}),
+      ...nodeData.value,
+    },
+  };
+  saveActiveTaskTabState();
+  refreshTaskPanels(form.value);
   // 配置内改名后同步页签标题、面包屑与表单名称，保持与重命名一致的无感体验
   const nextName = String(obj?.name || "").trim();
   if (!nextName || nextName === previousName) return;
@@ -4274,7 +4285,6 @@ const dataJson = () => {
   // 配置
   nodeData.value.componentType = taskParams.componentType;
   nodeData.value.taskType = taskParams.taskType;
-  nodeData.value.executionType = "PARALLEL";
   // 准备需要返回的数据
   const taskRelationData = {
     name: "",

@@ -79,6 +79,7 @@ import metaPublicRouter from './meta/public/index.js';
 import metaDynamicRouter from './meta/dynamic/index.js';
 import attTag from './att/tag/index.js';
 import attSchedulerTemp from './att/schedulerTemp/index.js';
+import attResource from './att/resource/index.js';
 import attProject from './att/project/index.js';
 
 import mdmModelRouter from './mdm/model/index.js';
@@ -110,7 +111,7 @@ import mdmModelRouter from './mdm/model/index.js';
  */
 
 // public route
-export const constantRoutes = [...systemPublicRouter, ...examplePublicRouter, ...daPublicRouter, ...dsCatRouter, ...dsPublicRouter, ...dPdocument, ...dpPublicRouter, ...dpDataElemRouter, ...dpDataCodeTableRouter, ...daAssetRouter, ...daAssetMartRouter, ...termRouter, ...daQualityRouter, ...dppRouter, ...mcPublicRouter, ...metaPublicRouter, ...mcDynamicRouter, ...metaDynamicRouter, ...dmRouter, ...attTag, ...attProject, ...attSchedulerTemp, ...mdmModelRouter];
+export const constantRoutes = [...systemPublicRouter, ...examplePublicRouter, ...daPublicRouter, ...dsCatRouter, ...dsPublicRouter, ...dPdocument, ...dpPublicRouter, ...dpDataElemRouter, ...dpDataCodeTableRouter, ...daAssetRouter, ...daAssetMartRouter, ...termRouter, ...daQualityRouter, ...dppRouter, ...mcPublicRouter, ...metaPublicRouter, ...mcDynamicRouter, ...metaDynamicRouter, ...dmRouter, ...attTag, ...attProject, ...attResource, ...attSchedulerTemp, ...mdmModelRouter];
 
 // Dynamic routing, dynamic loading based on user permissions
 export const dynamicRoutes = [...systemDynamicRouter, ...exampleDynamicRouter, ...daDynamicRouter, ...dsDynamicRouter,];

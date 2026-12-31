@@ -473,8 +473,8 @@ const tableStore = reactive({
 function listWrapper(params) {
   const p = { ...params };
   if (p.createTime && p.createTime.length === 2) {
-    p.beginTime = p.createTime[0];
-    p.endTime = p.createTime[1];
+    p.startTime = p.createTime[0];
+    p.endTime = p.createTime[1] + " 23:59:59";
   }
   delete p.createTime;
 

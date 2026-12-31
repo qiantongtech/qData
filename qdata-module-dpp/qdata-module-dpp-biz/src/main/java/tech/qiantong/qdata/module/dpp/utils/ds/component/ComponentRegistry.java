@@ -48,6 +48,8 @@ public class ComponentRegistry {
     public ComponentRegistry() {
 
         this.componentItemMap.put(TaskComponentTypeEnum.SPARK_SQL_DEV.getCode(), new SparkSQLComponent());
+        this.componentItemMap.put(TaskComponentTypeEnum.SPARK_JAR_DEV.getCode(), new SparkJarComponent());
+        this.componentItemMap.put(TaskComponentTypeEnum.FLINK_JAR_DEV.getCode(), new FlinkJarComponent());
         this.componentItemMap.put(TaskComponentTypeEnum.FLINK_DEV.getCode(), new FlinkComponent());
 
         this.componentItemMap.put(TaskComponentTypeEnum.HTTP.getCode(), new HttpComponent());

@@ -47,8 +47,12 @@ export default {
 
 export async function writeClipboardText(text, target) {
   if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return;
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      // Try legacy copying if the Clipboard API rejects the request.
+    }
   }
 
   if (!copyTextToClipboard(String(text), { target })) {

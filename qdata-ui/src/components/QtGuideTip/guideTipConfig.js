@@ -111,6 +111,7 @@ export const guideTipHelpDocs = Object.freeze({
 });
 
 export const guideTipConfig = {
+    'att/resource.list': { type: 'remind', version: '1.0' },
     // Home page
     'index': {
         title: '<span class="tip-highlight">重要提醒：</span>本系统为演示站点，<u>每日凌晨 02:30 清除所有用户数据</u>，以保障系统整洁与稳定运行。如需体验完整功能，建议申请试用专属测试环境。',

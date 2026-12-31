@@ -67,6 +67,7 @@
                   type="primary"
                   @click="handleCancelFinalVersion(row)"
                 >
+                  <qt-svg-icon icon-class="meta-cancel" class="handle-svg-icon" />
                   {{ td("meta.unreleased.structured.table.detail.cancelFinal") }}
                 </el-button>
                 <el-button

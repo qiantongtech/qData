@@ -26,13 +26,14 @@
 const QDATA_COMMUNITY_URL = 'https://docs.qdata.tech';
 
 export default {
+  attResource: {"title": "Resource management", "content": "Manage scripts, dependencies, configuration and other files for data development. After creating a resource, you can copy its current version's storage path from the list."},
   index: {
     title: 'Important Notice: This system is a demo site. <u>All user data is cleared daily at 02:30 AM</u> to ensure system integrity and stable operation.',
     content: `To experience the full features, please download the open-source code and deploy it yourself. For <u>open-source brand licensing</u> or <u>commercial edition consultation</u>, click to view details: 👉  <a href="${QDATA_COMMUNITY_URL}/en/business/policy.html" target="_blank">Learn about licensing</a>`,
     extensionLabel: 'News',
     extensionContent: '<span class="guide-tip-announcement-brand">qData Open Source</span> <span class="guide-tip-announcement-dict-tag">v2.0.0</span> is here! It rebuilds <span class="guide-tip-announcement-keyword">data synchronization and job scheduling</span>, improves warehouse modeling, metrics, and data quality, and adds <span class="guide-tip-announcement-keyword">master data management and a data marketplace</span>.',
     type: 'danger',
-    version: '2.0.1'
+    version: '2.0.2'
   },
   attAuditRule: {
     title: 'Audit Rules — A core means to ensure data quality, based on <u>standard data element</u> definitions (such as field types, value domains, etc.) to establish specific check logic for evaluating data quality performance.',

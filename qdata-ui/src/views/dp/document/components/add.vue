@@ -162,7 +162,7 @@
                           style="width: 100%"
                           v-model="form.releaseDate"
                           type="date"
-                          value-format="YYYY-MM-DD"
+                          value-format="YYYY-MM-DD HH:mm:ss"
                           :placeholder="td('dp.document.releaseDatePlaceholder')"
                         >
                         </el-date-picker>
@@ -177,7 +177,7 @@
                           style="width: 100%"
                           v-model="form.implementationDate"
                           type="date"
-                          value-format="YYYY-MM-DD"
+                          value-format="YYYY-MM-DD HH:mm:ss"
                           :placeholder="td('dp.document.implementationDatePlaceholder')"
                         >
                         </el-date-picker>
@@ -190,7 +190,7 @@
                           style="width: 100%"
                           v-model="form.abolitionDate"
                           type="date"
-                          value-format="YYYY-MM-DD"
+                          value-format="YYYY-MM-DD HH:mm:ss"
                           :placeholder="td('dp.document.abolitionDatePlaceholder')"
                         >
                         </el-date-picker>

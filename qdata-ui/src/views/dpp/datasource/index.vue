@@ -1145,8 +1145,7 @@ function handleDelete(row) {
 function handleStatusChange(row) {
   const text = row.validFlag === true ? "启用" : "禁用";
   const status = row.validFlag === true ? 1 : 0;
-  // 先临时记录，弹窗取消时还原
-  const tempVal = row.validFlag;
+  const previousValue = !row.validFlag;
   proxy.$modal
     .confirm("确认要" + text + ' "' + row.datasourceName + '" 数据连接吗？')
     .then(() => {
@@ -1155,24 +1154,8 @@ function handleStatusChange(row) {
         .then(() => {
           proxy.$modal.msgSuccess(text + "成功");
         })
-        .catch((error) => {
-          // 接口失败/取消弹窗，恢复开关
-          row.validFlag = tempVal;
-          if (error.code === 10001) {
-            ElMessageBox.alert(error.msg, "提示", {
-              cancelButtonText: "取消",
-              type: "warning",
-            }).finally(() => {
-              row.validFlag = tempVal;
-              statusLoading[row.id] = false;
-              handleQuery();
-            });
-          } else {
-            ElMessageBox.alert(error.msg, "提示", {
-              confirmButtonText: "确定",
-              type: "warning",
-            });
-          }
+        .catch(() => {
+          row.validFlag = previousValue;
         })
         .finally(() => {
           statusLoading[row.id] = false;
@@ -1180,7 +1163,7 @@ function handleStatusChange(row) {
         });
     })
     .catch(() => {
-      row.validFlag = !row.validFlag;
+      row.validFlag = previousValue;
     });
 }
 </script>

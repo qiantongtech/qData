@@ -216,6 +216,13 @@ const taskLeftBarStyle = computed(() => {
 });
 const taskNodeContainerStyle = computed(() => {
   const style = currentSceneStyle.value;
+  if (nodeData.value.instance) {
+    return {
+      backgroundColor: style.bgColor,
+      border: `1px solid ${style.barColor}80`,
+      overflow: "hidden",
+    };
+  }
   return style ? { backgroundColor: style.bgColor } : {};
 });
 

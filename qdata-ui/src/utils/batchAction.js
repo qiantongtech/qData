@@ -56,6 +56,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
  * @param {string} [options.dedupeTip] 去重说明，追加在确认文案中
  * @param {string} [options.warning] 操作影响说明，追加在确认文案末尾
  * @param {string} [options.entityName] 对象名称，默认“实例”
+ * @param {Function} [options.translate] 业务页批量操作文案翻译函数
  * @param {Object} [options.loading] ref<boolean>，执行期间置 true
  * @param {Function} [options.onDone] 有记录成功时回调（通常用于刷新列表）
  * @returns {Promise<{status: string, successCount: number, failCount: number}>}
@@ -71,6 +72,7 @@ export async function batchAction(options = {}) {
     dedupeTip = "",
     warning = "",
     entityName = "实例",
+    translate,
     loading,
     onDone,
   } = options;
@@ -95,22 +97,24 @@ export async function batchAction(options = {}) {
     duplicated = list.length - skipped - targets.length;
   }
 
+  const text = (key, fallback, params) =>
+    translate ? translate(key, { action, entity: entityName, ...params }) : fallback;
   if (!targets.length) {
-    ElMessage.warning(`所选${entityName}中没有可${action}的记录（${skipReason}）`);
+    ElMessage.warning(text("empty", `所选${entityName}中没有可${action}的记录（${skipReason}）`, { reason: skipReason }));
     return { status: "empty", successCount: 0, failCount: 0 };
   }
 
-  const lines = [`确认${action}所选的 ${targets.length} 个${entityName}吗？`];
-  if (skipped) lines.push(`${skipReason}的 ${skipped} 个将自动跳过。`);
+  const lines = [text("ask", `确认${action}所选的 ${targets.length} 个${entityName}吗？`, { count: targets.length })];
+  if (skipped) lines.push(text("skipped", `${skipReason}的 ${skipped} 个将自动跳过。`, { count: skipped, reason: skipReason }));
   if (duplicated) lines.push(`${dedupeTip || "重复的"} ${duplicated} 个已合并。`);
   if (warning) lines.push(warning);
   const confirmed = await ElMessageBox.confirm(
     h("p", { style: "white-space: pre-wrap; margin: 0;" }, lines.join("\n")),
-    `批量${action}`,
+    text("title", `批量${action}`),
     {
       type: "warning",
-      confirmButtonText: `确认${action}`,
-      cancelButtonText: "取消",
+      confirmButtonText: text("confirm", `确认${action}`),
+      cancelButtonText: text("cancel", "取消"),
       customClass: "qt-confirm-message-box",
     }
   ).then(
@@ -143,13 +147,13 @@ export async function batchAction(options = {}) {
   if (successCount && typeof onDone === "function") await onDone();
   const reason = failMessages.length ? `（${[...new Set(failMessages)].join("；")}）` : "";
   if (!failCount) {
-    ElMessage.success(`已${action} ${successCount} 个${entityName}`);
+    ElMessage.success(text("done", `已${action} ${successCount} 个${entityName}`, { count: successCount }));
     return { status: "success", successCount, failCount };
   }
   if (successCount) {
-    ElMessage.warning(`${action}成功 ${successCount} 个，失败 ${failCount} 个${reason}`);
+    ElMessage.warning(text("partial", `${action}成功 ${successCount} 个，失败 ${failCount} 个${reason}`, { count: successCount, failed: failCount, reason }));
     return { status: "partial", successCount, failCount };
   }
-  ElMessage.warning(`批量${action}失败，所选${entityName}均未${action}${reason}`);
+  ElMessage.warning(text("failed", `批量${action}失败，所选${entityName}均未${action}${reason}`, { reason }));
   return { status: "fail", successCount, failCount };
 }

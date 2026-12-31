@@ -28,23 +28,14 @@
       <QtTree
         :deptOptions="deptOptions"
         :leftWidth="leftWidth"
-        :placeholder="'请输入任务类目名称'"
+        :placeholder="label('categoryInput')"
+        :title="label('category')"
         ref="DeptTreeRef"
         @node-click="handleNodeClick"
         wrapHeightClass=".main-content"
       />
 
       <el-main class="main-content" ref="mainContentRef">
-        <StatsCardContainer
-          :cards="statsCards"
-          :selectedIndex="selectedStatsIndex"
-          :showPanel="false"
-          :statsTime="statsTime"
-          :loading="statsLoading"
-          @cardClick="handleStatsCardClick"
-          @refresh="loadStatistics"
-        />
-
         <qt-wrap :columns="tableStore.columns" :tableRef="tableRef">
           <template #search>
             <qt-search-bar
@@ -55,84 +46,129 @@
             />
           </template>
 
-          <template #actions-data>
+          <template v-if="canOperate" #actions-data>
             <el-button
               type="danger"
               plain
               icon="CircleClose"
               :loading="batchRunning"
-              :disabled="!canBatchStop || batchRunning"
-              @click="handleBatchStop"
+              :disabled="!canBatchStop || batchRunning || pendingRows.size > 0"
+              @click="handleBatch('STOP')"
             >
-              批量停止
+              {{ label('batchStop') }}
             </el-button>
             <el-button
               type="primary"
               plain
               icon="RefreshRight"
               :loading="batchRunning"
-              :disabled="!canBatchRerun || batchRunning"
-              @click="handleBatchRerun"
+              :disabled="!canBatchRerun || batchRunning || pendingRows.size > 0"
+              @click="handleBatch('REPEAT_RUNNING')"
             >
-              批量重跑
+              {{ label('batchRerun') }}
             </el-button>
           </template>
 
-          <qt-table v-bind="tableStore" ref="tableRef">
-            <template #commandType="{ row }">
+          <qt-table v-if="userStore.projectCode" :key="userStore.projectCode" v-bind="tableStore" ref="tableRef">
+            <template #rowIndex="{ $index }">{{ pageOffset + $index + 1 }}</template>
+            <template #execution="{ row }">
               <qt-dict-tag
-                v-if="row.dataType == '1' || row.dataType == '5'"
-                :options="toValue(dicts.dpp_etl_task_instance_command_type)"
-                :value="row.commandType"
+                v-if="row.commandType != null"
+                :options="dpp_etl_task_instance_command_type"
+                :value="String(row.commandType).trim()"
               />
               <span v-else>-</span>
             </template>
             <template #status="{ row }">
-              <StatusTag
-                :status="getStatusKey(row)"
-                class="clickable-status"
-                role="button"
-                tabindex="0"
-                title="点击查看日志"
-                @click.stop="openJobLog(row)"
-                @keydown.enter.stop="openJobLog(row)"
-                @keydown.space.prevent.stop="openJobLog(row)"
-              />
+              <el-button link :aria-label="label('openLog')" @click="openJobLog(row)">
+                <StatusTag v-if="isKnownStatus(row)" :status="getStatusKey(row)" size="small" />
+                <el-tag v-else size="small" type="info">
+                  {{ row.currentStatus === "waiting" ? t("dpp.jobDag.waiting") : row.currentStatusName || row.currentStatus || "-" }}
+                </el-tag>
+              </el-button>
             </template>
 
-            <template #action="{ row }">
+            <template #action="{ row, $index }">
               <el-button
                 link
                 type="primary"
                 icon="View"
-                @click="openJobLog(row)"
+                :aria-label="label('detail')"
+                :title="compact ? label('detail') : undefined"
+                @click="handleDetail(row, $index)"
               >
-                查看日志
+                <span v-if="!compact">{{ label("detail") }}</span>
               </el-button>
-              <el-button
-                icon="Download"
-                link
-                type="warning"
-                @click="downloadLog(row)"
-                @mousedown="(e) => e.preventDefault()"
-              >
-                下载日志
-              </el-button>
+              <template v-if="canOperate">
+                <el-button
+                  v-if="getStatusKey(row) === 'starting'"
+                  link
+                  type="primary"
+                  loading
+                  disabled
+                  :aria-label="t('dpp.jobDag.starting')"
+                >
+                  <span v-if="!compact">{{ t("dpp.jobDag.starting") }}</span>
+                </el-button>
+                <el-button
+                  v-else-if="getStatusKey(row) === 'running' && canStopRow(row)"
+                  link
+                  type="danger"
+                  icon="CircleClose"
+                  :aria-label="label('stop')"
+                  :title="compact ? label('stop') : undefined"
+                  :loading="pendingRows.has(row.id)"
+                  :disabled="batchRunning"
+                  @click="handleExecute(row, 'STOP')"
+                >
+                  <span v-if="!compact">{{ label("stop") }}</span>
+                </el-button>
+                <el-button
+                  v-else-if="canRetry(row)"
+                  link
+                  type="primary"
+                  icon="VideoPlay"
+                  :aria-label="label('rerun')"
+                  :title="compact ? label('rerun') : undefined"
+                  :loading="pendingRows.has(row.id)"
+                  :disabled="batchRunning"
+                  @click="handleExecute(row, 'REPEAT_RUNNING')"
+                >
+                  <span v-if="!compact">{{ label("rerun") }}</span>
+                </el-button>
+              </template>
+              <el-popover placement="bottom" trigger="click" :width="locale === 'zh-CN' ? 150 : 180">
+                <template #reference>
+                  <el-button link type="primary" icon="ArrowDown" :aria-label="label('more')">
+                    <span v-if="!compact">{{ label("more") }}</span>
+                  </el-button>
+                </template>
+                <div class="butgdlist task-action-list">
+                  <el-button link type="primary" icon="Document" @click="openJobLog(row)">
+                    {{ getStatusKey(row) === "running" ? t("dpp.jobDag.log") : label("openLog") }}
+                  </el-button>
+                  <el-button link type="warning" icon="Download" @click="downloadLog(row)" @mousedown.prevent>
+                    {{ t("dpp.jobDag.download") }}
+                  </el-button>
+                </div>
+              </el-popover>
             </template>
           </qt-table>
         </qt-wrap>
       </el-main>
     </el-container>
-    <TaskLogDialog ref="taskLogDialogRef" />
+    <TaskLogDialog :key="userStore.projectCode" ref="taskLogDialogRef" :title="logTitle" />
   </div>
 </template>
 
 <script setup name="Job">
-import {
-  getEtlTaskInstanceStatistics,
-  listDppEtlTreeList,
-  subNodeList,
-} from "@/api/dpp/instance/job";
+import { listDppEtlTaskInstance } from "@/api/dpp/instance/job";
+import { useI18n } from "vue-i18n";
+import { useRouter } from "vue-router";
+import { useElementSize } from "@vueuse/core";
+import { ElMessageBox } from "element-plus";
+import { execute, startDppEtlTask, stopDBSyncTask } from "@/api/dpp/task/index.js";
+import { useSyncListPolling } from "@/utils/dpp/useSyncListPolling";
 import useUserStore from "@/store/system/user";
 import { listAttTaskCat } from "@/api/att/cat/taskCat/taskCat";
 import {
@@ -140,244 +176,157 @@ import {
   reactive,
   ref,
   getCurrentInstance,
-  toValue,
+  nextTick,
   watch,
 } from "vue";
 import TaskLogDialog from "@/views/dpp/components/logs/taskLog.vue";
-import StatsCardContainer from "@/views/dpp/components/logs/statsCardContainer.vue";
 import StatusTag from "@/views/dpp/components/logs/statusTag.vue";
-import { syncRunStatus } from "@/utils/dpp/model.js";
-import { execute } from "@/api/dpp/task/index.js";
+import { canStartSyncInstance, syncRunStatus } from "@/utils/dpp/model.js";
+import { checkPermi } from "@/utils/permission";
 import { batchAction } from "@/utils/batchAction";
-import runningTaskIcon from "@/assets/modules/dpp/icons/etl/instance/running-task.svg";
-import todayErrorTaskIcon from "@/assets/modules/dpp/icons/etl/instance/today-error-task.svg";
-import todayExecutionIcon from "@/assets/modules/dpp/icons/etl/instance/today-execution.svg";
-import todaySuccessRateIcon from "@/assets/modules/dpp/icons/etl/instance/today-success-rate.svg";
+const { t, locale } = useI18n();
+const label = (key, params) => t("dpp.jobList." + key, params);
+const canOperate = computed(() => checkPermi(["dpp:jobInstance:list"]) && checkPermi(["dpp:job:once"]));
+const router = useRouter();
+const pageOffset = ref(0);
 const { proxy } = getCurrentInstance();
-const dicts = proxy.useDict(
-  "dpp_etl_task_instance",
-  "dpp_etl_node_instance",
-  "dpp_etl_task_instance_command_type"
+const { dpp_etl_task_instance_command_type, dpp_task_current_status } = proxy.useDict(
+  "dpp_etl_task_instance_command_type",
+  "dpp_task_current_status"
 );
 
 const userStore = useUserStore();
 const deptOptions = ref([]);
 const leftWidth = ref(280);
 const tableRef = ref(null);
+const mainContentRef = ref(null);
+const { width: contentWidth } = useElementSize(mainContentRef);
+// 窄屏固定操作列仅显示图标，给实例名称留出可点击区域。
+const compact = computed(() => contentWidth.value > 0 && contentWidth.value < 720);
 const taskLogDialogRef = ref(null);
-const statsTime = ref("");
-const statsLoading = ref(false);
-const selectedStatsIndex = ref(-1);
-
-const statsCards = ref([
-  {
-    name: "运行中任务",
-    value: 0,
-    unit: "次",
-    iconSrc: runningTaskIcon,
-    type: "running",
-    tip: "当前正在运行的作业实例数",
-  },
-  {
-    name: "今日异常",
-    value: 0,
-    unit: "次",
-    iconSrc: todayErrorTaskIcon,
-    type: "failed",
-    tip: "今日执行失败的作业实例数",
-  },
-  {
-    name: "今日执行",
-    value: 0,
-    unit: "次",
-    iconSrc: todayExecutionIcon,
-    type: "",
-    tip: "今日产生的作业实例数",
-  },
-  {
-    name: "今日成功率",
-    value: 0,
-    unit: "%",
-    iconSrc: todaySuccessRateIcon,
-    type: "success",
-    tip: "今日成功数 ÷（今日成功数 + 今日失败数）",
-  },
-]);
+const logTitle = ref("");
+const listPolling = useSyncListPolling(
+  listDppEtlTaskInstance,
+  (row) => ["starting", "running"].includes(getStatusKey(row)),
+  () => tableRef.value?.getList()
+);
 
 const tableStore = reactive({
   config: {
+    initResquest: false,
     sort: true,
     table: {
       stripe: true,
       onSelectionChange: (rows) => {
         selectedRows.value = rows;
       },
-      rowKey: "dataId",
-      lazy: true,
-      load: load,
-      treeProps: { children: "children", hasChildren: "hasChildren" },
-      defaultExpandAll: false,
+      rowKey: "id",
     },
   },
-  columns: [
-    { type: "selection", width: 55 },
+  columns: computed(() => [
+    ...(canOperate.value ? [{ type: "selection", width: 55 }] : []),
+    { label: label("id"), width: 80, slot: "rowIndex", sortable: "custom", sortableKey: "id" },
     {
-      label: "编号",
-      prop: "id",
-      sortable: true,
-      width: 100,
-    },
-    {
-      label: "作业实例名称",
+      label: label("info"),
       prop: "name",
+      minWidth: 240,
       align: "left",
-      width: 400,
-      showOverflowTooltip: { effect: "light" },
+      info: { title: "name", desc: "description", click: handleDetail },
     },
+    { label: label("cat"), prop: "catName", width: 130, align: "left" },
+    { label: label("command"), prop: "commandType", slot: "execution", width: 120, align: "left" },
+    { label: label("status"), prop: "currentStatus", slot: "status", width: 120, align: "left" },
+    { label: t("dpp.jobDag.runTime"), prop: "duration", width: 110, align: "left" },
+    { label: label("creator"), prop: "createBy", width: 120, align: "left" },
     {
-      label: "任务名称",
-      prop: "taskName",
-      width: 300, align: "left" ,
-      showOverflowTooltip: { effect: "light" },
-    },
-    {
-      label: "执行类型",
-      prop: "commandType",
-      width: 100,
-      slot: "commandType",
-    },
-    {
-      label: "执行状态",
-      prop: "status",
-      width: 130,
-      align: "center",
-      slot: "status",
-    },
-    {
-      label: "开始时间",
-      prop: "startTime",
-      width: 160,
-      date: true,
-      sortable: true,
-    },
-    {
-      label: "结束时间",
-      prop: "endTime",
-      width: 160,
-      date: true,
-      sortable: "custom",
-    },
-    {
-      label: "运行时长",
-      prop: "duration",
-      width: 80,
-    },
-    {
-      label: "运行次数",
-      prop: "runTimes",
-      width: 80,
-      align: "center",
-    },
-    {
-      label: "创建人",
-      prop: "createBy",
-      showOverflowTooltip: true,
-    },
-    {
-      label: "创建时间",
+      label: label("created"),
       prop: "createTime",
-      sortable: true,
+      sortable: "custom",
       sortableKey: "create_time",
-      date: true,
-      width: 160,
+      date: "{y}-{m}-{d} {h}:{i}:{s}",
+      width: 165,
+      align: "left",
     },
     {
-      label: "操作",
-      width: 220,
+      label: label("actions"),
+      width: compact.value ? 132 : locale.value === "zh-CN" ? 280 : 316,
       align: "center",
       fixed: "right",
       slot: "action",
     },
-  ],
-  func: async (params) => {
-    const response = await listDppEtlTreeList(params);
-    const rows = response.data?.rows || [];
-    rows.forEach((item) => {
-      item._rootTaskInstanceId = item.id;
-      (item.children || []).forEach((child) => {
-        child._rootTaskInstanceId = item.id;
-      });
-    });
-    return response;
-  },
+  ]),
+  func: listPolling.loadList,
   events: {
+    onDataLoaded: listPolling.onDataLoaded,
     formatParams(params) {
-      if (!params.time || !params.time.length) return params;
-      const { time, ...other } = { ...params };
+      pageOffset.value = (params.pageNum - 1) * params.pageSize;
+      const { time, ...other } = params;
+      other.isAsc = { ascending: "asc", descending: "desc" }[other.isAsc] || other.isAsc;
+      if (!time?.length) return other;
       other.startTime = `${time[0]} 00:00:00`;
       other.endTime = `${time[1]} 23:59:59`;
       return other;
     },
   },
   params: {
-    catCode: null,
+    taskType: "4",
+    name: "",
+    status: "",
+    time: [],
+    catCode: "",
   },
 });
 
 const searchStore = reactive({
-  items: [
+  items: computed(() => [
     {
-      label: "作业实例名称",
+      label: label("name"),
       prop: "name",
       align: "left",
       component: {
         is: "input",
+        placeholder: label("nameInput"),
       },
     },
     {
-      label: "执行状态",
+      label: label("status"),
       prop: "status",
       type: "select",
-      component: { is: "select", options: dicts.dpp_etl_task_instance },
+      component: {
+        is: "select",
+        placeholder: t("dpp.integratioTask.selectExecuteStatus"),
+        options: ["running", "success", "failed"].map((value) => ({
+          label: t("dpp.integratioTask." + value),
+          value,
+        })),
+      },
     },
     {
-      label: "执行时间",
+      label: label("time"),
       prop: "time",
       style: { width: "320px" },
       component: {
         is: "date-picker",
         type: "daterange",
-        startPlaceholder: "开始日期",
-        endPlaceholder: "结束日期",
+        startPlaceholder: label("from"),
+        endPlaceholder: label("to"),
       },
     },
-  ],
+  ]),
 });
 
-//加载子节点
-function load(tree, treeNode, resolve) {
-  const params = {
-    taskInstanceId: tree.taskInstanceId,
-    nodeInstanceId: tree.nodeInstanceId,
-  };
-  subNodeList(params).then((response) => {
-    const rootTaskInstanceId = tree._rootTaskInstanceId || tree.id;
-    resolve(
-      (response.data || []).map((item) => ({
-        ...item,
-        _rootTaskInstanceId: rootTaskInstanceId,
-      }))
-    );
-  });
-}
-
 /** 下拉树结构 */
-function getDeptTree() {
-  listAttTaskCat({ type: 4, validFlag: true }).then((response) => {
+function getDeptTree(project) {
+  listAttTaskCat({
+    projectId: userStore.projectId,
+    projectCode: project,
+    validFlag: true,
+  }).then((response) => {
+    if (userStore.projectCode !== project) return;
     deptOptions.value = proxy.handleTree(response.data, "id", "parentId");
     deptOptions.value = [
       {
-        name: "任务类目",
+        name: label("category"),
         value: "",
         id: 0,
         children: deptOptions.value,
@@ -391,88 +340,36 @@ function handleNodeClick(data) {
   handleQuery();
 }
 
-/** 搜索按钮操作 */
-// ---------------- 批量停止 / 批量重跑 ----------------
-// 状态码口径与后端 DppEtlTaskInstanceServiceImpl.execute 一致:
-// 停止: 0 提交成功 / 1 运行中 / 2 准备暂停 / 3 暂停 / 12 延时执行 / 14 串行等待; 重跑: 3 暂停 / 5 停止 / 6 失败 / 7 成功
-const STOPPABLE_STATUS = ["0", "1", "2", "3", "12", "14"];
-const RERUNNABLE_STATUS = ["3", "5", "6", "7"];
 const selectedRows = ref([]);
 const batchRunning = ref(false);
-// 作业实例是树形结构, 只有根节点(作业实例本身)可停止/重跑, 子节点跳过
-const isRootRow = (row) => row.id != null && String(row.id) === String(row._rootTaskInstanceId);
-
-const canStopRow = (row) => isRootRow(row) && STOPPABLE_STATUS.includes(String(row.status));
-const canRerunRow = (row) => isRootRow(row) && RERUNNABLE_STATUS.includes(String(row.status));
+const pendingRows = reactive(new Set());
+const canStopRow = (row) => row.id != null && ["0", "1", "2", "3", "12", "14"].includes(String(row.status));
+const canRerunRow = (row) => row.id != null && ["3", "5", "6", "7"].includes(String(row.status));
 const canBatchStop = computed(() => selectedRows.value.some(canStopRow));
 const canBatchRerun = computed(() => selectedRows.value.some(canRerunRow));
 
-function handleBatchStop() {
+function handleBatch(action) {
+  if (!canOperate.value || batchRunning.value || pendingRows.size) return;
+  const project = userStore.projectCode;
   return batchAction({
     rows: selectedRows.value,
-    action: "停止",
-    entityName: "作业实例",
-    canRun: canStopRow,
-    skipReason: "子节点或已结束",
-    warning: "停止后本次运行将终止，已写入的数据不会自动回滚（不影响任务配置及后续调度）。",
-    run: (row) => execute(row.id, "STOP"),
-    loading: batchRunning,
-    onDone: () => tableRef.value?.getList(),
-  });
-}
-
-function handleBatchRerun() {
-  return batchAction({
-    rows: selectedRows.value,
-    action: "重跑",
-    entityName: "作业实例",
-    canRun: canRerunRow,
-    skipReason: "子节点或未结束",
-    warning: "重跑将按原实例重新执行一次，请确认不会造成数据重复写入。",
-    run: (row) => execute(row.id, "REPEAT_RUNNING"),
+    action: t("dpp.jobDag." + action),
+    entityName: t("dpp.jobDag.job"),
+    canRun: action === "STOP" ? canStopRow : canRerunRow,
+    skipReason: action === "STOP" ? label("ended") : label("notEnded"),
+    warning: t("dpp.jobDag.warn" + action),
+    translate: label,
+    run: (row) => {
+      if (userStore.projectCode !== project) throw new Error(label("skip"));
+      return execute(row.id, action);
+    },
     loading: batchRunning,
     onDone: () => tableRef.value?.getList(),
   });
 }
 
 function handleQuery() {
-  tableRef.value && tableRef.value.getList();
-  loadStatistics();
-}
-
-async function loadStatistics() {
-  statsLoading.value = true;
-  try {
-    const response = await getEtlTaskInstanceStatistics({
-      projectId: userStore.projectId,
-      projectCode: userStore.projectCode,
-      taskType: "4",
-    });
-    if (Number(response?.code) === 200) {
-      const data = response.data || {};
-      statsCards.value[0].value = data.runningCount || 0;
-      statsCards.value[1].value = data.todayErrorCount || 0;
-      statsCards.value[2].value = data.todayExecuteCount || 0;
-      statsCards.value[3].value = data.todaySuccessRate || 0;
-      statsTime.value =
-        data.refreshTime ||
-        proxy.parseTime(new Date(), "{y}-{m}-{d} {h}:{i}:{s}");
-    }
-  } finally {
-    statsLoading.value = false;
-  }
-}
-
-function handleStatsCardClick(index) {
-  selectedStatsIndex.value = index;
-  tableStore.params.status = statsCards.value[index]?.type || null;
-  if (index === 0) {
-    tableStore.params.time = [];
-  } else {
-    const today = proxy.parseTime(new Date(), "{y}-{m}-{d}");
-    tableStore.params.time = [today, today];
-  }
-  handleQuery();
+  tableRef.value?.resetQuery();
 }
 
 const DeptTreeRef = ref(null);
@@ -482,55 +379,102 @@ function resetQuery() {
   if (DeptTreeRef.value?.resetTree) {
     DeptTreeRef.value.resetTree();
   }
+  tableStore.params.name = "";
   tableStore.params.time = [];
   tableStore.params.catCode = "";
   tableStore.params.startTime = "";
   tableStore.params.endTime = "";
   tableStore.params.status = null;
-  selectedStatsIndex.value = -1;
   handleQuery();
 }
 
-function getRootTaskInstanceId(row) {
-  return row._rootTaskInstanceId || row.taskInstanceId || row.id;
+// 社区版列表将部分调度过渡态归入 idle，不能在运行中显示重新执行。
+function getStatusKey(row) {
+  if (["2", "4", "14", "15", "17"].includes(String(row.status))) return "running";
+  if (String(row.status) === "16") return "pause";
+  return syncRunStatus(row);
 }
 
-// 实例树接口返回的是后端状态码, 需换算成 StatusTag 识别的字典值, 与开发/集成实例列表同一口径
-function getStatusKey(row) {
-  return syncRunStatus(row) || "idle";
+function isKnownStatus(row) {
+  return row.currentStatus !== "waiting" && dpp_task_current_status.value.some(
+    (item) => item.value === getStatusKey(row)
+  );
+}
+
+function canRetry(row) {
+  return row.taskId && canStartSyncInstance({ id: row.id, currentStatus: getStatusKey(row) });
+}
+
+function handleDetail(row, index = 0) {
+  router.push({
+    path: "/dpp/instance/job/detail",
+    query: { id: row.id, index: pageOffset.value + index + 1 },
+  });
+}
+
+async function handleExecute(row, action) {
+  if (!canOperate.value || batchRunning.value || pendingRows.has(row.id)) return;
+  const project = userStore.projectCode;
+  const { id, taskId } = row;
+  pendingRows.add(id);
+  try {
+    const stop = action === "STOP";
+    const confirmed = await ElMessageBox.confirm(
+      label(stop ? "stopRun" : "newRun", { id, name: row.name }),
+      label(stop ? "stopTitle" : "retryTitle"),
+      {
+        confirmButtonText: label(stop ? "confirmStop" : "confirmRetry"),
+        cancelButtonText: t("common.button.cancel"),
+        type: "warning",
+        customClass: "qt-confirm-message-box",
+      }
+    ).then(() => true, () => false);
+    if (!confirmed || project !== userStore.projectCode || !canOperate.value) return;
+
+    // 单行重新执行按当前配置新建实例，批量重跑沿用原实例。
+    if (stop) {
+      if (getStatusKey(row) !== "running" || !canStopRow(row)) return;
+      await stopDBSyncTask(id);
+    } else {
+      if (!canRetry(row)) return;
+      await startDppEtlTask(taskId);
+    }
+    if (project !== userStore.projectCode) return;
+    proxy.$modal.msgSuccess(t("common.message.operationSuccess"));
+    tableRef.value?.getList();
+  } finally {
+    pendingRows.delete(id);
+  }
 }
 
 function openJobLog(row) {
-  taskLogDialogRef.value?.open(getRootTaskInstanceId(row), { mode: "job" });
+  logTitle.value = getStatusKey(row) === "running" ? t("dpp.jobDag.log") : label("openLog");
+  taskLogDialogRef.value?.open(row.id, { mode: "job", data: row });
 }
 
 /** 下载按钮操作 */
-async function downloadLog(row) {
+function downloadLog(row) {
   proxy.download(
     "/dpp/etlTaskInstance/downloadJobLog",
     {
-      taskInstanceId: getRootTaskInstanceId(row),
+      taskInstanceId: row.id,
     },
-    `${row.name}.log`
+    `${row.name || "job"}.log`
   );
 }
 
 watch(
   () => userStore.projectCode,
   (newCode) => {
+    selectedRows.value = [];
+    deptOptions.value = [];
     if (newCode) {
       tableStore.params.projectCode = newCode;
       tableStore.params.projectId = userStore.projectId;
-      handleQuery();
-      getDeptTree();
+      nextTick(resetQuery);
+      getDeptTree(newCode);
     }
   },
   { immediate: true }
 );
 </script>
-
-<style scoped lang="scss">
-.clickable-status {
-  cursor: pointer;
-}
-</style>

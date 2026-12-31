@@ -28,6 +28,7 @@ import tech.qiantong.qdata.api.ds.api.base.DsStatusRespDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsStartTaskReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveRespDTO;
+import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessDefinition;
 import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessInstance;
 import tech.qiantong.qdata.api.ds.api.etl.ds.TaskInstance;
 
@@ -61,6 +62,15 @@ public interface IDsEtlTaskService {
 
     /** 读取调度端当前流程定义版本，并确认它仍引用刚保存的整库节点版本。 */
     int getDatabaseSyncVersion(String projectCode, String taskCode, String nodeCode, int nodeVersion);
+
+    /** 读取作业定义，供缺失编排快照的同版本实例使用。 */
+    ProcessDefinition getJobDefinition(String projectCode, String taskCode);
+
+    /** 按流程实例读取本次执行的编排和父流程参数。 */
+    ProcessInstance getJobProcess(String projectCode, String taskCode, Long processId);
+
+    /** 按父流程的节点实例 ID 查询本次执行对应的子流程实例。 */
+    Long getSubProcessInstanceId(String projectCode, Long taskInstanceId);
 
     /**
      * Release or offline task

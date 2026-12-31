@@ -44,6 +44,12 @@ import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskInstanceDO;
  */
 public interface IDppEtlTaskInstanceService extends IService<DppEtlTaskInstanceDO> {
 
+    /** 按作业和节点实例校验子任务日志的归属，查看和下载共用。 */
+    DppEtlTaskInstanceLogDetailRespVO getJobNodeLog(Long jobInstanceId, Long nodeInstanceId, Long childId);
+
+    /** 按执行版本读取作业实例详情。 */
+    DppEtlJobInstanceDetailRespVO getJobInstanceDetail(Long taskInstanceId);
+
     /**
      * 暂停实时整库同步任务实例并保存 savepoint。
      * @param id 任务实例编号

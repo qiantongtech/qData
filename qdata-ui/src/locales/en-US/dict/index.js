@@ -366,6 +366,15 @@ export default {
     'SERIAL_PRIORITY': 'Serial Priority',
     'SERIAL_WAIT': 'Serial Wait',
   },
+  'dpp_task_current_status': {
+    'idle': 'Idle',
+    'starting': 'Starting',
+    'running': 'Running',
+    'success': 'Succeeded',
+    'failed': 'Failed',
+    'stopped': 'Stopped',
+    'pause': 'Paused',
+  },
   'dpp_etl_task_instance': {
     '0': 'Submitted Successfully',
     '1': 'Executing',

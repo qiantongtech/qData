@@ -49,7 +49,6 @@
           <el-button v-hasPermi="['att:resource:edit']" type="success" plain icon="CircleCheck" :disabled="!selected.length || mutating" @click="changeStatus(selected, true, true)">{{ t('att.resource.batchEnable') }}</el-button>
           <el-button v-hasPermi="['att:resource:edit']" type="warning" plain icon="CircleClose" :disabled="!selected.length || mutating" @click="changeStatus(selected, false, true)">{{ t('att.resource.batchDisable') }}</el-button>
           <el-button v-hasPermi="['att:resource:remove']" type="danger" plain icon="Delete" :disabled="!selected.length || mutating" @click="remove(selected, true)">{{ t('att.resource.batchDelete') }}</el-button>
-          <span v-if="selected.length" class="secondary">{{ t('att.resource.selectedCount', { count: selected.length }) }}</span>
         </template>
         <div class="qt-table">
           <div class="qt-table--main" :class="{ 'is-empty': !rows.length }">
@@ -297,7 +296,7 @@ function openDetail(row, tab = 'offline') {
   table.value?.clearSelection();
   return router.push({
     name: 'AttResourceDetail',
-    query: { id: row.id, tab, scope: route.query.scope, menuPath: route.path },
+    query: { id: row.id, tab, scope: route.query.scope },
   });
 }
 function openForm(row) { formModel.value = row || {}; }

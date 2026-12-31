@@ -77,7 +77,6 @@ export default {
     batchEnable: "選択項目を有効化",
     batchDisable: "選択項目を無効化",
     batchDelete: "選択項目を削除",
-    selectedCount: "{count} 件選択済み",
     copyPath: "保存パスをコピー",
     editResource: "リソースを編集",
     deleteResource: "リソースを削除",

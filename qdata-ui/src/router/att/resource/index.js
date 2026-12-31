@@ -26,7 +26,7 @@ import Layout from '@/layout/index.vue';
 
 export default [
     {
-        path: '/att/resource/detail',
+        path: '/dpp/developTask/developResources/detail',
         component: Layout,
         hidden: true,
         children: [
@@ -34,8 +34,13 @@ export default [
                 path: '',
                 component: () => import('@/views/att/resource/detail.vue'),
                 name: 'AttResourceDetail',
-                meta: { title: '资源管理详情', lang: 'attResourceDetail', activeMenu: '/att/resource', noCache: true }
+                meta: { title: '资源管理详情', lang: 'attResourceDetail', activeMenu: '/dpp/developTask/developResources', noCache: true }
             }
         ]
+    },
+    {
+        path: '/att/resource/detail',
+        hidden: true,
+        redirect: to => ({ name: 'AttResourceDetail', query: { scope: 'PROJECT', ...to.query } })
     }
 ];

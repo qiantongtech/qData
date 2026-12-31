@@ -77,7 +77,6 @@ export default {
     batchEnable: "批量启用",
     batchDisable: "批量禁用",
     batchDelete: "批量删除",
-    selectedCount: "已选择 {count} 条",
     copyPath: "复制存储路径",
     editResource: "修改资源",
     deleteResource: "删除资源",

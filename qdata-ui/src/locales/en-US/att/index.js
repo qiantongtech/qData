@@ -77,7 +77,6 @@ export default {
     batchEnable: "Enable selected",
     batchDisable: "Disable selected",
     batchDelete: "Delete selected",
-    selectedCount: "{count} selected",
     copyPath: "Copy storage path",
     editResource: "Edit resource",
     deleteResource: "Delete resource",

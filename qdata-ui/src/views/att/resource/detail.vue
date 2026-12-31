@@ -44,7 +44,6 @@ import { useRoute } from 'vue-router';
 import { getAttResource } from '@/api/att/resource/resource';
 import tab from '@/plugins/tab';
 import useUserStore from '@/store/system/user';
-import { getNavigationMenuPath } from '@/utils/menuContext';
 import ResourceDetail from './ResourceDetail.vue';
 
 const { t } = useI18n();
@@ -88,10 +87,8 @@ async function loadDetail() {
 
 function backToList() {
   requestId++;
-  const source = getNavigationMenuPath(route);
-  const fallback = projectScope.value ? '/dpp/developTask/developResources' : route.meta.activeMenu;
   return tab.closeOpenPage({
-    path: source === route.path ? fallback : source,
+    path: route.meta.activeMenu,
     query: { scope: route.query.scope },
   });
 }

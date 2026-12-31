@@ -24,6 +24,7 @@
 
 import { ElMessage } from 'element-plus';
 import moment from 'moment';
+import { writeClipboardText } from '@/directive/common/copyText.js';
 import { i18n } from '@/plugins/vueI18n';
 
 export const getEngines = t => ({ SPARK: 'Spark', FLINK: 'Flink', NONE: t('att.resource.noEngine') });
@@ -65,7 +66,7 @@ export function formatTime(value, format = 'YYYY-MM-DD HH:mm') {
 
 export async function copyPath(path) {
   try {
-    await navigator.clipboard.writeText(path);
+    await writeClipboardText(path);
     ElMessage.success(i18n.global.t('att.resource.copied'));
   } catch {
     ElMessage.warning(i18n.global.t('att.resource.copyManually') + path);

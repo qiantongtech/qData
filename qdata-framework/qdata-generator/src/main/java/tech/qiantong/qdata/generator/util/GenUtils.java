@@ -32,6 +32,7 @@ import tech.qiantong.qdata.generator.domain.GenTable;
 import tech.qiantong.qdata.generator.domain.GenTableColumn;
 
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 /**
@@ -65,7 +66,7 @@ public class GenUtils
         column.setTableId(table.getTableId());
         column.setCreateBy(table.getCreateBy());
         // Set java field name
-        column.setJavaField(StringUtils.toCamelCase(columnName.toLowerCase()));
+        column.setJavaField(StringUtils.toCamelCase(columnName.toLowerCase(Locale.ROOT)));
         // Set default type
         column.setJavaType(GenConstants.TYPE_STRING);
         column.setQueryType(GenConstants.QUERY_EQ);

@@ -561,8 +561,8 @@ public class DaDatasourceDiagnosisServiceImpl implements IDaDatasourceDiagnosisS
                 return;
             }
 
-            if (dbType == DbType.HIGHGO) {
-                collectHighGoCapabilityGrants(connection, target, inspection);
+            if (dbType == DbType.POSTGRE_SQL || dbType == DbType.HIGHGO) {
+                collectPostgresCapabilityGrants(connection, target, inspection);
             }
 
             List<String> missing = missingWritePermissions(permission.getTablePermissions());
@@ -579,7 +579,7 @@ public class DaDatasourceDiagnosisServiceImpl implements IDaDatasourceDiagnosisS
                                 + String.join("、", missing) + " 权限"),
                         System.currentTimeMillis() - startedAt);
             }
-            appendDatabaseCapabilityItems(result, dbType, permission.getTablePermissions(), inspection);
+            appendDatabaseCapabilityItems(result, dbType, permission.getTablePermissions(), inspection, connection);
         } catch (Exception ex) {
             addFailure(result, "ACCOUNT_PERMISSION", "账号角色与权限", ex,
                     "ACCOUNT_PERMISSION_READ_FAILED", "无法获取当前账号的角色与授权信息");
@@ -588,7 +588,7 @@ public class DaDatasourceDiagnosisServiceImpl implements IDaDatasourceDiagnosisS
 
     private void appendDatabaseCapabilityItems(DaDatasourceDiagnosisRespVO result, DbType dbType,
                                                Map<String, Boolean> tablePermissions,
-                                               PermissionInspection inspection) {
+                                               PermissionInspection inspection, Connection connection) {
         Boolean insert = tablePermissions.get("INSERT");
         Boolean update = tablePermissions.get("UPDATE");
         Boolean delete = tablePermissions.get("DELETE");
@@ -619,16 +619,46 @@ public class DaDatasourceDiagnosisServiceImpl implements IDaDatasourceDiagnosisS
         if (dbType == DbType.HIVE) {
             addPass(result, "CDC_PERMISSION", "CDC日志与复制权限",
                     "Hive无需关系型数据库CDC权限检查", System.currentTimeMillis());
+        } else if (dbType == DbType.SQL_SERVER || dbType == DbType.SQL_SERVER2008 || dbType == DbType.OCEAN_BASE) {
+            // SQL Server 需有可见的捕获实例，OceanBase 需通过 ODP 访问 Binlog，均不能仅凭授权名称判定。
+            boolean oceanBase = dbType == DbType.OCEAN_BASE;
+            String sql = oceanBase ? "SHOW MASTER STATUS" : "EXEC sys.sp_cdc_help_change_data_capture";
+            long startedAt = System.currentTimeMillis();
+            try {
+                if (!queryFirstColumn(connection, sql, false).isEmpty()) {
+                    addPass(result, "CDC_PERMISSION", "CDC日志与复制权限", oceanBase
+                            ? "当前连接可读取 OceanBase Binlog 位点"
+                            : "当前账号可访问 CDC 捕获实例，具体同步表需分别启用 CDC", startedAt);
+                    return;
+                }
+            } catch (SQLException ex) {
+                log.debug("未能查询{}的 CDC 状态，SQLState={}，错误码={}", dbType, ex.getSQLState(), ex.getErrorCode());
+            }
+            addUnverifiedCapability(result, "CDC_PERMISSION", "CDC日志与复制权限",
+                    oceanBase ? "无法读取 OceanBase Binlog 位点" : "未确认当前账号可访问 CDC 捕获实例",
+                    oceanBase ? "实时采集需连接已配置 Binlog 服务的 ODP 地址" : "请确认源库和源表已启用 CDC，并检查采集账号权限");
         } else if (dbType == DbType.OCEAN_BASE_ORACLE) {
             addWarn(result, "CDC_PERMISSION", "CDC日志与复制权限",
                     "OceanBase Oracle模式当前未接入项目CDC诊断",
                     "无法通过当前连接确认实时数据采集和增量同步能力",
                     Collections.singletonList("如需CDC，请结合OceanBase OMS或已选定的采集方案单独确认权限"), 0L);
         } else {
-            Boolean cdc = dbType == DbType.STAR_ROCKS ? Boolean.TRUE
-                    : permissionFromGrants(inspection,
-                    "REPLICATION", "REPLICATION CLIENT", "REPLICATION SLAVE", "LOGMINING",
-                    "SELECT_CATALOG_ROLE");
+            Boolean cdc;
+            if (dbType == DbType.MYSQL) {
+                // 复制权限只能在全局授予，单库 ALL PRIVILEGES 不能用于判断 CDC。
+                cdc = null;
+                for (String grant : inspection.grants) {
+                    String upper = grant.toUpperCase(Locale.ROOT);
+                    if (upper.endsWith(" ON *.*") && (upper.startsWith("GRANT ALL PRIVILEGES ")
+                            || (upper.contains("REPLICATION SLAVE") && upper.contains("REPLICATION CLIENT")))) {
+                        cdc = true;
+                        break;
+                    }
+                }
+            } else {
+                cdc = dbType == DbType.STAR_ROCKS ? Boolean.TRUE : permissionFromGrants(inspection,
+                        "REPLICATION", "REPLICATION CLIENT", "REPLICATION SLAVE", "LOGMINING", "SELECT_CATALOG_ROLE");
+            }
             addPermissionCapability(result, "CDC_PERMISSION", "CDC日志与复制权限", cdc,
                     "无法执行实时数据采集和增量同步",
                     "按数据库类型授予复制、日志读取或CDC相关权限");
@@ -1148,8 +1178,8 @@ public class DaDatasourceDiagnosisServiceImpl implements IDaDatasourceDiagnosisS
         }
     }
 
-    private void collectHighGoCapabilityGrants(Connection connection, TableRef tableRef,
-                                                PermissionInspection inspection) {
+    private void collectPostgresCapabilityGrants(Connection connection, TableRef tableRef,
+                                                 PermissionInspection inspection) {
         String schema = trimToNull(tableRef.schema);
         String sql = "SELECT has_schema_privilege(current_user, COALESCE(?, current_schema()), 'CREATE'), "
                 + "EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
@@ -1165,18 +1195,18 @@ public class DaDatasourceDiagnosisServiceImpl implements IDaDatasourceDiagnosisS
             statement.setString(3, tableRef.tableName);
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (resultSet.next()) {
-                    applyHighGoCapabilityGrants(inspection.grants,
+                    applyPostgresCapabilityGrants(inspection.grants,
                             resultSet.getBoolean(1), resultSet.getBoolean(2), resultSet.getBoolean(3));
                     inspection.grantsCollected = true;
                 }
             }
         } catch (SQLException ignored) {
-            // 瀚高版本不支持相关系统视图时，保留现有授权信息并返回警告结论。
+            // 系统视图不可用时，保留现有授权信息并返回警告结论。
         }
     }
 
-    static void applyHighGoCapabilityGrants(Set<String> grants, boolean schemaCreate,
-                                            boolean tableOwner, boolean cdcReady) {
+    static void applyPostgresCapabilityGrants(Set<String> grants, boolean schemaCreate,
+                                              boolean tableOwner, boolean cdcReady) {
         if (schemaCreate) {
             grants.add("CREATE");
         }
@@ -1815,7 +1845,8 @@ public class DaDatasourceDiagnosisServiceImpl implements IDaDatasourceDiagnosisS
         if (catalog == null || table == null) {
             return false;
         }
-        return (catalog + ".*").equalsIgnoreCase(scope)
+        // SHOW GRANTS 会转义库级授权中作为普通字符的下划线和百分号。
+        return (catalog + ".*").equalsIgnoreCase(scope.replace("\\_", "_").replace("\\%", "%"))
                 || (catalog + "." + table).equalsIgnoreCase(scope);
     }
 

@@ -150,7 +150,7 @@ public class DppEtlTaskInstanceRespVO implements Serializable {
     @Schema(description = "当前状态名称", example = "")
     private String currentStatusName;
 
-    @Schema(description = "当前状态：waiting 等待，running 运行中，success 成功，failed 失败，stopped 停止，idle 空闲", example = "failed")
+    @Schema(description = "当前状态，waiting 等待，running 运行中，pausing 暂停中，pause 已暂停，stopping 停止中，stopped 停止，success 成功，failed 失败，idle 空闲", example = "failed")
     private String currentStatus;
 
     @Schema(description = "当前节点", example = "")
@@ -160,12 +160,15 @@ public class DppEtlTaskInstanceRespVO implements Serializable {
     private String duration;
 
     @Excel(name = "DolphinScheduler的id")
-    @Schema(description = "DolphinScheduler的id", example = "")
+    @Schema(description = "DolphinScheduler 流程实例 ID")
     private Long dsId;
 
     /** job-id */
-    @Schema(description = "job-id")
+    @Schema(description = "SeaTunnel 作业 ID，提交回调前为空")
     private String jobId;
+
+    @Schema(description = "整库同步方式，1 实时，2 离线")
+    private String processType;
 
     /** 读取字节数 */
     @Schema(description = "读取字节数")

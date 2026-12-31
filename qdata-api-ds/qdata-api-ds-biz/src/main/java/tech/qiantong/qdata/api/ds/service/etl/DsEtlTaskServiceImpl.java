@@ -40,6 +40,7 @@ import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessDefinition;
 import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessInstance;
 import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessTaskRelation;
 import tech.qiantong.qdata.api.ds.api.etl.ds.TaskDefinition;
+import tech.qiantong.qdata.api.ds.api.etl.ds.TaskInstance;
 import tech.qiantong.qdata.api.ds.api.service.etl.IDsEtlTaskService;
 import tech.qiantong.qdata.common.enums.CommandType;
 import tech.qiantong.qdata.common.enums.Flag;
@@ -237,11 +238,42 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
     @Override
     public ProcessInstance getProcessInstanceById(String projectCode, Long processInstanceId) {
         QianTongDCApiType apiType = QianTongDCApiType.GET_PROCESS_INSTANCE_BY_ID;
-        JSONObject response = DsRequestUtils.request(DsRequestUtils.replaceProjectCodeAndId(apiType.getUrl(), projectCode, processInstanceId),
-                apiType.getMethod(),
-                null, null,
-                JSONObject.class);
-        return convertToProcessInstance(response);
+        String path = DsRequestUtils.replaceProjectCodeAndId(apiType.getUrl(), projectCode, processInstanceId);
+        try (HttpResponse response = schedulerGet(path).execute()) {
+            JSONObject result = response.isOk() ? JSONObject.parseObject(response.body()) : null;
+            return result != null && Integer.valueOf(0).equals(result.getInteger("code"))
+                    ? convertToProcessInstance(result) : null;
+        }
+    }
+
+    @Override
+    public ProcessInstance findSyncProcess(String projectCode, String taskCode, String requestId) {
+        if (StringUtils.isBlank(requestId)) {
+            return null;
+        }
+        // DS 3.2.2 按启动时间倒序返回。只接受本次启动参数，不能按时间或任务名认领其他执行。
+        try (HttpResponse response = schedulerGet("/projects/" + projectCode + "/process-instances")
+                .form("processDefineCode", taskCode).form("pageNo", 1).form("pageSize", 10).execute()) {
+            JSONObject result = response.isOk() ? JSONObject.parseObject(response.body()) : null;
+            JSONObject data = result != null && Integer.valueOf(0).equals(result.getInteger("code"))
+                    ? result.getJSONObject("data") : null;
+            JSONArray rows = data == null ? null : data.getJSONArray("totalList");
+            ProcessInstance match = null;
+            for (int i = 0; rows != null && i < rows.size(); i++) {
+                JSONObject row = rows.getJSONObject(i);
+                JSONObject command = row.getJSONObject("commandParam");
+                JSONObject params = command == null ? null : command.getJSONObject("StartParams");
+                if (params != null && requestId.equals(params.getString("qdataSyncStart"))
+                        && projectCode.equals(row.getString("projectCode"))
+                        && taskCode.equals(row.getString("processDefinitionCode"))) {
+                    if (match != null) {
+                        return null;
+                    }
+                    match = convertToProcessInstance(row);
+                }
+            }
+            return match;
+        }
     }
 
     private ProcessInstance convertToProcessInstance(JSONObject response) {
@@ -405,8 +437,7 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
         return data;
     }
 
-    @Override
-    public String getSeaTunnelWorkerLog(String projectCode, Long processInstanceId) {
+    private JSONArray processTasks(String projectCode, Long processInstanceId) {
         String processPath = DsRequestUtils.replaceProjectCodeAndId(
                 QianTongDCApiType.GET_PROCESS_INSTANCE_BY_ID.getUrl(), projectCode, processInstanceId);
         JSONArray tasks;
@@ -425,6 +456,26 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
         if (tasks == null) {
             throw new ServiceException("调度器未返回节点实例列表");
         }
+        return tasks;
+    }
+
+    @Override
+    public TaskInstance getSeaTunnelTaskInstance(String projectCode, Long processInstanceId) {
+        JSONArray tasks = processTasks(projectCode, processInstanceId);
+        if (tasks.size() != 1) {
+            return null;
+        }
+        JSONObject task = tasks.getJSONObject(0);
+        if (!"SEATUNNEL".equalsIgnoreCase(task.getString("taskType"))
+                || !processInstanceId.equals(task.getLong("processInstanceId"))) {
+            return null;
+        }
+        return tasks.getObject(0, TaskInstance.class);
+    }
+
+    @Override
+    public String getSeaTunnelWorkerLog(String projectCode, Long processInstanceId) {
+        JSONArray tasks = processTasks(projectCode, processInstanceId);
         StringJoiner logs = new StringJoiner("\n");
         for (int i = 0; i < tasks.size(); i++) {
             JSONObject task = tasks.getJSONObject(i);
@@ -435,7 +486,7 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
                 }
             }
         }
-        return logs.toString();
+        return logs.length() == 0 ? null : logs.toString();
     }
 
     private String downloadWorkerLog(String projectCode, Long nodeId) {

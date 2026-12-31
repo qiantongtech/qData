@@ -46,6 +46,10 @@ public class DsStartTaskReqDTO {
      * Process definition code
      */
     private Long processDefinitionCode;
+
+    /** 调度器原生启动参数，整库实时用请求编号核对回调缺失的执行。 */
+    private String startParams;
+    private String workerGroup;
     /**
      * Failure strategy, hardcoded CONTINUE
      * CONTINUE means continue
@@ -63,7 +67,5 @@ public class DsStartTaskReqDTO {
      * Hardcoded {"complementStartDate":"current day 00:00:00","complementEndDate":"current day 00:00:00"}
      * Example {"complementStartDate":"2025-03-26 00:00:00","complementEndDate":"2025-03-26 00:00:00"}
      */
-    private String startParams;
-    private String workerGroup;
     private String scheduleTime;//: {"complementStartDate":"2025-03-26 00:00:00","complementEndDate":"2025-03-26 00:00:00"}
 }

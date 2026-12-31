@@ -25,11 +25,13 @@
 <template>
   <TaskWizard
     class="db-sync-editor"
-    :steps="REALTIME_STEPS"
+    :steps="STEPS"
     :active-step="step"
     :loading="detailLoading"
     :saving="saving"
-    :next-loading="validating"
+    :next-loading="validating || (step === 2 && targetMatching)"
+    :next-disabled="step === 2 && targetMatchBlocked"
+    :submit-disabled="targetMatching || (step === 2 && targetMatchBlocked)"
     :has-next-step="hasNextStep"
     :is-draft="isDraft"
     @saveDraft="handleSaveDraft"
@@ -40,68 +42,83 @@
     @submit="handleSubmit"
   >
     <div v-show="step === 0" class="qt-wizard__section">
-      <BasicInfoForm
-        ref="basicFormRef"
-        :model-value="basicModel"
-        :show-schedule="false"
-        @update:model-value="applyBasic"
-      />
-
       <DataLink
         :source-type="sourceDatasourceType"
         :sink-type="sinkDatasourceType"
         sync-mode="实时同步"
       />
+      <BasicInfoForm
+        ref="basicFormRef"
+        :model-value="basicModel"
+        @update:model-value="applyBasic"
+      />
     </div>
 
-    <RealtimeInputForm
+    <component
+      :is="inputFormComponent"
       v-show="step === 1"
       ref="inputFormRef"
       v-model="task.source.config"
       :connector-id="task.source.connectorId"
-      :sink-type="sinkDatasourceType"
+      :target-connector-id="task.sink.connectorId"
+      :parallelism="task.runConfig.sourceParallelism"
       v-model:source-tables="task.sourceTables"
       class="qt-wizard__section"
     />
 
-    <RealtimeOutputForm
+    <component
+      :is="outputFormComponent"
       v-show="step === 2"
       ref="outputFormRef"
       v-model="task.sink.config"
       :connector-id="task.sink.connectorId"
-      :source-type="sourceDatasourceType"
+      :source-connector-id="task.source.connectorId"
       :source-tables="task.sourceTables"
       :selected-tables="task.source.config.selectedTables"
       :sync-scope="task.source.config.syncScope"
+      :frozen-tables="task.source.config.frozenTables"
+      :source-form="outputSourceForm"
       class="qt-wizard__section"
     />
 
-    <RealtimeRunForm
+    <RunConfigForm
       v-show="step === 3"
       ref="runFormRef"
       v-model="task.runConfig"
       class="qt-wizard__section"
     />
   </TaskWizard>
+
+  <GlobalParamsDialog
+    v-model:visible="globalParamsVisible"
+    v-model:list="task.globalParams"
+  />
 </template>
 
-<script setup name="RealtimeSyncEditor">
+<script setup name="OfflineSyncEditor">
 /**
- * @file realtime.vue
- * @description 实时整库同步配置向导，协调表单、步骤及提交。
+ * @file index.vue
+ * @description 离线集成配置向导，协调表单、步骤及提交预览。
+ * @author lhy
+ * @created 2026-11-04
  */
-import { computed, onMounted } from "vue";
+import { computed, onMounted, provide, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
-import { REALTIME_STEP_COUNT, REALTIME_STEPS, useRealtimeEditor } from "../useRealtimeEditor.js";
+import { STEP_COUNT, STEPS, useEditor } from "../useEditor.js";
 import { getConnector } from "../connectors/index.js";
 
 import TaskWizard from "../../components/taskWizard.vue";
 import BasicInfoForm from "../components/basicInfoForm.vue";
 import DataLink from "../../components/dataLink.vue";
-import RealtimeInputForm from "../components/realtimeInputForm.vue";
-import RealtimeOutputForm from "../components/realtimeOutputForm.vue";
-import RealtimeRunForm from "../components/realtimeRunForm.vue";
+import OfflineInputForm from "../components/offlineInputForm.vue";
+import OfflineOutputForm from "../components/offlineOutputForm.vue";
+import DorisOfflineInputForm from "../connectors/doris/sourceForm.vue";
+import DorisOfflineOutputForm from "../connectors/doris/sinkForm.vue";
+import StarRocksOfflineInputForm from "../connectors/starrocks/offlineInputForm.vue";
+import StarRocksOfflineOutputForm from "../connectors/starrocks/offlineOutputForm.vue";
+import RunConfigForm from "../components/runConfigForm.vue";
+import GlobalParamsDialog from "../components/globalParamsDialog.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -126,13 +143,46 @@ const {
   jumpToStep,
   saveDraft,
   submit,
-} = useRealtimeEditor();
+} = useEditor();
 
-const hasNextStep = computed(() => step.value < REALTIME_STEP_COUNT - 1);
+const inputForms = {
+  doris: DorisOfflineInputForm,
+  starrocks: StarRocksOfflineInputForm,
+};
+const outputForms = {
+  doris: DorisOfflineOutputForm,
+  starrocks: StarRocksOfflineOutputForm,
+};
+const inputFormComponent = computed(
+  () => inputForms[task.source.connectorId] ?? OfflineInputForm
+);
+const outputFormComponent = computed(
+  () => outputForms[task.sink.connectorId] ?? OfflineOutputForm
+);
+const outputSourceForm = computed(() =>
+  outputFormComponent.value === OfflineOutputForm
+    ? inputFormRef.value?.getData() ?? task.source.config
+    : task.source.config
+);
+
+const globalParamsVisible = ref(false);
+// 过滤条件编辑器的「任务参数」: 只读注入, 避免向各连接器输入表单逐层透传
+provide(
+  "syncTaskGlobalParams",
+  computed(() => task.globalParams || [])
+);
+
+const hasNextStep = computed(() => step.value < STEP_COUNT - 1);
+const targetMatching = computed(() =>
+  Boolean(outputFormRef.value?.targetMatching)
+);
+const targetMatchBlocked = computed(() => Boolean(outputFormRef.value?.existingTargetMatchIssue));
 
 // 暂存(草稿)任务: 向导只在最后一步展示「确认并退出」
 const isDraft = computed(() => taskStatus.value === "-1");
 
+// 数据链路卡片按平台数据源类型展示: 新建任务由 add 页写入 config.datasourceType,
+// 历史任务回退到连接器声明的默认类型
 const sourceDatasourceType = computed(
   () =>
     task.source.config?.datasourceType ||
@@ -147,13 +197,14 @@ const sinkDatasourceType = computed(
 );
 
 async function handleSaveDraft() {
-  await saveDraft();
+  if (await saveDraft()) handleBack();
 }
 
 async function handleSubmit() {
   if (await submit()) handleBack();
 }
 
+// 确认并退出 / 暂存 / 返回列表后直接回到上级路由
 function handleBack() {
   router.back();
 }

@@ -34,6 +34,7 @@ import tech.qiantong.qdata.common.database.utils.AesEncryptUtil;
 import tech.qiantong.qdata.common.utils.StringUtils;
 import tech.qiantong.qdata.module.da.api.datasource.dto.DaDatasourceRespDTO;
 import tech.qiantong.qdata.module.da.api.service.asset.IDaDatasourceApiService;
+import tech.qiantong.qdata.module.dpp.seatunnel.utils.JdbcUtils;
 
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
@@ -46,7 +47,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 按离线连接器类型将平台数据源转换为 SeaTunnel 连接参数。
+ * 按连接器类型将平台数据源转换为 SeaTunnel 连接参数。
  */
 public final class SeaTunnelDatasourceConfigUtils {
 
@@ -57,6 +58,25 @@ public final class SeaTunnelDatasourceConfigUtils {
             "hdfsfile", "s3file", "ossfile")));
 
     private SeaTunnelDatasourceConfigUtils() {
+    }
+
+    /** 单表沿用数据源默认库，整库按选择的库生成连接。 */
+    public static JSONObject resolveCdcConnection(String plugin, DbQueryProperty property, String database) {
+        String url;
+        if ("Opengauss-CDC".equalsIgnoreCase(plugin)) {
+            url = "jdbc:postgresql://" + property.getHost() + ":" + property.getPort() + "/"
+                    + (database == null ? property.getDbName() : database);
+        } else {
+            url = property.trainToJdbcUrl();
+            if (database != null && "MySQL-CDC".equalsIgnoreCase(plugin)
+                    && DbType.OCEAN_BASE.getDb().equalsIgnoreCase(property.getDbType())) {
+                url = url.replace("jdbc:oceanbase://", "jdbc:mysql://");
+            }
+            if (database != null) {
+                url = JdbcUtils.replicaTargetUrl(url, database);
+            }
+        }
+        return JSONObject.of("url", url, "username", property.getUsername(), "password", property.getPassword());
     }
 
     /** 补齐离线任务输入、输出的数据源连接参数，并返回原参数对象。 */

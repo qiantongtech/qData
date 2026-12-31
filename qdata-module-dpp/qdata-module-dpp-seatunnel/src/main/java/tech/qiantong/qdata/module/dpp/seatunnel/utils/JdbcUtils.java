@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
 public class JdbcUtils {
 
     private static final Pattern DATABASE_PATH_PROTOCOL = Pattern.compile(
-            "^jdbc:(?:mysql|postgresql|kingbase8|opengauss|highgo):", Pattern.CASE_INSENSITIVE);
+            "^jdbc:(?:mysql|postgresql|kingbase8|opengauss|highgo|gbase):", Pattern.CASE_INSENSITIVE);
     private static final PercentEscaper DATABASE_SEGMENT = new PercentEscaper("-._~", false);
     // SQL Server 的属性值可以用大括号包住分号，值中的右大括号写作 }}。
     private static final Pattern SQLSERVER_PROPERTY = Pattern.compile(

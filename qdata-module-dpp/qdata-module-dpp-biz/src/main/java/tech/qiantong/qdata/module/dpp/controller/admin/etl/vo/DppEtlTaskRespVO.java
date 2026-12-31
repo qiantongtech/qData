@@ -263,6 +263,6 @@ public class DppEtlTaskRespVO implements Serializable {
     @Schema(description = "同步速率(条/s)", example = "")
     private String syncRateRecords;
 
-    @Schema(description = "业务数据", example = "")
+    @Schema(description = "读取摘要。整库实时 selectedTableCount 为已选数，tableCountSource=preview 时 tableCount 为保存预检排除无主键后的表数")
     private JSONObject businessConfig;
 }

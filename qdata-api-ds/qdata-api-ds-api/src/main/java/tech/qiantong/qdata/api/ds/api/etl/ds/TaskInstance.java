@@ -127,6 +127,11 @@ public class TaskInstance implements Serializable {
     private Date endTime;
 
     /**
+     * Worker host assigned by the scheduler
+     */
+    private String host;
+
+    /**
      * Execute path
      */
     private String executePath;

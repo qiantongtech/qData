@@ -38,9 +38,11 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import tech.qiantong.qdata.common.annotation.Log;
 import tech.qiantong.qdata.common.core.controller.BaseController;
 import tech.qiantong.qdata.common.core.domain.CommonResult;
 import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.common.enums.BusinessType;
 import tech.qiantong.qdata.common.exception.ServiceException;
 import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.*;
@@ -67,6 +69,7 @@ public class DppEtlTaskInstanceController extends BaseController {
 
     /** 按任务实例编号暂停对应的 SeaTunnel 作业。 */
     @Operation(summary = "暂停实时整库同步任务实例")
+    @Log(title = "log.op.title.dpp.syncInstance", businessType = BusinessType.UPDATE, isSaveRequestData = false, isSaveResponseData = false)
     @PostMapping("/pauseDBSyncTask/{id}")
     public CommonResult<Void> pauseDBSyncTask(@PathVariable("id") Long id) {
         if (!Boolean.TRUE.equals(dppEtlTaskInstanceService.pauseDBSyncTask(id))) {
@@ -77,6 +80,7 @@ public class DppEtlTaskInstanceController extends BaseController {
 
     /** 按任务实例编号恢复原 SeaTunnel 作业及其状态。 */
     @Operation(summary = "恢复实时整库同步任务实例")
+    @Log(title = "log.op.title.dpp.syncInstance", businessType = BusinessType.UPDATE, isSaveRequestData = false, isSaveResponseData = false)
     @PostMapping("/resumeDBSyncTask/{id}")
     public CommonResult<Void> resumeDBSyncTask(@PathVariable("id") Long id) {
         if (!Boolean.TRUE.equals(dppEtlTaskInstanceService.resumeDBSyncTask(id))) {
@@ -86,6 +90,7 @@ public class DppEtlTaskInstanceController extends BaseController {
     }
 
     @Operation(summary = "停止任务实例")
+    @Log(title = "log.op.title.dpp.syncInstance", businessType = BusinessType.UPDATE, isSaveRequestData = false, isSaveResponseData = false)
     @PostMapping("/stopDBSyncTask/{id}")
     public CommonResult<Void> stopDBSyncTask(@PathVariable("id") Long id) {
         if (!Boolean.TRUE.equals(dppEtlTaskInstanceService.stopDBSyncTask(id))) {
@@ -98,7 +103,11 @@ public class DppEtlTaskInstanceController extends BaseController {
     @Operation(summary = "查询数据集成任务实例列表")
 //    @PreAuthorize("@ss.hasPermi('dpp:etlTaskInstance:list')")
     @GetMapping("/list")
-    public CommonResult<PageResult<DppEtlTaskInstanceRespVO>> list(DppEtlTaskInstancePageReqVO dppEtlTaskInstance) {
+    public CommonResult<PageResult<DppEtlTaskInstanceRespVO>> list(DppEtlTaskInstancePageReqVO dppEtlTaskInstance,
+                                                                   @RequestParam(required = false) Integer pageSize) {
+        if ("5".equals(dppEtlTaskInstance.getTaskType()) && "1".equals(dppEtlTaskInstance.getProcessType()) && pageSize == null) {
+            dppEtlTaskInstance.setPageSize(10);
+        }
         if (StringUtils.isBlank(dppEtlTaskInstance.getTaskType())) {
             dppEtlTaskInstance.setTaskType("1");//Default offline data integration
         }
@@ -170,6 +179,7 @@ public class DppEtlTaskInstanceController extends BaseController {
 
     @RequestMapping(value = "/downloadLog", method = RequestMethod.POST)
     @Operation(summary = "下载日志文件")
+    @Log(title = "log.op.title.dpp.instanceLog", businessType = BusinessType.EXPORT, isSaveRequestData = false, isSaveResponseData = false)
     public void downloadLog(HttpServletResponse response, Long taskInstanceId, String name) {
         try {
             String log = dppEtlTaskInstanceService.getLogByTaskInstanceId(taskInstanceId);

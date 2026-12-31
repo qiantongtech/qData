@@ -146,6 +146,7 @@ public class DbQueryProperty implements Serializable {
             case SQL_SERVER:
             case DM8:
             case KINGBASE8:
+            case GBASE8A:
             case GBase:
             case PHOENIX:
             case DORIS:

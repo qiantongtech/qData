@@ -33,10 +33,12 @@ import tech.qiantong.qdata.module.dpp.utils.ds.component.other.FlinkComponent;
 import tech.qiantong.qdata.module.dpp.utils.ds.component.other.ResourceTaskParameters;
 import cn.hutool.core.date.DateUtil;
 import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONWriter;
+import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONObject;
-import org.apache.commons.collections4.MapUtils;
+import com.alibaba.fastjson2.JSONWriter;
 import org.apache.commons.codec.digest.DigestUtils;
+import org.apache.commons.collections4.MapUtils;
+import org.apache.commons.lang3.math.NumberUtils;
 import org.springframework.stereotype.Component;
 import tech.qiantong.qdata.api.ds.api.etl.*;
 import tech.qiantong.qdata.api.ds.api.etl.ds.*;
@@ -46,9 +48,9 @@ import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
 import tech.qiantong.qdata.common.database.constants.DbType;
 import tech.qiantong.qdata.common.database.core.DbColumn;
 import tech.qiantong.qdata.common.enums.TaskComponentTypeEnum;
+import tech.qiantong.qdata.common.exception.ServiceException;
 import tech.qiantong.qdata.common.utils.JSONUtils;
 import tech.qiantong.qdata.common.utils.StringUtils;
-import tech.qiantong.qdata.common.exception.ServiceException;
 import tech.qiantong.qdata.module.dpp.utils.ds.DppShellProperties;
 import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import tech.qiantong.qdata.module.da.api.datasource.dto.DaDatasourceRespDTO;
@@ -140,47 +142,89 @@ public class TaskConverter {
         shellProperties = properties;
     }
 
-    public static DsTaskSaveReqDTO buildDsTaskSaveReq(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {
-        return buildDsTaskSaveReq(dppEtlNewNodeSaveReqVO, Collections.emptyMap());
+    private static DsTaskSaveReqDTO buildTaskBase(DppEtlNewNodeSaveReqVO request) {
+        DsTaskSaveReqDTO task = new DsTaskSaveReqDTO();
+        task.setName(request.getName());
+        task.setDescription(request.getDescription());
+        task.setExecutionType(request.getExecutionType());
+        return task;
     }
 
-    public static DsTaskSaveReqDTO buildDsTaskSaveReq(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO,
+    public static DsTaskSaveReqDTO buildDsTaskSaveReq(DppEtlNewNodeSaveReqVO request) {
+        return buildDsTaskSaveReq(request, Collections.emptyMap());
+    }
+
+    public static DsTaskSaveReqDTO buildDsTaskSaveReq(DppEtlNewNodeSaveReqVO request,
             Map<String, List<AttResolvedResource>> resources) {
-        return buildDsTaskSaveReq(dppEtlNewNodeSaveReqVO, resources, false);
+        return buildDsTaskSaveReq(request, resources, false);
     }
 
     public static DsTaskSaveReqDTO buildDsShellDebugSaveReq(DppEtlNewNodeSaveReqVO request) {
         return buildDsTaskSaveReq(request, Collections.emptyMap(), true);
     }
 
-    private static DsTaskSaveReqDTO buildDsTaskSaveReq(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO,
+    private static DsTaskSaveReqDTO buildDsTaskSaveReq(DppEtlNewNodeSaveReqVO request,
                                                        Map<String, List<AttResolvedResource>> resources, boolean debug) {
-        //Create return entity
-        DsTaskSaveReqDTO dsTaskSaveReqDTO = new DsTaskSaveReqDTO();
-        //1. Wrap basic parameters
-        dsTaskSaveReqDTO.setName(dppEtlNewNodeSaveReqVO.getName());
-        if (StringUtils.isNotEmpty(dppEtlNewNodeSaveReqVO.getCode())) {
-            dsTaskSaveReqDTO.setProcessDefinitionCode(Long.parseLong(dppEtlNewNodeSaveReqVO.getCode()));
+        DsTaskSaveReqDTO task = buildTaskBase(request);
+        if (StringUtils.isNotEmpty(request.getCode())) {
+            task.setProcessDefinitionCode(Long.parseLong(request.getCode()));
         }
-        dsTaskSaveReqDTO.setDescription(dppEtlNewNodeSaveReqVO.getDescription());
-        dsTaskSaveReqDTO.setExecutionType(dppEtlNewNodeSaveReqVO.getExecutionType());
-        List<Map<String, Object>> taskDefinition = buildTaskDefinition(
-                dppEtlNewNodeSaveReqVO.getTaskDefinitionList(), resources, debug);
-
-        String taskRelation = buildTaskRelationJson(dppEtlNewNodeSaveReqVO.getTaskRelationJson());
-
-        String location = buildTaskNodeLocations(dppEtlNewNodeSaveReqVO.getLocations());
-
-
+        List<Map<String, Object>> taskDefinition = buildTaskDefinition(request.getTaskDefinitionList(), resources, debug);
         if (taskDefinition.stream().anyMatch(node -> "SHELL".equals(node.get("taskType")))) {
-            dsTaskSaveReqDTO.setGlobalParams(StringUtils.defaultIfBlank(dppEtlNewNodeSaveReqVO.getGlobalParams(), "[]"));
+            task.setGlobalParams(StringUtils.defaultIfBlank(request.getGlobalParams(), "[]"));
         }
-        dsTaskSaveReqDTO.setTaskDefinitionJson(JSON.toJSONString(taskDefinition));
-        dsTaskSaveReqDTO.setTaskRelationJson(taskRelation);
-        dsTaskSaveReqDTO.setLocations(location);
+        task.setTaskDefinitionJson(JSON.toJSONString(taskDefinition));
+        task.setTaskRelationJson(buildTaskRelationJson(request.getTaskRelationJson()));
+        task.setLocations(buildTaskNodeLocations(request.getLocations()));
+        return task;
+    }
 
+    public static void applyDBSyncDefaults(DppEtlNewNodeSaveReqVO request) {
+        if (StringUtils.isBlank(request.getType())) {
+            request.setType("1");
+        }
+        if ("2".equals(request.getRunMode())) {
+            request.setCrontab(resolveCrontab(request.getCrontab()));
+        }
+    }
 
-        return dsTaskSaveReqDTO;
+    /** 同步向导正式保存时只提交一个节点，整库实时的节点和坐标由服务端预检后生成。 */
+    public static DppEtlNodeSaveReqVO getDBSyncNode(DppEtlNewNodeSaveReqVO request) {
+        List<DppEtlNodeSaveReqVO> nodes;
+        try {
+            nodes = JSON.parseArray(request.getTaskDefinitionList(), DppEtlNodeSaveReqVO.class);
+        } catch (JSONException | IllegalArgumentException e) {
+            throw new ServiceException("dpp.task.node", "任务节点或节点参数无效");
+        }
+        DppEtlNodeSaveReqVO node = nodes != null && nodes.size() == 1 ? nodes.get(0) : null;
+        if (node == null || StringUtils.isBlank(node.getComponentType()) || MapUtils.isEmpty(node.getTaskParams())) {
+            throw new ServiceException("dpp.task.node", "任务节点或节点参数无效");
+        }
+        List<Map<String, Object>> locations = request.getLocations();
+        Map<String, Object> location = locations != null && locations.size() == 1 ? locations.get(0) : null;
+        if (location == null || !NumberUtils.isParsable(String.valueOf(location.getOrDefault("x", 0)))
+                || !NumberUtils.isParsable(String.valueOf(location.getOrDefault("y", 0)))) {
+            throw new ServiceException("dpp.task.location", "请提供一个有效的任务节点坐标");
+        }
+        return node;
+    }
+
+    /** 保存本地节点和版本日志时使用与调度端相同的节点编码。 */
+    public static DsTaskSaveReqDTO buildDBSyncTaskSaveReq(DppEtlNewNodeSaveReqVO request, DppEtlNodeSaveReqVO node,
+                                                          Long id, String name, String code, Integer version) {
+        node.setCode(code);
+        request.setTaskDefinitionList(JSON.toJSONString(Collections.singletonList(node)));
+
+        // 组件转换会写入执行脚本，与本地保存的业务参数分开。
+        JSONObject parameters = JSON.parseArray(request.getTaskDefinitionList()).getJSONObject(0);
+        DsTaskSaveReqDTO task = buildTaskBase(request);
+        task.setTaskDefinitionJson(buildEtlDBSyncTaskDefinitionJson(
+                node.getComponentType(), id, name, code, version, parameters));
+        task.setTaskRelationJson(buildEtlTaskRelationJson(null, code));
+        Map<String, Object> location = new HashMap<>(request.getLocations().get(0));
+        location.put("taskCode", code);
+        task.setLocations(buildTaskNodeLocations(Collections.singletonList(location)));
+        return task;
     }
 
     private static String buildTaskNodeLocations(List<Map<String, Object>> locations) {
@@ -657,7 +701,7 @@ public class TaskConverter {
             taskNodeRelSaveReqVO.setPreNodeVersion(taskRelation.getPreTaskVersion()); // Pre-node version
 
             // Post-node related fields
-            taskNodeRelSaveReqVO.setPostNodeId(getIdByCode(dppEtlNodeBatch, String.valueOf(data.getCode()), taskRelation.getPreTaskVersion())); // Post-node ID
+            taskNodeRelSaveReqVO.setPostNodeId(getIdByCode(dppEtlNodeBatch, String.valueOf(taskRelation.getPostTaskCode()), taskRelation.getPostTaskVersion())); // Post-node ID
             taskNodeRelSaveReqVO.setPostNodeCode(String.valueOf(taskRelation.getPostTaskCode())); // Post-node code
             taskNodeRelSaveReqVO.setPostNodeVersion(taskRelation.getPostTaskVersion()); // Post-node version
 
@@ -909,26 +953,6 @@ public class TaskConverter {
 
 
     /**
-     * Build ETL location coordinate data
-     *
-     * @param locations
-     * @param code
-     * @return
-     */
-    public static String buildEtlTaskLocationsJson(List<Map<String, Object>> locations, String code) {
-        List<Map<String, Object>> locationList = new ArrayList<>();
-
-        Map<String, Object> location = locations.get(0);
-        Map<String, Object> locationMap = new HashMap<>();
-        // Populate required fields
-        locationMap.put("taskCode", Long.parseLong(code)); // Default taskCode is 0
-        locationMap.put("x", location.getOrDefault("x", 0)); // Default x is 0
-        locationMap.put("y", location.getOrDefault("y", 0)); // Default y is 0
-        locationList.add(locationMap);
-        return JSON.toJSONString(locationList);
-    }
-
-    /**
      * Build ETL node relation JSON data
      *
      * @param code
@@ -948,47 +972,28 @@ public class TaskConverter {
     }
 
 
-    /**
-     * 构建数据集成节点定义json数据
-     *
-     * @param id        数据集成节点id
-     * @param name      etl节点美年广场
-     * @param code      数据集成节点编码
-     * @param version   数据集成节点版本
-     * @param parameters  数据集成节点参数
-     * @return
-     */
-    public static String buildEtlDBSyncTaskDefinitionJson(String componentType, Long id, String name, String code, Integer version, JSONObject parameters) {
-        List<Map<String, Object>> result = new ArrayList<>();
-        // 处理每个 task 的默认值和必要字段
+    /** 将整库节点转换为调度器的 SEATUNNEL 任务定义。 */
+    public static String buildEtlDBSyncTaskDefinitionJson(String componentType, Long id, String name, String code,
+                                                          Integer version, JSONObject parameters) {
         Map<String, Object> taskMap = new HashMap<>();
-
-        // 设置基本信息字段
-        taskMap.put("id", id); // 默认 id 为 0
+        taskMap.put("id", id);
         taskMap.put("taskType", "SEATUNNEL");
         taskMap.put("taskExecuteType", "BATCH");
-        taskMap.put("name", name); // 默认空字符串
-        taskMap.put("code", code); // 默认 code 为 0L
-        taskMap.put("version", version); // 默认版本号为1
-        taskMap.put("description", ""); // 默认描述为空
-        taskMap.put("workerGroup", DEFAULT_WORKER_GROUP); // 默认 workerGroup 为 "default"
-        taskMap.put("environmentCode", DEFAULT_ENVIRONMENT_CODE); // 默认环境编码
-        taskMap.put("flag", DEFAULT_FLAG); // 默认 flag 为 "YES"
-        taskMap.put("isCache", DEFAULT_IS_CACHE); // 默认 isCache 为 "NO"
-        taskMap.put("taskPriority", DEFAULT_TASK_PRIORITY); // 默认任务优先级为 "MEDIUM"
+        taskMap.put("name", name);
+        taskMap.put("code", code);
+        taskMap.put("version", version);
+        taskMap.put("description", "");
+        taskMap.put("workerGroup", DEFAULT_WORKER_GROUP);
+        taskMap.put("environmentCode", DEFAULT_ENVIRONMENT_CODE);
+        taskMap.put("flag", DEFAULT_FLAG);
+        taskMap.put("isCache", DEFAULT_IS_CACHE);
+        taskMap.put("taskPriority", DEFAULT_TASK_PRIORITY);
         taskMap.put("failRetryTimes", MapUtils.getObject(parameters, "failRetryTimes", DEFAULT_TASK_FAIL_RETRY_TIMES));
         taskMap.put("delayTime", MapUtils.getObject(parameters, "delayTime", DEFAULT_TASK_DELAY_TIME));
         taskMap.put("memoryMax", MapUtils.getObject(parameters, "memoryMax", DEFAULT_TASK_FAIL_RETRY_INTERVAL));
         taskMap.put("cpuQuota", MapUtils.getObject(parameters, "cpuQuota", DEFAULT_TASK_FAIL_RETRY_INTERVAL));
-
-
-        // 将任务的taskParams加入到taskMap中
         taskMap.put("taskParams", ComponentFactory.getComponentItem(componentType).parse(parameters.getJSONObject("taskParams")));
-
-        // 将填充好的任务加入到结果列表
-        result.add(taskMap);
-        // 返回处理后的JSON字符串
-        return JSON.toJSONString(result);
+        return JSON.toJSONString(Collections.singletonList(taskMap));
     }
 
     public static List<DppEtlNodeSaveReqVO> convertToDppEtlNodeSaveReqVOList(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO, Integer nodeVersion) {

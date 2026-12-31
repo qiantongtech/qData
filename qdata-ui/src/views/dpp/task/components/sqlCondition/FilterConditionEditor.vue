@@ -26,14 +26,16 @@
   <div class="filter-condition-editor">
     <GuideTipPanel
       type="hint"
-      title="只填写 WHERE 之后的条件，可引用内置参数与本任务全局参数；工具栏的推荐条件、插入参数及右侧字段的「插入」「快捷条件」会写入光标处，单表留空保存即清除。"
+      :title="!realtime
+        ? '只填写 WHERE 之后的条件，可引用内置参数与本任务全局参数；工具栏的推荐条件、插入参数及右侧字段的「插入」「快捷条件」会写入光标处，单表留空保存即清除。'
+        : $t('dpp.mysqlSync.filterTip')"
       allow-wrap
       class="mb15"
     />
     <!-- 布局对齐「业务限定 · 计算逻辑」: 左 SQL 编辑器 + 右字段表 -->
     <div class="editor-section">
       <div class="editor-left">
-        <div class="editor-toolbar">
+        <div v-if="!realtime" class="editor-toolbar">
           <el-dropdown
             trigger="click"
             :disabled="!recommendations.length"
@@ -70,7 +72,7 @@
           <SqlEditor
             ref="sqlEditorRef"
             :value="text"
-            :placeholder="placeholder"
+            :placeholder="realtime ? 'id > 0' : placeholder"
             theme="default"
             class="sql-editor-container"
             @changeTextarea="(value) => (text = value)"
@@ -79,7 +81,7 @@
             <img src="@/assets/common/icons/sql/copy.svg" alt="" class="copy-icon" />
           </el-button>
         </div>
-        <SqlParamPreview :sql="previewSql" :tip="previewTip" :task-params="taskParams" />
+        <SqlParamPreview v-if="!realtime" :sql="previewSql" :tip="previewTip" :task-params="taskParams" />
       </div>
 
       <div class="editor-right">
@@ -106,7 +108,7 @@
               <template #default="{ row }">
                 <!-- 每行只给一个操作: 日期类字段为快捷条件, 其余字段为插入字段名 -->
                 <el-dropdown
-                  v-if="templatesOf(row).length"
+                  v-if="!realtime && templatesOf(row).length"
                   trigger="click"
                   placement="bottom-end"
                   @command="(snippet) => insertText(snippet, true)"
@@ -178,6 +180,8 @@ const props = defineProps({
   tableNames: { type: Array, default: () => [] },
   columnLoader: { type: Function, default: null },
   connectorId: { type: String, default: "" },
+  // 实时转换直接匹配来源列，不解析调度参数。
+  realtime: { type: Boolean, default: false },
   // 已就绪的字段列表（单表页面已加载过字段时直接传入）; 传入后不再调用 columnLoader
   readyFields: { type: Array, default: null },
   // 任务全局参数; 不传时取页面注入的 syncTaskGlobalParams
@@ -339,9 +343,10 @@ async function loadFields() {
       if (requestId !== loadId) return;
     }
     const [first = [], ...rest] = lists;
-    const restSets = rest.map((list) => new Set(list.map((field) => field.name.toLowerCase())));
+    const fieldKey = (field) => props.realtime ? field.name : field.name.toLowerCase();
+    const restSets = rest.map((list) => new Set(list.map(fieldKey)));
     fields.value = first.filter((field) =>
-      restSets.every((names) => names.has(field.name.toLowerCase()))
+      restSets.every((names) => names.has(fieldKey(field)))
     );
   } catch {
     if (requestId === loadId) fieldsError.value = true;

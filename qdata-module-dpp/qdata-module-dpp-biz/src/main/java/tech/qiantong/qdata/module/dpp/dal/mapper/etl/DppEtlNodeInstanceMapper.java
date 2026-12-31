@@ -73,6 +73,9 @@ public interface DppEtlNodeInstanceMapper extends BaseMapperX<DppEtlNodeInstance
                 .leftJoin("SYSTEM_USER t3 ON t1.PERSON_CHARGE = t3.USER_ID AND t3.DEL_FLAG = '0'")
                 .eq(DppEtlTaskInstanceDO::getSubTaskFlag, Flag.NO.getCode())
                 .eq(DppEtlNodeInstanceDO::getTaskType, reqVO.getTaskType())
+                // 整库实时节点的参数含版本表单，统一由有权限校验的整库任务实例接口展示。
+                .apply("5".equals(StringUtils.trim(reqVO.getTaskType())),
+                        "NOT " + DppEtlTaskInstanceMapper.etlProcessTypeCondition("t1", "5", "1"))
                 .likeRight(StringUtils.isNotBlank(reqVO.getCatCode()), DppEtlTaskInstanceDO::getCatCode, reqVO.getCatCode())
                 .like(StringUtils.isNotBlank(reqVO.getName()), DppEtlNodeInstanceDO::getName, reqVO.getName())
                 .eq(StringUtils.isNotBlank(reqVO.getNodeType()), DppEtlNodeInstanceDO::getNodeType, reqVO.getNodeType())

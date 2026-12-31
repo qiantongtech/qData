@@ -33,8 +33,10 @@ import tech.qiantong.qdata.module.dpp.utils.ds.component.other.FlinkComponent;
 import tech.qiantong.qdata.module.dpp.utils.ds.component.other.ResourceTaskParameters;
 import cn.hutool.core.date.DateUtil;
 import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONWriter;
 import com.alibaba.fastjson2.JSONObject;
 import org.apache.commons.collections4.MapUtils;
+import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.stereotype.Component;
 import tech.qiantong.qdata.api.ds.api.etl.*;
 import tech.qiantong.qdata.api.ds.api.etl.ds.*;
@@ -46,6 +48,8 @@ import tech.qiantong.qdata.common.database.core.DbColumn;
 import tech.qiantong.qdata.common.enums.TaskComponentTypeEnum;
 import tech.qiantong.qdata.common.utils.JSONUtils;
 import tech.qiantong.qdata.common.utils.StringUtils;
+import tech.qiantong.qdata.common.exception.ServiceException;
+import tech.qiantong.qdata.module.dpp.utils.ds.DppShellProperties;
 import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import tech.qiantong.qdata.module.da.api.datasource.dto.DaDatasourceRespDTO;
 import tech.qiantong.qdata.module.da.api.service.asset.IDaDatasourceApiService;
@@ -129,12 +133,28 @@ public class TaskConverter {
         flinkMaster = address;
     }
 
+    private static DppShellProperties shellProperties = new DppShellProperties();
+
+    @Resource
+    private void setShellProperties(DppShellProperties properties) {
+        shellProperties = properties;
+    }
+
     public static DsTaskSaveReqDTO buildDsTaskSaveReq(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {
         return buildDsTaskSaveReq(dppEtlNewNodeSaveReqVO, Collections.emptyMap());
     }
 
     public static DsTaskSaveReqDTO buildDsTaskSaveReq(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO,
-            Map<String, List<AttResolvedResource>> resources) {//name
+            Map<String, List<AttResolvedResource>> resources) {
+        return buildDsTaskSaveReq(dppEtlNewNodeSaveReqVO, resources, false);
+    }
+
+    public static DsTaskSaveReqDTO buildDsShellDebugSaveReq(DppEtlNewNodeSaveReqVO request) {
+        return buildDsTaskSaveReq(request, Collections.emptyMap(), true);
+    }
+
+    private static DsTaskSaveReqDTO buildDsTaskSaveReq(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO,
+                                                       Map<String, List<AttResolvedResource>> resources, boolean debug) {
         //Create return entity
         DsTaskSaveReqDTO dsTaskSaveReqDTO = new DsTaskSaveReqDTO();
         //1. Wrap basic parameters
@@ -144,17 +164,18 @@ public class TaskConverter {
         }
         dsTaskSaveReqDTO.setDescription(dppEtlNewNodeSaveReqVO.getDescription());
         dsTaskSaveReqDTO.setExecutionType(dppEtlNewNodeSaveReqVO.getExecutionType());
-
-
-        //2. Wrap node definitions
-        String taskDefinition = buildTaskDefinition(dppEtlNewNodeSaveReqVO.getTaskDefinitionList(), resources);
+        List<Map<String, Object>> taskDefinition = buildTaskDefinition(
+                dppEtlNewNodeSaveReqVO.getTaskDefinitionList(), resources, debug);
 
         String taskRelation = buildTaskRelationJson(dppEtlNewNodeSaveReqVO.getTaskRelationJson());
 
         String location = buildTaskNodeLocations(dppEtlNewNodeSaveReqVO.getLocations());
 
 
-        dsTaskSaveReqDTO.setTaskDefinitionJson(taskDefinition);
+        if (taskDefinition.stream().anyMatch(node -> "SHELL".equals(node.get("taskType")))) {
+            dsTaskSaveReqDTO.setGlobalParams(StringUtils.defaultIfBlank(dppEtlNewNodeSaveReqVO.getGlobalParams(), "[]"));
+        }
+        dsTaskSaveReqDTO.setTaskDefinitionJson(JSON.toJSONString(taskDefinition));
         dsTaskSaveReqDTO.setTaskRelationJson(taskRelation);
         dsTaskSaveReqDTO.setLocations(location);
 
@@ -218,11 +239,11 @@ public class TaskConverter {
      * @return Built task definition JSON string
      */
     public static String buildTaskDefinition(String taskDefinitionJson) {
-        return buildTaskDefinition(taskDefinitionJson, Collections.emptyMap());
+        return JSON.toJSONString(buildTaskDefinition(taskDefinitionJson, Collections.emptyMap(), false));
     }
 
-    private static String buildTaskDefinition(String taskDefinitionJson,
-            Map<String, List<AttResolvedResource>> resources) {
+    private static List<Map<String, Object>> buildTaskDefinition(String taskDefinitionJson,
+            Map<String, List<AttResolvedResource>> resources, boolean debug) {
         List<Map<String, Object>> list = JSONUtils.convertTaskDefinitionJson(taskDefinitionJson);
 
         List<Map<String, Object>> result = new ArrayList<>();
@@ -264,6 +285,23 @@ public class TaskConverter {
             if (pinned != null) {
                 params.put(ResourceTaskParameters.RESOLVED, pinned);
             }
+            boolean shell = TaskComponentTypeEnum.SHELL_DEV.getCode().equals(componentType);
+            if (!shell && "SHELL".equalsIgnoreCase(String.valueOf(taskMap.get("taskType")))) {
+                throw new ServiceException("dpp.shell.shellNodeRequired", "A Shell task must use a Shell node.");
+            }
+            if (shell) {
+                String worker = debug ? shellProperties.getDebugWorkerGroup() : shellProperties.getWorkerGroup();
+                taskMap.put("workerGroup", worker);
+                String environment = Objects.toString(params.get("environment"), "default");
+                taskMap.put("environmentCode", debug ? shellProperties.getDebug().getEnvironmentCode()
+                        : shellProperties.requireEnvironment(environment));
+                taskMap.put("taskType", "SHELL");
+                // Keep qData settings that DS does not store tied to a distinct DS node version.
+                params.put("configRevision", DigestUtils.sha256Hex(JSON.toJSONString(params, JSONWriter.Feature.MapSortField)));
+                taskMap.put("timeout", task.getOrDefault("timeout", 10));
+                taskMap.put("timeoutFlag", "OPEN");
+                taskMap.put("timeoutNotifyStrategy", "FAILED");
+            }
             if (TaskComponentTypeEnum.SPARK_JAR_DEV.getCode().equals(componentType)) {
                 taskMap.put("taskType", DppTaskExecuteEngineEnum.SPARK.getValue());
                 params.put("master", jarEngines.address(DppTaskExecuteEngineEnum.SPARK,
@@ -285,8 +323,7 @@ public class TaskConverter {
             result.add(taskMap);
         }
 
-        // Return the processed JSON string
-        return JSON.toJSONString(result);
+        return result;
     }
 
 
@@ -665,7 +702,8 @@ public class TaskConverter {
             taskNodeRelSaveReqVO.setPreNodeVersion(taskRelation.getPreTaskVersion()); // Pre-node version
 
             // Post-node related fields
-            taskNodeRelSaveReqVO.setPostNodeId(getDppEtlNodeLogDOIdByCode(dppEtlNodeBatch, String.valueOf(data.getCode()), taskRelation.getPreTaskVersion())); // Post-node ID
+            taskNodeRelSaveReqVO.setPostNodeId(getDppEtlNodeLogDOIdByCode(dppEtlNodeBatch,
+                    String.valueOf(taskRelation.getPostTaskCode()), taskRelation.getPostTaskVersion())); // Post-node ID
             taskNodeRelSaveReqVO.setPostNodeCode(String.valueOf(taskRelation.getPostTaskCode())); // Post-node code
             taskNodeRelSaveReqVO.setPostNodeVersion(taskRelation.getPostTaskVersion()); // Post-node version
 

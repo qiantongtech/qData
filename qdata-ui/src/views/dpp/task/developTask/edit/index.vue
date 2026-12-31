@@ -440,7 +440,8 @@
                     >
                       <Editor
                         ref="editorRef"
-                        :key="shouldEnableQuery"
+                        :key="currentShell ? 'shell' : shouldEnableQuery"
+                        :language="currentShell ? 'shell' : 'flinksql'"
                         :model-value="form.sql"
                         @update:model-value="changeTextarea"
                         :style="{
@@ -642,6 +643,7 @@
                         :ref="(el) => setDownSplitEditorRef('primary', el)"
                         :key="getDownSplitPaneKey('primary')"
                         :model-value="getDownSplitPaneSql('primary')"
+                          :language="isShellTab(getActiveDownSplitTab('primary')) ? 'shell' : 'flinksql'"
                         @update:model-value="
                           changeDownSplitPaneTextarea('primary', $event)
                         "
@@ -693,6 +695,7 @@
                           ref="splitEditorRef"
                           :key="splitPaneKey"
                           :model-value="splitPaneSql"
+                          :language="isShellTab(activeSplitTab) ? 'shell' : 'flinksql'"
                           @update:model-value="changeSplitPaneTextarea"
                           :readOnly="isTaskSqlReadOnly(activeSplitTab)"
                           :config="{ readOnlyMessage: taskSqlReadOnlyMessage }"
@@ -894,6 +897,7 @@
                           :ref="(el) => setDownSplitEditorRef('split', el)"
                           :key="getDownSplitPaneKey('split')"
                           :model-value="getDownSplitPaneSql('split')"
+                          :language="isShellTab(getActiveDownSplitTab('split')) ? 'shell' : 'flinksql'"
                           @update:model-value="
                             changeDownSplitPaneTextarea('split', $event)
                           "
@@ -961,6 +965,7 @@
                       ref="splitEditorRef"
                       :key="splitPaneKey"
                       :model-value="splitPaneSql"
+                          :language="isShellTab(activeSplitTab) ? 'shell' : 'flinksql'"
                       @update:model-value="changeSplitPaneTextarea"
                       :readOnly="isTaskSqlReadOnly(activeSplitTab)"
                       :config="{ readOnlyMessage: taskSqlReadOnlyMessage }"
@@ -1039,13 +1044,25 @@
                 class="right-config-content"
                 :currValue="activeValueR"
                 @close="closeConsoleDialogR"
-                v-if="configPanelMounted"
+                v-if="configPanelMounted && !currentShell"
                 v-show="activeValueR.type && !taskLoading"
                 :readOnly="route.query.info"
                 :show-header="false"
                 :show-resize="false"
                 fill
               />
+              <div
+                v-else-if="configPanelMounted && currentShell && form.shell"
+                v-show="activeValueR.type && !taskLoading"
+                class="right-config-content container-content shell-config-content"
+              >
+                <ShellConfig
+                  :task-id="form.id"
+                  :config="form.shell"
+                  :readonly="!!route.query.info || currentTaskOnline"
+                  sidebar
+                />
+              </div>
             </div>
             <div class="sideConfig sideConfig-r">
               <el-tooltip
@@ -1121,12 +1138,13 @@
             >
             <span>UTF-8</span>
             <span>{{ editorStatus.eol }}</span>
-            <span>SQL</span>
+            <span>{{ currentShell ? "Shell" : "SQL" }}</span>
             <span class="status-datasource">
               <img v-if="datasourceTypeIcon" :src="datasourceTypeIcon" alt="" />
               {{ datasourceTypeText }}
             </span>
             <span
+              v-if="!currentShell"
               class="status-syntax"
               :class="{
                 invalid: !syntaxCheckState.valid,
@@ -1158,10 +1176,15 @@
     </div>
     <add
       :visible="taskConfigDialogVisible"
-      :title="!route.query.info ? '修改配置' : '任务详情'"
+      :read-only="!!route.query.info || (currentShell && currentTaskOnline)"
+      :title="currentShell
+        ? (route.query.info || currentTaskOnline ? t('dpp.shell.taskInfo') : t('dpp.shell.editConfig'))
+        : (route.query.info ? '任务详情' : '修改配置')"
       @update:visible="taskConfigDialogVisible = $event"
       @save="handletaskConfig"
-      :data="nodeData"
+      :save-config="currentShell && !currentTaskOnline ? saveShellFromDialog : undefined"
+      :data="currentShell ? { ...nodeData, crontab: form.shell.crontab,
+        executionType: form.shell.executionType } : nodeData"
       :userList="userList"
       :deptOptions="deptOptions"
       :info="true"
@@ -1179,8 +1202,29 @@
       :info="route.query.info"
       :process-type="currentProcessType"
     />
+    <el-dialog v-model="shellDetailsVisible" :title="t('dpp.shell.detailsTitle')" width="1000px" destroy-on-close>
+      <ShellDetails :task="form" @restored="applyRestoredShell" />
+    </el-dialog>
+    <el-dialog v-model="shellRunVisible" :title="t('dpp.shell.runTitle')" width="560px" destroy-on-close>
+      <el-form label-width="140px">
+        <el-form-item v-for="param in publishedShellParams" :key="param.prop" :label="param.prop">
+          <el-input v-model="shellOverrides[param.prop]" :placeholder="param.value || t('dpp.shell.defaultParameter')" />
+        </el-form-item>
+        <p v-if="!publishedShellParams.length">{{ t('dpp.shell.noRunParameters') }}</p>
+      </el-form>
+      <template #footer>
+        <el-button @click="shellRunVisible = false">{{ t('dpp.shell.cancel') }}</el-button>
+        <el-button type="primary" :loading="loading" @click="runShell">{{ t('dpp.shell.run') }}</el-button>
+      </template>
+    </el-dialog>
+    <el-dialog v-model="shellDebugVisible" :title="t('dpp.shell.debugTitle')" width="850px" destroy-on-close>
+      <p>{{ shellDebugState }}</p>
+      <p v-if="shellDebugResult.startTime">{{ t('dpp.shell.debugTimeRange', { start: proxy.parseTime(shellDebugResult.startTime),
+        end: shellDebugResult.endTime ? proxy.parseTime(shellDebugResult.endTime) : t('dpp.shell.running') }) }}</p>
+      <pre class="shell-debug-log">{{ shellDebugResult.logUnavailable ? t('dpp.shell.debugLogUnavailable') : shellDebugResult.log }}</pre>
+    </el-dialog>
     <el-dialog
-      title="调度周期"
+      :title="t('dpp.shell.schedule')"
       v-model="openCron"
       width="800px"
       destroy-on-close
@@ -1195,6 +1239,7 @@
   </div>
 </template>
 <script setup>
+import { useI18n } from "vue-i18n";
 import {
   ref,
   computed,
@@ -1205,8 +1250,12 @@ import {
 } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessageBox } from "element-plus";
-import { Operation, VideoPlay } from "@element-plus/icons-vue";
+import { CircleCheck, Document, Operation, VideoPlay } from "@element-plus/icons-vue";
+import ShellConfig from "../components/ShellConfig.vue";
 import add from "../add/add.vue";
+import ShellDetails from "../components/ShellDetails.vue";
+import { shellConfig } from "../components/shellConfig";
+import { shellRequest } from "@/api/dpp/task/shell";
 import useUserStore from "@/store/system/user";
 import { deptUserTree } from "@/api/system/system/user.js";
 import {
@@ -1616,6 +1665,14 @@ function getFormDataFromTaskDetail(taskData = {}) {
   } else {
     nextForm.sql = taskData.taskDefinitionList[0]?.taskParams?.sql || "";
   }
+  if (String(JSON.parse(taskData.draftJson || "{}").datasourceType) === "6") {
+    const draft = JSON.parse(taskData.draftJson || "{}");
+    const published = taskData.taskDefinitionList?.[0]?.taskParams;
+    nextForm.shell = shellConfig(draft.shellDraft || published, taskData.crontab);
+    if (taskData.crontab && !draft.shellDraft) nextForm.shell.crontab = taskData.crontab;
+    nextForm.sql = nextForm.shell.rawScript || "#!/usr/bin/env bash\n";
+    nextForm.shellSavedConfig = JSON.stringify(nextForm.shell);
+  }
   return nextForm;
 }
 
@@ -1680,10 +1737,13 @@ function getCurrentTaskStatusContext() {
   };
 }
 
+function isShellTab(task) {
+  return String(task?.typaCode || task?.nodeData?.typaCode || "") === "6";
+}
+
 function isTaskSqlReadOnly(task) {
-  return (
-    !!route.query.info || isTaskOnline(task || getCurrentTaskStatusContext())
-  );
+  const context = task || getCurrentTaskStatusContext();
+  return !!route.query.info || isTaskOnline(context);
 }
 
 const taskSqlReadOnlyMessage = {
@@ -3612,6 +3672,11 @@ function updateMainSyntaxStatus(
 
 function refreshPrimarySyntaxMarkers() {
   const refs = editorMarkerRefs.primary;
+  if (currentShell.value) {
+    clearEditorSyntaxMarkers(refs.editor, refs.monaco);
+    updateMainSyntaxStatus([]);
+    return;
+  }
   const issues = updateEditorSyntaxMarkers(
     refs.editor,
     refs.monaco,
@@ -3622,17 +3687,24 @@ function refreshPrimarySyntaxMarkers() {
 
 function refreshSplitSyntaxMarkers() {
   const refs = editorMarkerRefs.split;
-  const sqlText =
-    splitPane.value.tabs.find((item) => item.id === splitPane.value.activeTabId)
-      ?.form?.sql || "";
+  const tab = splitPane.value.tabs.find((item) => item.id === splitPane.value.activeTabId);
+  if (isShellTab(tab)) {
+    clearEditorSyntaxMarkers(refs.editor, refs.monaco);
+    return;
+  }
+  const sqlText = tab?.form?.sql || "";
   updateEditorSyntaxMarkers(refs.editor, refs.monaco, sqlText);
 }
 
 function refreshDownSplitSyntaxMarkers(group) {
   const refs = editorMarkerRefs.down[group];
   const pane = getDownSplitPane(group);
-  const sqlText =
-    pane.tabs.find((item) => item.id === pane.activeTabId)?.form?.sql || "";
+  const tab = pane.tabs.find((item) => item.id === pane.activeTabId);
+  if (isShellTab(tab)) {
+    clearEditorSyntaxMarkers(refs?.editor, refs?.monaco);
+    return;
+  }
+  const sqlText = tab?.form?.sql || "";
   updateEditorSyntaxMarkers(refs?.editor, refs?.monaco, sqlText);
 }
 
@@ -3985,11 +4057,19 @@ async function handleResourceNodeMenuCommand({ command, node }) {
         await handleRun();
       }
     },
-    debug: () => proxy.$modal.msgWarning("功能开发中"),
+    debug: async () => {
+      if (await ensureResourceTaskActive(node)) {
+        if (currentShell.value) {
+          await handleTopAction({ key: "debug" });
+        } else {
+          proxy.$modal.msgWarning("功能开发中");
+        }
+      }
+    },
     config: async () => {
       if (await ensureResourceTaskActive(node)) {
         // 已上线任务不允许修改配置
-        if (isTaskOnline(getCurrentTaskStatusContext())) {
+        if (!route.query.info && isTaskOnline(getCurrentTaskStatusContext())) {
           proxy.$modal.msgWarning("任务已上线，暂不支持修改配置");
           return;
         }
@@ -4010,6 +4090,33 @@ const createTaskDialogVisible = ref(false);
 let taskForm = ref({});
 let openCron = ref(false);
 let expression = ref("");
+const { t } = useI18n();
+
+const currentShell = computed(() => isShellTab(getCurrentTaskStatusContext()));
+watch(() => form.value.shell, () => {
+  if (currentShell.value) {
+    hasUnsavedChanges.value = form.value.sql !== savedSqlSnapshot.value
+      || JSON.stringify(form.value.shell) !== form.value.shellSavedConfig;
+  }
+}, { deep: true });
+const shellDetailsVisible = ref(false);
+const shellRunVisible = ref(false);
+const shellOverrides = ref({});
+const shellDebugVisible = ref(false);
+const shellFormatting = ref(false);
+const shellDebugResult = ref({});
+const shellDebugStates = {
+  DEBUG_WAITING: "dpp.shell.debugWaiting",
+  DEBUG_SUBMISSION_PENDING: "dpp.shell.debugSubmissionPending",
+  DEBUG_INSTANCE_MISSING: "dpp.shell.debugInstanceMissing",
+};
+const shellDebugState = computed(() => {
+  const state = shellDebugResult.value.state;
+  return shellDebugStates[state] ? t(shellDebugStates[state]) : state;
+});
+const publishedShellParams = computed(() => form.value.taskDefinitionList?.[0]?.taskParams?.globalParams || []);
+let debugPoll;
+
 const topActionList = computed(() => [
   {
     key: "save",
@@ -4030,9 +4137,13 @@ const topActionList = computed(() => [
     label: "调试",
     icon: debugIcon,
     iconScale: 1.22,
-    disabled: true,
-    placeholder: true,
+    disabled: !currentShell.value || !!route.query.info,
+    placeholder: !currentShell.value,
   },
+  ...(currentShell.value ? [
+    { key: "check", label: t('dpp.shell.syntaxCheck'), iconComponent: CircleCheck, disabled: !!route.query.info },
+    { key: "details", label: t('dpp.shell.details'), iconComponent: Document },
+  ] : []),
   {
     key: "stop",
     label: "停止",
@@ -4042,10 +4153,10 @@ const topActionList = computed(() => [
   },
   {
     key: "format",
-    label: "格式化",
+    label: currentShell.value ? t('dpp.shell.format') : "格式化",
     icon: formatIcon,
     iconScale: 1.22,
-    disabled: !!route.query.info,
+    disabled: !!route.query.info || (currentShell.value && (currentTaskOnline.value || shellFormatting.value)),
   },
   {
     key: "config",
@@ -4083,6 +4194,9 @@ async function handleTopAction(item) {
   const actionMap = {
     save: handleExportData,
     run: handleRun,
+    debug: debugShell,
+    check: checkShell,
+    details: () => { shellDetailsVisible.value = true; },
     stop: handleStop,
     format: handleFormat,
     config: openTaskConfigDialog,
@@ -4090,7 +4204,8 @@ async function handleTopAction(item) {
   };
   const confirmMessageMap = {
     save: "是否确认保存当前任务？",
-    run: "是否确认运行当前任务？",
+    run: currentShell.value ? "" : "是否确认运行当前任务？",
+    debug: t('dpp.shell.debugConfirm'),
     stop: `确认要停止数据开发任务【${
       nodeData.value?.name || form.value?.name || getCurrentTaskId()
     }】吗？`,
@@ -4226,9 +4341,31 @@ async function handleCreateTaskConfirm(formData) {
   });
 }
 
-function handleFormat() {
+async function handleFormat() {
   if (isTaskOnline(getCurrentTaskStatusContext())) {
     showOnlineTaskSqlReadOnlyWarning();
+    return;
+  }
+  if (currentShell.value) {
+    const id = form.value.id;
+    const script = form.value.sql;
+    if (route.query.info || shellFormatting.value || !script?.trim()) return;
+    shellFormatting.value = true;
+    try {
+      const { formatShell } = await import("../components/shellFormatter.js");
+      const formatted = await formatShell(script);
+      if (form.value.id === id && form.value.sql === script && !currentTaskOnline.value && !route.query.info) {
+        changeTextarea(formatted);
+      }
+    } catch (error) {
+      if (form.value.id === id && form.value.sql === script) {
+        proxy.$modal.msgError(error?.code === "SH_SYNTAX_PARSE"
+          ? t('dpp.shell.formatSyntaxError', { message: error.message })
+          : t('dpp.shell.formatError'));
+      }
+    } finally {
+      shellFormatting.value = false;
+    }
     return;
   }
   editorRef.value?.format?.();
@@ -4236,6 +4373,7 @@ function handleFormat() {
 
 function openScheduleDialog() {
   expression.value =
+    form.value?.shell?.crontab ||
     form.value?.crontab ||
     form.value?.cronExpression ||
     nodeData.value?.crontab ||
@@ -4256,9 +4394,15 @@ function crontabFill(value) {
     projectId: userStore.projectId,
     id: taskId,
   }).then(() => {
+    if (String(form.value.id) !== String(taskId)) return;
     form.value.crontab = value;
     form.value.cronExpression = value;
     nodeData.value.crontab = value;
+    if (currentShell.value) {
+      const saved = JSON.parse(form.value.shellSavedConfig);
+      form.value.shellSavedConfig = JSON.stringify({ ...saved, crontab: value });
+      form.value.shell.crontab = value;
+    }
     nodeData.value.cronExpression = value;
     openCron.value = false;
     proxy.$modal.msgSuccess("操作成功");
@@ -4266,6 +4410,7 @@ function crontabFill(value) {
 }
 // 5. 查询按钮
 async function handleQuery() {
+  if (currentShell.value) return;
   sql.value = editorRef.value?.getEditorSelectedOrAll();
   const errors = [];
   if (!sql.value) {
@@ -4371,7 +4516,8 @@ function handleEditorReady(editor, monacoIns) {
 }
 function changeTextarea(val) {
   form.value.sql = val;
-  hasUnsavedChanges.value = val !== savedSqlSnapshot.value;
+  hasUnsavedChanges.value = val !== savedSqlSnapshot.value
+    || (currentShell.value && JSON.stringify(form.value.shell) !== form.value.shellSavedConfig);
   nextTick(refreshPrimarySyntaxMarkers);
 }
 const formStatus = ref(null);
@@ -4545,6 +4691,15 @@ if (route.query.id) {
   getList();
 }
 const handleRun = async () => {
+  if (currentShell.value) {
+    if (String(formStatus.value) !== "1") {
+      proxy.$modal.msgWarning(t('dpp.shell.publishFirst'));
+      return;
+    }
+    shellOverrides.value = {};
+    shellRunVisible.value = true;
+    return;
+  }
   let id =
     form.value?.id ||
     (activeTaskTabId.value !== "draft" ? activeTaskTabId.value : "") ||
@@ -4833,6 +4988,7 @@ function shouldCreateProcessDefinition() {
 }
 // 大保存
 const handleExportData = async () => {
+  if (currentShell.value) return saveShell();
   loading.value = true;
   try {
     if (!String(form.value.sql || "").trim()) {
@@ -4888,6 +5044,89 @@ const openTaskConfigDialog = () => {
   taskConfigDialogVisible.value = true;
 };
 
+function currentShellConfig() {
+  return { ...form.value.shell, rawScript: form.value.sql };
+}
+
+function saveShellFromDialog({ crontab, executionType, name, catCode, personCharge, contactNumber, description }) {
+  return saveShell({ ...currentShellConfig(), crontab, executionType,
+    task: { name, catCode, personCharge: String(personCharge), contactNumber, description } });
+}
+
+async function saveShell(config = currentShellConfig()) {
+  const id = form.value.id;
+  const snapshot = JSON.stringify(currentShellConfig());
+  loading.value = true;
+  try {
+    await shellRequest(id, "definition", "put", config);
+    if (form.value.id === id && JSON.stringify(currentShellConfig()) === snapshot) {
+      await loadTaskById(id);
+    }
+    proxy.$modal.msgSuccess(t('dpp.shell.saved'));
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function checkShell() {
+  await shellRequest(form.value.id, "check", "post", { script: form.value.sql });
+  proxy.$modal.msgSuccess(t('dpp.shell.syntaxPassed'));
+}
+
+async function runShell() {
+  const id = form.value.id;
+  loading.value = true;
+  try {
+    const startTime = proxy.parseTime(new Date(), "{y}-{m}-{d} {h}:{i}:{s}");
+    const overrides = Object.fromEntries(Object.entries(shellOverrides.value).filter(([, value]) => value !== ""));
+    await shellRequest(id, "run", "post", overrides);
+    if (form.value.id !== id) return;
+    shellRunVisible.value = false;
+    activeValue.value = iconList.value[0];
+    consoleVisible.value = true;
+    await nextTick();
+    consoleRef.value?.loadRunLog(id, startTime);
+  } finally {
+    loading.value = false;
+  }
+}
+
+function applyRestoredShell(config) {
+  form.value.shell = shellConfig(config);
+  changeTextarea(config.rawScript);
+  form.value.shellSavedConfig = JSON.stringify(form.value.shell);
+  markCurrentSqlSaved();
+  shellDetailsVisible.value = false;
+}
+
+async function debugShell() {
+  const id = form.value.id;
+  let response;
+  loading.value = true;
+  try {
+    response = await shellRequest(id, "debug", "post", currentShellConfig());
+  } finally {
+    loading.value = false;
+  }
+  if (form.value.id !== id) return;
+  const token = response.data;
+  shellDebugResult.value = { state: "DEBUG_WAITING" };
+  shellDebugVisible.value = true;
+  clearTimeout(debugPoll);
+  const poll = async () => {
+    if (!shellDebugVisible.value || form.value.id !== id) return;
+    try {
+      const status = await shellRequest(id, `debug/${token}`);
+      if (!shellDebugVisible.value || form.value.id !== id) return;
+      shellDebugResult.value = status.data;
+      if (!status.data.finished) debugPoll = setTimeout(poll, 3000);
+    } catch {
+      if (shellDebugVisible.value) debugPoll = setTimeout(poll, 5000);
+    }
+  };
+  await poll();
+}
+
 const minimizeAction = () => {
   tabAreaStyle.value.bottom = "-9999px";
 };
@@ -4902,6 +5141,7 @@ onMounted(() => {
   document.addEventListener("click", handleDocumentClick);
 });
 onBeforeUnmount(() => {
+  clearTimeout(debugPoll);
   window.removeEventListener("resize", handleTaskWindowResize);
   document.removeEventListener("click", handleDocumentClick);
   stopSplitDownResize();
@@ -4913,14 +5153,8 @@ onBeforeUnmount(() => {
 });
 const shouldEnableQuery = computed(() => {
   const scriptType = nodeData.value.typaCode;
-  return !isSparkScript(scriptType) && !isFlinkScript(scriptType);
+  return !currentShell.value && !isSparkScript(scriptType) && !isFlinkScript(scriptType);
 });
-// 跳转并保存数据的逻辑（如果需要）
-const saveData = async () => {
-  // 假设这是保存数据的函数
-  markCurrentSqlSaved();
-  // 执行保存操作
-};
 // 离开页面时提示
 onBeforeRouteLeave((to, from, next) => {
   if (hasUnsavedChanges.value) {
@@ -4934,10 +5168,12 @@ onBeforeRouteLeave((to, from, next) => {
         beforeClose: (action, instance, done) => {
           if (action === "confirm") {
             // 点击保存
-            handleExportData();
-            saveData();
-            done(); // 关闭弹窗
-            next(false); // 阻止路由离开
+            Promise.resolve(handleExportData()).then(() => {
+              done();
+              next(false);
+            }).catch(() => {
+              instance.confirmButtonLoading = false;
+            });
           } else if (action === "cancel") {
             // 点击放弃
             done(); // 关闭弹窗
@@ -4983,7 +5219,7 @@ const iconList = ref([
 ]);
 const filteredIconList = computed(() => {
   const scriptType = nodeData.value.typaCode;
-  if (isSparkScript(scriptType) || isFlinkScript(scriptType)) {
+  if (currentShell.value || isSparkScript(scriptType) || isFlinkScript(scriptType)) {
     return iconList.value.filter((item) => item.type !== "result");
   }
   return iconList.value;
@@ -6587,6 +6823,11 @@ const fullScreenCallBack = () => {
   }
 }
 
+.shell-config-content {
+  overflow: auto;
+  padding: 10px;
+}
+
 .right-config-content {
   flex: 1 1 auto;
   min-height: 0;
@@ -6709,6 +6950,21 @@ const fullScreenCallBack = () => {
   }
 }
 
+.shell-config-content :deep(.el-form-item) {
+  align-items: flex-start;
+}
+
+.shell-config-content :deep(.el-form-item__label) {
+  min-height: 26px;
+  height: auto;
+  align-items: center;
+  line-height: 16px;
+  white-space: normal;
+  text-align: right;
+  color: var(--qt-text-regular);
+  font-weight: var(--qt-font-weight-regular);
+}
+
 
 .app-container {
   :deep(*::-webkit-scrollbar) {
@@ -6790,4 +7046,8 @@ const fullScreenCallBack = () => {
   padding: 5px 5px;
   border-radius: var(--qt-radius-medium);
 }
+</style>
+
+<style scoped>
+.shell-debug-log { max-height: 420px; overflow: auto; white-space: pre-wrap; }
 </style>

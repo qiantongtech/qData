@@ -25,10 +25,13 @@
 package tech.qiantong.qdata.api.ds.api.service.etl;
 
 import tech.qiantong.qdata.api.ds.api.base.DsStatusRespDTO;
+import tech.qiantong.qdata.api.ds.api.etl.DsPythonDebugNodeDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsStartTaskReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveRespDTO;
 import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessInstance;
+
+import java.util.Map;
 
 /**
  * <P>
@@ -99,8 +102,19 @@ public interface IDsEtlTaskService {
      */
     ProcessInstance getProcessInstanceById(String projectCode, Long processInstanceId);
 
+    /** DS 返回触发编码，0 表示明确拒绝，null 表示结果待确认。 */
+    Long startPythonTask(DsStartTaskReqDTO request, String projectCode, String debugWorkerGroup);
+
+    /** 仅接受单次启动对应的唯一实例。仅独占调试定义允许触发编码为空。 */
+    ProcessInstance getPythonInstance(String projectCode, String definitionCode, Long triggerCode);
+
+    DsPythonDebugNodeDTO getDebugNode(String projectCode, Long instanceId, String nodeCode);
+
     /** 实时读取指定 DS 流程下 SeaTunnel 节点的 Worker 日志。 */
     String getSeaTunnelWorkerLog(String projectCode, Long processInstanceId);
+
+    /** 只返回本次 Python 节点声明且实际产生的输出。 */
+    Map<String, String> getPythonOutputs(String projectCode, Long processInstanceId);
 
     /**
      *
@@ -110,4 +124,6 @@ public interface IDsEtlTaskService {
      */
     DsTaskSaveRespDTO batchCopy(String code, String projectCode);
 
+    /** 返回 DS 确认的存储全路径，文件不存在、为目录或元数据不匹配时返回 null。 */
+    String getResourceFullName(String tenant, String relativePath);
 }

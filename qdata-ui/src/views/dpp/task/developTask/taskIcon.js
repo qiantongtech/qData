@@ -39,6 +39,10 @@ import { getDatasourceIcon } from "@/utils/datasource";
 const SCRIPT_TYPE_SPARK = "4";
 const SCRIPT_TYPE_FLINK = "5";
 
+export function isPythonScript(value) {
+  return String(value) === "7";
+}
+
 // 脚本类型选择器使用 dpp_script_type 字典值，和具体的数据源类型分开。
 const scriptTypeIcons = {
   1: rdsIcon,
@@ -72,7 +76,8 @@ export function getScriptTypeFromDraft(draftJson) {
  * 获取数据开发任务图标
  * @returns {string} 数据开发任务图标 URL
  */
-export function getDevelopTaskIcon() {
+export function getDevelopTaskIcon(task) {
+  if (isPythonScript(task?.typaCode)) return pythonIcon;
   return dataDevelopmentTaskIcon;
 }
 
@@ -84,6 +89,7 @@ export function getDevelopTaskIcon() {
  */
 export function getTaskInfoIcon(row = {}) {
   const scriptType = getScriptTypeFromDraft(row.draftJson);
+  if (isPythonScript(scriptType)) return pythonIcon;
   if (scriptType === SCRIPT_TYPE_SPARK) return sparkIcon;
   if (scriptType === SCRIPT_TYPE_FLINK) return flinkIcon;
   return getDatasourceIcon(row.datasourceType) || getDevelopTaskIcon();

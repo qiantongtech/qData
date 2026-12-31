@@ -63,6 +63,9 @@ public class DsTaskSaveReqDTO {
      */
     private String executionType;
 
+    /** 流程全局参数，按 DS 表单协议传递 JSON 数组字符串。 */
+    private String globalParams;
+
     /**
      * Node definition JSON string (required)
      * Format as follows

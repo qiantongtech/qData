@@ -321,6 +321,10 @@ public class DppEtlNodeInstanceServiceImpl extends ServiceImpl<DppEtlNodeInstanc
 
     @Override
     public String getFullNodeInstanceLog(DppEtlNodeInstanceDO nodeInstance) {
+        // 节点日志、最近一次日志及下载共用此入口，不能绕过 Python 所属项目的授权。
+        if ("PYTHON".equals(nodeInstance.getNodeType())) {
+            dppEtlTaskInstanceService.checkPythonNodeAccess(nodeInstance.getTaskInstanceId(), nodeInstance.getProjectId());
+        }
         // 早期调度实例将 DS 节点实例 ID 保存为 DPP 主键，可能没有单独保存 dsId。
         Long nodeInstanceId = nodeInstance.getDsId() == null ? nodeInstance.getId() : nodeInstance.getDsId();
         int pageSize = 1000;

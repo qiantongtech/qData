@@ -188,6 +188,19 @@
           </el-option>
         </el-select>
       </qt-form-item>
+      <el-form-item
+        v-if="isPythonScript(form.typaCode)"
+        :label="t('dpp.python.runMode')"
+        prop="runMode"
+      >
+        <el-select v-if="title != '任务详情'" v-model="form.runMode" style="width: 100%">
+          <el-option :label="t('dpp.python.manual')" value="2" />
+          <el-option :label="t('dpp.python.automatic')" value="1" />
+        </el-select>
+        <div v-else class="form-readonly">
+          {{ t(form.runMode === "2" ? "dpp.python.manual" : "dpp.python.automatic") }}
+        </div>
+      </el-form-item>
       <qt-form-item
         label="执行策略"
         prop="executionType"
@@ -294,10 +307,10 @@
           {{ form.description || "-" }}
         </div>
       </el-form-item>
-      <div class="h2 row-full" @click="templateShow = !templateShow">
+      <div v-if="!isPythonScript(form.typaCode)" class="h2 row-full" @click="templateShow = !templateShow">
         > 使用模板
       </div>
-      <template v-if="templateAct.sqlData.id || templateShow">
+      <template v-if="!isPythonScript(form.typaCode) && (templateAct.sqlData.id || templateShow)">
         <div
           class="h2-template row-full"
           :class="{
@@ -352,16 +365,16 @@
       <div style="text-align: right">
         <template v-if="info">
           <el-button @click="closeDialog">关闭</el-button>
-          <el-button type="primary" @click="saveClose" v-if="!route.query.info"
+          <el-button type="primary" @click="submitForm('save')" v-if="!route.query.info"
             >保存</el-button
           >
         </template>
         <template v-else>
           <el-button @click="closeDialog">取消</el-button>
-          <el-button :loading="saveLoading" @click="saveClose"
+          <el-button :loading="saveLoading" @click="submitForm('save')"
             >仅保存</el-button
           >
-          <el-button type="primary" :loading="saveLoading" @click="saveData"
+          <el-button type="primary" :loading="saveLoading" @click="submitForm('confirm')"
             >保存并配置流程</el-button
           >
         </template>
@@ -402,10 +415,13 @@ import {
   watch,
   getCurrentInstance,
 } from "vue";
+import { getScriptTypeIcon, isPythonScript } from "../taskIcon.js";
 import CodeShow from "@/components/QtSqlEditor/editorShow/index.vue";
 import Crontab from "@/components/QtCrontab/index.vue";
 import { usePageRefresh } from "@/composables/usePageRefresh";
 import { useRoute, useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
+const { t } = useI18n();
 const route = useRoute();
 const { proxy } = getCurrentInstance();
 const { setRefreshNeeded } = usePageRefresh("developTask");
@@ -425,7 +441,6 @@ const statusOptions = computed(() =>
 );
 import useUserStore from "@/store/system/user";
 const userStore = useUserStore();
-import { getScriptTypeIcon } from "../taskIcon.js";
 
 const props = defineProps({
   visible: { type: Boolean, default: true },
@@ -449,8 +464,7 @@ const normalizeScriptType = (val) =>
     .replace(/[\s_\-./]/g, "");
 
 // 离线任务不支持的脚本类型：按字典 dpp_script_type 的值精确匹配
-// 6=Shell脚本，7=Python脚本；Spark/Flink 及其余 SQL 脚本均可选
-const OFFLINE_DISABLED_SCRIPT_VALUES = new Set(["6", "7"]);
+const OFFLINE_DISABLED_SCRIPT_VALUES = new Set(["6"]);
 
 // 脚本类型下拉：选项完全来自字典 dpp_script_type
 const scriptTypeOptions = computed(() => {
@@ -459,7 +473,8 @@ const scriptTypeOptions = computed(() => {
     label: item.label,
     value: item.value,
     disabled:
-      isOffline && OFFLINE_DISABLED_SCRIPT_VALUES.has(String(item.value)),
+      (isOffline && OFFLINE_DISABLED_SCRIPT_VALUES.has(String(item.value))) ||
+      (!isOffline && isPythonScript(item.value)),
   }));
   const allowed = (props.allowedScriptTypes || [])
     .map(normalizeScriptType)
@@ -474,7 +489,7 @@ const scriptTypeOptions = computed(() => {
 // 处理类型：BATCH=离线，STREAM=实时
 const processType = computed(() => props.processType || "BATCH");
 
-// 取第一个可选项（离线时跳过置灰的 Shell/Python 脚本）
+// 取第一个可选项（跳过禁用的脚本）
 const getFirstEnabledValue = (options) =>
   (options.find((item) => !item.disabled) || options[0] || {}).value || "";
 
@@ -489,7 +504,9 @@ const isFlinkScript = computed(() => {
 });
 
 // 实时任务不显示调度周期
-const showCrontab = computed(() => processType.value !== "STREAM");
+const showCrontab = computed(() =>
+  processType.value !== "STREAM" && !(isPythonScript(form.value.typaCode) && form.value.runMode === "2")
+);
 
 // 调度系统固定为 DolphinScheduler（不再提供选择）
 const SCHEDULER_TYPE = "DOLPHINSCHEDULER";
@@ -522,7 +539,7 @@ const tempLoading = ref(false);
 // 同一组查询参数只发一次，避免选类型 + 分页联动等场景重复请求
 let lastTemplateQueryKey = "";
 const getList = async () => {
-  if (!form.value.typaCode) {
+  if (!form.value.typaCode || isPythonScript(form.value.typaCode)) {
     templateList.value = [];
     total.value = 0;
     lastTemplateQueryKey = "";
@@ -570,6 +587,9 @@ const handleTemplate = (item) => {
 // 切换脚本类型：同步草稿参数、重置分页与已选数据源，只刷新模板列表
 function handleScriptTypeChange() {
   templateAct.value.datasourceType = form.value.typaCode;
+  if (isPythonScript(form.value.typaCode)) {
+    templateAct.value.sqlData = { content: "" };
+  }
   // 数据源连接不在弹窗内选择，切换脚本类型后清空已选值
   form.value.datasources.datasourceId = "";
   queryParams.value.pageNum = 1;
@@ -580,6 +600,7 @@ watch(
   (newVal) => {
     if (newVal) {
       form.value = { ...form.value, ...props.data };
+      form.value.runMode = String(props.data?.runMode || "1");
       // 调度系统固定为 DolphinScheduler，忽略历史数据中的其他调度系统
       form.value.scheduler = SCHEDULER_TYPE;
       // 回填草稿参数 { datasourceType, processType, sqlData }
@@ -658,67 +679,29 @@ const buildDraftJson = () => {
 const closeDialog = () => {
   emit("update:visible", false);
 };
-const saveClose = async () => {
+const submitForm = async (event) => {
+  if (saveLoading.value) return;
+  saveLoading.value = true;
   try {
-    const valid = await daDiscoveryTaskRef.value.validate();
-    if (valid) {
-      saveLoading.value = true;
-      if (!form.value.code) {
+    if (!(await daDiscoveryTaskRef.value.validate().catch(() => false))) return;
+    const formData = JSON.parse(JSON.stringify(form.value));
+    formData.draftJson = buildDraftJson();
+    if (!isPythonScript(formData.typaCode)) {
+      delete formData.runMode;
+      if (!formData.code) {
         const response = await getNodeUniqueKey({
           projectCode: userStore.projectCode,
           projectId: userStore.projectId,
         });
-        if (response && response.data) {
-          form.value.code = response.data; // Set unique code
-        }
+        if (!response?.data) return;
+        formData.code = response.data;
       }
-      const formData = JSON.parse(JSON.stringify(form.value));
-      formData.draftJson = buildDraftJson();
-      console.log("🚀 ~ saveData ~ formData:", formData);
-      if (!form.value.id) {
-        setRefreshNeeded();
-      }
-      emit("save", formData);
-      emit("update:visible", false);
-      saveLoading.value = false;
-    } else {
-      console.log("表单校验未通过");
     }
-  } catch (error) {
+    if (!formData.id) setRefreshNeeded();
+    emit(event, formData);
+    closeDialog();
+  } finally {
     saveLoading.value = false;
-    console.error("保存数据时出错:", error);
-  }
-};
-// 保存数据的方法
-const saveData = async () => {
-  try {
-    const valid = await daDiscoveryTaskRef.value.validate();
-    if (valid) {
-      saveLoading.value = true;
-      if (!form.value.code) {
-        const response = await getNodeUniqueKey({
-          projectCode: userStore.projectCode,
-          projectId: userStore.projectId,
-        });
-        if (response && response.data) {
-          form.value.code = response.data; // Set unique code
-        }
-      }
-      const formData = JSON.parse(JSON.stringify(form.value));
-      formData.draftJson = buildDraftJson();
-      console.log("🚀 ~ saveData ~ formData:", formData);
-      if (!form.value.id) {
-        setRefreshNeeded();
-      }
-      emit("confirm", formData);
-      emit("update:visible", false);
-      saveLoading.value = false;
-    } else {
-      console.log("表单校验未通过");
-    }
-  } catch (error) {
-    saveLoading.value = false;
-    console.error("保存数据时出错:", error);
   }
 };
 

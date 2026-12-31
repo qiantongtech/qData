@@ -30,6 +30,7 @@ import java.util.Collection;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import tech.qiantong.qdata.common.core.domain.AjaxResult;
+import tech.qiantong.qdata.common.core.page.PageParam;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.module.dpp.api.etl.dto.DppEtlCompileCheckReqDTO;
 import tech.qiantong.qdata.module.dpp.api.etl.dto.DppEtlTaskRespDTO;
@@ -43,6 +44,13 @@ import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskDO;
  * @date 2025-02-13
  */
 public interface IDppEtlTaskService extends IService<DppEtlTaskDO> {
+
+    /** 校验当前用户对指定项目和离线脚本菜单的访问权限。 */
+    void checkOfflineScriptAccess(Long projectId);
+
+    PageResult<PythonVersionRespVO> getPythonVersionPage(Long id, PageParam page);
+
+    PythonVersionRespVO getPythonVersion(Long id, int versionNo);
 
     /**
      * Get data integration task pagination list
@@ -153,7 +161,11 @@ public interface IDppEtlTaskService extends IService<DppEtlTaskDO> {
 
     List<DppEtlTaskTreeRespVO> getDppEtlTaskListTree(DppEtlTaskPageReqVO dppEtlTask);
 
-    AjaxResult startDppEtlTask(Long id, Long executorId, String executorName);
+    default AjaxResult startDppEtlTask(Long id, Long executorId, String executorName) {
+        return startDppEtlTask(id, executorId, executorName, null);
+    }
+
+    AjaxResult startDppEtlTask(Long id, Long executorId, String executorName, DppEtlTaskStartReqVO request);
 
 
     Map<String, Object> updateReleaseJobTask(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);

@@ -33,6 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import tech.qiantong.qdata.api.ds.api.base.DsStatusRespDTO;
+import tech.qiantong.qdata.api.ds.api.etl.DsPythonDebugNodeDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsStartTaskReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveRespDTO;
@@ -47,6 +48,7 @@ import tech.qiantong.qdata.common.utils.StringUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.StringJoiner;
 import java.util.regex.Pattern;
@@ -113,6 +115,26 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
         }
     }
 
+    @Override
+    public String getResourceFullName(String tenant, String relativePath) {
+        // DS 3.2.2 的 query-file-name 将租户资源目录和 fileName 直接拼接。
+        try (HttpResponse response = schedulerGet("/resources/query-file-name")
+                .form("type", "FILE").form("tenantCode", tenant).form("fileName", "/" + relativePath).execute()) {
+            JSONObject result = response.isOk() ? JSONObject.parseObject(response.body()) : null;
+            JSONObject file = result != null && Integer.valueOf(0).equals(result.getInteger("code"))
+                    ? result.getJSONObject("data") : null;
+            if (file == null || !Boolean.FALSE.equals(file.getBoolean("directory"))
+                    || !tenant.equals(file.getString("userName"))) {
+                return null;
+            }
+            String fullName = file.getString("fullName");
+            return fullName != null && fullName.endsWith("/" + tenant + "/resources/" + relativePath) ? fullName : null;
+        } catch (RuntimeException e) {
+            log.warn("Failed to query DS resource metadata: {}", e.getClass().getSimpleName());
+            return null;
+        }
+    }
+
     private HttpRequest schedulerGet(String path) {
         return HttpRequest.get(dsBaseUrl + path).header("token", dsToken).timeout(10000);
     }
@@ -146,6 +168,48 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
     }
 
     @Override
+    public Long startPythonTask(DsStartTaskReqDTO request, String projectCode, String debugWorkerGroup) {
+        // 普通启动的 DsStatusRespDTO.data 为 Boolean，不能用于识别触发编码。
+        QianTongDCApiType api = QianTongDCApiType.POST_START_PROCESS;
+        JSONObject form = JSONObject.parseObject(JSONObject.toJSONString(request));
+        if (debugWorkerGroup != null) {
+            form.put("workerGroup", debugWorkerGroup);
+            form.put("timeout", 10);
+        }
+        JSONObject response = DsRequestUtils.requestForm(DsRequestUtils.replaceProjectCode(api.getUrl(), projectCode),
+                api.getMethod(), form, JSONObject.class);
+        if (response == null || response.getInteger("code") == null) {
+            return null;
+        }
+        if (response.getIntValue("code") != 0) {
+            return 0L;
+        }
+        String data = response.getString("data");
+        return data != null && data.matches("[1-9][0-9]*") ? Long.valueOf(data) : null;
+    }
+
+    @Override
+    public ProcessInstance getPythonInstance(String projectCode, String definitionCode, Long triggerCode) {
+        String path = DsRequestUtils.replaceProjectCode(QianTongDCApiType.GET_PROCESS_INSTANCE_LIST.getUrl(), projectCode);
+        // 启动响应丢失时只能按本次独占的临时定义查，不能取项目中最近一次运行。
+        HttpRequest query = triggerCode == null
+                ? schedulerGet(path).form("processDefineCode", definitionCode).form("pageNo", 1).form("pageSize", 2)
+                : schedulerGet(path + "/trigger").form("triggerCode", triggerCode);
+        try (HttpResponse response = query.execute()) {
+            JSONObject result = response.isOk() ? JSONObject.parseObject(response.body()) : null;
+            if (result == null || !Integer.valueOf(0).equals(result.getInteger("code")) || result.get("data") == null) {
+                return null;
+            }
+            JSONArray rows = triggerCode == null ? result.getJSONObject("data").getJSONArray("totalList")
+                    : result.getJSONArray("data");
+            if (rows == null || rows.size() != 1) {
+                return null;
+            }
+            return parseProcessInstance(rows.getJSONObject(0));
+        }
+    }
+
+    @Override
     public ProcessInstance getProcessInstanceById(String projectCode, Long processInstanceId) {
         QianTongDCApiType apiType = QianTongDCApiType.GET_PROCESS_INSTANCE_BY_ID;
         JSONObject response = DsRequestUtils.request(DsRequestUtils.replaceProjectCodeAndId(apiType.getUrl(), projectCode, processInstanceId),
@@ -156,7 +220,10 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
     }
 
     private ProcessInstance convertToProcessInstance(JSONObject response) {
-        JSONObject data = getResponseData(response);
+        return parseProcessInstance(getResponseData(response));
+    }
+
+    private ProcessInstance parseProcessInstance(JSONObject data) {
         if (data == null || data.isEmpty()) {
             return null;
         }
@@ -266,7 +333,60 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
     }
 
     @Override
-    public String getSeaTunnelWorkerLog(String projectCode, Long processInstanceId) {
+    public DsPythonDebugNodeDTO getDebugNode(String projectCode, Long instanceId, String nodeCode) {
+        JSONArray tasks = getInstanceTasks(projectCode, instanceId);
+        if (tasks.isEmpty()) {
+            return null;
+        }
+        JSONObject task = requirePythonNode(tasks, instanceId);
+        if (!nodeCode.equals(task.getString("taskCode")) || task.getLongValue("id") <= 0) {
+            throw new ServiceException("dpp.python.outputUnavailable", "无法核对 Python 节点实例");
+        }
+        return new DsPythonDebugNodeDTO(task.getLong("id"), pythonOutputs(task));
+    }
+
+    @Override
+    public Map<String, String> getPythonOutputs(String projectCode, Long processInstanceId) {
+        return pythonOutputs(requirePythonNode(getInstanceTasks(projectCode, processInstanceId), processInstanceId));
+    }
+
+    private static JSONObject requirePythonNode(JSONArray tasks, Long instanceId) {
+        JSONObject task = tasks.size() == 1 ? tasks.getJSONObject(0) : null;
+        if (task == null || !"PYTHON".equals(task.getString("taskType"))
+                || !instanceId.equals(task.getLong("processInstanceId"))) {
+            throw new ServiceException("dpp.python.outputUnavailable", "无法核对 Python 节点实例");
+        }
+        return task;
+    }
+
+    // 声明和实际值均取自同一历史节点实例，不读取当前草稿，也不返回完整变量池。
+    static Map<String, String> pythonOutputs(JSONObject task) {
+        Map<String, String> result = new LinkedHashMap<>();
+        JSONObject params = task.getJSONObject("taskParams");
+        JSONArray declarations = params == null ? null : params.getJSONArray("localParams");
+        JSONArray pool = task.getJSONArray("varPool");
+        if (declarations == null || pool == null) {
+            return result;
+        }
+        Map<String, String> values = new HashMap<>();
+        for (int i = 0; i < pool.size(); i++) {
+            JSONObject item = pool.getJSONObject(i);
+            String value = item.getString("value");
+            if ("OUT".equals(item.getString("direct")) && StringUtils.isNotEmpty(value)) {
+                values.put(item.getString("prop"), value);
+            }
+        }
+        for (int i = 0; i < declarations.size(); i++) {
+            JSONObject item = declarations.getJSONObject(i);
+            String name = item.getString("prop");
+            if ("OUT".equals(item.getString("direct")) && values.containsKey(name)) {
+                result.put(name, values.get(name));
+            }
+        }
+        return result;
+    }
+
+    private JSONArray getInstanceTasks(String projectCode, Long processInstanceId) {
         String processPath = DsRequestUtils.replaceProjectCodeAndId(
                 QianTongDCApiType.GET_PROCESS_INSTANCE_BY_ID.getUrl(), projectCode, processInstanceId);
         JSONArray tasks;
@@ -285,6 +405,12 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
         if (tasks == null) {
             throw new ServiceException("调度器未返回节点实例列表");
         }
+        return tasks;
+    }
+
+    @Override
+    public String getSeaTunnelWorkerLog(String projectCode, Long processInstanceId) {
+        JSONArray tasks = getInstanceTasks(projectCode, processInstanceId);
         StringJoiner logs = new StringJoiner("\n");
         for (int i = 0; i < tasks.size(); i++) {
             JSONObject task = tasks.getJSONObject(i);

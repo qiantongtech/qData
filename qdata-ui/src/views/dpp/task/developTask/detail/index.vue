@@ -36,7 +36,9 @@
       :items="detailItems"
     >
       <template #datasourceType="{ row }">
+        <el-tag v-if="isPython" size="small">Python</el-tag>
         <el-tag
+          v-else
           :type="
             getDatasourceTagType(
               nodeData?.taskDefinitionList?.[0]?.taskParams?.typaCode
@@ -51,7 +53,7 @@
     <div class="pagecont-bottom" v-loading="loading">
       <el-tabs v-model="activeName" class="demo-tabs" @tab-click="handleClick">
         <el-tab-pane label="开发详情" name="1" key="1">
-          <instanceLog ref="compReftwo" />
+          <instanceLog ref="compReftwo" :language="isPython ? 'python' : 'javalog'" />
         </el-tab-pane>
         <el-tab-pane label="详细信息" name="2" key="2">
           <info :dppEtlTaskDetail="nodeData" />
@@ -71,6 +73,8 @@ import {
   watch,
   getCurrentInstance,
 } from "vue";
+import { useI18n } from "vue-i18n";
+import { isPythonScript } from "../taskIcon.js";
 import { useRoute } from "vue-router";
 import { getDatasourceTagType } from "@/utils/datasource";
 import { treeData } from "@/views/dpp/task/developTask/data";
@@ -79,6 +83,8 @@ import instanceLog from "./instanceLog.vue";
 import info from "./info.vue";
 import DetailInfo from "@/components/QtDetailInfo/index.vue";
 const { proxy } = getCurrentInstance();
+const { t } = useI18n();
+const isPython = computed(() => isPythonScript(nodeData.value.typaCode));
 const { dpp_etl_task_status } = proxy.useDict("dpp_etl_task_status");
 let compReftwo = ref(null);
 const activeName = ref("1");
@@ -95,7 +101,7 @@ const { dppEtlTaskDetail } = toRefs(data);
 const detailItems = computed(() => [
   { label: "任务类目", key: "catName" },
   {
-    label: "数据连接类型",
+    label: isPython.value ? t("dpp.python.scriptType") : "数据连接类型",
     key: "datasourceType",
     dict: "dpp_etl_task_datasource_type",
     slot: "datasourceType",
@@ -129,6 +135,7 @@ function getDppEtlTaskDetailById() {
   loading.value = true;
   etlTask(route.query.id)
     .then((response) => {
+      if (!response?.data) return;
       nodeData.value = {
         ...response.data,
         ...response.data.taskConfig,

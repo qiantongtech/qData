@@ -31,6 +31,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import tech.qiantong.qdata.common.annotation.Excel;
 import tech.qiantong.qdata.common.utils.JSONUtils;
+import tech.qiantong.qdata.module.dpp.config.PythonEnvironmentConfig;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskDO;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskInstanceDO;
 
@@ -193,6 +194,15 @@ public class DppEtlTaskUpdateQueryRespVO implements Serializable {
 
     @Schema(description = "草稿任务配置信息", example = "")
     private String draftJson;
+
+    @Schema(description = "当前项目可用的 Python 执行环境")
+    private List<PythonEnvironmentConfig.Option> pythonEnvironments;
+
+    @Schema(description = "当前项目允许引用的 DS 资源相对路径")
+    private List<String> pythonResources;
+
+    @Schema(description = "各可用 Python 环境预装的包及版本")
+    private Map<String, Map<String, String>> pythonPackages;
 
     @Schema(description = "执行方式 1:Cron表单式 2:手动执行", example = "")
     private String runMode;

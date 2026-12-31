@@ -111,6 +111,12 @@ public class DppEtlNewNodeSaveReqVO extends BaseEntity {
     private String crontab;
     private String id;
 
+    @Schema(description = "编辑时读取的任务版本，用于校验 Python 脚本保存冲突")
+    private Long version;
+
+    @Schema(description = "Python 编辑时读取的原调度周期，无计划时传空字符串")
+    private String expectedCrontab;
+
     @Schema(description = "草稿任务配置信息", example = "")
     private String draftJson;
 

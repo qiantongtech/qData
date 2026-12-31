@@ -536,6 +536,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         if (instance == null) {
             return null;
         }
+        checkPythonInstanceAccess(instance);
         fillInstanceDatasources(Collections.singletonList(instance), true);
         exposeTableMetrics(instance);
         if (instance.getCreatorId() != null) {
@@ -1024,6 +1025,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
                 || !attProjectApi.hasCurrentUserProjectAccess(dppEtlTaskInstanceDO.getProjectId())) {
             return error("任务实例不存在，请刷新后重试！");
         }
+        checkPythonInstanceAccess(dppEtlTaskInstanceDO);
         String status = dppEtlTaskInstanceDO.getStatus();
         if (ExecuteType.REPEAT_RUNNING.getCode() == executeType.getCode() && !StringUtils.equals(status, "3") && !StringUtils.equals(status, "5") && !StringUtils.equals(status, "6") && !StringUtils.equals(status, "7")) {
             return error("当前状态无法重跑，请刷新后重试！");
@@ -1162,6 +1164,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
             throw new RuntimeException("任务实例不存在");
         }
 
+        checkPythonInstanceAccess(taskInstance);
         String log = readTaskInstanceLogWithStatusSync(taskInstanceId);
         // 读取任务级日志时会同步运行中实例状态，重新查询以使用最新状态和时间。
         taskInstance = this.getById(taskInstanceId);
@@ -1284,6 +1287,8 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
                                                                                                                                          .orderByAsc(DppEtlNodeInstanceDO::getStartTime)
                                                                                                                                          .orderByAsc(DppEtlNodeInstanceDO::getId));
 
+        // 汇总日志会直接读取缓存，包括尚未产生节点日志的子任务。
+        taskInstances.forEach(this::checkPythonInstanceAccess);
         Map<Long, DppEtlTaskInstanceDO> taskInstanceMap = taskInstances.stream()
                 .collect(Collectors.toMap(DppEtlTaskInstanceDO::getId, value -> value));
         Set<Long> instantiatedSubProcessNodeIds = taskInstances.stream()
@@ -1770,7 +1775,31 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     }
 
     @Override
-    public DppEtlTaskInstanceDO getRunTaskInstance(Long taskId,String startTime) {
+    public DppEtlTaskInstanceDO getRunTaskInstance(Long taskId, String startTime, Long triggerCode) {
+        if (triggerCode != null) {
+            DppEtlTaskDO task = dppEtlTaskMapper.selectById(taskId);
+            if (task == null || !TaskConverter.isPythonScript(task.getType(), task.getDraftJson())) {
+                throw new ServiceException("dpp.python.denied", "无权操作该 Python 脚本");
+            }
+            dppEtlTaskService.checkOfflineScriptAccess(task.getProjectId());
+            if (triggerCode <= 0 || task.getVersion() == null) {
+                return null;
+            }
+            ProcessInstance process = dsEtlTaskService.getPythonInstance(task.getProjectCode(), task.getCode(), triggerCode);
+            if (process == null || process.getId() == null || process.getId() <= 0
+                    || !Objects.equals(task.getProjectCode(), process.getProjectCode())
+                    || !Objects.equals(task.getCode(), process.getProcessDefinitionCode())
+                    || task.getVersion() != process.getProcessDefinitionVersion()) {
+                return null;
+            }
+            DppEtlTaskInstanceDO instance = getByDsId(process.getId());
+            if (instance == null || !Objects.equals(taskId, instance.getTaskId())
+                    || !sameScript(task, instance)
+                    || !Objects.equals(instance.getTaskVersion(), process.getProcessDefinitionVersion())) {
+                return null;
+            }
+            return instance;
+        }
         Date now = new Date();
         if (StringUtils.isNotBlank(startTime)) {
             now = DateUtil.parse(startTime, "yyyy-MM-dd HH:mm:ss");
@@ -2264,6 +2293,10 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
                 .eq(DppEtlTaskInstanceDO::getId, id);
         DppEtlTaskInstanceDO dppEtlTaskInstanceDO = dppEtlTaskInstanceMapper.selectJoinOne(DppEtlTaskInstanceDO.class, lambdaWrapper);
 
+        if (dppEtlTaskInstanceDO == null) {
+            throw new ServiceException("任务实例不存在");
+        }
+        checkPythonInstanceAccess(dppEtlTaskInstanceDO);
         //Get task info
         DppEtlTaskLogRespVO dppEtlTaskLogRespVO = dppEtlTaskLogService.getDppEtlTaskLogById(DppEtlTaskLogPageReqVO.builder()
                 .code(dppEtlTaskInstanceDO.getTaskCode())
@@ -2371,12 +2404,70 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
 
 
     @Override
+    public Map<String, String> getPythonOutputs(Long taskInstanceId) {
+        DppEtlTaskInstanceDO instance = dppEtlTaskInstanceMapper.selectById(taskInstanceId);
+        if (instance == null || !"3".equals(instance.getTaskType()) || instance.getTaskId() == null
+                || instance.getProjectId() == null || !attProjectApi.hasCurrentUserProjectAccess(instance.getProjectId())) {
+            throw new ServiceException("dpp.python.denied", "无权操作该 Python 脚本");
+        }
+        DppEtlTaskDO task = dppEtlTaskMapper.selectById(instance.getTaskId());
+        if (task == null || !TaskConverter.isPythonScript(task.getType(), task.getDraftJson())
+                || !sameScript(task, instance)) {
+            throw new ServiceException("dpp.python.denied", "无权操作该 Python 脚本");
+        }
+        dppEtlTaskService.checkOfflineScriptAccess(task.getProjectId());
+        if (!"7".equals(instance.getStatus()) || instance.getDsId() == null) {
+            throw new ServiceException("dpp.python.outputUnavailable", "无法核对 Python 节点实例");
+        }
+        return dsEtlTaskService.getPythonOutputs(instance.getProjectCode(), instance.getDsId());
+    }
+
+    @Override
+    public void checkPythonNodeAccess(Long taskInstanceId, Long projectId) {
+        DppEtlTaskInstanceDO instance = taskInstanceId == null ? null : getById(taskInstanceId);
+        if (instance == null || projectId == null || !projectId.equals(instance.getProjectId())) {
+            throw new ServiceException("dpp.python.denied", "无权操作该 Python 脚本");
+        }
+        dppEtlTaskService.checkOfflineScriptAccess(projectId);
+    }
+
+    private boolean sameScript(DppEtlTaskDO task, DppEtlTaskInstanceDO instance) {
+        return Objects.equals(task.getProjectId(), instance.getProjectId())
+                && Objects.equals(task.getProjectCode(), instance.getProjectCode())
+                && Objects.equals(task.getCode(), instance.getTaskCode());
+    }
+
+    private void checkPythonInstanceAccess(DppEtlTaskInstanceDO instance) {
+        if (!"3".equals(instance.getTaskType())) {
+            return;
+        }
+        DppEtlTaskDO task = dppEtlTaskMapper.selectById(instance.getTaskId());
+        if (task == null) {
+            // 正式任务被删除后按历史版本识别脚本，不能借缺失的当前定义绕过授权。
+            if (instance.getProjectId() == null || !attProjectApi.hasCurrentUserProjectAccess(instance.getProjectId())) {
+                throw new ServiceException("dpp.python.denied", "无权操作该 Python 脚本");
+            }
+            if (instance.getTaskVersion() != null && StringUtils.isNotBlank(instance.getTaskCode())
+                    && dppEtlNodeLogService.listByTaskCode(instance.getTaskCode(), instance.getTaskVersion()).stream()
+                    .anyMatch(node -> "PYTHON".equals(node.getType()))) {
+                dppEtlTaskService.checkOfflineScriptAccess(instance.getProjectId());
+            }
+        } else if (TaskConverter.isPythonScript(task.getType(), task.getDraftJson())) {
+            if (!sameScript(task, instance)) {
+                throw new ServiceException("dpp.python.denied", "无权操作该 Python 脚本");
+            }
+            dppEtlTaskService.checkOfflineScriptAccess(task.getProjectId());
+        }
+    }
+
+    @Override
     public DppEtlTaskInstanceLogDetailRespVO getTaskInstanceLog(Long taskInstanceId) {
         DppEtlTaskInstanceDO taskInstance = this.getById(taskInstanceId);
         if (taskInstance == null) {
             throw new ServiceException("任务实例不存在");
         }
 
+        checkPythonInstanceAccess(taskInstance);
         List<DppEtlNodeInstanceDO> nodeInstances = dppEtlTNodeInstanceService.list(Wrappers.lambdaQuery(DppEtlNodeInstanceDO.class)
                 .eq(DppEtlNodeInstanceDO::getTaskInstanceId, taskInstanceId)
                 .orderByAsc(DppEtlNodeInstanceDO::getStartTime, DppEtlNodeInstanceDO::getId));

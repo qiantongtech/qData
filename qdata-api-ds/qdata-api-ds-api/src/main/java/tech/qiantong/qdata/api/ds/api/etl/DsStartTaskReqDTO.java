@@ -46,6 +46,9 @@ public class DsStartTaskReqDTO {
      * Process definition code
      */
     private Long processDefinitionCode;
+
+    /** 调度器原生启动参数，按表单协议传 JSON 对象字符串。 */
+    private String startParams;
     /**
      * Failure strategy, hardcoded CONTINUE
      * CONTINUE means continue
@@ -59,6 +62,7 @@ public class DsStartTaskReqDTO {
      * Hardcoded MEDIUM
      */
     private String processInstancePriority;
+
     /**
      * Hardcoded {"complementStartDate":"current day 00:00:00","complementEndDate":"current day 00:00:00"}
      * Example {"complementStartDate":"2025-03-26 00:00:00","complementEndDate":"2025-03-26 00:00:00"}

@@ -29,6 +29,8 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import javax.annotation.Resource;
 import javax.validation.Valid;
+import javax.validation.constraints.Max;
+import javax.validation.constraints.Min;
 import java.util.Arrays;
 
 import java.util.List;
@@ -48,6 +50,7 @@ import tech.qiantong.qdata.common.core.domain.AjaxResult;
 import tech.qiantong.qdata.common.annotation.Log;
 import tech.qiantong.qdata.common.core.controller.BaseController;
 import tech.qiantong.qdata.common.core.domain.CommonResult;
+import tech.qiantong.qdata.common.core.page.PageParam;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.common.enums.BusinessType;
 import tech.qiantong.qdata.common.database.utils.AesEncryptUtil;
@@ -56,6 +59,8 @@ import tech.qiantong.qdata.module.dpp.api.etl.dto.DppEtlCompileCheckReqDTO;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.*;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskDO;
 import tech.qiantong.qdata.module.dpp.service.etl.IDppEtlTaskService;
+import tech.qiantong.qdata.module.dpp.service.etl.impl.PythonDebugService;
+import tech.qiantong.qdata.module.dpp.utils.TaskConverter;
 
 /**
  * Data Integration Task Controller
@@ -70,6 +75,64 @@ import tech.qiantong.qdata.module.dpp.service.etl.IDppEtlTaskService;
 public class DppEtlTaskController extends BaseController {
     @Resource
     private IDppEtlTaskService dppEtlTaskService;
+
+    @Resource
+    private PythonDebugService pythonDebugService;
+
+    @Operation(summary = "分页查询 Python 离线脚本版本")
+    @GetMapping("/{id}/python/versions")
+    public CommonResult<PageResult<PythonVersionRespVO>> pythonVersions(
+            @PathVariable("id") Long id,
+            @RequestParam(value = "pageNum", defaultValue = "1") @Min(1) Integer pageNum,
+            @RequestParam(value = "pageSize", defaultValue = "10") @Min(1) @Max(100) Integer pageSize) {
+        PageParam page = new PageParam();
+        page.setPageNum(pageNum);
+        page.setPageSize(pageSize);
+        return CommonResult.success(dppEtlTaskService.getPythonVersionPage(id, page));
+    }
+
+    @Operation(summary = "查看 Python 离线脚本版本")
+    @GetMapping("/{id}/python/versions/{versionNo}")
+    public CommonResult<PythonVersionRespVO> pythonVersion(@PathVariable("id") Long id,
+                                                           @PathVariable("versionNo") @Min(1) int versionNo) {
+        return CommonResult.success(dppEtlTaskService.getPythonVersion(id, versionNo));
+    }
+
+    @Operation(summary = "试运行当前 Python 离线脚本")
+    @PostMapping("/{id}/debug")
+    public CommonResult<PythonDebugRespVO> debug(@PathVariable("id") Long id,
+                                                @Valid @RequestBody PythonDebugReqVO request) {
+        return CommonResult.success(pythonDebugService.start(id, getUserId(), request));
+    }
+
+    @Operation(summary = "查询本人最近一次 Python 试运行")
+    @GetMapping("/{id}/debug/latest")
+    public CommonResult<PythonDebugRespVO> latestDebug(@PathVariable("id") Long id) {
+        return CommonResult.success(pythonDebugService.latest(id, getUserId()));
+    }
+
+    @Operation(summary = "停止本次 Python 试运行")
+    @PostMapping("/{id}/debug/{debugId}/stop")
+    public CommonResult<PythonDebugRespVO> stopDebug(@PathVariable("id") Long id,
+                                                    @PathVariable("debugId") String debugId) {
+        return CommonResult.success(pythonDebugService.stop(id, getUserId(), debugId));
+    }
+
+    @Operation(summary = "查询本次 Python 调试日志与节点输出")
+    @GetMapping("/{id}/debug/{debugId}/log")
+    public CommonResult<PythonDebugLogRespVO> debugLog(@PathVariable("id") Long id,
+                                                      @PathVariable("debugId") String debugId,
+                                                      @RequestParam(defaultValue = "0") int offset,
+                                                      @RequestParam(defaultValue = "500") int limit) {
+        return CommonResult.success(pythonDebugService.logPage(id, getUserId(), debugId, offset, limit));
+    }
+
+    @Operation(summary = "查询本人的 Python 试运行状态")
+    @GetMapping("/{id}/debug/{debugId}")
+    public CommonResult<PythonDebugRespVO> debugStatus(@PathVariable("id") Long id,
+                                                      @PathVariable("debugId") String debugId) {
+        return CommonResult.success(pythonDebugService.status(id, getUserId(), debugId));
+    }
 
     @Operation(summary = "校验 TDengine Topic 消费组是否已被有效实时任务使用")
     @GetMapping("/checkTdengineConsumerGroup")
@@ -203,10 +266,11 @@ public class DppEtlTaskController extends BaseController {
 
 
 
-    @Log(title = "触发一次定时任务", businessType = BusinessType.UPDATE)
+    @Log(title = "触发一次定时任务", businessType = BusinessType.UPDATE, isSaveRequestData = false)
     @PutMapping("/startDppEtlTask/{id}")
-    public AjaxResult startDppEtlTask(@PathVariable("id") Long id) {
-        return dppEtlTaskService.startDppEtlTask(id, getUserId(), getUsername());
+    public AjaxResult startDppEtlTask(@PathVariable("id") Long id,
+                                     @Valid @RequestBody(required = false) DppEtlTaskStartReqVO request) {
+        return dppEtlTaskService.startDppEtlTask(id, getUserId(), getUsername(), request);
     }
 
 
@@ -245,6 +309,8 @@ public class DppEtlTaskController extends BaseController {
             return;
         }
         try {
+            // Python 首行缩进和文件末尾换行属于源码，判空时才忽略空白。
+            boolean python = TaskConverter.isPythonScript(reqVO.getType(), reqVO.getDraftJson());
             if (StringUtils.isNotBlank(reqVO.getTaskDefinitionList())) {
                 JSONArray taskDefinitionList = JSON.parseArray(reqVO.getTaskDefinitionList());
                 for (Object item : taskDefinitionList) {
@@ -255,7 +321,8 @@ public class DppEtlTaskController extends BaseController {
                     }
                     String sql = taskParams.getString("sql");
                     if (StringUtils.isNotBlank(sql)) {
-                        taskParams.put("sql", AesEncryptUtil.desEncrypt(sql).trim());
+                        String source = AesEncryptUtil.desEncrypt(sql);
+                        taskParams.put("sql", python ? source : source.trim());
                     }
                 }
                 reqVO.setTaskDefinitionList(taskDefinitionList.toJSONString());
@@ -267,7 +334,8 @@ public class DppEtlTaskController extends BaseController {
                 if (sqlData != null) {
                     String content = sqlData.getString("content");
                     if (StringUtils.isNotBlank(content)) {
-                        sqlData.put("content", AesEncryptUtil.desEncrypt(content).trim());
+                        String source = AesEncryptUtil.desEncrypt(content);
+                        sqlData.put("content", python ? source : source.trim());
                     }
                 }
                 reqVO.setDraftJson(draftJson.toJSONString());

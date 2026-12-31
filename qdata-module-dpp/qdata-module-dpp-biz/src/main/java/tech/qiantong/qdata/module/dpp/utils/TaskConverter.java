@@ -26,6 +26,7 @@ package tech.qiantong.qdata.module.dpp.utils;
 
 import cn.hutool.core.date.DateUtil;
 import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.apache.commons.collections4.MapUtils;
 import org.springframework.stereotype.Component;
@@ -37,11 +38,13 @@ import tech.qiantong.qdata.common.database.constants.DbQueryProperty;
 import tech.qiantong.qdata.common.database.constants.DbType;
 import tech.qiantong.qdata.common.database.core.DbColumn;
 import tech.qiantong.qdata.common.enums.TaskComponentTypeEnum;
+import tech.qiantong.qdata.common.exception.ServiceException;
 import tech.qiantong.qdata.common.utils.JSONUtils;
 import tech.qiantong.qdata.common.utils.StringUtils;
 import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import tech.qiantong.qdata.module.da.api.datasource.dto.DaDatasourceRespDTO;
 import tech.qiantong.qdata.module.da.api.service.asset.IDaDatasourceApiService;
+import tech.qiantong.qdata.module.dpp.config.PythonEnvironmentConfig;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.*;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlNodeDO;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlNodeLogDO;
@@ -97,7 +100,14 @@ public class TaskConverter {
 
     public static final String ETL_TRANSITION_ADDSEQUENCE_ID_KEY = "etl:transition:addSequence:id:";
 
-    public static DsTaskSaveReqDTO buildDsTaskSaveReq(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {//name
+    public static DsTaskSaveReqDTO buildDsTaskSaveReq(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO,
+                                                       PythonEnvironmentConfig.RuntimeSettings settings) {
+        return buildDsTaskSaveReq(dppEtlNewNodeSaveReqVO, settings, null);
+    }
+
+    public static DsTaskSaveReqDTO buildDsTaskSaveReq(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO,
+                                                       PythonEnvironmentConfig.RuntimeSettings settings,
+                                                       String debugId) {
         //Create return entity
         DsTaskSaveReqDTO dsTaskSaveReqDTO = new DsTaskSaveReqDTO();
         //1. Wrap basic parameters
@@ -110,7 +120,14 @@ public class TaskConverter {
 
 
         //2. Wrap node definitions
-        String taskDefinition = buildTaskDefinition(dppEtlNewNodeSaveReqVO.getTaskDefinitionList());
+        String draftJson = dppEtlNewNodeSaveReqVO.getDraftJson();
+        boolean python = isPythonScript(dppEtlNewNodeSaveReqVO.getType(), draftJson);
+        List<Map<String, Object>> nodes = JSONUtils.convertTaskDefinitionJson(dppEtlNewNodeSaveReqVO.getTaskDefinitionList());
+        JSONArray schedule = python ? PythonScheduleParams.declarations(draftJson) : null;
+        String taskDefinition = buildTaskDefinition(nodes, schedule, settings, debugId);
+        if (python) {
+            dsTaskSaveReqDTO.setGlobalParams(PythonScheduleParams.globalParams(schedule, nodes.get(0)));
+        }
 
         String taskRelation = buildTaskRelationJson(dppEtlNewNodeSaveReqVO.getTaskRelationJson());
 
@@ -174,6 +191,31 @@ public class TaskConverter {
         return JSON.toJSONString(result);
     }
 
+    /** 脚本类型取自数据开发草稿，不能根据数据源连接或 SQL 类型推断。 */
+    public static boolean isPythonScript(String type, String draftJson) {
+        if (!"3".equals(type) || StringUtils.isBlank(draftJson) || !JSON.isValidObject(draftJson)) {
+            return false;
+        }
+        return "7".equals(JSON.parseObject(draftJson).getString("datasourceType"));
+    }
+
+    /** DS 更新响应的流程对象可能仍是旧版本，节点关系是保存后重新查询的结果。 */
+    public static void alignPythonVersion(ProcessDefinition definition) {
+        List<ProcessTaskRelation> relations = definition.getTaskRelationList();
+        if (relations == null || relations.size() != 1) {
+            throw new ServiceException("dpp.python.invalid", "Python 离线脚本配置不正确，请重新保存");
+        }
+        ProcessTaskRelation relation = relations.get(0);
+        if (!StringUtils.equals(definition.getCode(), relation.getProcessDefinitionCode())
+                || !StringUtils.equals(definition.getProjectCode(), relation.getProjectCode())
+                || relation.getProcessDefinitionVersion() < definition.getVersion()) {
+            throw new ServiceException("dpp.python.runVersion", "任务版本已变化，请刷新后重新运行");
+        }
+        int version = relation.getProcessDefinitionVersion();
+        definition.setVersion(version);
+        definition.getProcessDefinitionLog().setVersion(version);
+    }
+
     /**
      * Build task definition 数据开发用到的
      *
@@ -181,7 +223,15 @@ public class TaskConverter {
      * @return Built task definition JSON string
      */
     public static String buildTaskDefinition(String taskDefinitionJson) {
-        List<Map<String, Object>> list = JSONUtils.convertTaskDefinitionJson(taskDefinitionJson);
+        return buildTaskDefinition(JSONUtils.convertTaskDefinitionJson(taskDefinitionJson), null, null, null);
+    }
+
+    private static String buildTaskDefinition(List<Map<String, Object>> list, JSONArray pythonSchedule,
+                                              PythonEnvironmentConfig.RuntimeSettings settings, String debugId) {
+        boolean python = pythonSchedule != null;
+        if (python && (list == null || list.size() != 1 || list.get(0) == null)) {
+            throw new ServiceException("dpp.python.invalid", "Python 离线脚本配置不正确，请重新保存");
+        }
 
         List<Map<String, Object>> result = new ArrayList<>();
 
@@ -215,7 +265,43 @@ public class TaskConverter {
 
             //Wrap component taskParams
             String componentType = String.valueOf(task.get("componentType")); //Component type
+            if (python && !(task.get("taskParams") instanceof Map)) {
+                throw new ServiceException("dpp.python.invalid", "Python 离线脚本配置不正确，请重新保存");
+            }
             Map<String, Object> params = (Map<String, Object>) MapUtils.getObject(task, "taskParams");
+            if (!python && "PYTHON".equalsIgnoreCase(MapUtils.getString(task, "taskType"))) {
+                throw new ServiceException("dpp.python.invalid", "Python 离线脚本配置不正确，请重新保存");
+            }
+            if (python) {
+                // 节点存储沿用编辑器的 sql 字段，只有下发给调度器的副本使用 rawScript。
+                if (!"PYTHON".equals(task.get("taskType")) || !TaskComponentTypeEnum.SHELL_DEV.getCode().equals(componentType)
+                        || !(params.get("sql") instanceof String) || StringUtils.isBlank((String) params.get("sql"))
+                        || !DEFAULT_WORKER_GROUP.equals(taskMap.get("workerGroup"))
+                        || task.containsKey("environmentCode") || params.containsKey("environmentCode")
+                        || params.containsKey("rawScript")
+                        || !Collections.emptyList().equals(params.getOrDefault("resourceList", Collections.emptyList()))) {
+                    throw new ServiceException("dpp.python.invalid", "Python 离线脚本配置不正确，请重新保存");
+                }
+                if (debugId != null) {
+                    taskMap.put("timeoutFlag", "OPEN");
+                    taskMap.put("timeoutNotifyStrategy", "FAILED");
+                    taskMap.put("timeout", 10);
+                }
+                // 仅从服务端校验过的环境取值，DS 在节点层读取这两个字段。
+                PythonEnvironmentConfig.Option environment = settings == null ? null : settings.getEnvironment();
+                if (environment != null) {
+                    taskMap.put("workerGroup", environment.getWorkerGroup());
+                    taskMap.put("environmentCode", Long.valueOf(environment.getCode()));
+                }
+                params = new HashMap<>(params);
+                JSONArray localParams = PythonScheduleParams.localParams(pythonSchedule, params.get("localParams"));
+                params.put("localParams", localParams);
+                params.put("rawScript", PythonScheduleParams.scriptWithArgs(pythonSchedule, (String) params.get("sql"),
+                        localParams, params.get("scriptArgs"), debugId));
+                if (settings != null) {
+                    params.put("resourceList", settings.getResourceList());
+                }
+            }
 
             // Add the task's taskParams to taskMap
             taskMap.put("taskParams", ComponentFactory.getComponentItem(componentType).parse(params));

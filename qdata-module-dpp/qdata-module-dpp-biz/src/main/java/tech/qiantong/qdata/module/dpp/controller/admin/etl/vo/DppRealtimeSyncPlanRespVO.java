@@ -38,6 +38,16 @@ public class DppRealtimeSyncPlanRespVO {
 
     @Schema(description = "任务 ID")
     private Long id;
+    @Schema(description = "实际连接器能力，与组合能力查询一致")
+    private Map<String, Object> capabilities;
+    @Schema(description = "来源库名")
+    private String sourceDatabase;
+    @Schema(description = "来源模式")
+    private String sourceSchema;
+    @Schema(description = "目标库名")
+    private String targetDatabase;
+    @Schema(description = "目标模式")
+    private String targetSchema;
     @Schema(description = "本次预检通过的表映射清单")
     private List<Table> tables = new ArrayList<>();
     @Schema(description = "排除的无主键来源表名")

@@ -68,6 +68,10 @@ public final class SeaTunnelDatasourceConfigUtils {
                     + (database == null ? property.getDbName() : database);
         } else {
             url = property.trainToJdbcUrl();
+            if (database != null && "MySQL-CDC".equalsIgnoreCase(plugin)
+                    && DbType.OCEAN_BASE.getDb().equalsIgnoreCase(property.getDbType())) {
+                url = url.replace("jdbc:oceanbase://", "jdbc:mysql://");
+            }
             if (database != null) {
                 url = JdbcUtils.replicaTargetUrl(url, database);
             }

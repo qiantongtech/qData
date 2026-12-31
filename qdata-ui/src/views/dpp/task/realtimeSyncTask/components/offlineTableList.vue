@@ -248,7 +248,7 @@
             :table-names="filterEditor.names"
             :column-loader="columnLoader"
             :connector-id="connectorId"
-            :realtime="mysqlSync"
+            :realtime="realtime"
             @open-presets="paramPresetsVisible = true"
           >
             <el-form-item v-if="filterEditor.names.length > 1" label="应用范围">
@@ -326,7 +326,7 @@ const props = defineProps({
   readonly: { type: Boolean, default: false },
   // 只读模式是否追加「操作」列（仅「详情」按钮）；默认关闭, 避免误伤其他只读复用页
   showDetailAction: { type: Boolean, default: false },
-  mysqlSync: { type: Boolean, default: false },
+  realtime: { type: Boolean, default: false },
   showSplitField: { type: Boolean, default: true },
   showTableSettings: { type: Boolean, default: false },
   fitContent: { type: Boolean, default: false },
@@ -398,7 +398,7 @@ const qtColumns = computed(() =>
           },
         ]
       : []),
-    ...(props.mysqlSync ? [{ label: t("dpp.mysqlSync.primary"), slot: "primaryKeys", minWidth: 160 }] : []),
+    ...(props.realtime ? [{ label: t("dpp.mysqlSync.primary"), slot: "primaryKeys", minWidth: 160 }] : []),
     {
       label: "过滤条件",
       slot: "filter",
@@ -454,7 +454,7 @@ function toggleChecked(tableName, value) {
 }
 
 // 无主键表仍保留详情和移除入口，不参与分片或过滤配置。
-const isExcluded = (row) => props.mysqlSync && row.primaryKeys?.length === 0;
+const isExcluded = (row) => props.realtime && row.primaryKeys?.length === 0;
 const checkableTables = computed(() => filteredTables.value.filter((row) => !isExcluded(row)));
 
 // 「全选」复选框状态: 针对当前搜索结果
@@ -670,12 +670,12 @@ const editColumns = computed(() =>
           },
         ]
       : []),
-    ...(props.mysqlSync ? [{ label: t("dpp.mysqlSync.primary"), slot: "primaryKeys", minWidth: 160, align: "left" }] : []),
+    ...(props.realtime ? [{ label: t("dpp.mysqlSync.primary"), slot: "primaryKeys", minWidth: 160, align: "left" }] : []),
     { label: "过滤条件", slot: "filter", minWidth: 160, align: "left" },
     {
       label: "操作",
       slot: "action",
-      fixed: props.mysqlSync ? "right" : undefined,
+      fixed: props.realtime ? "right" : undefined,
       width: props.syncScope === "selected" ? 220 : 150,
       minWidth: props.syncScope === "selected" ? 220 : 150,
       align: "center",
@@ -717,7 +717,7 @@ const tableCountText = computed(() => {
   // 计数文案对齐原型: 共X张表　已选Y / Z 张表(Z 为当前可见表数)
   // 全部表模式同步全部可见表, selectedTables 可能残留切换前「指定表」的勾选, 不能参与计数
   const selected = props.syncScope === "all" ? total : props.selectedTables.length;
-  if (props.mysqlSync) {
+  if (props.realtime) {
     const names = new Set(props.selectedTables);
     const rows = props.syncScope === "all" ? props.tables : props.tables.filter(row => names.has(row.tableName));
     const excluded = rows.filter(isExcluded).length;

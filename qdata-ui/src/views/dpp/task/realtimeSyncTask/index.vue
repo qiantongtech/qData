@@ -923,7 +923,7 @@ async function handleStatusChange(row) {
   try {
     await updateReleaseJobTask({
       id: row.id,
-      releaseState: row.status,
+      releaseState: on ? "1" : "0",
       projectCode: userStore.projectCode,
       projectId: userStore.projectId,
     });
@@ -948,7 +948,7 @@ async function handleScheduleChange(row) {
   try {
     await updateReleaseSchedule({
       id: row.id,
-      schedulerState: row.schedulerState,
+      schedulerState: on ? "1" : "0",
       projectCode: userStore.projectCode,
       projectId: userStore.projectId,
     });
@@ -1061,7 +1061,14 @@ function canViewLog(row) {
 
 function handleTaskLog(row) {
   taskLogTitle.value = isRunning(row) ? "运行日志" : "查看日志";
-  taskLogDialogRef.value?.open(row.taskInstanceId);
+  taskLogDialogRef.value?.open(row.taskInstanceId, {
+    data: {
+      name: row.name,
+      currentStatus: instanceStatus(row),
+      startTime: row.lastExecuteTime,
+      runDuration: row.duration,
+    },
+  });
 }
 
 // 执行实例弹窗复用整库同步实例列表(嵌入模式), 按当前任务 taskId + processType=1 过滤

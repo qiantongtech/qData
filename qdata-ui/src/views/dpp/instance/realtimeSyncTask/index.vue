@@ -296,6 +296,7 @@
 <script setup name="RealtimeSyncInstanceList">
 import { computed, getCurrentInstance, h, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 import { ElMessageBox } from "element-plus";
 import useUserStore from "@/store/system/user";
 import { useSyncListPolling } from "@/utils/dpp/useSyncListPolling";
@@ -338,6 +339,7 @@ function realtimeRateText(row) {
   );
 }
 
+const { t } = useI18n();
 const router = useRouter();
 const userStore = useUserStore();
 const { proxy } = getCurrentInstance();
@@ -635,7 +637,7 @@ const RUN_CONTROL_CONFIRMS = {
   start: {
     title: "启动任务确认",
     confirmText: "确认启动",
-    ask: (name) => `确定要按当前任务配置启动实时同步任务「${name}」吗？`,
+    ask: (name) => t("dpp.realtimeWrite.retry", { name }),
     run: (row) => startDppEtlTask(row.taskId),
   },
   pause: {
@@ -738,7 +740,7 @@ function handleBatchRerun() {
     skipReason: "运行中、启动中或不支持重跑",
     dedupeBy: (row) => row.taskId,
     dedupeTip: "属于同一任务的",
-    warning: "重跑将按当前任务配置重新启动实时同步任务。",
+    warning: t("dpp.realtimeWrite.batchRetry"),
     run: (row) => startDppEtlTask(row.taskId),
     loading: batchRunning,
     onDone: () => handleQuery(),

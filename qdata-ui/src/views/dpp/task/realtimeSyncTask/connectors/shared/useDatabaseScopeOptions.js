@@ -149,14 +149,9 @@ export function useDatabaseScopeOptions(config, update, {
       const res = await getRealtimeMcTaskScopeList(datasourceId);
       if (currentId !== requestId) return;
       scopeRows.value = res?.data || [];
-      if (targetMode.value) return;
+      // 输出端由编辑器根据连接和目标类型选择默认库或模式。
+      if (targetMode.value || databasesOnly) return;
       const leaves = databaseOptions.value;
-      if (databasesOnly) {
-        if (!config.value.targetDatabase && leaves.length) {
-          update({ targetDatabase: leaves[0].value });
-        }
-        return;
-      }
       // 兼容旧快照只存模式名的情况: 同名模式唯一时才回填
       const legacy = leaves.filter((o) => o.label === config.value.database);
       const matched =

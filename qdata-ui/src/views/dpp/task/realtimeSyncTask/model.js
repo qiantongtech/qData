@@ -25,11 +25,13 @@
 // 离线同步任务的前端业务结构与跨页面共用的展示口径: 外层结构统一, 端点内部 config 按数据源各自不同
 
 // 公共口径收口到上级 task/utils/model.js, 这里转出口保持页面引用路径不变
+import { td } from '@/utils/i18n'
+import { usesOfflineDatabaseSchema } from './connectors/shared/offlineDatabaseScope.js'
 import { buildEmptyTask, createEndpoint } from '@/utils/dpp/task/model.js'
 import { DORIS_CREATE_DEFAULTS } from '@/utils/dpp/task/dorisCreateTemplate.js'
 import { STARROCKS_CREATE_DEFAULTS } from '@/utils/dpp/task/starrocksCreateTemplate.js'
 // 目标表模型选项复用系统实时整库的建表模型定义(唯一键模型/明细模型), 保持跨页面口径一致
-import { DORIS_TABLE_MODEL_OPTIONS } from '../realtimeIntegration/model.js'
+import { CAPTURE_EVENT_OPTIONS, DORIS_TABLE_MODEL_OPTIONS } from '../realtimeIntegration/model.js'
 
 export {
   EXECUTION_MODE_OPTIONS,
@@ -119,7 +121,7 @@ export const TASK_CONFIRM_TEXT = {
   },
   runOnce: {
     title: '立即运行',
-    message: '确定按照现有配置立即运行一次整库同步吗？',
+    get message() { return td('dpp.realtimeWrite.start', '本次将新建运行实例。若配置了删除并重建目标表或覆盖写入，目标表已有数据将被清空。确定运行吗？') },
     confirmButtonText: '确认运行',
   },
   terminate: {
@@ -191,20 +193,15 @@ export const INCREMENT_POINT_OPTIONS = [
 ]
 
 // 整库实时 CDC 读取能力: 与后端 RealtimeSyncPlanner 支持的来源与增量起点对齐
-// MySQL / SQL Server 支持指定时间且展示采集标识; 其余来源只有最新/最早位置
 const REALTIME_CDC_READ_CAPABILITIES = {
-  mysql: {
-    startPoints: ['latest', 'earliest', 'timestamp'],
-    requiresServerId: true,
-  },
-  sqlserver: {
-    startPoints: ['latest', 'earliest', 'timestamp'],
-    requiresServerId: true,
-  },
-  postgresql: { startPoints: ['latest', 'earliest'], requiresServerId: false },
-  oracle: { startPoints: ['latest', 'earliest'], requiresServerId: false },
-  db2: { startPoints: ['latest', 'earliest'], requiresServerId: false },
-  opengauss: { startPoints: ['latest', 'earliest'], requiresServerId: false },
+  mysql: { startPoints: ['latest', 'earliest', 'timestamp'], requiresServerId: true, ddl: true },
+  oceanbase: { startPoints: ['latest', 'earliest'], requiresServerId: true },
+  sqlserver: { startPoints: ['latest', 'earliest', 'timestamp'], ddl: true },
+  postgresql: { startPoints: ['latest', 'earliest'], ddl: true },
+  oracle: { startPoints: ['latest', 'timestamp'], ddl: true },
+  db2: { startPoints: ['latest', 'earliest'] },
+  opengauss: { startPoints: ['latest', 'earliest'] },
+  tidb: { startPoints: ['latest', 'earliest'] },
 }
 
 /**
@@ -221,6 +218,12 @@ export function getRealtimeReadCapability(connectorId, datasourceType) {
   if (raw === 'sqlserver2008') key = 'sqlserver'
   if (raw === 'oracle11' || raw === 'oracle12c') key = 'oracle'
   return REALTIME_CDC_READ_CAPABILITIES[key] || null
+}
+
+export function validateCaptureEvents({ captureEvents, readMode }) {
+  if (!captureEvents?.length || (readMode === 'initial' && !captureEvents.includes('INSERT'))) {
+    throw new Error(td('dpp.realtimeWrite.events', '至少选择一种变更事件，首次全量须包含新增。'))
+  }
 }
 
 // 输入端默认值: 首次全量+增量、最新位置、快照分片 8096 行 / 读取批次 1024 行, 指定表同步、自动发现表默认关闭
@@ -242,16 +245,17 @@ export const DEFAULT_OFFLINE_SOURCE_CONFIG = {
   incrementalParallelism: 1,
   readRate: '',
   serverId: '',
+  captureEvents: CAPTURE_EVENT_OPTIONS.map(item => item.value),
   syncScope: 'selected',
   autoDiscover: false,
   selectedTables: [],
   // 分片字段按表覆盖: 缺省自动识别, 手动指定时存字段名
   tableOverrides: {},
-  // 过滤条件按表覆盖: 支持 ${参数} 动态替换
+  // 过滤条件按来源表名保存，预检时校验字段。
   tableFilters: {},
 }
 
-// 输出端默认值: 保持来源名、自动建表、追加写入、批次 1000 行 / 间隔 3 毫秒 / 重试 3 次
+// 输出端默认值: 保持来源名、自动建表、更新写入、批次 1000 行 / 间隔 3 毫秒 / 重试 3 次
 export const DEFAULT_OFFLINE_SINK_CONFIG = {
   datasourceId: null,
   datasourceName: '',
@@ -263,7 +267,7 @@ export const DEFAULT_OFFLINE_SINK_CONFIG = {
   prefix: '',
   suffix: '',
   tableStructure: 'auto',
-  writeMode: 'append',
+  writeMode: 'upsert',
   batchSize: 1000,
   batchInterval: 3,
   retryTimes: 3,
@@ -298,7 +302,7 @@ export const TABLE_STRUCTURE_OPTIONS = [
   { label: '删除并重建目标表', value: 'recreate' },
 ]
 
-// 写入方式: 离线整库同步三种均开放
+// 写入方式沿用整库离线的顺序，覆盖写入仅支持首次全量+增量。
 export const OFFLINE_WRITE_MODE_OPTIONS = [
   { label: '追加写入', value: 'append' },
   { label: '更新写入', value: 'upsert' },
@@ -553,7 +557,19 @@ export function parseWarehouseDecimal(value, label, min, max) {
  */
 export function normalizeOfflineSinkConfig(id, config) {
   const defaults = { ...DEFAULT_OFFLINE_SINK_CONFIG, ...getWarehouseReplicaDefaults(id, 'sink') }
-  if (!Object.hasOwn(WAREHOUSE_TYPES, id)) return { ...defaults, ...config }
+  if (!Object.hasOwn(WAREHOUSE_TYPES, id)) {
+    const sink = { ...defaults, ...config }
+    // Oracle 下拉选择属主，旧任务可能将它保存在模式字段或“服务名.属主”中。
+    if (id === 'oracle') {
+      sink.targetDatabase = sink.targetSchema || sink.targetDatabase?.replace(/^[^.]+\.([^.]+)$/, '$1')
+      sink.targetSchema = ''
+    } else if (usesOfflineDatabaseSchema(id) && !sink.targetSchema && /^[^.]+\.[^.]+$/.test(sink.targetDatabase)) {
+      const [database, schema] = sink.targetDatabase.split('.')
+      sink.targetDatabase = database
+      sink.targetSchema = schema
+    }
+    return sink
+  }
 
   const { bucketMode, replicaMode, batchBytes, ...rest } = config || {}
   const normalized = {

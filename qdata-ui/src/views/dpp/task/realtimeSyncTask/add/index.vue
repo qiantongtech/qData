@@ -78,6 +78,7 @@
           hide-type-count
           :flag="DATASOURCE_FLAG"
           :datasource-type="sourceTypes"
+          :selectable-datasource-type="selectableSourceTypes"
           :data="EMPTY_DATASOURCE_DATA"
           :category-label-overrides="CDC_CATEGORY_LABEL_OVERRIDES"
           clearable
@@ -171,8 +172,8 @@ const TASK_TYPE_LABEL = "数据集成 - 整库实时同步";
 // 后端处理类型口径: 1 流处理(实时)
 const PROCESS_TYPE_REALTIME = "1";
 
-// 集成任务新增的类型口径, OceanBase（Oracle模式）只在这里默认不展示
-const DATASOURCE_FLAG = "dppIntegrationTask";
+// 整库实时单独开放 GBase 8a 目标。
+const DATASOURCE_FLAG = "dppRealtimeSyncTask";
 
 // 整库实时同步: 来源只开放数据库 CDC 类型, 目标开放全部关系型数据库
 const REALTIME_CDC_SOURCE_TYPES = [
@@ -181,7 +182,8 @@ const REALTIME_CDC_SOURCE_TYPES = [
   "Oracle",
   "SQL_Server",
   "openGauss",
-  "TiDB",
+  "OCEANBASE",
+  "TIDB",
   "DB2",
 ];
 const REALTIME_SINK_TYPES = [
@@ -256,16 +258,6 @@ const catOptions = ref([]);
 const userList = ref([]);
 
 /**
- * 解析整库实时连接器。
- * @param {string} datasourceType 平台数据源类型。
- * @param {string} role 端点方向。
- * @returns {string} 连接器 ID。
- */
-function resolveConnectorId(datasourceType, role) {
-  return matchConnectorId(datasourceType, role);
-}
-
-/**
  * 按端角色取可选的平台数据源类型: 来源限数据库 CDC, 目标限关系型数据库, 再按连接器可用性收敛
  * @param {String} role 端角色 source | sink
  * @returns {Array<String>} 平台数据源类型标识
@@ -275,11 +267,13 @@ function getEndpointTypes(role) {
   const whitelist =
     role === "sink" ? REALTIME_SINK_TYPES : REALTIME_CDC_SOURCE_TYPES;
   return whitelist.filter((datasourceType) =>
-    Boolean(resolveConnectorId(datasourceType, role))
+    Boolean(matchConnectorId(datasourceType, role))
   );
 }
 
 const sourceTypes = computed(() => getEndpointTypes("source"));
+// TiDB-CDC 仅支持单表读取，提交时与下拉可选范围保持一致。
+const selectableSourceTypes = computed(() => sourceTypes.value.filter(type => type !== "TIDB"));
 const sinkTypes = computed(() => getEndpointTypes("sink"));
 
 // deptUserTree 是部门+人员的树, 联系方式要按人员 id 递归查
@@ -331,7 +325,7 @@ function buildPayload() {
   const endpoint = (role, typeKey) => {
     const datasourceType = datasourceTypeValues[typeKey] || typeKey;
     return {
-      connectorId: resolveConnectorId(datasourceType, role),
+      connectorId: matchConnectorId(datasourceType, role),
       config: { datasourceType },
       fields: [],
     };
@@ -361,7 +355,7 @@ async function handleSubmit(configure) {
     const passed = await formInstance.validate().catch(() => false);
     if (!passed) return;
     const initialTask = buildPayload();
-    if (!sourceTypes.value.includes(initialTask.source.config.datasourceType)) {
+    if (!selectableSourceTypes.value.includes(initialTask.source.config.datasourceType)) {
       proxy.$modal.msgError("当前同步方式不支持所选数据来源类型，请重新选择");
       return;
     }

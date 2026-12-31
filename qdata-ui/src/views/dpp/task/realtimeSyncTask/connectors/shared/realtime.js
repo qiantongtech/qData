@@ -23,13 +23,13 @@
  */
 
 import { td } from '@/utils/i18n'
-import { CAPTURE_EVENT_OPTIONS } from '../../../realtimeIntegration/model.js'
+import { CAPTURE_EVENT_OPTIONS, canConfigureDdlSync } from '../../../realtimeIntegration/model.js'
 import { normalizeMysqlServerId } from '../../../realtimeIntegration/connectors/shared/cdcAdapter.js'
-import { parseWarehouseInteger } from '../../model.js'
-import { buildJdbcReplicaSinkConfig } from '../shared/jdbcAdapter.js'
+import { getRealtimeReadCapability, validateCaptureEvents } from '../../model.js'
+import { buildJdbcReplicaSinkConfig, validateRealtimeWrite } from './jdbcAdapter.js'
 
 const CAPTURE_EVENTS = CAPTURE_EVENT_OPTIONS.map(item => item.value)
-export const DDL_EVENTS = [
+const DDL_EVENTS = [
   { value: 'add.column', label: 'addColumn' },
   { value: 'drop.column', label: 'dropColumn' },
   { value: 'change.column', label: 'renameColumn' },
@@ -41,8 +41,9 @@ const CONNECTION_DEFAULTS = {
   'connection.pool.size': '20',
 }
 
-export function isMysqlSync(source, sink) {
-  return source === 'mysql' && sink === 'mysql'
+export function getDdlEvents(sourceId, sinkId) {
+  if (!canConfigureDdlSync({}, getRealtimeReadCapability(sourceId), sinkId)) return []
+  return sourceId === 'postgresql' ? DDL_EVENTS.slice(0, 1) : DDL_EVENTS
 }
 
 function validateConnectionOptions(rows) {
@@ -63,7 +64,7 @@ function validateConnectionOptions(rows) {
   }
 }
 
-export function mysqlSourceDefaults(config = {}) {
+export function cdcSourceDefaults(config = {}) {
   // 和服务端一致，未配置或留空的连接参数使用默认值，描述只保留在业务快照中。
   const saved = new Map((config.advancedConfig || []).map(row => [String(row.name).trim(), row]))
   return {
@@ -79,26 +80,31 @@ export function mysqlSourceDefaults(config = {}) {
   }
 }
 
-export function validateMysqlSource(config, parallelism) {
+export function validateCdcSource(config, parallelism, sourceId, sinkId) {
+  validateCaptureEvents(config)
+  if (config.syncDDL) {
+    const allowed = getDdlEvents(sourceId, sinkId).map(item => item.value)
+    if (!CAPTURE_EVENTS.every(event => config.captureEvents.includes(event)) ||
+        !config.ddlEvents?.length || !config.ddlEvents.every(event => allowed.includes(event))) {
+      throw new Error('同步表结构变更时须选择全部行事件和至少一种 DDL 变更')
+    }
+  }
+  validateConnectionOptions(config.advancedConfig)
+  if (!getRealtimeReadCapability(sourceId)?.requiresServerId) return
   const id = normalizeMysqlServerId(config.serverId)
   const [start, end = start] = id.split('-').map(Number)
   if (end - start + 1 < parallelism) throw new Error('采集标识数量不能少于读取并行度')
-  const events = config.captureEvents
-  if (!events?.length || (config.readMode === 'initial' && !events.includes('INSERT'))) {
-    throw new Error('至少选择一种变更事件，首次全量须包含新增')
-  }
-  if (config.syncDDL && (!CAPTURE_EVENTS.every(event => events.includes(event)) || !config.ddlEvents?.length)) {
-    throw new Error('同步表结构变更时须选择全部行事件和至少一种 DDL 变更')
-  }
-  validateConnectionOptions(config.advancedConfig)
   return start === end ? String(start) : id
 }
 
 // 仅增量仍沿用已保存的限速和增量并行度，不携带快照读取参数。
-export function mysqlSourceSnapshot(config) {
+export function cdcSourceSnapshot(config) {
   validateConnectionOptions(config.advancedConfig)
-  const source = mysqlSourceDefaults(config)
-  source.database = source.database_scope?.dbName || source.database
+  const source = cdcSourceDefaults(config)
+  const { dbName, schemaName } = source.database_scope || {}
+  if (dbName) source.database = schemaName ? `${dbName}.${schemaName}` : dbName
+  delete source.database_scope
+  source.selectedTables = source.syncScope === 'all' ? [] : [...new Set(source.selectedTables || [])]
   if (source.readRate === '') source.readRate = null
   if (source.readMode === 'initial') {
     delete source.startPoint
@@ -128,23 +134,19 @@ function startTimestamp(time) {
   return value
 }
 
-// 预检只决定可执行表和主键。保留 selectedTables 中被排除的表，便于下次编辑。
-export async function buildMysqlStreaming(snapshot, preview) {
-  const { source: { config: input }, sink: { config: output }, runConfig: run } = snapshot
-  input.serverId = validateMysqlSource(input, run.sourceParallelism)
-  if (output.writeMode !== 'upsert' || !['auto', 'existing'].includes(output.tableStructure)) {
-    throw new Error('MySQL 整库实时仅支持更新写入，目标表请选择自动建表或仅使用已有表')
-  }
-  const sinkConfig = buildJdbcReplicaSinkConfig(output, 'mysql', input)
-  const timeout = output.advancedConfig?.find(row => row.name === 'connection_check_timeout_sec')?.value
-  if (timeout) sinkConfig.connection_check_timeout_sec = parseWarehouseInteger(timeout, 'connection_check_timeout_sec')
+// 库名、模式及插件均取自项目内实际连接的预检结果。
+function buildCdcSource({ connectorId, config: input }, plan) {
+  const { sourceDatabase, sourceSchema, capabilities, tables } = plan
+  const connectorType = capabilities.source
   const initial = input.readMode === 'initial'
   const config = {
     'startup.mode': initial ? 'initial' : input.startPoint,
-    'server-id': input.serverId,
     'incremental.parallelism': input.incrementalParallelism,
-    'schema-changes.enabled': input.syncDDL,
   }
+  if (capabilities.requiresServerId) config['server-id'] = input.serverId
+  if (connectorId === 'oceanbase') config.debezium = { 'database.sessionVariables': '_show_ddl_in_compat_mode=ON' }
+  if (connectorType === 'Oracle-CDC') config['schema-names'] = [sourceSchema]
+  if (connectorType === 'Postgres-CDC') config.debezium = { 'publication.autocreate.mode': 'filtered' }
   if (initial) {
     config.enable_concurrent_read = input.enableConcurrentRead
     config['snapshot.split.size'] = input.splitSize
@@ -152,23 +154,59 @@ export async function buildMysqlStreaming(snapshot, preview) {
   } else if (input.startPoint === 'timestamp') {
     config['startup.timestamp'] = startTimestamp(input.startTime)
   }
+  if (getRealtimeReadCapability(connectorId)?.ddl) config['schema-changes.enabled'] = input.syncDDL
   if (input.syncDDL) config['schema-changes.include'] = input.ddlEvents
   for (const { name, value } of input.advancedConfig) config[name] = Number(value)
 
-  const { code, data, msg } = await preview(snapshot)
-  if (Number(code) !== 200 || !data) throw new Error(msg || '整库实时预检失败')
-  if (!data.tables?.length) throw new Error('没有可同步的主键表，请调整同步范围')
-  snapshot.excludedTables = data.excludedTables || []
-  snapshot.sourceTables = data.tables.map(({ sourceTable, targetTable, primaryKeys, createTable }) => ({
-    tableName: sourceTable, targetTable, primaryKeys, createTable,
-  }))
-  config['table-names-config'] = snapshot.sourceTables.map(({ tableName, primaryKeys }) => {
+  const names = []
+  config['table-names-config'] = tables.map(({ sourceTable, primaryKeys }) => {
     if (!primaryKeys?.length) throw new Error('来源主键信息缺失，请重新预检')
-    const item = { table: input.database + '.' + tableName, primaryKeys }
-    const split = input.tableOverrides?.[tableName]
-    if (initial && split) item.snapshotSplitColumn = split
+    const path = sourceSchema ? `${sourceSchema}.${sourceTable}` : sourceTable
+    names.push(path)
+    const item = { table: `${sourceDatabase}.${path}`, primaryKeys }
+    if (initial && Object.hasOwn(input.tableOverrides || {}, sourceTable) && input.tableOverrides[sourceTable]) {
+      item.snapshotSplitColumn = input.tableOverrides[sourceTable]
+    }
     return item
   })
+  return {
+    connectorType, datasourceId: input.datasourceId, config,
+    dataSourceOption: { databases: [sourceDatabase], tables: names },
+  }
+}
+
+// 仅对通过预检的表生成执行参数，保留被排除的勾选项供下次编辑。
+export async function buildStreaming(snapshot, preview) {
+  const { source, sink, runConfig: run } = snapshot
+  const input = source.config
+  const output = sink.config
+  const serverId = validateCdcSource(input, run.sourceParallelism, source.connectorId, sink.connectorId)
+  if (serverId) input.serverId = serverId
+  else delete input.serverId
+  validateRealtimeWrite(output, input)
+  const { code, data, msg } = await preview(snapshot)
+  if (Number(code) !== 200 || !data?.capabilities?.multiTableRead) throw new Error(msg || '整库实时预检失败')
+  if (!data.tables?.length) throw new Error('没有可同步的主键表，请调整同步范围')
+  snapshot.excludedTables = data.excludedTables || []
+  const reader = buildCdcSource(source, data)
+  const sinkConfig = buildJdbcReplicaSinkConfig(output, sink.connectorId, data)
+  // 按预检顺序保留有效表的分片和过滤，过滤路径与 CDC 完全一致。
+  const rules = []
+  const filters = Object.create(null)
+  const overrides = Object.create(null)
+  snapshot.sourceTables = data.tables.map(({ sourceTable, targetTable, primaryKeys, createTable }, index) => {
+    const { table, snapshotSplitColumn } = reader.config['table-names-config'][index]
+    if (snapshotSplitColumn) overrides[sourceTable] = snapshotSplitColumn
+    if (input.tableFilters && Object.hasOwn(input.tableFilters, sourceTable)) {
+      const condition = input.tableFilters[sourceTable]
+      filters[sourceTable] = condition
+      rules.push({ table_path: table, query: 'SELECT * FROM DUAL WHERE ' + condition })
+    }
+    return { tableName: sourceTable, targetTable, primaryKeys, createTable }
+  })
+  if (input.tableOverrides) input.tableOverrides = overrides
+  if (rules.length) input.tableFilters = filters
+  else delete input.tableFilters
 
   const transforms = []
   if (!CAPTURE_EVENTS.every(event => input.captureEvents.includes(event))) {
@@ -176,26 +214,11 @@ export async function buildMysqlStreaming(snapshot, preview) {
     if (input.captureEvents.includes('UPDATE')) kinds.push('UPDATE_BEFORE', 'UPDATE_AFTER')
     transforms.push({ connectorType: 'FilterRowKind', config: { include_kinds: kinds } })
   }
-  // 只对预检通过的表设置条件。按表清单排序，避免表名为数字时对象键的顺序发生变化。
-  if (input.tableFilters) {
-    const filters = new Map(Object.entries(input.tableFilters))
-    const rules = []
-    const active = []
-    for (const { tableName } of snapshot.sourceTables) {
-      const condition = filters.get(tableName)
-      if (!condition) continue
-      active.push([tableName, condition])
-      rules.push({ table_path: input.database + '.' + tableName, query: 'SELECT * FROM DUAL WHERE ' + condition })
-    }
-    if (rules.length) {
-      input.tableFilters = Object.fromEntries(active)
-      transforms.push({
-        connectorType: 'Sql',
-        config: { query: 'SELECT * FROM DUAL', table_match_regex: '(?!)', table_transform: rules },
-      })
-    } else {
-      delete input.tableFilters
-    }
+  if (rules.length) {
+    transforms.push({
+      connectorType: 'Sql',
+      config: { query: 'SELECT * FROM DUAL', table_match_regex: '(?!)', table_transform: rules },
+    })
   }
   // 前后缀已在 JDBC 表名模板中，不能在转换中重复添加。
   if (output.caseMode && output.caseMode !== 'KEEP') {
@@ -211,10 +234,7 @@ export async function buildMysqlStreaming(snapshot, preview) {
   return {
     executionMode: 'STREAMING',
     env,
-    source: {
-      connectorType: 'MySQL-CDC', datasourceId: input.datasourceId, config,
-      dataSourceOption: { databases: [input.database], tables: snapshot.sourceTables.map(row => row.tableName) },
-    },
+    source: reader,
     transforms,
     sink: { connectorType: 'Jdbc', datasourceId: output.datasourceId, config: sinkConfig },
   }

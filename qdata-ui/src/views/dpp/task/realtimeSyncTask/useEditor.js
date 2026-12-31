@@ -31,9 +31,10 @@
  */
 import { computed, nextTick, onMounted, provide, reactive, ref, watch } from 'vue'
 import { previewRealtimeSyncTask } from './api/index.js'
-import { isMysqlSync, mysqlSourceDefaults, validateMysqlSource } from './connectors/mysql/realtime.js'
+import { getDdlEvents, validateCdcSource } from './connectors/shared/realtime.js'
 import { normalizeJdbcSplitField } from './connectors/shared/jdbcSplitFields.js'
 import { ElMessage } from 'element-plus'
+import useDefaultLang from '@/composables/useDefaultLang'
 
 import { getTablesByDataSourceId, listQueryPrimaryKeys } from '@/api/dpp/task/index.js'
 import { getRealtimeMcTaskScopeList } from '@/api/mc/task/task.js'
@@ -61,6 +62,7 @@ import {
   isJdbcReplicaConnector,
   jdbcReplicaSinkUsesSchema,
   supportsJdbcReplicaAutoDiscover,
+  validateRealtimeWrite,
 } from './connectors/shared/jdbcAdapter.js'
 import {
   createOfflineIntegrationTask,
@@ -71,8 +73,6 @@ import {
 import useUserStore from '@/store/system/user'
 
 import {
-  getWarehouseReplicaDefaults,
-  normalizeOfflineSinkConfig,
   DEFAULT_OFFLINE_SOURCE_CONFIG,
   REALTIME_READ_MODE_OPTIONS,
   INCREMENT_POINT_OPTIONS,
@@ -142,45 +142,19 @@ async function loadWarehouseTableModels(id, dbname, tableNames, isCurrent) {
   return metadata
 }
 
-/**
- * 将新增弹窗传来的初始任务合并到整库同步任务结构
- * @param {Object} initialTask 新增弹窗产出的草稿
- * @returns {Object} 整库同步任务业务结构
- */
-function mergeInitialTask(initialTask) {
-  const task = createOfflineSyncTask()
-  BASIC_KEYS.forEach((key) => {
-    if (initialTask[key] != null) task[key] = initialTask[key]
-  })
-  task.id = initialTask.id ?? null
-  task.processType = initialTask.processType || '2'
-  if (initialTask.source) {
-    task.source.connectorId = initialTask.source.connectorId || ''
-    const sourceConfig = { ...DEFAULT_OFFLINE_SOURCE_CONFIG, ...getWarehouseReplicaDefaults(task.source.connectorId, 'source'), ...(initialTask.source.config || {}) }
-    // 来源不支持的增量起点(如旧草稿给 PostgreSQL 存了指定时间)回退到最新位置
-    const capability = getRealtimeReadCapability(task.source.connectorId, sourceConfig.datasourceType)
-    if (capability && !capability.startPoints.includes(sourceConfig.startPoint)) {
-      sourceConfig.startPoint = 'latest'
-      sourceConfig.startTime = ''
-    }
-    task.source.config = sourceConfig
-  }
-  if (initialTask.sink) {
-    task.sink.connectorId = initialTask.sink.connectorId || ''
-    task.sink.config = normalizeOfflineSinkConfig(task.sink.connectorId, initialTask.sink.config)
-  }
-  if (isMysqlSync(task.source.connectorId, task.sink.connectorId)) {
-    task.source.config = mysqlSourceDefaults(task.source.config)
-    task.sink.config.writeMode = initialTask.sink.config?.writeMode || 'upsert'
-  }
-  return task
-}
-
 export function useEditor() {
   const userStore = useUserStore()
 
   const step = ref(0)
   const task = reactive(createOfflineSyncTask())
+
+  // 回填任务时会替换整个来源端点，仅在同一任务切换到仅增量时重置冲突选项。
+  watch([() => task.source, () => task.source.config.readMode], ([source, mode], [previous, oldMode]) => {
+    if (source !== previous || oldMode !== 'initial' || mode !== 'incremental' || !isJdbcReplicaConnector(task.sink.connectorId)) return
+    const sink = task.sink.config
+    if (sink.tableStructure === 'recreate') sink.tableStructure = DEFAULT_OFFLINE_SINK_CONFIG.tableStructure
+    if (sink.writeMode === 'overwrite') sink.writeMode = DEFAULT_OFFLINE_SINK_CONFIG.writeMode
+  })
 
   const basicFormRef = ref(null)
   const inputFormRef = ref(null)
@@ -228,7 +202,7 @@ export function useEditor() {
     if (initialTask.projectCode) {
       projectContext.value = { projectId: initialTask.projectId, projectCode: initialTask.projectCode }
     }
-    Object.assign(task, mergeInitialTask(initialTask))
+    Object.assign(task, parseOfflineTaskDetail(initialTask))
     newTaskSession.value = true
   }
 
@@ -252,22 +226,18 @@ export function useEditor() {
       taskStatus.value = res.data.status == null ? '' : String(res.data.status)
       platformCreated.value = Number(res.data.dsId) > 0
       projectContext.value = { projectId: res.data.projectId, projectCode: res.data.projectCode }
-      if (identityOnly) {
-        const business = readSyncBusinessDetail(res.data)
-        if (business) {
-          const parsed = parseOfflineTaskDetail(business)
-          IDENTITY_KEYS.forEach((key) => { task[key] = parsed[key] })
-        }
-        loaded.value = true
-        return true
-      }
       const business = readSyncBusinessDetail(res.data)
       if (!business) {
         ElMessage.warning('该任务缺少业务配置快照，请重新配置后保存')
-        loaded.value = true
         return false
       }
-      Object.assign(task, parseOfflineTaskDetail(business))
+      if (identityOnly) {
+        IDENTITY_KEYS.forEach((key) => {
+          if (business[key] != null) task[key] = business[key]
+        })
+      } else {
+        Object.assign(task, parseOfflineTaskDetail(business))
+      }
       loaded.value = true
       return true
     } catch {
@@ -385,11 +355,9 @@ export function useEditor() {
       }
       if (!(await ensureNodeCode())) return false
       // 草稿不跑运行参数校验, 输入/输出配置直接取当前表单数据, 允许未配置完整
-      const warehouseWriteRows = outputFormRef.value?.getTableRows?.()
       // 整库实时任务固定按 processType=1 组装: 外层 type=5、draftJson.type=2、formState.processType=1
       const payload = await buildSyncRequest({ ...task, processType: '1' }, task.source.config, task.sink.config, context(), {
         localSave: true,
-        warehouseWriteRows,
       })
       const res = await updateOfflineIntegrationTask(payload, true).catch(() => null)
       if (!res) return false
@@ -427,12 +395,9 @@ export function useEditor() {
       if (task.schedule?.mode === 'EXISTING' && task.executionMode === 'CRON') throw new Error('已有调度绑定尚未接入，请使用自定义 Cron')
       if (!(await loadTask(task.id, true)) || !(await ensureNodeCode())) return false
       const sourceConfig = inputFormRef.value.getData()
-      const sourceSchemas = task.source.connectorId === 'starrocks' ? await inputFormRef.value.loadSourceSchemas(sourceConfig) : undefined
-      const outputForm = outputFormRef.value
-      const warehouseWriteRows = await outputForm.getWriteRows?.()
-      // 整库实时任务固定按 processType=1 组装: 外层 type=5、draftJson.type=2、formState.processType=1
-      const payload = await buildSyncRequest({ ...task, processType: '1' }, sourceConfig, outputForm.getData(), context(), {
-        sourceSchemas, warehouseWriteRows, preview: previewRealtimeSyncTask,
+      const sinkConfig = outputFormRef.value.getData()
+      const payload = await buildSyncRequest({ ...task, processType: '1' }, sourceConfig, sinkConfig, context(), {
+        preview: previewRealtimeSyncTask,
       })
       const request = platformCreated.value ? updateOfflineIntegrationTask : createOfflineIntegrationTask
       const res = await request(payload).catch(() => null)
@@ -492,11 +457,11 @@ export function useOfflineInputState(props, emit) {
   const formRef = ref(null);
   const advancedTableRef = ref(null);
   const isWarehouse = computed(() => Object.hasOwn(WAREHOUSE_TYPES, props.connectorId));
-  const mysqlSync = computed(() => isMysqlSync(props.connectorId, props.targetConnectorId));
+  const ddlEvents = computed(() => getDdlEvents(props.connectorId, props.targetConnectorId));
   const showWarehouseReadOptions = computed(() => props.connectorId === "starrocks");
   const fixedTableScope = computed(() => isWarehouse.value || Object.hasOwn(WAREHOUSE_TYPES, props.targetConnectorId));
   const showAllTableRefresh = computed(() =>
-    (fixedTableScope.value || mysqlSync.value) && config.value.syncScope === "all" && !props.readonly
+    (fixedTableScope.value || showRealtimeReadConfig.value) && config.value.syncScope === "all" && !props.readonly
   );
   const advancedRows = computed(() => getWarehouseAdvancedRows(props.connectorId, "source", config.value));
   const displayTables = computed(() => {
@@ -526,7 +491,7 @@ export function useOfflineInputState(props, emit) {
   );
   const showAutoDiscover = computed(
     () =>
-      !props.readonly && !mysqlSync.value &&
+      !props.readonly && !showRealtimeReadConfig.value &&
       (isWarehouse.value ||
         (supportsJdbcReplicaAutoDiscover(props.connectorId) &&
           !fixedTableScope.value &&
@@ -539,7 +504,7 @@ export function useOfflineInputState(props, emit) {
       : "仅同步勾选的表。"
   );
 
-  // 实时 CDC 读取配置: 能力由来源类型决定(MySQL / SQL Server 支持指定时间, 其余仅最新/最早位置)
+  // 读取方式和采集标识由 CDC 来源决定。
   const realtimeReadCapability = computed(() =>
     getRealtimeReadCapability(props.connectorId, config.value.datasourceType)
   );
@@ -549,13 +514,7 @@ export function useOfflineInputState(props, emit) {
   const showRealtimeReadConfig = computed(() =>
     Boolean(realtimeReadCapability.value)
   );
-  // 采集标识提示按来源区分
-  const serverIdTip = computed(() =>
-    String(props.connectorId || "").toLowerCase().includes("sqlserver") ||
-    String(config.value.datasourceType || "").toLowerCase().includes("sql_server")
-      ? "SQL Server 采集标识，可填单个编号或连续范围（如 5408 或 5400-5500），不同任务须错开。"
-      : "MySQL Server ID，可填单个编号或连续范围（如 5408 或 5400-5500），不同任务须错开。"
-  );
+  const serverIdTip = "MySQL Server ID，可填单个编号或连续范围（如 5408 或 5400-5500），不同任务须错开。";
   // 增量起点按来源能力收敛: 不支持指定时间的来源只保留最新/最早位置
   const startPointOptions = computed(() => {
     const allowed = realtimeReadCapability.value?.startPoints || [];
@@ -586,7 +545,6 @@ export function useOfflineInputState(props, emit) {
     const patch = { readMode: value };
     if (value !== "initial") {
       Object.assign(patch, SNAPSHOT_READ_RESET);
-      if (!mysqlSync.value) patch.incrementalParallelism = DEFAULT_OFFLINE_SOURCE_CONFIG.incrementalParallelism;
     }
     if (capability && !capability.startPoints.includes(config.value.startPoint)) {
       patch.startPoint = "latest";
@@ -715,7 +673,9 @@ export function useOfflineInputState(props, emit) {
       if (sourceUsesSchema.value) return;
       const leaves = databaseOptions.value;
       const { database, database_scope: scope } = config.value;
-      const legacy = leaves.filter((item) => item.label === database);
+      // Oracle 可能只返回属主，兼容快照中保存的“服务名.属主”。
+      const label = props.connectorId === "oracle" ? scope?.schemaName || database : database;
+      const legacy = leaves.filter((item) => item.label === label);
       const selected = leaves.find((item) => item.value === database) ||
         (scope && leaves.find((item) => item.dbName === scope.dbName && item.schemaName === (scope.schemaName || ""))) ||
         (legacy.length === 1 ? legacy[0] : null);
@@ -817,13 +777,13 @@ export function useOfflineInputState(props, emit) {
         tableName: item.tableName,
         tableComment: item.tableComment || "",
         columnCount: item.columnCount ?? null,
-        ...(props.targetConnectorId === "starrocks" || mysqlSync.value ? {} : { primaryKeys: [] }),
+        ...(props.targetConnectorId === "starrocks" || showRealtimeReadConfig.value ? {} : { primaryKeys: [] }),
         fields: [],
       }));
       emit("update:sourceTables", list);
       const includeTableModel = isWarehouse.value && Object.hasOwn(WAREHOUSE_TYPES, props.targetConnectorId);
       const keyRequest = loadTablePrimaryKeys(datasourceId, scope, list, currentId, includeTableModel);
-      if (includeTableModel || mysqlSync.value) await keyRequest;
+      if (includeTableModel || showRealtimeReadConfig.value) await keyRequest;
       return list;
     } catch {
       if (currentId !== tableRequestId) return;
@@ -891,10 +851,10 @@ export function useOfflineInputState(props, emit) {
   }
 
   function handleDatabaseChange(database) {
-    const selected = sourceUsesSchema.value && databaseOptions.value.find(({ value }) => value === database);
+    const selected = databaseOptions.value.find(({ value }) => value === database);
     update({
       database,
-      database_scope: selected ? { dbName: selected.dbName, schemaName: selected.schemaName } : null,
+      database_scope: selected?.schemaName ? { dbName: selected.dbName, schemaName: selected.schemaName } : null,
       selectedTables: [],
       tableOverrides: {},
       tableFilters: {},
@@ -1095,7 +1055,7 @@ export function useOfflineInputState(props, emit) {
       if (requestId !== splitFieldsRequestId) return;
       splitFields.value = (response.data || []).map((column) => {
         const field = normalizeJdbcSplitField(column);
-        if (mysqlSync.value) {
+        if (showRealtimeReadConfig.value) {
           field.supported = String(column.pkFlag) === "1" || column.primaryKey === true;
           field.unsupportedReason = "";
         }
@@ -1291,10 +1251,10 @@ export function useOfflineInputState(props, emit) {
       ElMessage.warning("当前数据库/模式下没有可同步的表");
       return false;
     }
-    if (mysqlSync.value) {
+    if (showRealtimeReadConfig.value) {
       if (advancedTableRef.value && !advancedTableRef.value.validate()) return false;
       try {
-        validateMysqlSource(config.value, props.parallelism);
+        validateCdcSource(config.value, props.parallelism, props.connectorId, props.targetConnectorId);
       } catch (error) {
         ElMessage.warning(error.message);
         return false;
@@ -1324,23 +1284,6 @@ export function useOfflineInputState(props, emit) {
   function getData() {
     const form = { ...config.value };
     form.database_scope = resolveDatabaseScope();
-    // 来源不支持的增量起点(如仅增量时旧数据存了指定时间)提交前回退到最新位置
-    const capability = realtimeReadCapability.value;
-    if (capability && !capability.startPoints.includes(form.startPoint)) {
-      form.startPoint = "latest";
-      form.startTime = "";
-    }
-    // 读取限速留空统一输出 null, 避免空字符串提交给后端 Integer 字段
-    if (form.readRate === "") form.readRate = null;
-    // 快照读取参数只在「首次全量 + 增量」时成立, 其余读取方式不提交
-    if (form.readMode !== "initial") {
-      delete form.enableConcurrentRead;
-      delete form.splitSize;
-      if (!mysqlSync.value) {
-        delete form.incrementalParallelism;
-        delete form.readRate;
-      }
-    }
     if (["oracle", "oceanbase_oracle", "dm8"].includes(props.connectorId) && !form.database_scope.schemaName) {
       // 这几种连接的元数据接口会把单层模式名放在 dbName 中。
       const scope = databaseOptions.value.find((option) => option.value === form.database);
@@ -1403,7 +1346,7 @@ export function useOfflineInputState(props, emit) {
     dataTypeLabel,
     currentDatasourceType,
     rules,
-    mysqlSync,
+    ddlEvents,
     advancedTableRef,
     showRealtimeServerId,
     serverIdTip,
@@ -1478,6 +1421,7 @@ export function useOfflineInputState(props, emit) {
  * @returns {Object} 表单状态、事件和向导接口。
  */
 export function useOfflineOutputState(props, emit) {
+  const { td } = useDefaultLang();
   const { config, update, bind } = useModelForm(
     props,
     emit,
@@ -1576,15 +1520,16 @@ export function useOfflineOutputState(props, emit) {
     ];
   });
 
-  // Oracle 此处选择模式；连接 SID 仍保留在 datasourceConfig 中。
   watch(
-    () => [databaseOptions.value, databaseLoading.value, config.value.targetDatabase],
+    [discoveredDatabases, databaseLoading, targetConnection],
     () => {
-      if (props.connectorId !== "oracle" || databaseLoading.value) return;
-      const names = databaseOptions.value;
-      if (!names.includes(config.value.targetDatabase)) {
-        const database = names[0] || "";
-        if (config.value.targetDatabase !== database) update({ targetDatabase: database });
+      if (targetUsesSchema.value || databaseLoading.value || config.value.targetDatabase) return;
+      // Oracle 选择属主，不能默认写入列表中的第一个模式。SID 仍用于连接。
+      if (props.connectorId === "oracle") {
+        const owner = targetConnection.value.dbname || targetConnection.value.database;
+        if (databaseOptions.value.includes(owner)) update({ targetDatabase: owner });
+      } else if (discoveredDatabases.value.length) {
+        update({ targetDatabase: discoveredDatabases.value[0].value });
       }
     },
     { immediate: true }
@@ -1631,7 +1576,7 @@ export function useOfflineOutputState(props, emit) {
     if (config.value.tableStructure === "recreate")
       return isWarehouse.value
         ? '<strong class="text-danger">将删除并重建预览中涉及的目标表。</strong>此策略仅支持追加写入。'
-        : "每次运行先删除并重建目标表，会清空已有数据，请谨慎使用。";
+        : td("dpp.realtimeWrite.recreateTip", "每次新建运行实例都会删除并重建目标表，原表数据将全部丢失。");
     return "仅写入已存在的目标表，启动时检查缺表则报错。";
   });
 
@@ -1639,13 +1584,13 @@ export function useOfflineOutputState(props, emit) {
     if (config.value.writeMode === "upsert")
       return isWarehouse.value
         ? `仅使用已有表，按${props.connectorId === "doris" ? " Doris Unique Key " : " StarRocks Primary Key "}匹配并写入。`
-        : "按主键或唯一键更新已有记录、插入新记录，目标表需有对应主键或唯一约束。";
+        : td("dpp.realtimeWrite.upsertTip", "按主键匹配目标表记录，存在则更新，不存在则新增。");
     if (config.value.writeMode === "overwrite")
       return isWarehouse.value
         ? '<strong class="text-danger">写入前清空预览中涉及的目标整表。</strong>来源过滤未读取的数据也会被清空。'
-        : "写入前清空目标表数据，再全量写入。";
+        : td("dpp.realtimeWrite.overwriteTip", "每次新建运行实例都会清空目标整表，再按主键更新写入。被来源过滤条件排除的数据也会清空。");
     if (isWarehouse.value) return "保留已有数据，同键行为遵循目标表模型。";
-    return "直接追加写入，不处理主键冲突，适合无主键表或已清空的目标表。";
+    return td("dpp.realtimeWrite.appendTip", "仅支持监听新增。目标表已有相同主键或唯一键时，写入可能失败。");
   });
 
   // 目标表清单展示文案
@@ -1675,7 +1620,9 @@ export function useOfflineOutputState(props, emit) {
    * @returns {String} 目标表名
    */
   function targetName(tableName) {
-    return getWarehouseTargetName(config.value, tableName);
+    const { caseMode } = config.value;
+    const base = caseMode === "UPPER" ? tableName.toUpperCase() : caseMode === "LOWER" ? tableName.toLowerCase() : tableName;
+    return getWarehouseTargetName(config.value, base);
   }
 
   // 来源表按表名索引: 目标表清单逐行按表名取来源行, 避免每行都在全量表中线性查找。
@@ -1903,12 +1850,14 @@ export function useOfflineOutputState(props, emit) {
   const showJdbcTargetTables = computed(() =>
     isJdbcTarget.value && config.value.tableStructure === "existing"
   );
+  const cdcSource = computed(() => getRealtimeReadCapability(props.sourceConnectorId, props.sourceForm?.datasourceType));
   const jdbcTargetAutoDiscover = computed(() =>
+    !cdcSource.value &&
     props.syncScope === "all" && props.sourceForm?.autoDiscover === true &&
     supportsJdbcReplicaAutoDiscover(props.sourceConnectorId)
   );
   const jdbcSourceNames = computed(() => {
-    if (isMysqlSync(props.sourceConnectorId, props.connectorId)) {
+    if (cdcSource.value) {
       const selected = new Set(props.selectedTables || []);
       return (props.sourceTables || []).filter(row => row.primaryKeys?.length !== 0 &&
         (props.syncScope === "all" || selected.has(row.tableName))).map(row => row.tableName);
@@ -1976,8 +1925,8 @@ export function useOfflineOutputState(props, emit) {
     const metadata = jdbcTargetMetadata.value;
     const sourceForm = props.sourceForm || {};
     const schema = targetUsesSchema.value ? targetDatabaseScope.value?.schemaName
-      // 达梦目标表写入时带所选模式前缀，清单展示与实际写入保持一致
-      : props.connectorId === "dm8" ? resolveTargetDatabase()
+      // Oracle 和达梦按目标端所选属主展示。
+      : ["oracle", "dm8"].includes(props.connectorId) ? resolveTargetDatabase()
       : jdbcReplicaSinkUsesSchema(props.connectorId, sourceForm) ? sourceForm.database_scope?.schemaName : "";
     return jdbcSourceNames.value.map((sourceTable) => {
       const name = targetName(sourceTable);
@@ -2441,6 +2390,12 @@ export function useOfflineOutputState(props, emit) {
     }
     if (!(await formRef.value.validate().catch(() => false))) return false;
     if (!isWarehouse.value) {
+      try {
+        validateRealtimeWrite(config.value, props.sourceForm);
+      } catch (error) {
+        ElMessage.warning(error.message);
+        return false;
+      }
       const missingTables = jdbcTargetRows.value.filter(({ status }) => status === "missing");
       if (!missingTables.length) return true;
       const names = missingTables.slice(0, 3).map(({ targetTable }) => targetTable).join("、");

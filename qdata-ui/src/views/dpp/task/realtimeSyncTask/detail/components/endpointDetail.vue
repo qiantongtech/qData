@@ -52,12 +52,12 @@
           readonly
           show-detail-action
           :tables="sourceTables"
-          :mysql-sync="mysqlSync"
+          :realtime="isCdcSource"
           :sync-scope="sourceConfig.syncScope || 'all'"
           :selected-tables="sourceConfig.selectedTables || []"
           :table-overrides="sourceConfig.tableOverrides || {}"
           :table-filters="sourceConfig.tableFilters || {}"
-          :show-split-field="!isWarehouseSource && (!mysqlSync || sourceConfig.readMode === 'initial')"
+          :show-split-field="!isWarehouseSource && (!isCdcSource || sourceConfig.readMode === 'initial')"
           @detail="openTableDetail"
         />
 
@@ -86,13 +86,14 @@ import { computed, ref } from "vue";
 
 import OfflineTableList from "../../components/offlineTableList.vue";
 import TableDetailDialog from "../../components/tableDetailDialog.vue";
-import { isMysqlSync } from "../../connectors/mysql/realtime.js";
 import { useI18n } from "vue-i18n";
 import AdvancedConfigTable from "../../../components/advancedConfigTable.vue";
 import { buildDetailGroups } from "../detailGroups.js";
 import { getConnector } from "../../connectors/index.js";
+import { getOfflineMetadataScope } from "../../connectors/shared/offlineDatabaseScope.js";
 import {
   WAREHOUSE_TYPES,
+  getRealtimeReadCapability,
   getWarehouseAdvancedRows,
 } from "../../model.js";
 
@@ -111,10 +112,12 @@ const props = defineProps({
 
 const { t } = useI18n();
 const groups = computed(() => buildDetailGroups(props.task, props.direction, t));
-const mysqlSync = computed(() => isMysqlSync(props.task.source?.connectorId, props.task.sink?.connectorId));
+const isCdcSource = computed(() => Boolean(
+  getRealtimeReadCapability(props.task.source?.connectorId, props.task.source?.config?.datasourceType)
+));
 const sourceTables = computed(() => {
   const rows = props.task.sourceTables || [];
-  if (!mysqlSync.value) return rows;
+  if (!isCdcSource.value) return rows;
   return rows.concat((props.task.excludedTables || []).map(tableName => ({ tableName, primaryKeys: [] })));
 });
 
@@ -221,12 +224,10 @@ function resolveDictOptions(dictOptions) {
 // 表详情弹窗: 仅在点开时按需请求字段结构与源表样例
 const detailVisible = ref(false);
 const detailRow = ref(null);
-const detailScope = computed(
-  () =>
-    sourceConfig.value.database_scope || {
-      dbName: sourceConfig.value.database,
-      schemaName: "",
-    }
+const detailScope = computed(() =>
+  getOfflineMetadataScope(props.task.source?.connectorId, sourceConfig.value.database_scope || {
+    dbName: sourceConfig.value.database,
+  })
 );
 
 /**

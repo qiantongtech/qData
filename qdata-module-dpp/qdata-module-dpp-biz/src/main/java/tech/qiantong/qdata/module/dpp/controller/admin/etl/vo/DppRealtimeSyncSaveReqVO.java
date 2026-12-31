@@ -153,6 +153,8 @@ public class DppRealtimeSyncSaveReqVO {
     public static class Sink extends Datasource {
         @Schema(description = "目标库名或库名.模式名")
         private String targetDatabase;
+        @Schema(description = "目标模式，与库名分开选择时填写")
+        private String targetSchema;
         @Schema(description = "表名规则，same、prefix、suffix 或 both")
         private String namingRule = "same";
         @Schema(description = "目标表名前缀")
@@ -163,7 +165,7 @@ public class DppRealtimeSyncSaveReqVO {
         private String caseMode = "KEEP";
         @Schema(description = "建表方式，existing 使用已有表，auto 自动建表")
         private String tableStructure;
-        @Schema(description = "写入方式，固定为 upsert")
+        @Schema(description = "写入方式，默认按主键更新 upsert，追加 append 仅允许监听新增")
         private String writeMode = "upsert";
         @Schema(description = "每批写入行数")
         private int batchSize = 1000;

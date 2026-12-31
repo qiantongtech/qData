@@ -27,7 +27,7 @@
     v-model="visibleDialog"
     draggable
     class="dialog"
-    :title="title"
+    :title="isShellScript && !info && !taskDetails ? t('dpp.shell.createTitle') : title"
     width="60%"
     :append-to="$refs['app-container']"
   >
@@ -37,15 +37,15 @@
       label-width="146px"
       class="column-form"
       @submit.prevent
-      :disabled="title == '任务详情'"
+      :disabled="taskDetails"
     >
-      <div class="h2-title row-full">基本信息</div>
+      <div class="h2-title row-full">{{ isShellScript ? t('dpp.shell.basicInfo') : '基本信息' }}</div>
       <el-form-item
-        label="任务类目"
+        :label="isShellScript ? t('dpp.shell.category') : '任务类目'"
         prop="catCode"
         :rules="[
           {
-            required: title != '任务详情',
+            required: !taskDetails,
             message: '请选择任务类目',
             trigger: 'change',
           },
@@ -64,7 +64,7 @@
         />
       </el-form-item>
       <el-form-item
-        label="任务名称"
+        :label="isShellScript ? t('dpp.shell.name') : '任务名称'"
         prop="name"
         :rules="[
           {
@@ -85,7 +85,7 @@
         ]"
       >
         <el-input
-          v-if="title != '任务详情'"
+          v-if="!taskDetails"
           v-model="form.name"
           :placeholder="
             processType === 'STREAM'
@@ -98,11 +98,11 @@
       </el-form-item>
 
       <el-form-item
-        label="负责人"
+        :label="isShellScript ? t('dpp.shell.owner') : '负责人'"
         prop="personCharge"
         :rules="[
           {
-            required: title != '任务详情',
+            required: !taskDetails,
             message: '请选择负责人',
             trigger: 'change',
           },
@@ -124,7 +124,7 @@
         />
       </el-form-item>
       <el-form-item
-        label="联系电话"
+        :label="isShellScript ? t('dpp.shell.contactNumber') : '联系电话'"
         prop="contactNumber"
         :rules="[
           {
@@ -135,7 +135,7 @@
         ]"
       >
         <el-input
-          v-if="title != '任务详情'"
+          v-if="!taskDetails"
           v-model="form.contactNumber"
           placeholder="负责人联系电话，随负责人自动带出"
           disabled
@@ -143,12 +143,12 @@
         <div class="form-readonly" v-else>{{ form.contactNumber }}</div>
       </el-form-item>
       <qt-form-item
-        label="脚本类型"
+        :label="isShellScript ? t('dpp.shell.scriptType') : '脚本类型'"
         prop="typaCode"
         :rules="[
           {
-            required: title != '任务详情',
-            message: '请选择脚本类型',
+            required: !taskDetails,
+            message: isShellScript ? t('dpp.shell.chooseTaskType') : '请选择脚本类型',
             trigger: 'change',
           },
         ]"
@@ -157,7 +157,7 @@
           filterable
           :disabled="info"
           v-model="form.typaCode"
-          :placeholder="title != '任务详情' ? '请选择脚本类型' : '-'"
+          :placeholder="taskDetails ? '-' : (isShellScript ? t('dpp.shell.chooseTaskType') : '请选择脚本类型')"
           style="width: 100%"
           @change="handleScriptTypeChange"
         >
@@ -187,7 +187,7 @@
           </el-option>
         </el-select>
       </qt-form-item>
-      <el-form-item v-if="!info" label="脚本模板">
+      <el-form-item v-if="!info && !isShellScript" label="脚本模板">
         <el-input class="form-item-fill" :model-value="templateAct.sqlData?.name" placeholder="未选择模板" disabled />
         <el-button type="primary" :disabled="!form.typaCode" @click="openPicker">选择模板</el-button>
       </el-form-item>
@@ -197,14 +197,14 @@
         tip="定义任务节点的执行组织方式"
         :rules="[
           {
-            required: title != '任务详情',
+            required: !taskDetails,
             message: '请选择执行策略',
             trigger: 'change',
           },
         ]"
       >
         <el-select
-          v-if="title != '任务详情'"
+          v-if="!taskDetails"
           class="el-form-input-width"
           v-model="form.executionType"
           placeholder="请选择执行策略"
@@ -225,21 +225,21 @@
           }}
         </div>
       </qt-form-item>
-      <ScheduleConfig v-if="visibleDialog && showCrontab" v-model="form.crontab" prop="crontab" :readonly="title === '任务详情'">
+      <ScheduleConfig v-if="visibleDialog && showCrontab" v-model="form.crontab" prop="crontab" :readonly="taskDetails">
         <qt-form-item
           label="调度周期"
           prop="crontab"
           tip="定义任务自动触发的时间和频率"
           :rules="[
             {
-              required: title != '任务详情',
+              required: !taskDetails,
               message: '请配置调度周期',
               trigger: ['blur', 'change'],
             },
           ]"
         >
           <el-input
-            v-if="title != '任务详情'"
+            v-if="!taskDetails"
             v-model="form.crontab"
             placeholder="请配置调度周期"
             readonly
@@ -266,8 +266,9 @@
         <el-radio-group
           style="width: 100%"
           v-model="form.releaseState"
+          :disabled="!!saveConfig"
           class="el-form-input-width"
-          v-if="title != '任务详情'"
+          v-if="!taskDetails"
         >
           <el-radio
             v-for="dict in statusOptions"
@@ -285,9 +286,9 @@
           }}
         </div>
       </el-form-item>
-      <el-form-item label="描述" prop="description" class="row-full">
+      <el-form-item :label="isShellScript ? t('dpp.shell.description') : '描述'" prop="description" class="row-full">
         <el-input
-          v-if="title != '任务详情'"
+          v-if="!taskDetails"
           v-model="form.description"
           type="textarea"
           maxlength="256个字符"
@@ -305,18 +306,18 @@
       <div style="text-align: right">
         <template v-if="info">
           <el-button @click="closeDialog">关闭</el-button>
-          <el-button type="primary" @click="saveClose" v-if="!route.query.info"
+          <el-button type="primary" @click="saveClose" v-if="!taskDetails && !route.query.info" :loading="saveLoading"
             >保存</el-button
           >
         </template>
         <template v-else>
           <el-button @click="closeDialog">取消</el-button>
-          <el-button :loading="saveLoading" @click="saveClose"
-            >仅保存</el-button
-          >
-          <el-button type="primary" :loading="saveLoading" @click="saveData"
-            >保存并配置流程</el-button
-          >
+          <el-button :loading="saveLoading" @click="saveClose">
+            {{ String(form.typaCode) === "6" ? t('dpp.shell.createOnly') : "仅保存" }}
+          </el-button>
+          <el-button type="primary" :loading="saveLoading" @click="saveData">
+            {{ String(form.typaCode) === "6" ? t('dpp.shell.createAndEdit') : "保存并配置流程" }}
+          </el-button>
         </template>
       </div>
     </template>
@@ -348,7 +349,8 @@
     </template>
   </el-dialog>
   <el-dialog
-    title="Cron表达式生成器"
+    title="调度周期"
+    width="800px"
     v-model="openCron"
     class="dialog"
     :append-to="$refs['app-container']"
@@ -374,6 +376,7 @@
 
 <script setup>
 import ScheduleConfig from "@/components/QtScheduleSelect/ScheduleConfig.vue";
+import { useI18n } from "vue-i18n";
 import {
   defineProps,
   defineEmits,
@@ -418,7 +421,12 @@ const props = defineProps({
   allowedScriptTypes: { type: Array, default: () => [] },
   // 处理类型：由父组件决定（离线批任务 BATCH / 实时流任务 STREAM）
   processType: { type: String, default: "BATCH" },
+  saveConfig: Function,
+  readOnly: { type: Boolean, default: undefined },
 });
+
+const { t } = useI18n();
+const taskDetails = computed(() => props.readOnly ?? (props.title === "任务详情"));
 
 const emit = defineEmits(["update:visible", "confirm", "save"]);
 
@@ -429,8 +437,8 @@ const normalizeScriptType = (val) =>
     .replace(/[\s_\-./]/g, "");
 
 // 离线任务不支持的脚本类型：按字典 dpp_script_type 的值精确匹配
-// 6=Shell脚本，7=Python脚本；Spark/Flink 及其余 SQL 脚本均可选
-const OFFLINE_DISABLED_SCRIPT_VALUES = new Set(["6", "7"]);
+// 7 为暂未开放的 Python 脚本
+const OFFLINE_DISABLED_SCRIPT_VALUES = new Set(["7"]);
 
 // 脚本类型下拉：选项完全来自字典 dpp_script_type
 const scriptTypeOptions = computed(() => {
@@ -439,7 +447,8 @@ const scriptTypeOptions = computed(() => {
     label: item.label,
     value: item.value,
     disabled:
-      isOffline && OFFLINE_DISABLED_SCRIPT_VALUES.has(String(item.value)),
+      (isOffline && OFFLINE_DISABLED_SCRIPT_VALUES.has(String(item.value))) ||
+      (!isOffline && String(item.value) === "6"),
   }));
   const allowed = (props.allowedScriptTypes || [])
     .map(normalizeScriptType)
@@ -454,7 +463,7 @@ const scriptTypeOptions = computed(() => {
 // 处理类型：BATCH=离线，STREAM=实时
 const processType = computed(() => props.processType || "BATCH");
 
-// 取第一个可选项（离线时跳过置灰的 Shell/Python 脚本）
+// 取第一个可选项（跳过不可用的脚本类型）
 const getFirstEnabledValue = (options) =>
   (options.find((item) => !item.disabled) || options[0] || {}).value || "";
 
@@ -483,6 +492,7 @@ const form = ref({
   status: "0",
   datasources: { datasourceId: "" },
 });
+const isShellScript = computed(() => String(form.value.typaCode) === "6");
 
 // 弹窗封装的草稿参数，序列化后作为 draftJson 提交：
 // { datasourceType: 脚本类型, processType: 处理类型, sqlData: 模板/SQL 数据 }
@@ -598,11 +608,10 @@ watch(
       };
       // 脚本类型：不做旧数据反解，取不到或不在字典中时回退到第一个可选项
       const options = scriptTypeOptions.value;
-      const optionValues = options.map((item) => item.value);
-      form.value.typaCode = optionValues.includes(
-        templateAct.value.datasourceType
-      )
-        ? templateAct.value.datasourceType
+      const scriptType = templateAct.value.datasourceType;
+      const matchingOption = options.find((item) => String(item.value) === String(scriptType));
+      form.value.typaCode = matchingOption || (props.info && scriptType)
+        ? matchingOption?.value ?? String(scriptType)
         : getFirstEnabledValue(options);
       templateAct.value.datasourceType = form.value.typaCode;
 
@@ -675,7 +684,11 @@ const saveClose = async () => {
       if (!form.value.id) {
         setRefreshNeeded();
       }
-      emit("save", formData);
+      if (props.saveConfig) {
+        await props.saveConfig(formData);
+      } else {
+        emit("save", formData);
+      }
       emit("update:visible", false);
       saveLoading.value = false;
     } else {

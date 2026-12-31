@@ -73,6 +73,7 @@
     "pinia": "2.1.7",
     "qrcode": "^1.5.4",
     "rollup-plugin-visualizer": "^5.12.0",
+    "sh-syntax": "0.8.8",
     "sortablejs": "^1.15.6",
     "sql-formatter": "^15.6.5",
     "swiper": "8.4.7",

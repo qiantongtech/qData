@@ -24,7 +24,7 @@
 
 <template>
   <el-popover v-model:visible="visible" :disabled="disabled" placement="bottom-start" trigger="click"
-              width="min(500px, calc(100vw - 24px))" :show-arrow="false" :persistent="false"
+              width="min(500px, calc(100vw - 24px))" :persistent="false"
               popper-class="resource-file-type-popper" @after-enter="searchInput?.focus()"
   >
     <template #reference>
@@ -51,13 +51,13 @@
           <button type="button" class="category-option" :class="{ active: !activeCategory }"
                   :aria-pressed="!activeCategory" @click="activeCategory = ''"
           >
-            <el-icon><Grid /></el-icon><span>{{ t('att.resource.all') }}</span><small>({{ allMatches.length }})</small>
+            <span class="category-icon" :style="{ '--category-icon': `url(${allIcon})` }" aria-hidden="true"></span><span>{{ t('att.resource.all') }}</span><small>({{ allMatches.length }})</small>
           </button>
           <button v-for="category in categories" :key="category.name" type="button"
                   class="category-option" :class="{ active: activeCategory === category.name }"
                   :aria-pressed="activeCategory === category.name" @click="activeCategory = category.name"
           >
-            <el-icon><component :is="category.icon" /></el-icon>
+            <span class="category-icon" :style="{ '--category-icon': `url(${category.icon})` }" aria-hidden="true"></span>
             <span>{{ t('att.resource.' + category.name) }}</span><small>({{ category.types.length }})</small>
           </button>
         </nav>
@@ -90,7 +90,12 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
 import { computed, nextTick, ref, useId, watch } from 'vue';
-import { ArrowDown, ArrowUp, Document, Files, Grid, Picture, Search, Tickets } from '@element-plus/icons-vue';
+import { ArrowDown, ArrowUp, Search } from '@element-plus/icons-vue';
+import allIcon from '@/assets/common/icons/datasource/db/all.svg';
+import documentIcon from '@/assets/common/icons/svg/file-list-2-line.svg';
+import configIcon from '@/assets/common/icons/svg/settings-line.svg';
+import scriptIcon from '@/assets/common/icons/svg/code-box-line.svg';
+import archiveIcon from '@/assets/common/icons/svg/archive-2-line.svg';
 import ResourceFileIcon from './ResourceFileIcon.vue';
 import { fileTypeGroups, normalizeFileType, validFileType } from './resourceDisplay';
 
@@ -110,7 +115,12 @@ const activeCategory = ref('');
 const triggerInput = ref();
 const searchInput = ref();
 const panelId = useId();
-const categoryIcons = { docs: Document, dataConfig: Files, scriptsCode: Tickets, archivesImages: Picture };
+const categoryIcons = {
+  docs: documentIcon,
+  dataConfig: configIcon,
+  scriptsCode: scriptIcon,
+  archivesImages: archiveIcon,
+};
 const presetTypes = new Set(Object.values(fileTypeGroups).flat());
 const query = computed(() => normalizeFileType(keyword.value));
 const allowed = computed(() => props.options && new Set(props.options));
@@ -155,16 +165,23 @@ function chooseSearch() {
   cursor: pointer;
 }
 
+:global(.resource-file-type-popper.el-popover.el-popper) {
+  box-sizing: border-box;
+  padding: 20px;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: 0 4px 17px rgba(0, 0, 0, 0.1);
+}
+
 .file-type-selector {
-  padding: var(--qt-space-2);
-  --type-active-bg: var(--qt-primary-light, var(--el-color-primary-light-9));
+  --type-active-bg: rgba(var(--qt-primary-rgb), 0.06);
 }
 
 .selector-columns {
   display: grid;
-  grid-template-columns: minmax(122px, 46%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 54%) minmax(0, 1fr);
   height: min(346px, 48dvh);
-  margin-top: var(--qt-space-4);
+  margin-top: 20px;
   overflow: hidden;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: var(--el-border-radius-base);
@@ -180,24 +197,53 @@ function chooseSearch() {
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 42px;
-  margin: 0;
+  box-sizing: border-box;
+  min-height: 40px;
+  margin: 0 0 6px;
   padding: 0 10px;
   gap: var(--qt-space-2);
   border: 0;
+  border-radius: 2px;
   background: transparent;
-  color: var(--el-text-color-regular);
+  color: var(--qt-text-primary, #333);
   font: inherit;
   cursor: pointer;
 }
 
 .category-option {
+  gap: 12px;
   text-align: left;
 }
 
+.category-option:last-child,
+.type-option:last-child {
+  margin-bottom: 0;
+}
+
+.category-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  background-color: var(--qt-text-regular, #636363);
+  mask: var(--category-icon) center / contain no-repeat;
+}
+
+.category-option:hover .category-icon,
+.category-option:focus-visible .category-icon,
+.category-option.active .category-icon {
+  background-color: var(--qt-primary);
+}
+
+.category-option.active {
+  font-weight: 500;
+}
+
 .category-option small {
+  flex-shrink: 0;
   margin-left: auto;
   color: var(--el-text-color-secondary);
+  font-size: inherit;
+  font-weight: 400;
 }
 
 .category-option:hover,
@@ -205,7 +251,7 @@ function chooseSearch() {
 .category-option.active,
 .type-option:hover,
 .type-option.active {
-  color: var(--el-color-primary);
+  color: var(--qt-primary);
   background: var(--type-active-bg);
 }
 
@@ -223,6 +269,11 @@ function chooseSearch() {
 
 .type-list .el-radio-group {
   display: block;
+}
+
+.type-option :deep(.resource-file-icon) {
+  width: 20px;
+  height: 20px;
 }
 
 .type-option :deep(.el-radio__label) {

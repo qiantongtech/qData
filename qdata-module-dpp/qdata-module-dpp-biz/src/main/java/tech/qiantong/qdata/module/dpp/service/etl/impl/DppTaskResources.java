@@ -66,6 +66,9 @@ class DppTaskResources {
         for (Object item : JSON.parseArray(request.getTaskDefinitionList())) {
             JSONObject node = (JSONObject) item;
             String component = node.getString("componentType");
+            if (TaskComponentTypeEnum.SHELL_DEV.getCode().equals(component)) {
+                continue;
+            }
             boolean sparkJar = TaskComponentTypeEnum.SPARK_JAR_DEV.getCode().equals(component);
             boolean flinkJar = TaskComponentTypeEnum.FLINK_JAR_DEV.getCode().equals(component);
             boolean sparkSql = TaskComponentTypeEnum.SPARK_SQL_DEV.getCode().equals(component);

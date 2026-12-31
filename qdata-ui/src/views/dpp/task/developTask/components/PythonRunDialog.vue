@@ -36,10 +36,6 @@
     :show-close="!submitting"
     @closed="reset"
   >
-    <div class="task-name mb10">
-      <span class="text-ellipsis" :title="taskName">{{ taskName }}</span>
-      <el-tag type="info">{{ debug ? t("dpp.python.currentSource") : t("dpp.python.runVersion", { version }) }}</el-tag>
-    </div>
     <QtGuideTipPanel
       type="hint"
       allow-wrap
@@ -83,10 +79,10 @@
     </el-form>
     <template #footer>
       <div class="text-right">
-        <el-button icon="Close" :disabled="submitting" @click="visible = false">
+        <el-button :disabled="submitting" @click="visible = false">
           {{ t("common.button.cancel") }}
         </el-button>
-        <el-button type="primary" icon="CircleCheck" :loading="submitting" @click="confirm">
+        <el-button type="primary" :loading="submitting" @click="confirm">
           {{ t(debug ? "dpp.python.debugConfirm" : "dpp.python.runConfirm") }}
         </el-button>
       </div>
@@ -104,7 +100,6 @@ const { proxy } = getCurrentInstance();
 const visible = ref(false);
 const debug = ref(false);
 const submitting = ref(false);
-const taskName = ref("");
 const version = ref();
 const rows = ref([]);
 const fullscreenTarget = shallowRef();
@@ -145,7 +140,6 @@ function open(task, run, debugParams) {
     return true;
   }
   if (!debug.value && !rows.value.length) return false;
-  taskName.value = task.name;
   version.value = task.version;
   // 普通模式沿用两个入口的 app-container，全屏时弹窗和日历都挂在全屏元素内。
   fullscreenTarget.value = document.fullscreenElement || undefined;
@@ -188,16 +182,6 @@ defineExpose({ open });
 </script>
 
 <style scoped lang="scss">
-.task-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  .el-tag {
-    flex-shrink: 0;
-  }
-}
-
 .qt-wrap :deep(.el-table th .cell) {
   white-space: normal !important;
   word-break: normal;

@@ -135,25 +135,20 @@
       </el-form-item>
     </el-form>
     <template #footer>
-      <el-button :disabled="submitting" @click="visibleDialog = false"
-        >取消</el-button
-      >
-      <el-button :loading="submitting" @click="handleSubmit(false)"
-        >仅保存</el-button
-      >
+      <el-button :disabled="submitting" @click="visibleDialog = false">取消</el-button>
+      <el-button :loading="submitting" @click="handleSubmit(false)">仅保存</el-button>
       <el-button
         type="primary"
         :loading="submitting"
         @click="handleSubmit(true)"
-        >保存并配置流程</el-button
-      >
+        >保存并配置流程</el-button>
     </template>
   </el-dialog>
 </template>
 
 <script setup name="SynchronizeTaskAddDialog">
 /**
- * 整库同步新增弹窗: 只落任务基本信息、同步方式与两端数据库类型,
+ * 整库同步新增弹窗: 只落任务基本信息与两端数据库类型,
  * 具体数据源连接与表配置留给后面的配置向导。
  */
 import { computed, getCurrentInstance, reactive, ref } from "vue";
@@ -164,12 +159,11 @@ import DatasourceList from "@/components/QtDatasource/List.vue";
 import { DatasourceConfig } from "@/components/QtDatasource/config";
 import { matchConnectorId } from "../connectors/index.js";
 import { createOfflineIntegrationDraft } from "@/api/dpp/task/offlineIntegration.js";
-import { SYNC_MODE_TABS } from "../model.js";
 import { buildSyncDraft } from "../payload/offlineRequest.js";
 
 const TASK_TYPE_LABEL = "数据集成 - 整库离线同步";
-const OFFLINE = SYNC_MODE_TABS[0].value;
-const REALTIME = SYNC_MODE_TABS[1].value;
+// 后端处理类型口径: 2 批处理(离线)
+const PROCESS_TYPE_OFFLINE = "2";
 
 // 集成任务新增的类型口径, OceanBase（Oracle模式）只在这里默认不展示
 const DATASOURCE_FLAG = "dppIntegrationTask";
@@ -192,29 +186,7 @@ const RELATIONAL_FULL = [
   "HighGo",
   "SAP-HANA",
 ];
-const RELATIONAL_CDC = [
-  "MySql",
-  "Oracle",
-  "PostgreSQL",
-  "SQL_Server",
-  "DB2",
-  "TIDB",
-  "openGauss",
-];
 const ANALYTICS_OFFLINE = ["Doris", "ClickHouse", "Hive", "ODPS", "StarRocks", "GBase8a"];
-const ANALYTICS_REALTIME_SINK = ["Doris", "ClickHouse", "StarRocks"];
-
-// 白名单按 同步方式 -> 端角色 -> 类型分组 取值, 空数组表示该组合不支持
-const TYPE_WHITELIST = {
-  [OFFLINE]: {
-    source: { relational: RELATIONAL_FULL, analytics: ANALYTICS_OFFLINE },
-    sink: { relational: RELATIONAL_FULL, analytics: ANALYTICS_OFFLINE },
-  },
-  [REALTIME]: {
-    source: { relational: RELATIONAL_CDC, analytics: [] },
-    sink: { relational: RELATIONAL_FULL, analytics: ANALYTICS_REALTIME_SINK },
-  },
-};
 
 // 类型 key -> 传给后端的类型标识, 下拉回传 key, 草稿里仍写 value
 const datasourceTypeValues = DatasourceConfig.reduce((acc, { types }) => {
@@ -253,7 +225,6 @@ const visibleDialog = computed({
 
 function createForm() {
   return {
-    syncMode: OFFLINE,
     catCode: "",
     name: "",
     sourceType: null,
@@ -277,29 +248,25 @@ const userList = ref([]);
  * @returns {string} 连接器 ID。
  */
 function resolveConnectorId(datasourceType, role) {
-  if (form.syncMode === OFFLINE && datasourceType === "StarRocks")
-    return "starrocks";
+  if (datasourceType === "StarRocks") return "starrocks";
   return matchConnectorId(datasourceType, role);
 }
 
 /**
- * 按同步方式 + 端角色取可选的平台数据源类型: 先过白名单, 再按连接器可用性收敛
+ * 按端角色取可选的平台数据源类型: 先过白名单, 再按连接器可用性收敛
  * @param {String} role 端角色 source | sink
  * @returns {Array<String>} 平台数据源类型标识
  */
 function getEndpointTypes(role) {
-  const whitelist = TYPE_WHITELIST[form.syncMode]?.[role] || {};
-  return Object.values(whitelist)
-    .flat()
-    .filter((datasourceType) =>
-      Boolean(resolveConnectorId(datasourceType, role))
-    );
+  if (!["source", "sink"].includes(role)) return [];
+  return [...RELATIONAL_FULL, ...ANALYTICS_OFFLINE].filter((datasourceType) =>
+    Boolean(resolveConnectorId(datasourceType, role))
+  );
 }
 
 const sourceTypes = computed(() => getEndpointTypes("source"));
 const sinkTypes = computed(() => getEndpointTypes("sink"));
 
-// 切换同步方式后两端白名单都变了, 已选的类型必须清掉重选
 // deptUserTree 是部门+人员的树, 联系方式要按人员 id 递归查
 const userMap = computed(() => {
   const map = {};
@@ -362,8 +329,8 @@ function buildPayload() {
     contactNumber: form.contactNumber,
     projectId: userStore.projectId,
     projectCode: userStore.projectCode,
-    // 同步方式随草稿一起带走: 后端任务表还没有该列, 列表页签过滤待其补齐
-    processType: form.syncMode,
+    // 同步方式随草稿一起带走: 离线固定为批处理(2)
+    processType: PROCESS_TYPE_OFFLINE,
     executionMode: "MANUAL",
     source: endpoint("source", form.sourceType),
     sink: endpoint("sink", form.sinkType),

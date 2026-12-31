@@ -99,6 +99,10 @@ public class DppEtlTaskInstanceDO extends BaseEntity {
      */
     private String taskType;
 
+    /** 整库实例按执行版本识别同步方式，不增加平台库字段。 */
+    @TableField(exist = false)
+    private String processType;
+
     /**
      * Task instance name
      */

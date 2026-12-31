@@ -28,6 +28,7 @@ import cn.hutool.extra.spring.SpringUtil;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import tech.qiantong.qdata.common.enums.TaskComponentTypeEnum;
+import tech.qiantong.qdata.common.exception.ServiceException;
 import tech.qiantong.qdata.module.dpp.seatunnel.dag.DagCompileResult;
 import tech.qiantong.qdata.module.dpp.seatunnel.dag.DagIssue;
 import tech.qiantong.qdata.module.dpp.seatunnel.dag.SeaTunnelDagJson;
@@ -39,9 +40,7 @@ import tech.qiantong.qdata.module.dpp.service.etl.IDppSeaTunnelConfService;
 import tech.qiantong.qdata.module.dpp.service.etl.IDppSeaTunnelDagConfService;
 import tech.qiantong.qdata.module.dpp.utils.ds.component.ComponentItem;
 
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -57,29 +56,30 @@ public class AllDBSyncComponent implements ComponentItem {
     @Override
     public Map<String, Object> parse(Map<String, Object> params) {
         // 单输出使用标准表单，多输出使用 DAG 编译入口。
-        JSONObject createFormParams = new JSONObject();
-        createFormParams.put("executionMode", params.get("executionMode"));
-        createFormParams.put("env", params.get("env"));
-        Object sink = params.get("sink");
-        Object nodes = params.get("nodes");
-        Object edges = params.get("edges");
-        if (sink != null) {
-            createFormParams.put("source", params.get("source"));
-            createFormParams.put("transforms", params.get("transforms"));
-            createFormParams.put("sink", params.get("sink"));
-            SeaTunnelConfForm form = SeaTunnelFormJson.parse(JSONObject.toJSONString(createFormParams));
+        if (params.get("sink") != null) {
+            SeaTunnelConfForm form = parseForm(params);
             IDppSeaTunnelConfService service = SpringUtil.getBean(IDppSeaTunnelConfService.class);
-            params.put("rawScript", service.generate(ConfFeature.DATABASE_SYNC, form));
-        } else if (nodes != null && nodes instanceof JSONArray && edges != null && edges instanceof JSONArray) {
-            createFormParams.put("schemaVersion", 1);
-            createFormParams.put("nodes", nodes);
-            createFormParams.put("edges", edges);
+            try {
+                Object identities = params.get("syncDatasourceIdentity");
+                params.put("rawScript", identities instanceof JSONObject
+                        ? service.generate(ConfFeature.DATABASE_SYNC, form, (JSONObject) identities)
+                        : service.generate(ConfFeature.DATABASE_SYNC, form));
+            } catch (RuntimeException e) {
+                if ("STREAMING".equalsIgnoreCase(form.getExecutionMode())) {
+                    // 插件校验异常可能包含已经解析的连接配置，不向页面返回原始异常。
+                    throw new ServiceException("dpp.sync.generate", "整库实时配置生成失败，请检查连接器、驱动和同步参数");
+                }
+                throw e;
+            }
+        } else if (params.get("nodes") instanceof JSONArray && params.get("edges") instanceof JSONArray) {
+            JSONObject dag = JSONObject.of("schemaVersion", 1, "executionMode", params.get("executionMode"),
+                    "env", params.get("env"), "nodes", params.get("nodes"), "edges", params.get("edges"));
             ExecutionMode mode = ExecutionMode.parse(params.get("executionMode"), "executionMode");
             if (mode == null) {
                 throw new IllegalArgumentException("整库同步必须指定 executionMode");
             }
             IDppSeaTunnelDagConfService service = SpringUtil.getBean(IDppSeaTunnelDagConfService.class);
-            DagCompileResult result = service.compile(SeaTunnelDagJson.parse(createFormParams.toJSONString()), mode);
+            DagCompileResult result = service.compile(SeaTunnelDagJson.parse(dag.toJSONString()), mode);
             if (!result.isValid()) {
                 throw new IllegalArgumentException("整库同步 DAG 编译失败：" + result.getIssues()
                         .stream()
@@ -97,25 +97,11 @@ public class AllDBSyncComponent implements ComponentItem {
         return params;
     }
 
-    /**
-     * 复制节点参数，避免向调用方的原始连接器配置写入 DAG 元数据。
-     */
-    private JSONObject createNode(JSONObject config, String id, String type) {
-        JSONObject node = new JSONObject(config);
-        node.put("id", id);
-        node.put("type", type);
-        return node;
-    }
-
-    /**
-     * 根据上下游标识生成唯一连线，执行顺序由连线保证。
-     */
-    private JSONObject createEdge(String sourceNodeId, String targetNodeId) {
-        JSONObject edge = new JSONObject();
-        edge.put("id", sourceNodeId + "_to_" + targetNodeId);
-        edge.put("sourceNodeId", sourceNodeId);
-        edge.put("targetNodeId", targetNodeId);
-        return edge;
+    /** 保存和恢复使用相同的表单字段，业务配置、数据源身份和旧脚本不参与表单解析。 */
+    public static SeaTunnelConfForm parseForm(Map<String, Object> params) {
+        JSONObject form = JSONObject.of("executionMode", params.get("executionMode"), "env", params.get("env"),
+                "source", params.get("source"), "transforms", params.get("transforms"), "sink", params.get("sink"));
+        return SeaTunnelFormJson.parse(form.toJSONString());
     }
 
     @Override

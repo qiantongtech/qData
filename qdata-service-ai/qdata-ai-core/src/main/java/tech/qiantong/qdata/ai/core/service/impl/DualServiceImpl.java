@@ -138,6 +138,16 @@ public class DualServiceImpl implements IDsEtlExecutorService, IDsEtlNodeService
     }
 
     @Override
+    public ProcessInstance getLatestProcessInstance(String projectCode, String processCode) {
+        return null;
+    }
+
+    @Override
+    public String getShellWorkerLog(String projectCode, Long processInstanceId) {
+        return "";
+    }
+
+    @Override
     public String getSeaTunnelWorkerLog(String projectCode, Long processInstanceId) {
         return "";
     }

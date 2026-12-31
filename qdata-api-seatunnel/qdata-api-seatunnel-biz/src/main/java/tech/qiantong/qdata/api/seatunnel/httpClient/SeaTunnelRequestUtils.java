@@ -33,7 +33,10 @@ import com.alibaba.fastjson2.TypeReference;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
+import tech.qiantong.qdata.api.seatunnel.constants.SeaTunnelApiType;
 
 import java.io.File;
 import java.util.List;
@@ -165,6 +168,7 @@ public class SeaTunnelRequestUtils {
      * 执行请求，返回响应体字符串
      */
     private static String doRequest(String url, String method, Object body, Map<String, Object> params) {
+        boolean jobControl = SeaTunnelApiType.SUBMIT_JOB.getUrl().equals(url) || SeaTunnelApiType.STOP_JOB.getUrl().equals(url);
         if (params != null && !params.isEmpty()) {
             url = appendParams(url, params);
         }
@@ -177,7 +181,12 @@ public class SeaTunnelRequestUtils {
         }
         try (HttpResponse response = request.execute()) {
             if (!response.isOk()) {
-                throw new IllegalStateException("SeaTunnel 接口请求失败，HTTP 状态码：" + response.getStatus());
+                int status = response.getStatus();
+                // 参数或鉴权明确拒绝请求。超时、冲突、服务端错误不能推断控制指令未生效。
+                if (jobControl && (status == 400 || status == 401 || status == 403 || status == 422)) {
+                    throw new HttpClientErrorException(HttpStatus.valueOf(status));
+                }
+                throw new IllegalStateException("SeaTunnel 接口请求失败，HTTP 状态码：" + status);
             }
             return response.body();
         }

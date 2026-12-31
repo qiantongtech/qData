@@ -56,6 +56,7 @@ export const DatasourceConfig = [
             DM8: { key: 'DM8', label: 'DM8', value: 'DM8', type: 'info', description: '达梦数据库，适用于国产化业务系统数据接入。', category: 'relational', icon: 'datasource/db/type/DM8.svg' },
             Kingbase8: { key: 'Kingbase8', label: 'Kingbase8', value: 'Kingbase8', type: 'info', description: '人大金仓数据库，适用于国产化数据库场景。', category: 'relational', icon: 'datasource/db/type/Kingbase8.svg', tagType: 'info' },
             GBase: { key: 'GBase', label: 'GBase', value: 'GBase', type: 'primary', description: '南大通用数据库，适用于国产数据库数据接入。', category: 'relational', icon: 'datasource/db/type/GBase.svg', tagType: 'info' },
+            GBase8a: { key: 'GBase8a', label: 'GBase 8a', value: 'GBase8a', type: 'primary', description: '南大通用分析型数据库，兼容 MySQL 协议，适用于海量数据分析场景。', category: 'relational', icon: 'datasource/db/type/GBase.svg', tagType: 'info' },
             OSCAR: { key: 'OSCAR', label: 'OSCAR', value: 'OSCAR', type: 'primary', description: '神通数据库，适用于国产化业务系统接入。', category: 'relational', icon: 'datasource/db/type/oscar.svg', tagType: 'info' },
             OCEAN_BASE: { key: 'OCEAN_BASE', label: 'OceanBase（MySQL模式）', value: 'OCEANBASE', type: 'primary', description: 'OceanBase MySQL 兼容租户。', category: 'relational', icon: 'datasource/db/type/OceanBase.svg', tagType: 'info' },
             OCEAN_BASE_ORACLE: { key: 'OCEAN_BASE_ORACLE', label: 'OceanBase（Oracle模式）', value: 'OCEANBASE_ORACLE', type: 'primary', description: 'OceanBase Oracle 兼容租户。', category: 'relational', icon: 'datasource/db/type/OceanBase.svg', tagType: 'info' },
@@ -245,6 +246,8 @@ export const getDatasourceTagType = (type) => {
  */
 const globalConfig = {
     InfluxDB: 3,
+    // GBase 8a 暂仅在整库实时同步新增弹窗开放
+    GBase8a: 3,
 };
 export const config = {
     datasource: {
@@ -255,6 +258,12 @@ export const config = {
     dppIntegrationTask: {
         ...globalConfig,
         OCEAN_BASE_ORACLE: 3
+    },
+    // 整库实时同步新增弹窗: 单独放开 GBase 8a
+    dppRealtimeSyncTask: {
+        ...globalConfig,
+        OCEAN_BASE_ORACLE: 3,
+        GBase8a: 1
     },
     daAsset: {
         Phoenix: 2,

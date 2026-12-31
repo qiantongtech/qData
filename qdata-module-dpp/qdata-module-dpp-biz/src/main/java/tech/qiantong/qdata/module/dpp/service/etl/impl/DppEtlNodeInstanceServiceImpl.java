@@ -67,12 +67,15 @@ import java.util.stream.Collectors;
 @Transactional(rollbackFor = Exception.class)
 public class DppEtlNodeInstanceServiceImpl extends ServiceImpl<DppEtlNodeInstanceMapper, DppEtlNodeInstanceDO> implements IDppEtlNodeInstanceService {
 
-    private static final Pattern SEATUNNEL_JOB_ID_PATTERN = Pattern.compile("Submit job finished, job id:\\s*(\\d+)");
+    static final Pattern SEATUNNEL_JOB_ID_PATTERN = Pattern.compile("Submit job finished, job id:\\s*(\\d+)");
 
     // Worker 也会整行打印嵌套的 JSON / HOCON 配置，连同包含凭据的配置行一起屏蔽。
     private static final Pattern WORKER_CREDENTIAL_LINE = Pattern.compile(
-            "(?im)^[^\\r\\n]*?(?:password|passwd|pwd|secret[._-]?key|access[._-]?key|token|client[._-]?secret)"
-                    + "[\\\\\"']*[ \\t]*[:=][^\\r\\n]*");
+            "(?im)^[^\\r\\n]*?(?:password|passwd|pwd\\b|secret|access[._-]?key|token|authorization|jdbc:|://[^\\s/]+@)[^\\r\\n]*");
+
+    static String maskSyncLog(String content) {
+        return WORKER_CREDENTIAL_LINE.matcher(StringUtils.defaultString(content)).replaceAll("[***]");
+    }
 
     @Resource
     private DppEtlNodeInstanceMapper dppEtlNodeInstanceMapper;
@@ -246,6 +249,10 @@ public class DppEtlNodeInstanceServiceImpl extends ServiceImpl<DppEtlNodeInstanc
             DppEtlTaskInstanceDO dppEtlTaskInstanceDO = dppEtlTaskInstanceService.getById(Long.parseLong(processInstanceId));
             //判断是否是数据集成
             if (dppEtlTaskInstanceDO != null && StringUtils.equalsAny(dppEtlTaskInstanceDO.getTaskType(), "1", "2", "5")) {
+                // 整库实时只接受与执行版本匹配的提交回调，不允许日志中的旧编号覆盖 JobId。
+                if (dppEtlTaskInstanceService.isStreamingInstance(dppEtlTaskInstanceDO)) {
+                    return;
+                }
                 Matcher matcher = SEATUNNEL_JOB_ID_PATTERN.matcher(logStr);
                 if (matcher.find()) {
                     //更新实例数据
@@ -321,6 +328,13 @@ public class DppEtlNodeInstanceServiceImpl extends ServiceImpl<DppEtlNodeInstanc
 
     @Override
     public String getFullNodeInstanceLog(DppEtlNodeInstanceDO nodeInstance) {
+        // 整库实时的作业日志仅通过任务实例入口读取，避免泄露 Worker 脚本及连接信息。
+        if ("ALL_DB_SYNC".equals(nodeInstance.getComponentType())) {
+            DppEtlTaskInstanceDO instance = dppEtlTaskInstanceService.getById(nodeInstance.getTaskInstanceId());
+            if (instance == null || dppEtlTaskInstanceService.isStreamingInstance(instance)) {
+                throw new ServiceException("dpp.sync.instance", "同步实例不存在或无权访问");
+            }
+        }
         // 早期调度实例将 DS 节点实例 ID 保存为 DPP 主键，可能没有单独保存 dsId。
         Long nodeInstanceId = nodeInstance.getDsId() == null ? nodeInstance.getId() : nodeInstance.getDsId();
         int pageSize = 1000;

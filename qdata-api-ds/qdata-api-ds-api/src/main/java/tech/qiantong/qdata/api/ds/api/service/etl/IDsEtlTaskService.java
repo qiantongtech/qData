@@ -29,6 +29,7 @@ import tech.qiantong.qdata.api.ds.api.etl.DsStartTaskReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveRespDTO;
 import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessInstance;
+import tech.qiantong.qdata.api.ds.api.etl.ds.TaskInstance;
 
 /**
  * <P>
@@ -98,6 +99,16 @@ public interface IDsEtlTaskService {
      * @return DS 流程实例详情
      */
     ProcessInstance getProcessInstanceById(String projectCode, Long processInstanceId);
+
+    /** 按流程定义和本次启动参数补查实例。未接入调度器时无法确认。 */
+    default ProcessInstance findSyncProcess(String projectCode, String taskCode, String requestId) {
+        return null;
+    }
+
+    /** 整库同步只有一个 SeaTunnel 节点。未接入调度器的实现无法确认节点归属。 */
+    default TaskInstance getSeaTunnelTaskInstance(String projectCode, Long processInstanceId) {
+        return null;
+    }
 
     ProcessInstance getLatestProcessInstance(String projectCode, String processCode);
 

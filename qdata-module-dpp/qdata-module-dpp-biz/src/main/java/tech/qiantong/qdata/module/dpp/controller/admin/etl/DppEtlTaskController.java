@@ -35,7 +35,6 @@ import java.util.List;
 import java.util.Map;
 
 import com.alibaba.fastjson2.JSON;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -51,11 +50,10 @@ import tech.qiantong.qdata.common.core.domain.CommonResult;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.common.enums.BusinessType;
 import tech.qiantong.qdata.common.database.utils.AesEncryptUtil;
-import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import tech.qiantong.qdata.module.dpp.api.etl.dto.DppEtlCompileCheckReqDTO;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.*;
-import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.DppEtlTaskDO;
 import tech.qiantong.qdata.module.dpp.service.etl.IDppEtlTaskService;
+import tech.qiantong.qdata.module.dpp.utils.TaskConverter;
 
 /**
  * Data Integration Task Controller
@@ -372,37 +370,19 @@ public class DppEtlTaskController extends BaseController {
     @Operation(summary = "新增数据集成同步任务")
     @PostMapping("/createDBSyncTask")
     @ResponseStatus(HttpStatus.CREATED)
-    public CommonResult createDBSyncTask(@Valid @RequestBody DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO) {
-        if (StringUtils.isBlank(dppEtlNewNodeSaveReqVO.getType())) {
-            dppEtlNewNodeSaveReqVO.setType("1");//默认离线同步
-        }
-        //判断运行模式为手动执行时，如果没有设置定时任务，则设置默认定时任务
-        if (StringUtils.equals("2", dppEtlNewNodeSaveReqVO.getRunMode()) && StringUtils.isBlank(dppEtlNewNodeSaveReqVO.getCrontab())) {
-            dppEtlNewNodeSaveReqVO.setCrontab("0 0 0 1 * ?");
-        }
-        DppEtlTaskSaveReqVO result = dppEtlTaskService.createDBSyncTask(dppEtlNewNodeSaveReqVO);
-        return CommonResult.success(result);
+    public CommonResult<DppEtlTaskSaveReqVO> createDBSyncTask(@Valid @RequestBody DppEtlNewNodeSaveReqVO reqVO) {
+        TaskConverter.applyDBSyncDefaults(reqVO);
+        return CommonResult.success(dppEtlTaskService.createDBSyncTask(reqVO));
     }
 
-    @Operation(summary = "修改数据集成同步任务")
+    @Operation(summary = "修改或暂存数据集成同步任务")
     @PostMapping("/updateDBSyncTask")
     @ResponseStatus(HttpStatus.CREATED)
-    public CommonResult updateDBSyncTask(@Valid @RequestBody DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO, @RequestParam(defaultValue = "false") Boolean localSave) {
-        if (StringUtils.isBlank(dppEtlNewNodeSaveReqVO.getType())) {
-            dppEtlNewNodeSaveReqVO.setType("1");//默认离线同步
-        }
-        //判断运行模式为手动执行时，如果没有设置定时任务，则设置默认定时任务
-        if (StringUtils.equals("2", dppEtlNewNodeSaveReqVO.getRunMode()) && StringUtils.isBlank(dppEtlNewNodeSaveReqVO.getCrontab())) {
-            dppEtlNewNodeSaveReqVO.setCrontab("0 0 0 1 * ?");
-        }
-        if (localSave) {
-            DppEtlTaskSaveReqVO result = dppEtlTaskService.localUpdateEtlTask(dppEtlNewNodeSaveReqVO);
-            return CommonResult.success(result);
-        }
-        DppEtlTaskSaveReqVO result = dppEtlTaskService.updateDBSyncTask(dppEtlNewNodeSaveReqVO);
-        return CommonResult.success(result);
+    public CommonResult<DppEtlTaskSaveReqVO> updateDBSyncTask(@Valid @RequestBody DppEtlNewNodeSaveReqVO reqVO,
+                                                              @RequestParam(defaultValue = "false") Boolean localSave) {
+        TaskConverter.applyDBSyncDefaults(reqVO);
+        return CommonResult.success(dppEtlTaskService.updateDBSyncTask(reqVO, localSave));
     }
-
 
     @Operation(summary = "数据集成同步任务列表")
     @GetMapping("/listDBSyncTask")
@@ -423,13 +403,7 @@ public class DppEtlTaskController extends BaseController {
         if (StringUtils.isBlank(dppEtlTask.getType())) {
             dppEtlTask.setType("1");//默认离线数据集成
         }
-        List<DppEtlTaskDO> list = dppEtlTaskService.list(Wrappers.lambdaQuery(DppEtlTaskDO.class)
-                .eq(DppEtlTaskDO::getType, dppEtlTask.getType())
-                .eq(DppEtlTaskDO::getStatus, "1")
-                .ne(dppEtlTask.getId() != null, DppEtlTaskDO::getId, dppEtlTask.getId())
-                .eq(dppEtlTask.getProjectId() != null, DppEtlTaskDO::getProjectId, dppEtlTask.getProjectId())
-                .eq(StringUtils.isNotBlank(dppEtlTask.getProjectCode()), DppEtlTaskDO::getProjectCode, dppEtlTask.getProjectCode()));
-        return CommonResult.success(BeanUtils.toBean(list, DppEtlTaskRespVO.class));
+        return CommonResult.success(dppEtlTaskService.getReleasedTaskList(dppEtlTask));
     }
 
 }

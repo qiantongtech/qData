@@ -53,6 +53,7 @@ public class DialectRegistry {
         dialect_enum_map.put(DbType.DB2, new DB2Dialect());
         dialect_enum_map.put(DbType.OSCAR, new OSCARDialect());
         dialect_enum_map.put(DbType.HIGHGO, new HighGoDialect());
+        dialect_enum_map.put(DbType.GBASE8A, new GBase8aDialect());
         dialect_enum_map.put(DbType.GBase, new GBase8sDialect());
         dialect_enum_map.put(DbType.KAFKA, new KafkaDialect());
         dialect_enum_map.put(DbType.STAR_ROCKS, new StarRocksDialect());

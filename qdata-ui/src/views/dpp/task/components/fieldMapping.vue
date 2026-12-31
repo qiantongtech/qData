@@ -89,20 +89,28 @@
           </el-button>
         </template>
 
-        <!-- 统计放在表格上方: 表格随页面滚动, 放底部会被推出视口 -->
-        <div class="field-mapping__filters">
-          <span class="field-mapping__stat field-mapping__stat--mapped">已映射 <b>{{ stats.mapped }}</b></span>
-          <span class="field-mapping__stat field-mapping__stat--unmapped">未映射 <b>{{ stats.unmapped }}</b></span>
-          <span class="field-mapping__stat field-mapping__stat--warning">需关注 <b>{{ stats.issues }}</b></span>
-          <el-radio-group v-model="state.filter">
-            <el-radio-button
-              v-for="item in FILTERS"
-              :key="item.value"
-              :value="item.value"
-            >
-              {{ item.label }}
-            </el-radio-button>
-          </el-radio-group>
+        <!-- 统计放在表格上方: 表格随页面滚动, 放底部会被推出视口;
+             详情页只读态无左侧操作按钮, 统计与筛选靠左, 搜索仍贴右 -->
+        <div
+          :class="[
+            'field-mapping__toolbar',
+            readonly ? 'field-mapping__toolbar--left' : '',
+          ]"
+        >
+          <div class="field-mapping__filters">
+            <span class="field-mapping__stat field-mapping__stat--mapped">已映射 <b>{{ stats.mapped }}</b></span>
+            <span class="field-mapping__stat field-mapping__stat--unmapped">未映射 <b>{{ stats.unmapped }}</b></span>
+            <span class="field-mapping__stat field-mapping__stat--warning">需关注 <b>{{ stats.issues }}</b></span>
+            <el-radio-group v-model="state.filter" class="field-mapping__filter-group">
+              <el-radio-button
+                v-for="item in FILTERS"
+                :key="item.value"
+                :value="item.value"
+              >
+                {{ item.label }}
+              </el-radio-button>
+            </el-radio-group>
+          </div>
           <el-input
             v-model="state.keyword"
             class="field-mapping__search"
@@ -820,12 +828,34 @@ watch(
   width: 100%;
 }
 
-/* 统计与筛选靠右, 贴在 QtWrap 右侧显隐列图标旁 */
-.field-mapping__filters {
+/* 统计与筛选: 编辑态随整组贴右, 紧邻 QtWrap 右侧显隐列图标 */
+.field-mapping__toolbar {
   display: flex;
   align-items: center;
   gap: var(--qt-space-3);
   margin-left: auto;
+}
+
+/* 详情页只读态没有左侧操作按钮: 统计与筛选靠左, 搜索框仍贴右 */
+.field-mapping__toolbar--left {
+  flex: 1;
+  min-width: 0;
+  margin-left: 0;
+}
+
+.field-mapping__toolbar--left .field-mapping__search {
+  margin-left: auto;
+}
+
+.field-mapping__filters {
+  display: flex;
+  align-items: center;
+  gap: var(--qt-space-3);
+}
+
+/* 详情页只读态: 筛选组换到最左, 统计跟在筛选后面 */
+.field-mapping__toolbar--left .field-mapping__filter-group {
+  order: -1;
 }
 
 /* 汉字用系统次要文字色与提示词字号, 数字保持原字号与状态色 */

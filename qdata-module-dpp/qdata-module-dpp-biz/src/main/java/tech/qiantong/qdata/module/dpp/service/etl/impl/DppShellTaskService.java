@@ -139,7 +139,7 @@ public class DppShellTaskService {
             ProcessBuilder builder = new ProcessBuilder("bash", "--noprofile", "--norc", "-n", input.toString());
             builder.environment().remove("BASH_ENV");
             builder.environment().remove("ENV");
-            process = builder.redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(errors.toFile()).start();
+            process = builder.redirectErrorStream(true).redirectOutput(errors.toFile()).start();
             if (!process.waitFor(5, TimeUnit.SECONDS)) {
                 throw new ServiceException("dpp.shell.analysisTimeout", "Shell syntax analysis timed out.");
             }

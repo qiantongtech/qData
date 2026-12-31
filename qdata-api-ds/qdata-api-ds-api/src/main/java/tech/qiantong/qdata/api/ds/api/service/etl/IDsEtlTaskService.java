@@ -109,6 +109,10 @@ public interface IDsEtlTaskService {
      */
     ProcessInstance getProcessInstanceById(String projectCode, Long processInstanceId);
 
+    ProcessInstance getLatestProcessInstance(String projectCode, String processCode);
+
+    String getShellWorkerLog(String projectCode, Long processInstanceId);
+
     /** 实时读取指定 DS 流程下 SeaTunnel 节点的 Worker 日志。 */
     String getSeaTunnelWorkerLog(String projectCode, Long processInstanceId);
 

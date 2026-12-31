@@ -78,6 +78,7 @@ const tipIdToI18nKey = {
   'index': 'index',
   'att/attAuditRule.list': 'attAuditRule',
   'att/attCleanRule.list': 'attCleanRule',
+  'att/resource.list': 'attResource',
   'att/attProject.list': 'attProject',
   'att/attTag.list': 'attTag',
   'att/attTheme.list': 'attTheme',

@@ -188,15 +188,12 @@ onMounted(() => {
   monacoInstance.onDidChangeModelContent(() => {
     emits("update:modelValue", monacoInstance?.getValue());
     emits("change", monacoInstance?.getValue());
-    if (props.enableAutoScroll) {
-      const lineCount = monacoInstance.getModel()?.getLineCount();
-      if (lineCount > 20) {
-        monacoInstance.revealLine(lineCount);
-      } else {
-        monacoInstance.revealLine(1);
-      }
-    }
   });
+  if (props.enableAutoScroll) {
+    const scrollToBottom = () => monacoInstance.setScrollTop(monacoInstance.getScrollHeight());
+    monacoInstance.onDidContentSizeChange(scrollToBottom);
+    scrollToBottom();
+  }
   emits("ready", monacoInstance, monaco);
 });
 onActivated(() => {

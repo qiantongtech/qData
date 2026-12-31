@@ -49,7 +49,7 @@
             v-if="item.component.is == 'input'"
             v-model="params[item.prop]"
             clearable
-            :placeholder="`请输入${item.label}`"
+            :placeholder="t('components.qtSearchBar.inputPlaceholder', { label: item.label })"
             v-bind="item.component"
             @keyup.enter="handleQueryClick"
           />
@@ -69,7 +69,7 @@
               item.component.hideTypeCount ?? item.prop == 'datasourceType'
             "
             :clearable="true"
-            :placeholder="`请选择${item.label}`"
+            :placeholder="t('components.qtSearchBar.selectPlaceholder', { label: item.label })"
             v-bind="item.component"
             @change="handleQueryClick"
           />
@@ -80,7 +80,7 @@
             v-model="params[item.prop]"
             clearable
             filterable
-            :placeholder="`请选择${item.label}`"
+            :placeholder="t('components.qtSearchBar.selectPlaceholder', { label: item.label })"
             v-bind="item.component"
           >
             <el-option
@@ -97,7 +97,7 @@
             v-model="params[item.prop]"
             :type="item.component.type || 'date'"
             clearable
-            :placeholder="`请选择${item.label}`"
+            :placeholder="t('components.qtSearchBar.selectPlaceholder', { label: item.label })"
             format="YYYY-MM-DD"
             value-format="YYYY-MM-DD"
             v-bind="item.component"
@@ -110,7 +110,7 @@
             v-model="params[item.prop]"
             clearable
             filterable
-            :placeholder="`请选择${item.label}`"
+            :placeholder="t('components.qtSearchBar.selectPlaceholder', { label: item.label })"
             v-bind="item.component"
             :ref="(el) => setTreeSelectRef(el, item.prop)"
             @node-click="() => handleNodeClick(item.prop, item.component)"
@@ -120,21 +120,21 @@
       <slot name="actions">
         <el-form-item ref="actionRef" class="search-btns">
           <el-button plain type="primary" @click="handleQueryClick">
-            <i class="iconfont-mini icon-a-zu22377 mr5"></i>查询
+            <i class="iconfont-mini icon-a-zu22377 mr5"></i>{{ t('common.button.query') }}
           </el-button>
           <el-button @click="handleResetClick">
-            <i class="iconfont-mini icon-a-zu22378 mr5"></i>重置
+            <i class="iconfont-mini icon-a-zu22378 mr5"></i>{{ t('common.button.reset') }}
           </el-button>
           <el-button
             plain
             type="primary"
-            v-show="measuring || hasOverflow"
+            v-show="props.collapsible && (measuring || hasOverflow)"
             @click="store.expand = !store.expand"
             class="extend-btn"
           >
             <qt-svg-icon v-if="store.expand && !measuring" icon-class="toggle" />
             <qt-svg-icon v-else icon-class="expand" />
-            <span>{{ store.expand && !measuring ? "折叠" : "展开" }}</span>
+            <span>{{ t(store.expand && !measuring ? 'common.button.fold' : 'common.button.expand') }}</span>
           </el-button>
         </el-form-item>
       </slot>
@@ -143,9 +143,12 @@
 </template>
 
 <script setup name="QtSearchBar">
+import { useI18n } from "vue-i18n";
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useSlots, watch } from "vue";
 import { useEventListener, useResizeObserver } from "@vueuse/core";
 import DatasourceList from "@/components/QtDatasource/List.vue";
+
+const { t } = useI18n();
 
 const props = defineProps({
   config: {
@@ -157,6 +160,10 @@ const props = defineProps({
   items: {
     type: Array,
     default: () => [],
+  },
+  collapsible: {
+    type: Boolean,
+    default: true,
   },
   visibleCount: {
     type: Number,
@@ -177,7 +184,7 @@ const params = defineModel("params", {
 const emits = defineEmits(["query", "reset"]);
 const slots = useSlots();
 const items = computed(() => props.items ?? []);
-const autoLayout = computed(() => items.value.length > 0 && !slots.fields && !slots.actions);
+const autoLayout = computed(() => props.collapsible && items.value.length > 0 && !slots.fields && !slots.actions);
 
 const formRef = ref(null);
 const treeSelectRefs = ref({});
@@ -194,9 +201,10 @@ const store = reactive({
   visibleCount: items.value.length
 });
 
-const visibleCount = computed(() =>
-  autoLayout.value ? store.visibleCount : props.visibleCount ?? 3
-);
+const visibleCount = computed(() => {
+  if (!props.collapsible) return items.value.length;
+  return autoLayout.value ? store.visibleCount : props.visibleCount ?? 3;
+});
 const hasOverflow = computed(() => visibleCount.value < items.value.length);
 
 defineExpose({

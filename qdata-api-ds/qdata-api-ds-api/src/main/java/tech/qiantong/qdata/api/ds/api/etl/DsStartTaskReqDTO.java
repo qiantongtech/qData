@@ -63,5 +63,7 @@ public class DsStartTaskReqDTO {
      * Hardcoded {"complementStartDate":"current day 00:00:00","complementEndDate":"current day 00:00:00"}
      * Example {"complementStartDate":"2025-03-26 00:00:00","complementEndDate":"2025-03-26 00:00:00"}
      */
+    private String startParams;
+    private String workerGroup;
     private String scheduleTime;//: {"complementStartDate":"2025-03-26 00:00:00","complementEndDate":"2025-03-26 00:00:00"}
 }

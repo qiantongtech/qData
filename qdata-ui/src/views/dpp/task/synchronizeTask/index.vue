@@ -424,7 +424,7 @@
       destroy-on-close
       draggable
     >
-      <Crontab
+      <ScheduleConfig dialog
         show-schedule-summary
         ref="crontabRef"
         :expression="cronExpression"
@@ -450,7 +450,7 @@ import { checkPermi } from "@/utils/permission";
 import { useSyncListPolling } from "@/utils/dpp/useSyncListPolling";
 import { isStoppableStatus } from "@/utils/dpp/model.js";
 import DatasourceLink from "@/components/QtDatasource/DatasourceLink.vue";
-import Crontab from "@/components/QtCrontab/index.vue";
+import ScheduleConfig from "@/components/QtScheduleSelect/ScheduleConfig.vue";
 import StatusTag from "@/views/dpp/components/logs/statusTag.vue";
 import SynchronizeInstanceList from "@/views/dpp/instance/synchronize/index.vue";
 import InstanceStatistics from "@/views/dpp/components/logs/instanceStatistics.vue";
@@ -956,10 +956,12 @@ async function handleRun(row, key) {
   try {
     if (!(await confirmAction(action.confirm))) return;
     if (starting && !canRunImmediately(row)) return;
-    runLoading[row.id] = starting ? "starting" : true;
-    if (starting) listPolling.resume();
     const res = await action.run(row);
     if (Number(res?.code) === 200) {
+      if (starting) {
+        runLoading[row.id] = "starting";
+        listPolling.resume();
+      }
       proxy.$modal.msgSuccess(res?.msg || "操作成功");
     } else {
       proxy.$modal.msgWarning(res?.msg || "操作失败，请联系管理员");

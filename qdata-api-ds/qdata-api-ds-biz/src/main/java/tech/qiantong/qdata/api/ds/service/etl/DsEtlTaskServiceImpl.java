@@ -355,6 +355,57 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
     }
 
     @Override
+    public ProcessInstance getLatestProcessInstance(String projectCode, String processCode) {
+        String path = DsRequestUtils.replaceProjectCode(QianTongDCApiType.GET_PROCESS_INSTANCE_LIST.getUrl(), projectCode);
+        try (HttpResponse response = schedulerGet(path).form("processDefineCode", processCode)
+                .form("pageNo", 1).form("pageSize", 1).execute()) {
+            JSONObject data = schedulerData(response);
+            JSONArray instances = data.getJSONArray("totalList");
+            if (instances == null || instances.isEmpty()) {
+                return null;
+            }
+            JSONObject instance = instances.getJSONObject(0);
+            if (!processCode.equals(instance.getString("processDefinitionCode"))) {
+                throw new ServiceException("dpp.shell.debugInstanceMismatch", "The debug instance does not match the debug workflow.");
+            }
+            return convertToProcessInstance(JSONObject.of("data", instance));
+        }
+    }
+
+    @Override
+    public String getShellWorkerLog(String projectCode, Long processInstanceId) {
+        String path = DsRequestUtils.replaceProjectCodeAndId(
+                QianTongDCApiType.GET_PROCESS_INSTANCE_BY_ID.getUrl(), projectCode, processInstanceId);
+        try (HttpResponse response = schedulerGet(path + "/tasks").execute()) {
+            JSONArray nodes = schedulerData(response).getJSONArray("taskList");
+            if (nodes == null) {
+                return "";
+            }
+            for (int index = 0; index < nodes.size(); index++) {
+                JSONObject node = nodes.getJSONObject(index);
+                if ("SHELL".equals(node.getString("taskType"))) {
+                    try (HttpResponse logResponse = schedulerGet("/log/detail")
+                            .form("taskInstanceId", node.getLong("id")).form("skipLineNum", 0)
+                            .form("limit", 1000).execute()) {
+                        return StringUtils.abbreviate(schedulerData(logResponse).getString("message"), 256000);
+                    }
+                }
+            }
+            return "";
+        }
+    }
+
+    private JSONObject schedulerData(HttpResponse response) {
+        JSONObject body = response.isOk() ? JSONObject.parseObject(response.body()) : null;
+        JSONObject data = body != null && Integer.valueOf(0).equals(body.getInteger("code"))
+                ? body.getJSONObject("data") : null;
+        if (data == null) {
+            throw new ServiceException("dpp.shell.schedulerQueryFailed", "Could not retrieve scheduling data from DolphinScheduler.");
+        }
+        return data;
+    }
+
+    @Override
     public String getSeaTunnelWorkerLog(String projectCode, Long processInstanceId) {
         String processPath = DsRequestUtils.replaceProjectCodeAndId(
                 QianTongDCApiType.GET_PROCESS_INSTANCE_BY_ID.getUrl(), projectCode, processInstanceId);

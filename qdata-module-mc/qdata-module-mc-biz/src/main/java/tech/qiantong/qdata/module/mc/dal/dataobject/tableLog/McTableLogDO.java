@@ -62,6 +62,9 @@ public class McTableLogDO extends BaseEntity {
     /** version */
     private String version;
 
+    /** Whether the version is finalized; 0: no, 1: yes */
+    private String finalFlag;
+
     /** Database ID */
     private Long dbId;
 

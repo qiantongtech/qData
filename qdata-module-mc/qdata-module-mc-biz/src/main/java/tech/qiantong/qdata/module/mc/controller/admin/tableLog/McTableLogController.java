@@ -24,6 +24,7 @@
 
 package tech.qiantong.qdata.module.mc.controller.admin.tableLog;
 
+import tech.qiantong.qdata.module.mc.controller.admin.tableLog.vo.McTableLogCompareRespVO;
 import cn.hutool.core.date.DateUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -115,4 +116,28 @@ public class McTableLogController extends BaseController {
         return CommonResult.toAjax(mcTableLogService.removeMcTableLog(Arrays.asList(ids)));
     }
 
+    @Operation(summary = "根据元数据表ID查询元数据信息 - 日志列表")
+    @GetMapping("/listByTableId")
+    public CommonResult<List<McTableLogRespVO>> listByTableId(@RequestParam("tableId") Long tableId) {
+        return CommonResult.success(mcTableLogService.listByTableId(tableId));
+    }
+
+    @Operation(summary = "获取元数据信息 - 定版元数据信息")
+    @GetMapping("/finalVersion")
+    public CommonResult<McTableLogRespVO> finalVersion(@RequestParam("tableId") Long tableId) {
+        return CommonResult.success(mcTableLogService.finalVersionByTableId(tableId));
+    }
+
+    @Operation(summary = "获取元数据信息 - 日志比对")
+    @GetMapping("/compareMcTableLog")
+    public CommonResult<McTableLogCompareRespVO> compareMcTableLog(@RequestParam("tableId") Long tableId,
+            @RequestParam("id") Long id, @RequestParam("compareId") Long compareId) {
+        return CommonResult.success(mcTableLogService.compareMcTableLog(tableId, id, compareId));
+    }
+
+    @Operation(summary = "修改 - 定版元数据标识")
+    @PutMapping("/finalFlag")
+    public CommonResult<Integer> updateFinalFlag(@RequestBody McTableLogSaveReqVO request) {
+        return CommonResult.toAjax(mcTableLogService.updateFinalFlag(request));
+    }
 }

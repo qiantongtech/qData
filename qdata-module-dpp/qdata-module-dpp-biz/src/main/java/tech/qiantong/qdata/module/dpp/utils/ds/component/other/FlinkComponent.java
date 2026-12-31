@@ -26,6 +26,7 @@ package tech.qiantong.qdata.module.dpp.utils.ds.component.other;
 
 import org.apache.commons.lang3.StringUtils;
 import tech.qiantong.qdata.common.enums.TaskComponentTypeEnum;
+import tech.qiantong.qdata.module.dpp.utils.ds.DppFlinkConnectionProperties;
 import tech.qiantong.qdata.module.dpp.utils.ds.component.ComponentItem;
 
 import java.util.ArrayList;
@@ -41,6 +42,8 @@ import java.util.Map;
  * @create: 2025-06-17 09:15
  **/
 public class FlinkComponent implements ComponentItem {
+
+    public static final String CONNECTION_PROPERTIES = "_flinkConnectionProperties";
     /**
      * taskParams FLINK（FLINK开发）
      * {
@@ -85,14 +88,33 @@ public class FlinkComponent implements ComponentItem {
         taskParams.put("parallelism", params.getOrDefault("parallelism", 1)); // 并行度默认1
         String executeMode = String.valueOf(params.getOrDefault("executeMode", "STREAM"));
         taskParams.put("executeMode", executeMode);
-        //判断是否是批模式
-        if(StringUtils.equals(executeMode,"BATCH")){
-            //初始化脚本
-            taskParams.put("initScript", "SET execution.runtime-mode = batch;");
-        }else{
-            taskParams.put("initScript", "SET 'execution.runtime-mode' = 'streaming';");
+        boolean batch = StringUtils.equals(executeMode, "BATCH");
+        StringBuilder initScript = new StringBuilder();
+        Object configured = params.get(CONNECTION_PROPERTIES);
+        if (configured instanceof DppFlinkConnectionProperties) {
+            DppFlinkConnectionProperties connection = (DppFlinkConnectionProperties) configured;
+            appendSetting(initScript, "rest.address", connection.getRestAddress());
+            appendSetting(initScript, "rest.port", connection.getRestPort());
+            if (!batch) {
+                appendSetting(initScript, "jobmanager.rpc.address", connection.getRpcAddress());
+                appendSetting(initScript, "jobmanager.rpc.port", connection.getRpcPort());
+            }
         }
+        if (batch && initScript.length() == 0) {
+            initScript.append("SET execution.runtime-mode = batch;");
+        } else {
+            initScript.append("SET 'execution.runtime-mode' = '").append(batch ? "batch" : "streaming").append("';");
+        }
+        taskParams.put("initScript", initScript.toString());
+        ResourceTaskParameters.applySql(params, taskParams, false);
         return taskParams;
+    }
+
+    private void appendSetting(StringBuilder script, String key, Object value) {
+        if (value != null && StringUtils.isNotBlank(value.toString())) {
+            script.append("SET '").append(key).append("' = '")
+                    .append(value.toString().replace("'", "''")).append("';\n");
+        }
     }
 
     @Override

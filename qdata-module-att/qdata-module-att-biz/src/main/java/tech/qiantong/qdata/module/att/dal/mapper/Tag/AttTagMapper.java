@@ -25,6 +25,8 @@
 package tech.qiantong.qdata.module.att.dal.mapper.Tag;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Update;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.module.att.controller.admin.tag.vo.AttTagPageReqVO;
 import tech.qiantong.qdata.module.att.dal.dataobject.Tag.AttTagDO;
@@ -82,4 +84,10 @@ public interface AttTagMapper extends BaseMapperX<AttTagDO> {
                         .eq(AttTagDO::getDelFlag, "0")
                         .eq(AttTagDO::getCatCode, oldCatCode)
         );
-    }}
+    }
+
+    @Update("UPDATE ATT_TAG SET AEEST_COUNT = (SELECT COUNT(DISTINCT a.ID) FROM ATT_TAG_ASSET_REL r "
+            + "JOIN DA_ASSET a ON a.ID = r.ASSET_ID AND a.DEL_FLAG = '0' "
+            + "WHERE r.TAG_ID = #{id} AND r.DEL_FLAG = '0') WHERE ID = #{id} AND DEL_FLAG = '0'")
+    void refreshAssetCount(@Param("id") String id);
+}

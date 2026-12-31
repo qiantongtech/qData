@@ -230,6 +230,24 @@ public class OracleDialect extends AbstractDbDialect {
     }
 
     @Override
+    public String getDbColumns(DbQueryProperty property) {
+        String owner = StringUtils.isBlank(property.getDbName())
+                ? "SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')"
+                : "'" + DatabaseUtil.escapeSingleQuotes(property.getDbName()) + "'";
+        return "SELECT c.TABLE_NAME AS TABLENAME, c.COLUMN_NAME AS COLNAME, c.DATA_TYPE AS DATATYPE, " +
+                "c.DATA_LENGTH AS DATALENGTH, c.DATA_PRECISION AS DATAPRECISION, c.DATA_SCALE AS DATASCALE, " +
+                "c.NULLABLE, c.COLUMN_ID AS COLPOSITION, cm.COMMENTS AS COLCOMMENT, " +
+                "CASE WHEN pk.COLUMN_NAME IS NULL THEN 0 ELSE 1 END AS COLKEY, c.DATA_DEFAULT AS DATADEFAULT " +
+                "FROM ALL_TAB_COLUMNS c LEFT JOIN ALL_COL_COMMENTS cm ON cm.OWNER = c.OWNER " +
+                "AND cm.TABLE_NAME = c.TABLE_NAME AND cm.COLUMN_NAME = c.COLUMN_NAME " +
+                "LEFT JOIN (SELECT k.OWNER, k.TABLE_NAME, k.COLUMN_NAME FROM ALL_CONSTRAINTS p " +
+                "JOIN ALL_CONS_COLUMNS k ON k.OWNER = p.OWNER AND k.CONSTRAINT_NAME = p.CONSTRAINT_NAME " +
+                "WHERE p.CONSTRAINT_TYPE = 'P') pk ON pk.OWNER = c.OWNER AND pk.TABLE_NAME = c.TABLE_NAME " +
+                "AND pk.COLUMN_NAME = c.COLUMN_NAME WHERE c.OWNER = " + owner +
+                " ORDER BY c.TABLE_NAME, c.COLUMN_ID";
+    }
+
+    @Override
     public String columns(String dbName, String tableName) {
         if (StringUtils.isNotBlank(dbName)) {
             return "SELECT\n" +

@@ -433,14 +433,12 @@ const paramItems = computed(() => {
   if (!list.length)
     return [
       { label: "参数名", value: "-" },
-      { label: "参数类型", value: "-" },
-      { label: "参数值", value: "-", span: 2 },
+      { label: "参数值", value: "-" },
     ];
   const ret = [];
   list.forEach((p) => {
     ret.push({ label: "参数名", value: p?.prop ?? "-" });
-    ret.push({ label: "参数类型", value: p?.type ?? "-" });
-    ret.push({ label: "参数值", value: p?.value ?? "-", span: 2 });
+    ret.push({ label: "参数值", value: p?.value ?? "-" });
   });
   return ret;
 });

@@ -29,13 +29,6 @@
     :config="{ fullContent: false, actions: { table: { search: false } } }"
   >
     <qt-table v-bind="tableStore" ref="tableRef">
-      <template #themeNames="{ row }">
-        {{
-          row.daAssetThemeRelList?.length
-            ? row.daAssetThemeRelList.map((item) => item.themeName).join(", ")
-            : "-"
-        }}
-      </template>
       <template #action="{ row }">
         <el-button
           link
@@ -350,6 +343,7 @@ const tableStore = reactive({
     {
       label: td('dpp.asset.assetCategory'),
       prop: "catName",
+      formatter: (row) => row.catName || "-",
       align: "left",
       showOverflowTooltip: { effect: "light" },
     },
@@ -357,9 +351,9 @@ const tableStore = reactive({
     {label: td('dpp.asset.detail.index.assetType'), prop: "type", dict: "da_asset_type"},
     {
       label: td('dpp.asset.applyThemeName'),
-      prop: "daAssetThemeRelList",
+      prop: "themeDomainName",
+      formatter: (row) => row.themeDomainName || "-",
       showOverflowTooltip: { effect: "light" },
-      slot: "themeNames",
     },
     {
       label: td('common.texts.createdBy'),

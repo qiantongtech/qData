@@ -70,6 +70,8 @@ const resolved = computed(() =>
   resolveParamText(props.sql, { taskParams: (props.taskParams ?? injectedParams?.value) || [], base })
 );
 
+defineExpose({ resolved });
+
 /**
  * 复制预览 SQL, 交互与编辑区复制一致
  */

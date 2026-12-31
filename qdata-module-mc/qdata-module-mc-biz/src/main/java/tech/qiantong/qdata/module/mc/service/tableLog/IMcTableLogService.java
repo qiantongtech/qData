@@ -24,6 +24,8 @@
 
 package tech.qiantong.qdata.module.mc.service.tableLog;
 
+import tech.qiantong.qdata.module.mc.controller.admin.tableLog.vo.McTableLogRespVO;
+import tech.qiantong.qdata.module.mc.controller.admin.tableLog.vo.McTableLogCompareRespVO;
 import com.baomidou.mybatisplus.extension.service.IService;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.module.mc.controller.admin.metadata.vo.McTableSaveReqVO;
@@ -101,4 +103,12 @@ public interface IMcTableLogService extends IService<McTableLogDO> {
      * @return metadata version change log id
      */
     Long createMcTableLog(McTableSaveReqVO table);
+
+    List<McTableLogRespVO> listByTableId(Long tableId);
+
+    McTableLogRespVO finalVersionByTableId(Long tableId);
+
+    McTableLogCompareRespVO compareMcTableLog(Long tableId, Long id, Long compareId);
+
+    Integer updateFinalFlag(McTableLogSaveReqVO request);
 }

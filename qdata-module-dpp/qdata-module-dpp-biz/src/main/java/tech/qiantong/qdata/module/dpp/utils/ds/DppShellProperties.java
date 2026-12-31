@@ -1,0 +1,75 @@
+/*
+ * This file is part of qData.
+ *
+ * Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * Use, reproduction, modification, and distribution of this file are
+ * subject to the terms of the LICENSE file in the project root directory.
+ *
+ * For both commercial and non-commercial use, you must comply with the
+ * requirements in LICENSE to retain the qData logo, copyright notices,
+ * license notices, and attribution information. Any removal, concealment,
+ * obscuring, replacement, or modification of such marks or notices requires
+ * a separate commercial license obtained in advance from
+ * Jiangsu Qiantong Technology Co., Ltd.
+ *
+ * When reproducing, modifying, or distributing this file or derivative
+ * source code, you must retain this file header notice in its entirety.
+ *
+ * This notice is a summary of the license terms. The LICENSE file governs
+ * the specific rights and obligations.
+ *
+ * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
+ */
+
+package tech.qiantong.qdata.module.dpp.utils.ds;
+
+import lombok.Data;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.stereotype.Component;
+import tech.qiantong.qdata.common.exception.ServiceException;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+@Data
+@Component
+@ConfigurationProperties(prefix = "qdata.shell")
+public class DppShellProperties {
+
+    private String workerGroup = "";
+    private long environmentCode = -1;
+    private Map<String, Long> environments = new LinkedHashMap<>();
+    private Debug debug = new Debug();
+
+    public String getWorkerGroup() {
+        return StringUtils.defaultIfBlank(workerGroup, "default");
+    }
+
+    public String getDebugWorkerGroup() {
+        return StringUtils.defaultIfBlank(debug.getWorkerGroup(), getWorkerGroup());
+    }
+
+    public Map<String, Long> availableEnvironments() {
+        Map<String, Long> result = new LinkedHashMap<>();
+        result.put("default", environmentCode);
+        result.putAll(environments);
+        return result;
+    }
+
+    public long requireEnvironment(String name) {
+        Long code = availableEnvironments().get(name);
+        if (code == null) {
+            throw new ServiceException("dpp.shell.environmentMissing", "The Shell execution environment does not exist.");
+        }
+        return code;
+    }
+
+    @Data
+    public static class Debug {
+        private long projectCode;
+        private String workerGroup = "";
+        private long environmentCode = -1;
+    }
+}

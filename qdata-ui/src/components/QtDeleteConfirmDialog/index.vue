@@ -99,7 +99,7 @@ const verificationText = computed(() => {
   const cleanRepoName = (repoName.value || t('components.deleteConfirmDialog.defaultVerifyText')).replace(/\s/g, "");
   // If there is deleteId, add numbering information to the verification text
   return deleteId.value
-    ? `${cleanRepoName}编号 ${deleteId.value} 的数据项`
+    ? t('components.deleteConfirmDialog.itemVerificationText', { name: cleanRepoName, id: deleteId.value })
     : cleanRepoName;
 });
 

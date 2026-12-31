@@ -49,6 +49,7 @@ public class DsStartTaskReqDTO {
 
     /** 调度器原生启动参数，整库实时用请求编号核对回调缺失的执行。 */
     private String startParams;
+    private String workerGroup;
     /**
      * Failure strategy, hardcoded CONTINUE
      * CONTINUE means continue

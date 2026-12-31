@@ -356,7 +356,7 @@ check_package() {
     if [ "$MODE" = local ]; then
         require_files seatunnel/config/dev-log-proxy.conf
     else
-        require_files nginx/dist/index.html nginx/nginx.conf nginx/sites/qdata.conf \
+        require_files qdata-ui/nginx.conf qdata-ui/sites/qdata.conf \
             qdata-server/application-prod.yml qdata-service-quality/application-prod.yml \
             qdata-service-ai/application-prod.yml
     fi
@@ -468,7 +468,7 @@ check_ports() {
         port=${binding%|*}
         port=${port#*|}
         case "$service" in
-            nginx) [ -n "$WEB_PORT" ] || WEB_PORT=$port ;;
+            qdata-ui) [ -n "$WEB_PORT" ] || WEB_PORT=$port ;;
             dolphinscheduler-api|dolphinscheduler-standalone-server) [ "$target" != 12345 ] || SCHEDULER_PORT=$port ;;
         esac
 
@@ -858,6 +858,7 @@ uninstall_qdata() {
 
     # Delete generated logs and data while retaining scripts and configuration files.
     for runtime_path in \
+        "$SCRIPT_DIR/qdata-ui/logs" \
         "$SCRIPT_DIR/nginx/logs" \
         "$SCRIPT_DIR/qdata-server/logs" \
         "$SCRIPT_DIR/qdata-server/upload" \

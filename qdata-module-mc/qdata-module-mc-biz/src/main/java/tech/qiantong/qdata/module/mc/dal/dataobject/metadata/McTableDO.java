@@ -65,6 +65,9 @@ public class McTableDO extends BaseEntity {
     /** version */
     private Integer version;
 
+    /** Whether it is the final version; 0: No 1: Yes */
+    private Integer finalVersion;
+
     /** Table name (table English name) */
     private String tableName;
 

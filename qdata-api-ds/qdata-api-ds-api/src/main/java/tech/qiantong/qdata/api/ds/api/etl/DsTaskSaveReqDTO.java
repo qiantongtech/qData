@@ -63,6 +63,8 @@ public class DsTaskSaveReqDTO {
      */
     private String executionType;
 
+    private String globalParams;
+
     /**
      * Node definition JSON string (required)
      * Format as follows

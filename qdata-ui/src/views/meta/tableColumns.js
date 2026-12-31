@@ -22,7 +22,9 @@
  * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
  */
 
-import { formatVersion } from "@/utils/anivia";
+export function formatTableVersion(version) {
+  return version == null || version === "" ? "-" : `V1.0.${version}`;
+}
 
 export function contactColumn(label, nameProp, phoneProp) {
   return {
@@ -52,8 +54,7 @@ export function createTableColumns(td, openDetail, { editable }) {
         title: "tableName",
         desc: "description",
         click: openDetail,
-        tag: ({ version }) =>
-          version != null && version !== "" && formatVersion(version),
+        tag: ({ version, finalVersion }) => formatTableVersion(editable ? version : finalVersion),
       },
     },
     {
@@ -115,7 +116,7 @@ export function createTableColumns(td, openDetail, { editable }) {
       label: td("common.texts.operation"),
       slot: "handle",
       fixed: "right",
-      width: editable ? 205 : 280,
+      width: editable ? 205 : 380,
     },
   );
   return columns;

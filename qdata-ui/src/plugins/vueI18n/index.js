@@ -24,7 +24,7 @@
 
 import { createI18n } from 'vue-i18n'
 
-import { useLocaleStoreWithOut } from '@/store/system/locale'
+import { DEFAULT_LANG, useLocaleStoreWithOut } from '@/store/system/locale'
 import { setHtmlPageLang } from './helper'
 
 export let i18n
@@ -33,22 +33,19 @@ const createI18nOptions = async () => {
   const localeStore = useLocaleStoreWithOut()
   const locale = localeStore.getCurrentLocale
   const localeMap = localeStore.getLocaleMap
-  const defaultLocal = await import(`../../locales/${locale.lang}/index.js`)
-  const message = defaultLocal.default ?? {}
+  const languages = [...new Set([locale.lang, DEFAULT_LANG])]
+  const messages = Object.fromEntries(await Promise.all(languages.map(async lang => {
+    const bundle = await import(`../../locales/${lang}/index.js`)
+    return [lang, bundle.default ?? {}]
+  })))
 
   setHtmlPageLang(locale.lang)
-
-  localeStore.setCurrentLocale({
-    lang: locale.lang
-  })
 
   return {
     legacy: false,
     locale: locale.lang,
-    fallbackLocale: locale.lang,
-    messages: {
-      [locale.lang]: message
-    },
+    fallbackLocale: DEFAULT_LANG,
+    messages,
     availableLocales: localeMap.map((v) => v.lang),
     sync: true,
     silentTranslationWarn: true,

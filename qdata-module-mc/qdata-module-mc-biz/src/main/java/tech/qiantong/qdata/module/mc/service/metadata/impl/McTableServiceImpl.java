@@ -119,6 +119,7 @@ public class McTableServiceImpl extends ServiceImpl<McTableMapper,McTableDO> imp
     @Override
     public Long createMcTable(McTableSaveReqVO createReqVO) {
         McTableDO mcTableDO = BeanUtils.toBean(createReqVO, McTableDO.class);
+        mcTableDO.setUpdatorId(createReqVO.getUpdatorId());
         // Get database metadata information, including database type
         mcTableDO = reMcTableDO(mcTableDO);
         mcTableMapper.insert(mcTableDO);
@@ -132,6 +133,7 @@ public class McTableServiceImpl extends ServiceImpl<McTableMapper,McTableDO> imp
 
         // Update metadata information
         McTableDO updateMcTableDO = BeanUtils.toBean(updateReqVO, McTableDO.class);
+        updateMcTableDO.setUpdatorId(updateReqVO.getUpdatorId());
         // Get database metadata information, including database type
         updateMcTableDO = reMcTableDO(updateMcTableDO);
         return mcTableMapper.updateById(updateMcTableDO);

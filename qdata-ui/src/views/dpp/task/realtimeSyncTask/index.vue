@@ -55,7 +55,7 @@
               type="primary"
               plain
               @click="handleAdd"
-              v-hasPermi="['dpp:realTimeDbSync:remove']"
+              v-hasPermi="['dpp:realTimeDbSync:add']"
             >
               <i class="iconfont-mini icon-xinzeng mr5"></i>新增
             </el-button>
@@ -152,7 +152,7 @@
                   inactive-color="#ff4949"
                   active-value="1"
                   :inactive-value="getInactiveStatus(row.status)"
-                  :disabled="!canToggleTaskStatus(row)"
+                  :disabled="isOnline(row) ? cannotDisable(row) : !canToggleTaskStatus(row)"
                   @change="handleStatusChange(row)"
                 />
               </div>
@@ -246,42 +246,17 @@
                   >
                     终止运行
                   </el-button>
-                  <!-- 调度配置: 非手动执行任务可配置, 已启用时置灰 -->
+                  <!-- 整库实时仅手动执行，允许关闭历史任务仍在运行的调度。 -->
                   <el-button
-                    v-if="!isManualExecution(row)"
-                    link
-                    type="primary"
-                    :disabled="
-                      isOnline(row) || isRunning(row) || isStarting(row)
-                    "
-                    icon="Clock"
-                    @click="handleCrontab(row)"
+                    v-if="isScheduling(row)"
                     v-hasPermi="['dpp:realTimeDbSync:scheduler']"
-                  >
-                    调度配置
-                  </el-button>
-                  <!-- 暂停/启用调度: 手动执行任务无调度, 不展示 -->
-                  <el-button
-                    v-if="!isManualExecution(row) && row.schedulerState == '1'"
                     link
                     type="primary"
-                    :disabled="!canToggleSchedule(row)"
                     icon="VideoPause"
-                    @click="handleScheduleToggle(row, '0')"
-                    v-hasPermi="['dpp:realTimeDbSync:edit']"
+                    :loading="Boolean(scheduleLoading[row.id])"
+                    @click="handlePauseSchedule(row)"
                   >
                     暂停调度
-                  </el-button>
-                  <el-button
-                    v-else-if="!isManualExecution(row)"
-                    link
-                    type="primary"
-                    :disabled="!canToggleSchedule(row)"
-                    icon="VideoPlay"
-                    @click="handleScheduleToggle(row, '1')"
-                    v-hasPermi="['dpp:realTimeDbSync:edit']"
-                  >
-                    启用调度
                   </el-button>
                   <el-button
                     :disabled="!row.taskInstanceId"
@@ -389,22 +364,6 @@
         <el-button @click="metricsVisible = false">关闭</el-button>
       </template>
     </el-dialog>
-    <el-dialog
-      title="调度周期"
-      v-model="openCron"
-      :append-to="$refs['app-container']"
-      :appendTo="'#app'"
-      destroy-on-close
-      draggable
-    >
-      <Crontab
-        show-schedule-summary
-        ref="crontabRef"
-        :expression="cronExpression"
-        @hide="openCron = false"
-        @fill="crontabFill"
-      />
-    </el-dialog>
   </div>
 </template>
 
@@ -422,7 +381,6 @@ import { checkPermi } from "@/utils/permission";
 import { useSyncListPolling } from "@/utils/dpp/useSyncListPolling";
 import { isStoppableStatus } from "@/utils/dpp/model.js";
 import DatasourceLink from "@/components/QtDatasource/DatasourceLink.vue";
-import Crontab from "@/components/QtCrontab/index.vue";
 import StatusTag from "@/views/dpp/components/logs/statusTag.vue";
 import SynchronizeInstanceList from "@/views/dpp/instance/synchronize/index.vue";
 import InstanceStatistics from "@/views/dpp/components/logs/instanceStatistics.vue";
@@ -434,7 +392,6 @@ import {
   delDppEtlTask,
   updateReleaseJobTask,
   updateReleaseSchedule,
-  releaseTaskCrontab,
 } from "@/api/dpp/task/index.js";
 import {
   listRealtimeDbSyncTask,
@@ -471,11 +428,8 @@ const tableRef = ref(null);
 
 const listPolling = useSyncListPolling(
   listRealtimeDbSyncTask,
-  (row) => isStarting(row) || isRunning(row),
-  () => tableRef.value?.getList(),
-  // 已上线且开启调度的任务会被调度器启动, 低频轮询以便列表及时展示运行状态
-  (row) =>
-    row.status == "1" && row.schedulerState == "1" && !isManualExecution(row)
+  (row) => isStarting(row) || isRunning(row) || (isOnline(row) && isScheduling(row)),
+  () => tableRef.value?.getList()
 );
 
 const selectedRows = ref([]);
@@ -557,19 +511,9 @@ function lastRunStatus(row) {
   return status === "stopped" ? "idle" : status;
 }
 
-const isOnline = (row) => row.status == "1";
+const isOnline = (row) => String(row?.status) === "1";
 const isRunning = (row) => instanceStatus(row) === "running";
-// 执行计划口径与 ExecutionPlan 组件一致: runMode 1 自动调度, 2 手动执行
-const isManualExecution = (row) => {
-  switch (String(row.runMode)) {
-    case "1":
-      return false;
-    case "2":
-      return true;
-    default:
-      return row.executionMode === "MANUAL";
-  }
-};
+const isScheduling = (row) => row.schedulerState == "1";
 const canDeleteTask = (row) =>
   ["-1", "0"].includes(String(row.status)) &&
   !isRunning(row) &&
@@ -579,8 +523,6 @@ const canTerminate = (row) =>
   isOnline(row) &&
   Boolean(row.taskInstanceId) &&
   isStoppableStatus(instanceStatus(row));
-const canToggleSchedule = (row) =>
-  isOnline(row) && !isRunning(row) && !isStarting(row);
 // 启动中、运行中或最近执行信息为已暂停时，禁用任务状态开关。
 const canToggleTaskStatus = (row) =>
   !isRunning(row) && !isStarting(row) && lastRunStatus(row) !== "pause";
@@ -602,23 +544,19 @@ function handleSelectionChange(rows) {
 
 // 批量启用/禁用(上线/下线): 跳过已是目标状态、运行中的任务; 调度中的任务不能禁用, 文案与结果提示统一走 @/utils/batchEnable
 const batchUpdating = ref(false);
-const isTaskOnline = (row) => String(row?.status) === "1";
-// 调度中(已开启调度)的任务不能禁用, 需先暂停调度
-const isScheduling = (row) =>
-  row.schedulerState == "1" && !isManualExecution(row);
 const cannotDisable = (row) => !canToggleTaskStatus(row) || isScheduling(row);
 const canBatchEnable = computed(() =>
   selectedRows.value.some(
-    (row) => !isTaskOnline(row) && canToggleTaskStatus(row)
+    (row) => !isOnline(row) && canToggleTaskStatus(row)
   )
 );
 const canBatchDisable = computed(() =>
-  selectedRows.value.some((row) => isTaskOnline(row) && !cannotDisable(row))
+  selectedRows.value.some((row) => isOnline(row) && !cannotDisable(row))
 );
 function batchStatusOptions(releaseState) {
   return {
     rows: selectedRows.value,
-    isEnabled: isTaskOnline,
+    isEnabled: isOnline,
     update: (row) =>
       updateReleaseJobTask({
         id: row.id,
@@ -879,10 +817,12 @@ async function handleRun(row, key) {
   try {
     if (!(await confirmAction(action.confirm))) return;
     if (!action.can(row)) return;
-    runLoading[row.id] = starting ? "starting" : true;
-    if (starting) listPolling.resume();
     const res = await action.run(row);
     if (Number(res?.code) === 200) {
+      if (starting) {
+        runLoading[row.id] = "starting";
+        listPolling.resume();
+      }
       proxy.$modal.msgSuccess(res?.msg || "操作成功");
     } else {
       proxy.$modal.msgWarning(res?.msg || "操作失败，请联系管理员");
@@ -927,50 +867,25 @@ async function handleStatusChange(row) {
   handleQuery();
 }
 
-// 调度状态开关: 取消或失败回滚开关
-async function handleScheduleChange(row) {
-  const on = row.schedulerState == "1";
-  if (
-    !(await confirmAction(
-      on ? TASK_CONFIRM_TEXT.startSchedule : TASK_CONFIRM_TEXT.stopSchedule
-    ))
-  ) {
-    row.schedulerState = on ? "0" : "1";
-    return;
-  }
+const scheduleLoading = reactive({});
+async function handlePauseSchedule(row) {
+  if (scheduleLoading[row.id] || !isScheduling(row)) return;
+  scheduleLoading[row.id] = true;
   try {
+    if (!(await confirmAction(TASK_CONFIRM_TEXT.stopSchedule))) return;
     await updateReleaseSchedule({
       id: row.id,
-      schedulerState: on ? "1" : "0",
+      schedulerState: "0",
       projectCode: userStore.projectCode,
       projectId: userStore.projectId,
     });
     proxy.$modal.msgSuccess("操作成功");
-  } catch {
-    row.schedulerState = on ? "0" : "1";
-  }
-  handleQuery();
-}
-
-// 暂停/启用调度: 与调度状态开关同一接口, 按目标状态落库并刷新列表
-async function handleScheduleToggle(row, schedulerState) {
-  const conf =
-    schedulerState === "1"
-      ? TASK_CONFIRM_TEXT.startSchedule
-      : TASK_CONFIRM_TEXT.stopSchedule;
-  if (!(await confirmAction(conf))) return;
-  try {
-    await updateReleaseSchedule({
-      id: row.id,
-      schedulerState,
-      projectCode: userStore.projectCode,
-      projectId: userStore.projectId,
-    });
-    proxy.$modal.msgSuccess("操作成功");
+    await handleQuery();
   } catch {
     return;
+  } finally {
+    delete scheduleLoading[row.id];
   }
-  handleQuery();
 }
 
 // 新增: 弹窗只落任务基本信息与两端数据源类型
@@ -1023,29 +938,6 @@ function handleBatchDelete() {
     blocked: (row) => !canDeleteTask(row),
     remove: (ids) => delDppEtlTask(ids),
     onSuccess: () => handleQuery(),
-  });
-}
-
-// 调度配置: 复用公共 Crontab 组件, 填充表达式后落库
-const openCron = ref(false);
-const cronExpression = ref("");
-const crontabRow = ref({});
-
-function handleCrontab(row) {
-  crontabRow.value = row;
-  cronExpression.value = row.cronExpression || "";
-  openCron.value = true;
-}
-
-function crontabFill(value) {
-  releaseTaskCrontab({
-    id: crontabRow.value.id,
-    crontab: value,
-    projectCode: userStore.projectCode,
-    projectId: userStore.projectId,
-  }).then(() => {
-    proxy.$modal.msgSuccess("操作成功");
-    handleQuery();
   });
 }
 

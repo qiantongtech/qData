@@ -45,11 +45,11 @@ public enum DbType {
     /**
      * ORACLE
      */
-    ORACLE("Oracle11", "Oracle11g及以下数据库", "jdbc:oracle:thin:@${host}:${port}:${sid}", Type.DB),
+    ORACLE("Oracle11", "Oracle11g及以下数据库", "jdbc:oracle:thin:@${host}:${port}/${sid}", Type.DB),
     /**
      * oracle12c new pagination
      */
-    ORACLE_12C("Oracle", "Oracle12c+数据库", "jdbc:oracle:thin:@${host}:${port}:${sid}", Type.DB),
+    ORACLE_12C("Oracle", "Oracle12c+数据库", "jdbc:oracle:thin:@${host}:${port}/${sid}", Type.DB),
     /**
      * POSTGRESQL
      */

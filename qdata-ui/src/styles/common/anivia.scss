@@ -32,6 +32,9 @@
   background-color: var(--qt-page-background);
   // min-height: 86vh;
   min-height: calc(87vh - 7px);
+}
+
+:is(.app-container, .qt-schedule-overlay) {
   // Font color
   --el-text-color-regular: var(--qt-text-primary);
   --el-text-color-primary: var(--qt-text-primary);

@@ -37,6 +37,7 @@
   <el-dialog
     v-model="visible"
     title="调度选择"
+    modal-class="qt-schedule-overlay"
     width="min(1160px, 95vw)"
     class="schedule-select-table"
     draggable
@@ -100,20 +101,12 @@
     >
       <el-table-column type="selection" width="70" align="center" />
       <el-table-column label="编号" prop="id" width="80" align="center" />
-      <el-table-column
-        label="调度名称"
-        prop="name"
-        align="left"
-        min-width="130"
-        :show-overflow-tooltip="{ effect: 'light' }"
-      />
-      <el-table-column
-        label="描述"
-        prop="description"
-        align="left"
-        min-width="130"
-        :show-overflow-tooltip="{ effect: 'light' }"
-      />
+      <el-table-column label="调度信息" prop="name" align="left" min-width="210">
+        <template #default="{ row }">
+          <div class="text-ellipsis" :title="row.name">{{ row.name }}</div>
+          <div v-if="row.description" class="text-muted text-ellipsis" :title="row.description">{{ row.description }}</div>
+        </template>
+      </el-table-column>
       <el-table-column
         label="调度周期"
         prop="cronExpression"
@@ -122,10 +115,11 @@
         :show-overflow-tooltip="{ effect: 'light' }"
       >
         <template #default="{ row }">
-          <div class="flex-center fz14 grey-black-text">
+          <button v-if="row.cronExpression" type="button" class="period-link flex-center fz14 grey-black-text" @click.stop="openPreview(row)">
             <el-icon class="mr5 blue-text"><Clock /></el-icon>
-            <span class="text-ellipsis">{{ formatScheduleTime(row.cronExpression) || row.cronExpression || "-" }}</span>
-          </div>
+            <span class="text-ellipsis">{{ formatScheduleTime(row.cronExpression) || row.cronExpression }}</span>
+          </button>
+          <span v-else>-</span>
         </template>
       </el-table-column>
       <el-table-column label="状态" prop="validFlag" width="75" align="center">
@@ -180,6 +174,21 @@
       </div>
     </template>
   </el-dialog>
+  <el-dialog
+    v-model="previewOpen"
+    destroy-on-close
+    title="执行时间预览"
+    modal-class="qt-schedule-overlay"
+    width="min(620px, 95vw)"
+    append-to-body
+    align-center
+    draggable
+  >
+    <ExecutionTimes :name="previewRow.name" :content="previewRow.cronExpression" />
+    <template #footer>
+      <el-button type="primary" @click="previewOpen = false">关闭</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup name="QtScheduleSelect">
@@ -192,6 +201,7 @@ import { computed, nextTick, reactive, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { deptUserTree } from "@/api/system/system/user";
 import { Clock } from "@element-plus/icons-vue";
+import ExecutionTimes from "@/views/att/schedulerTemp/ExecutionTimes.vue";
 import { formatScheduleTime } from "@/utils/cronUtils";
 
 const props = defineProps({
@@ -224,6 +234,14 @@ const props = defineProps({
 const emit = defineEmits(["select"]);
 
 const visible = ref(false);
+const previewRow = ref({});
+const previewOpen = ref(false);
+
+function openPreview(row) {
+  previewRow.value = row;
+  previewOpen.value = true;
+}
+
 const tableRef = ref(null);
 const selectedRow = ref(null);
 const users = ref([]);
@@ -340,6 +358,15 @@ function confirm() {
 </script>
 
 <style scoped>
+.period-link {
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
 .qt-schedule-select {
   display: flex;
   width: 100%;

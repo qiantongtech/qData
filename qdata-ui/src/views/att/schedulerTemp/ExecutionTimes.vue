@@ -23,9 +23,15 @@
 -->
 
 <template>
-  <div v-if="!inTab" class="preview-header">
-    <strong>未来5次执行时间</strong>
-  </div>
+  <template v-if="!inTab">
+    <div class="h2-title">基础信息</div>
+    <el-form class="preview-info" label-width="110px">
+      <el-form-item label="调度名称"><div class="form-readonly">{{ name }}</div></el-form-item>
+      <el-form-item label="调度周期"><div class="form-readonly">{{ formatScheduleTime(content) }}</div></el-form-item>
+      <el-form-item label="Cron 表达式"><div class="form-readonly">{{ content }}</div></el-form-item>
+    </el-form>
+    <div class="h2-title">未来5次执行时间</div>
+  </template>
   <qt-wrap :columns="columns" :table-ref="{ getList: refresh }"
     :config="{ fullContent: false, actions: { table: { search: false } } }"
 >
@@ -56,9 +62,10 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { formatScheduleTime } from '@/utils/cronUtils'
 import CrontabResult from '@/components/QtCrontab/result.vue'
 
-defineProps({ inTab: Boolean, content: { type: String, required: true } })
+defineProps({ name: String, inTab: Boolean, content: { type: String, required: true } })
 const columns = ref([
   { prop: 'index', label: '序号' },
   { prop: 'time', label: '预计执行时间' },
@@ -77,10 +84,7 @@ function refresh() {
 </script>
 
 <style scoped>
-.preview-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
+.preview-info {
+  margin-bottom: 22px;
 }
 </style>

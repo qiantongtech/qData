@@ -69,12 +69,7 @@
     </qt-wrap>
 
     <el-dialog v-model="previewOpen" title="执行时间预览" width="min(620px, 95vw)" align-center :append-to="$refs['app-container']" destroy-on-close draggable>
-      <dl class="preview-info">
-        <dt>调度名称：</dt><dd>{{ previewRow.name }}</dd>
-        <dt>调度周期：</dt><dd>{{ formatScheduleTime(previewRow.content) }}</dd>
-        <dt>Cron 表达式：</dt><dd>{{ previewRow.content }}</dd>
-      </dl>
-      <ExecutionTimes :content="previewRow.content" />
+      <ExecutionTimes :name="previewRow.name" :content="previewRow.content" />
       <template #footer>
         <div class="dialog-footer">
           <el-button type="primary" @click="previewOpen = false">关闭</el-button>
@@ -274,23 +269,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.preview-info {
-  display: grid;
-  grid-template-columns: 100px minmax(0, 1fr);
-  gap: var(--qt-space-3);
-  margin: 0 0 22px;
-  font-size: var(--qt-font-size-base);
-  line-height: 1.7;
-}
-.preview-info dt {
-  color: var(--qt-text-secondary);
-  font-weight: var(--qt-font-weight-regular);
-}
-.preview-info dd {
-  margin: 0;
-  color: var(--qt-text-primary);
-  overflow-wrap: anywhere;
-}
 .period-link {
   max-width: 100%;
   padding: 0;

@@ -382,11 +382,51 @@ export function getJsonlColumn(data) {
   })
 }
 
-// Data R&D Execute once
-export function startDppEtlTask(data) {
+// 试运行只提交当前脚本快照，使用 requestId 防止重复启动。
+export function debugPythonTask(id, snapshot, requestId, overrides) {
     return request({
-        url: '/dpp/etlTask/startDppEtlTask/' + data,
-        method: 'put'
+        url: `/dpp/etlTask/${id}/debug`,
+        method: 'post',
+        data: { ...snapshot, source: encrypt(snapshot.source), requestId, overrides },
+        headers: { repeatSubmit: false }
+    })
+}
+
+export function getPythonDebugStatus(id, debugId) {
+    return request({ url: `/dpp/etlTask/${id}/debug/${debugId}`, method: 'get' })
+}
+
+export function getPythonVersions(id, params) {
+    return request({ url: `/dpp/etlTask/${id}/python/versions`, method: 'get', params })
+}
+
+export function getPythonVersion(id, versionNo) {
+    return request({ url: `/dpp/etlTask/${id}/python/versions/${versionNo}`, method: 'get' })
+}
+
+export function getLatestPythonDebug(id) {
+    return request({ url: `/dpp/etlTask/${id}/debug/latest`, method: 'get' })
+}
+
+export function getPythonDebugLog(id, debugId, offset) {
+    return request({
+        url: `/dpp/etlTask/${id}/debug/${debugId}/log`,
+        method: 'get',
+        params: { offset, limit: 500 }
+    })
+}
+
+export function stopPythonDebug(id, debugId) {
+    return request({ url: `/dpp/etlTask/${id}/debug/${debugId}/stop`, method: 'post' })
+}
+
+// Data R&D Execute once
+export function startDppEtlTask(id, runParams) {
+    return request({
+        url: '/dpp/etlTask/startDppEtlTask/' + id,
+        method: 'put',
+        // 临时参数不进入通用防重缓存，弹窗和服务端启动锁负责防重。
+        ...(runParams ? { data: runParams, headers: { repeatSubmit: false } } : {})
     })
 }
 

@@ -141,6 +141,7 @@
                     </qt-table>
                 </div>
             </template>
+            <slot v-else />
         </div>
     </div>
 
@@ -231,7 +232,7 @@
             }
         }
     });
-    const emits = defineEmits(['close']);
+    const emits = defineEmits(['close', 'runInstance']);
     const closeCurrDialog = () => {
         // 关闭控制台时停止日志跟随，避免后台空跑轮询
         logSeq++;
@@ -649,11 +650,11 @@
      * @param {String} startTime 本次运行开始时间（yyyy-MM-dd HH:mm:ss），用于匹配本次运行实例
      * @returns {Promise<String>} 任务实例 ID，超时返回空串
      */
-    async function pollRunTaskInstanceId(taskId, seq, startTime) {
+    async function pollRunTaskInstanceId(taskId, seq, startTime, triggerCode) {
         const deadline = Date.now() + RUN_LOG_POLL_TIMEOUT;
         while (Date.now() < deadline) {
             if (seq !== logSeq) return '';
-            const response = await getRunTaskInstance({ taskId, startTime }).catch(() => null);
+            const response = await getRunTaskInstance({ taskId, startTime, triggerCode }).catch(() => null);
             const instanceId = response?.data?.id ?? '';
             if (instanceId) return instanceId;
             if (Date.now() + RUN_LOG_POLL_INTERVAL >= deadline) break;
@@ -727,6 +728,9 @@
                 currCode.value.log = log;
             }
             const status = data?.status;
+            if (status != null) {
+                emits('runInstance', isRunningStatus(status) ? instanceId : '');
+            }
             // 实例结束（失败、成功、停止）后不再跟随
             if (isFinishedStatus(status) || (status && !isRunningStatus(status))) {
                 followedInstanceId = '';
@@ -751,7 +755,7 @@
      * @param {String|Number} taskId 任务 ID
      * @param {String} startTime 本次运行开始时间（yyyy-MM-dd HH:mm:ss）
      */
-    async function loadRunLog(taskId, startTime) {
+    async function loadRunLog(taskId, startTime, triggerCode) {
         const normalizedTaskId = String(taskId || '');
         const seq = ++logSeq;
         followedInstanceId = '';
@@ -760,10 +764,16 @@
         if (!normalizedTaskId) return;
         consoleLoading.value = true;
         try {
-            const instanceId = await pollRunTaskInstanceId(normalizedTaskId, seq, startTime);
+            if (triggerCode != null) currCode.value.log = '';
+            const instanceId = await pollRunTaskInstanceId(normalizedTaskId, seq, startTime, triggerCode);
             if (seq !== logSeq) return;
             if (!instanceId) {
                 consoleLoading.value = false;
+                // 指定触发编码时不能回退到其他执行的日志。
+                if (triggerCode != null) {
+                    proxy.$modal.msgWarning(proxy.$t('dpp.python.unconfirmed'));
+                    return;
+                }
                 await fetchConsoleLog();
                 return;
             }

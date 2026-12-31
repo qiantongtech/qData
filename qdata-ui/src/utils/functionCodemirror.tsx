@@ -57,7 +57,7 @@ function getLabel(key) {
 /**
  * Register editor shortcut keys
  */
-function registerEditorKeyBinding(editorInstance) {
+function registerEditorKeyBinding(editorInstance, enableSqlFormat) {
   // Cancel
   editorInstance?.addCommand(KeyMod.CtrlCmd | KeyCode.KeyZ, () => {
     editorInstance?.trigger("anyString", "undo", "");
@@ -66,6 +66,7 @@ function registerEditorKeyBinding(editorInstance) {
   editorInstance?.addCommand(KeyMod.CtrlCmd | KeyCode.KeyY, () => {
     editorInstance?.trigger("anyString", "redo", "");
   });
+  if (!enableSqlFormat) return;
   // Format all
   editorInstance?.addCommand(KeyMod.Alt | KeyCode.Digit3, () => {
     editorInstance?.trigger("anyString", "editor.action.formatDocument", "");
@@ -81,7 +82,7 @@ function registerEditorKeyBinding(editorInstance) {
 /**
  * Register right-click menu & other functions
  */
-function registerEditorAction(editorInstance, enableQuery = true) {
+function registerSqlFormatActions(editorInstance) {
   // Format all
   editorInstance?.addAction({
     id: "format",
@@ -107,7 +108,9 @@ function registerEditorAction(editorInstance, enableQuery = true) {
       editorInstance?.setValue(format(editorInstance?.getValue(), { language: "spark" }));
     },
   });
+}
 
+function registerEditorAction(editorInstance, enableQuery = true) {
   // Comment
   editorInstance?.addAction({
     id: "commentLine",
@@ -178,7 +181,8 @@ if (enableQuery) {
 /**
  * Register shortcut keys and right-click menu
  */
-export function registerEditorKeyBindingAndAction(editorInstance, enableQuery = true) {
-  registerEditorKeyBinding(editorInstance);
+export function registerEditorKeyBindingAndAction(editorInstance, enableQuery = true, enableSqlFormat = true) {
+  registerEditorKeyBinding(editorInstance, enableSqlFormat);
+  if (enableSqlFormat) registerSqlFormatActions(editorInstance);
   registerEditorAction(editorInstance, enableQuery);
 }

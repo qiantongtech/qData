@@ -56,6 +56,8 @@
           :panel-floating="isResourcePaneFloating"
           :panel-style="resourcePaneFloatingPanelStyle"
           :recent-tabs="recentTaskTabs"
+          :allow-debug="!route.query.info && !debugPending"
+          :allow-sql-insert="!isPython"
           :placeholder="'请输入数据开发或数据查询信息'"
           @node-click="handleResourceNodeClick"
           @node-menu-command="handleResourceNodeMenuCommand"
@@ -389,12 +391,13 @@
               <span>{{ item.label }}</span>
             </button>
           </div>
-          <div class="task-action-row" :style="taskActionRowStyle">
+          <div class="task-action-row" :class="{ 'with-versions': isPythonScript(debugTarget?.typaCode) }" :style="taskActionRowStyle">
             <button
               v-for="item in topActionList"
               :key="item.key"
               class="task-action-button"
-              :class="{ disabled: item.disabled }"
+              :class="{ disabled: item.disabled || batchTaskNotReady }"
+              :disabled="batchTaskNotReady"
               :style="{
                 '--task-action-icon-size': '14px',
                 '--task-action-icon-scale': item.iconScale || 1,
@@ -440,8 +443,7 @@
                     >
                       <Editor
                         ref="editorRef"
-                        :key="currentShell ? 'shell' : shouldEnableQuery"
-                        :language="currentShell ? 'shell' : 'flinksql'"
+                        :key="isPython || currentShell ? editorLanguage(nodeData) : canQuery(nodeData)"
                         :model-value="form.sql"
                         @update:model-value="changeTextarea"
                         :style="{
@@ -455,7 +457,8 @@
                         @readonly-attempt="handleReadOnlyEditorAttempt"
                         @cursor-change="handleEditorCursorChange"
                         @model-info-change="handleEditorModelInfoChange"
-                        :enableQuery="shouldEnableQuery"
+                        :language="editorLanguage(nodeData)"
+                        :enableQuery="canQuery(nodeData)"
                       />
                     </div>
                     <div
@@ -643,7 +646,6 @@
                         :ref="(el) => setDownSplitEditorRef('primary', el)"
                         :key="getDownSplitPaneKey('primary')"
                         :model-value="getDownSplitPaneSql('primary')"
-                          :language="isShellTab(getActiveDownSplitTab('primary')) ? 'shell' : 'flinksql'"
                         @update:model-value="
                           changeDownSplitPaneTextarea('primary', $event)
                         "
@@ -663,7 +665,8 @@
                               getActiveDownSplitTab('primary')
                             )
                         "
-                        :enableQuery="shouldEnableQuery"
+                        :language="editorLanguage(getActiveDownSplitTab('primary'))"
+                        :enableQuery="canQuery(getActiveDownSplitTab('primary'))"
                       />
                     </div>
                   </div>
@@ -695,7 +698,6 @@
                           ref="splitEditorRef"
                           :key="splitPaneKey"
                           :model-value="splitPaneSql"
-                          :language="isShellTab(activeSplitTab) ? 'shell' : 'flinksql'"
                           @update:model-value="changeSplitPaneTextarea"
                           :readOnly="isTaskSqlReadOnly(activeSplitTab)"
                           :config="{ readOnlyMessage: taskSqlReadOnlyMessage }"
@@ -705,7 +707,8 @@
                           @readonly-attempt="
                             () => handleReadOnlyEditorAttempt(activeSplitTab)
                           "
-                          :enableQuery="shouldEnableQuery"
+                          :language="editorLanguage(activeSplitTab)"
+                          :enableQuery="canQuery(activeSplitTab)"
                         />
                       </div>
                       <div
@@ -897,7 +900,6 @@
                           :ref="(el) => setDownSplitEditorRef('split', el)"
                           :key="getDownSplitPaneKey('split')"
                           :model-value="getDownSplitPaneSql('split')"
-                          :language="isShellTab(getActiveDownSplitTab('split')) ? 'shell' : 'flinksql'"
                           @update:model-value="
                             changeDownSplitPaneTextarea('split', $event)
                           "
@@ -917,7 +919,8 @@
                                 getActiveDownSplitTab('split')
                               )
                           "
-                          :enableQuery="shouldEnableQuery"
+                          :language="editorLanguage(getActiveDownSplitTab('split'))"
+                          :enableQuery="canQuery(getActiveDownSplitTab('split'))"
                         />
                       </div>
                     </div>
@@ -965,7 +968,6 @@
                       ref="splitEditorRef"
                       :key="splitPaneKey"
                       :model-value="splitPaneSql"
-                          :language="isShellTab(activeSplitTab) ? 'shell' : 'flinksql'"
                       @update:model-value="changeSplitPaneTextarea"
                       :readOnly="isTaskSqlReadOnly(activeSplitTab)"
                       :config="{ readOnlyMessage: taskSqlReadOnlyMessage }"
@@ -975,7 +977,8 @@
                       @readonly-attempt="
                         () => handleReadOnlyEditorAttempt(activeSplitTab)
                       "
-                      :enableQuery="shouldEnableQuery"
+                      :language="editorLanguage(activeSplitTab)"
+                      :enableQuery="canQuery(activeSplitTab)"
                     />
                   </template>
                 </div>
@@ -1040,19 +1043,34 @@
                 </div>
               </div>
               <ConfigView
+                :key="isPython ? activeTaskTabId : 'default'"
                 ref="configViewRef"
                 class="right-config-content"
                 :currValue="activeValueR"
-                parameter-title="参数配置"
+                :python-runtime="form.pythonRuntime"
+                :python-schedule="form.pythonSchedule"
+                @runtime-change="changePythonSetting('pythonRuntime', $event)"
+                @schedule-change="changePythonSetting('pythonSchedule', $event)"
+                @insert-param="insertPythonParam"
+                :python-environment="form.pythonEnvironment"
+                :python-environments="form.pythonEnvironments || []"
+                :python-files="form.pythonFiles"
+                :python-resources="form.pythonResources || []"
+                :python-packages="form.pythonPackages || {}"
+                :python-requirements="form.pythonRequirements"
+                @environment-change="changePythonSetting('pythonEnvironment', $event)"
+                @files-change="changePythonSetting('pythonFiles', $event)"
+                @requirements-change="changePythonSetting('pythonRequirements', $event)"
+                :parameter-title="isPython ? '' : '参数配置'"
                 @close="closeConsoleDialogR"
                 v-if="configPanelMounted && !currentShell"
                 v-show="activeValueR.type && !taskLoading"
-                :readOnly="route.query.info"
+                :readOnly="!!route.query.info || (isPython && currentTaskOnline)"
                 :show-header="false"
                 :show-resize="false"
                 fill
               >
-                <template #parameters>
+                <template v-if="!isPython" #parameters>
                   <ScheduleParamsPanel
                     v-model="form.localParams"
                     title=""
@@ -1114,16 +1132,38 @@
         >
           <Console
             ref="consoleRef"
+            :key="isPython ? activeTaskTabId : 'default'"
             :currValue="activeValue"
+            @run-instance="handleRunInstance"
             @close="closeConsoleDialog"
-          />
+          >
+            <PythonDebugConsole
+              v-if="debugConsoleActive"
+              :key="debugRun.debugId"
+              :run="debugRun"
+              :pending="debugPending"
+              :can-stop="canStopDebug"
+              :stopping="debugStopping"
+              @stop="stopDebug"
+              @locate="locatePythonError"
+            />
+          </Console>
         </div>
         <div class="editor-status-bar">
           <div class="status-path" :title="statusPathText">
             <img :src="statusPathIcon" alt="" />
             <span>{{ statusPathText }}</span>
           </div>
-          <div class="status-meta">
+          <div v-if="!batchTaskNotReady" class="status-meta">
+            <el-button
+              v-if="debugRun"
+              link
+              :type="debugTagType"
+              :title="t('dpp.python.openDebugLog')"
+              @click="openDebugConsole"
+            >
+              <span role="status">{{ debugStatusLabel }}</span>
+            </el-button>
             <span class="status-task-state">
               任务状态：
               <i
@@ -1148,13 +1188,13 @@
             >
             <span>UTF-8</span>
             <span>{{ editorStatus.eol }}</span>
-            <span>{{ currentShell ? "Shell" : "SQL" }}</span>
-            <span class="status-datasource">
+            <span>{{ isPython ? "Python" : currentShell ? "Shell" : "SQL" }}</span>
+            <span v-if="!isPython" class="status-datasource">
               <img v-if="datasourceTypeIcon" :src="datasourceTypeIcon" alt="" />
               {{ datasourceTypeText }}
             </span>
             <span
-              v-if="!currentShell"
+              v-if="!isPython && !currentShell"
               class="status-syntax"
               :class="{
                 invalid: !syntaxCheckState.valid,
@@ -1184,12 +1224,18 @@
         </el-tab-pane>
       </el-tabs>
     </div>
+    <PythonRunDialog ref="pythonRunDialog" />
+    <PythonVersion
+      v-if="versionLoaded"
+      :task="versionTask"
+      @close="versionTask = null"
+    />
     <add
       :visible="taskConfigDialogVisible"
-      :read-only="!!route.query.info || (currentShell && currentTaskOnline)"
+      :read-only="!!route.query.info || ((currentShell || isPython) && currentTaskOnline)"
       :title="currentShell
         ? (route.query.info || currentTaskOnline ? t('dpp.shell.taskInfo') : t('dpp.shell.editConfig'))
-        : (route.query.info ? '任务详情' : '修改配置')"
+        : (route.query.info || (isPython && currentTaskOnline) ? '任务详情' : '修改配置')"
       @update:visible="taskConfigDialogVisible = $event"
       @save="handletaskConfig"
       :save-config="currentShell && !currentTaskOnline ? saveShellFromDialog : undefined"
@@ -1249,18 +1295,20 @@
   </div>
 </template>
 <script setup>
-import { useI18n } from "vue-i18n";
 import {
   ref,
   computed,
   watch,
   nextTick,
   onMounted,
+  onActivated,
+  onDeactivated,
   onBeforeUnmount,
+  defineAsyncComponent,
 } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessageBox } from "element-plus";
-import { CircleCheck, Document, Operation, VideoPlay } from "@element-plus/icons-vue";
+import { CircleCheck, Clock, Document, Operation, VideoPlay } from "@element-plus/icons-vue";
 import ShellConfig from "../components/ShellConfig.vue";
 import add from "../add/add.vue";
 import ShellDetails from "../components/ShellDetails.vue";
@@ -1280,10 +1328,17 @@ import { treeData as developTaskTypeData } from "@/views/dpp/task/developTask/da
 import { useFullscreen } from "@vueuse/core";
 import Console from "@/components/QtSqlEditor/console/index.vue";
 import Editor from "@/components/QtSqlEditor/editor/index.vue";
+import { v4 as uuid } from "uuid";
+import SHA256 from "crypto-js/sha256";
+import PythonDebugConsole from "../components/PythonDebugConsole.vue";
+import PythonRunDialog from "../components/PythonRunDialog.vue";
 import ScheduleParamsPanel from "@/views/dpp/components/scheduleParamsPanel.vue";
 import ConfigView from "@/components/QtSqlEditor/configView/index.vue";
+import { pythonRuntime, pythonParamError } from "@/components/QtSqlEditor/configView/pythonParams";
 import { getDatasourceIcon } from "@/utils/datasource";
-import { getDevelopTaskIcon } from "../taskIcon.js";
+import { getDevelopTaskIcon, isPythonScript } from "../taskIcon.js";
+import { useI18n } from "vue-i18n";
+import { isEqual, pick } from "lodash-es";
 import { executeSqlQuery } from "@/api/da/dataSource/dataSource";
 import { encrypt } from "@/utils/aesEncrypt";
 import { runLightSqlSyntaxCheck } from "@/utils/dpp/lightSqlSyntaxCheck";
@@ -1324,6 +1379,10 @@ import {
   releaseTaskCrontab,
   renameDppEtlTask,
   updateProcessDefinition,
+  debugPythonTask,
+  getLatestPythonDebug,
+  stopPythonDebug,
+  getPythonDebugStatus,
   startDppEtlTask,
   getRunTaskInstance,
   execute,
@@ -1340,6 +1399,7 @@ const categoryApi = {
   del: delAttTaskCat,
 };
 const { proxy } = getCurrentInstance();
+const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 let loading = ref(false);
@@ -1361,6 +1421,11 @@ const treeProcessType = computed(() => {
   if (route.path.includes("/batch")) return "BATCH";
   return "";
 });
+// 离线任务详情未返回时，空表单不能当作未上线任务。
+const batchTaskNotReady = computed(() =>
+  treeProcessType.value === "BATCH" &&
+  (taskLoading.value || (!!route.query.id && !form.value.id))
+);
 const openedTaskTabs = ref([]);
 const taskTabs = computed(() => {
   if (openedTaskTabs.value.length) {
@@ -1460,7 +1525,7 @@ const SPLIT_RIGHT_SEPARATOR_WIDTH = 1;
 const SPLIT_RIGHT_SEPARATOR_OFFSET = SPLIT_RIGHT_SEPARATOR_WIDTH / 2;
 const taskTabContextMenuBaseItems = [
   { command: "run", label: "执行一次", icon: menuRunIcon },
-  { command: "debug", label: "调试一次", icon: menuDebugIcon },
+  { command: "debug", label: t("dpp.python.debugOnce"), icon: menuDebugIcon },
   { command: "config", label: "配置", icon: menuTaskConfigIcon },
   { command: "schedule", label: "调度周期", icon: menuScheduleIcon },
   { command: "rename", label: "重命名", icon: menuRenameIcon },
@@ -1485,7 +1550,8 @@ const taskTabContextMenuBaseItems = [
 ];
 const taskTabContextMenuItems = computed(() =>
   taskTabContextMenuBaseItems.map((item) =>
-    item.command === "config" && isTaskOnline(taskTabContextMenuTab.value || {})
+    (item.command === "config" && isTaskOnline(taskTabContextMenuTab.value || {})) ||
+    (item.command === "debug" && !canDebug(taskTabContextMenuTab.value))
       ? { ...item, disabled: true }
       : item
   )
@@ -1660,6 +1726,7 @@ function getNodeDataFromTaskDetail(taskData = {}) {
   const draft = taskData.draftJson ? JSON.parse(taskData.draftJson) : {};
   return {
     ...(taskData.taskConfig || {}),
+    ...(isPythonScript(draft.datasourceType) ? { runMode: taskData.runMode || "1" } : {}),
     draftJson: taskData.draftJson,
     status: taskData.status,
     typaCode: draft.datasourceType || "",
@@ -1671,8 +1738,18 @@ function getFormDataFromTaskDetail(taskData = {}) {
   const nextForm = {
     ...taskData,
   };
+  const draftJson = taskData.draftJson ? JSON.parse(taskData.draftJson) : {};
+  if (isPythonScript(draftJson.datasourceType)) {
+    nextForm.pythonRuntime = pythonRuntime(taskData.taskDefinitionList?.[0]);
+    nextForm.pythonSchedule = draftJson.schedulePanel?.scheduleParams || [];
+    nextForm.pythonEnvironment = draftJson.pythonEnvironment || null;
+    nextForm.pythonFiles = draftJson.pythonResources || [];
+    nextForm.pythonRequirements = draftJson.pythonRequirements || {};
+    nextForm.runMode = taskData.runMode || "1";
+    nextForm.executionType = taskData.taskConfig?.executionType ?? null;
+    nextForm.savedPythonSettings = cloneData(pythonSettings(nextForm));
+  }
   if (!taskData.taskDefinitionList?.length) {
-    const draftJson = taskData.draftJson ? JSON.parse(taskData.draftJson) : {};
     nextForm.sql = draftJson.sqlData?.content || "";
     nextForm.localParams = draftJson.taskParams?.localParams || [];
   } else {
@@ -1840,6 +1917,7 @@ function saveActiveTaskTabState() {
 function restoreTaskTabState(tab) {
   if (!tab?.form || !tab?.nodeData) return false;
   tab.lastVisitedAt = Date.now();
+  if (isPython.value && activeTaskTabId.value !== tab.id) handleRunInstance("");
   activeTaskTabId.value = tab.id;
   form.value = cloneData(tab.form);
   nodeData.value = cloneData(tab.nodeData);
@@ -2265,7 +2343,8 @@ async function handleTaskTabContextCommand(command) {
   const group = taskTabContextMenuGroup.value;
   closeTaskTabContextMenu();
   if (!tab) return;
-  if (["run", "debug", "config", "schedule", "rename"].includes(command)) {
+  if (command === "debug") return handleDebug(tab);
+  if (["run", "config", "schedule", "rename"].includes(command)) {
     await handleResourceNodeMenuCommand({
       command,
       node: buildTaskNodeFromTab(tab),
@@ -2304,7 +2383,8 @@ async function handleTaskTabContextCommand(command) {
 async function handleRecentTaskTabCommand(command, node) {
   const tab = getRecentTabFromNode(node);
   if (!tab) return;
-  if (["run", "debug", "config", "schedule", "rename"].includes(command)) {
+  if (command === "debug") return handleDebug(tab);
+  if (["run", "config", "schedule", "rename"].includes(command)) {
     await handleResourceNodeMenuCommand({
       command,
       node: buildTaskNodeFromTab(tab),
@@ -2384,7 +2464,7 @@ function changeSplitPaneTextarea(value) {
     ...(tab.form || {}),
     sql: value,
   };
-  tab.hasUnsavedChanges = value !== (tab.savedSqlSnapshot ?? "");
+  tab.hasUnsavedChanges = taskHasChanges(tab.form, tab.savedSqlSnapshot ?? "");
   nextTick(refreshSplitSyntaxMarkers);
 }
 
@@ -2403,7 +2483,7 @@ function changeDownSplitPaneTextarea(group, value) {
     ...(tab.form || {}),
     sql: value,
   };
-  tab.hasUnsavedChanges = value !== (tab.savedSqlSnapshot ?? "");
+  tab.hasUnsavedChanges = taskHasChanges(tab.form, tab.savedSqlSnapshot ?? "");
   nextTick(() => refreshDownSplitSyntaxMarkers(group));
 }
 
@@ -2489,6 +2569,7 @@ function loadSplitTaskById(taskId, path = []) {
   loading.value = true;
   return etlTask(taskId)
     .then((response) => {
+      if (!response?.data) return;
       const tabData = createTaskTabData(response.data, taskId, {
         path: path.length ? path : undefined,
       });
@@ -2585,6 +2666,7 @@ function loadDownSplitTaskById(group, taskId, path = []) {
   loading.value = true;
   return etlTask(taskId)
     .then((response) => {
+      if (!response?.data) return;
       const tabData = createTaskTabData(response.data, taskId, {
         path: path.length ? path : undefined,
       });
@@ -2777,7 +2859,6 @@ watch(
   [() => route.query.id, () => userStore.projectCode],
   ([newId, newCode], [oldId, oldCode]) => {
     if (newId) {
-      console.log("route.query", route.query);
       id = newId || 1;
       const normalizedId = String(id);
       const currentFormTaskId = String(form.value?.id || "");
@@ -3171,6 +3252,7 @@ function toMonacoMarkers(issues = [], monacoIns) {
 function updateEditorSyntaxMarkers(editor, monacoIns, sqlText = "") {
   const model = editor?.getModel?.();
   if (!model || !monacoIns?.editor?.setModelMarkers) return [];
+  if (model.getLanguageId() === "python") return [];
   const issues = runLightSqlSyntaxCheck(sqlText);
   monacoIns.editor.setModelMarkers(
     model,
@@ -3490,7 +3572,7 @@ function setEditorSql(sqlText) {
   form.value.sql = currentSql
     ? `${currentSql.trimEnd()}\n\n${sqlText}`
     : sqlText;
-  hasUnsavedChanges.value = form.value.sql !== savedSqlSnapshot.value;
+  hasUnsavedChanges.value = taskHasChanges(form.value, savedSqlSnapshot.value);
 }
 
 function buildSelectSql(tableName, limit = null) {
@@ -3554,7 +3636,9 @@ async function handleQueryTableCommand(command, node) {
     proxy.$modal.msgSuccess("表名已复制");
     return;
   }
+  if (isPython.value) return;
   const columns = await getQueryTableColumns(node);
+  if (isPython.value) return;
   const sqlMap = {
     "query-show-ddl": () => buildDdlSql(tableName, columns),
     "query-select-100": () => buildSelectSql(tableName, 100),
@@ -3588,10 +3672,11 @@ async function handleResourceNodeMenuCommand({ command, node }) {
     },
     debug: async () => {
       if (await ensureResourceTaskActive(node)) {
+        if (String(getTaskIdFromResourceNode(node)) !== String(getCurrentTaskId())) return;
         if (currentShell.value) {
           await handleTopAction({ key: "debug" });
         } else {
-          proxy.$modal.msgWarning("功能开发中");
+          handleDebug(currentDebugTab());
         }
       }
     },
@@ -3619,13 +3704,14 @@ const createTaskDialogVisible = ref(false);
 let taskForm = ref({});
 let openCron = ref(false);
 let expression = ref("");
-const { t } = useI18n();
+const PythonVersion = defineAsyncComponent(() => import("../components/PythonVersion.vue"));
+const versionLoaded = ref(false);
+const versionTask = ref(null);
 
 const currentShell = computed(() => isShellTab(getCurrentTaskStatusContext()));
 watch(() => form.value.shell, () => {
   if (currentShell.value) {
-    hasUnsavedChanges.value = form.value.sql !== savedSqlSnapshot.value
-      || JSON.stringify(form.value.shell) !== form.value.shellSavedConfig;
+    hasUnsavedChanges.value = taskHasChanges(form.value, savedSqlSnapshot.value);
   }
 }, { deep: true });
 const shellDetailsVisible = ref(false);
@@ -3652,22 +3738,22 @@ const topActionList = computed(() => [
     label: "保存",
     icon: saveIcon,
     iconScale: 0.94,
-    disabled: !!route.query.info,
+    disabled: !!route.query.info || (isPython.value && currentTaskOnline.value),
   },
   {
     key: "run",
     label: "运行",
     iconComponent: VideoPlay,
     iconScale: 1.08,
-    disabled: !!route.query.info,
+    disabled: !!route.query.info || (isPython.value && !currentTaskOnline.value),
   },
   {
     key: "debug",
-    label: "调试",
+    label: t("dpp.python.debug"),
     icon: debugIcon,
     iconScale: 1.22,
-    disabled: !currentShell.value || !!route.query.info,
-    placeholder: !currentShell.value,
+    disabled: currentShell.value && !isPythonScript(debugTarget.value?.typaCode)
+      ? !!route.query.info : !canDebug(debugTarget.value),
   },
   ...(currentShell.value ? [
     { key: "check", label: t('dpp.shell.syntaxCheck'), iconComponent: CircleCheck, disabled: !!route.query.info },
@@ -3678,14 +3764,16 @@ const topActionList = computed(() => [
     label: "停止",
     icon: stopIcon,
     iconScale: 1.1,
-    disabled: !canStopCurrentTask.value,
+    disabled: debugConsoleActive.value ? !canStopDebug.value : !canStopCurrentTask.value,
   },
   {
     key: "format",
     label: currentShell.value ? t('dpp.shell.format') : "格式化",
     icon: formatIcon,
     iconScale: 1.22,
-    disabled: !!route.query.info || (currentShell.value && (currentTaskOnline.value || shellFormatting.value)),
+    disabled: !!route.query.info || formattingPython.value ||
+      (currentShell.value && (currentTaskOnline.value || shellFormatting.value)) ||
+      (isPythonScript(debugTarget.value?.typaCode) && isTaskSqlReadOnly(debugTarget.value)),
   },
   {
     key: "config",
@@ -3700,8 +3788,14 @@ const topActionList = computed(() => [
     label: "调度周期",
     iconComponent: Operation,
     iconScale: 1.06,
-    disabled: !!route.query.info,
+    disabled: !!route.query.info || pythonScheduleDisabled.value,
   },
+  ...(isPythonScript(debugTarget.value?.typaCode) ? [{
+    key: "versions",
+    label: t("dpp.python.history"),
+    iconComponent: Clock,
+    disabled: loading.value || taskLoading.value || !debugTarget.value.id || debugTarget.value.id === "draft",
+  }] : []),
   {
     key: "ai",
     label: "AI助手",
@@ -3722,19 +3816,23 @@ async function handleTopAction(item) {
   }
   const actionMap = {
     save: handleExportData,
-    run: handleRun,
-    debug: debugShell,
+    run: () => handleRun(true),
+    debug: currentShell.value && !isPythonScript(debugTarget.value?.typaCode) ? debugShell : () => handleDebug(),
     check: checkShell,
     details: () => { shellDetailsVisible.value = true; },
     stop: handleStop,
     format: handleFormat,
     config: openTaskConfigDialog,
     schedule: openScheduleDialog,
+    versions: () => {
+      const { id, name } = debugTarget.value;
+      versionLoaded.value = true;
+      versionTask.value = { id, name };
+    },
   };
   const confirmMessageMap = {
     save: "是否确认保存当前任务？",
-    run: currentShell.value ? "" : "是否确认运行当前任务？",
-    debug: t('dpp.shell.debugConfirm'),
+    debug: actionMap.debug === debugShell ? t('dpp.shell.debugConfirm') : '',
     stop: `确认要停止数据开发任务【${
       nodeData.value?.name || form.value?.name || getCurrentTaskId()
     }】吗？`,
@@ -3832,7 +3930,7 @@ async function refreshCreatedTaskTree(task, locate = false) {
 
 async function handleCreateTaskSave(formData) {
   const res = await createEtlTaskFront(getCreateTaskParams(formData));
-  if (res.code != 200) return;
+  if (res?.code != 200 || !res.data) return;
   proxy.$modal.msgSuccess("操作成功");
   await refreshCreatedTaskTree(res.data);
 }
@@ -3840,7 +3938,7 @@ async function handleCreateTaskSave(formData) {
 async function handleCreateTaskConfirm(formData) {
   const targetEditorGroup = activeEditorGroup.value;
   const res = await createEtlTaskFront(getCreateTaskParams(formData));
-  if (res.code != 200 || !res.data?.id) return;
+  if (res?.code != 200 || !res.data?.id) return;
   proxy.$modal.msgSuccess("操作成功");
   createTaskDialogVisible.value = false;
 
@@ -3859,7 +3957,8 @@ async function handleCreateTaskConfirm(formData) {
   }
 
   saveActiveTaskTabState();
-  await loadTaskById(res.data.id);
+  const detail = await loadTaskById(res.data.id);
+  if (!detail?.data) return;
   await refreshCreatedTaskTree(res.data, true);
   await router.replace({
     path: route.path,
@@ -3870,7 +3969,48 @@ async function handleCreateTaskConfirm(formData) {
   });
 }
 
+const formattingPython = ref(false);
+
+function activeEditorRefs() {
+  const group = activeEditorGroup.value;
+  return group.endsWith("-down")
+    ? editorMarkerRefs.down[getDownSplitTargetGroup(group)]
+    : editorMarkerRefs[group];
+}
+
+async function formatPythonScript(tab) {
+  if (formattingPython.value || isTaskSqlReadOnly(tab)) return;
+  const { editor } = activeEditorRefs() || {};
+  const model = editor?.getModel();
+  if (model?.getLanguageId() !== "python") return;
+  const source = model.getValue();
+  if (!source.trim()) return;
+  const revision = model.getVersionId();
+  formattingPython.value = true;
+  try {
+    const { formatPython } = await import("./utils/pythonFormat.js");
+    const formatted = await formatPython(source, tab.form?.pythonEnvironment?.version);
+    if (debugTarget.value?.id !== tab.id || activeEditorRefs()?.editor !== editor ||
+        editor.getModel() !== model || model.getVersionId() !== revision ||
+        model.getLanguageId() !== "python" || isTaskSqlReadOnly(debugTarget.value)) {
+      proxy.$modal.msgWarning(t("dpp.python.formatChanged"));
+      return;
+    }
+    if (formatted !== source) {
+      editor.pushUndoStop();
+      editor.executeEdits("python-format", [{ range: model.getFullModelRange(), text: formatted }]);
+      editor.pushUndoStop();
+    }
+    editor.focus();
+  } catch {
+    proxy.$modal.msgWarning(t("dpp.python.formatFailed"));
+  } finally {
+    formattingPython.value = false;
+  }
+}
+
 async function handleFormat() {
+  if (isPythonScript(debugTarget.value?.typaCode)) return formatPythonScript(debugTarget.value);
   if (isTaskOnline(getCurrentTaskStatusContext())) {
     showOnlineTaskSqlReadOnlyWarning();
     return;
@@ -3900,8 +4040,14 @@ async function handleFormat() {
   editorRef.value?.format?.();
 }
 
+const pythonScheduleDisabled = computed(() =>
+  isPython.value && (String(nodeData.value.runMode) === "2" || String(form.value.schedulerState) === "1")
+);
+
 function openScheduleDialog() {
+  if (route.query.info || pythonScheduleDisabled.value) return;
   expression.value =
+    (isPython.value && nodeData.value?.crontab) ||
     form.value?.shell?.crontab ||
     form.value?.crontab ||
     form.value?.cronExpression ||
@@ -3911,35 +4057,47 @@ function openScheduleDialog() {
   openCron.value = true;
 }
 
-function crontabFill(value) {
+// 配置面板可能已经修改 nodeData，校验使用上次读取或成功保存的周期。
+function pythonSaveVersion() {
+  return { version: form.value.version, expectedCrontab: form.value.crontab ?? "" };
+}
+
+async function crontabFill(value) {
   const taskId = form.value?.id || route.query.id;
   if (!taskId) {
     proxy.$modal.msgWarning("无效的任务id，请刷新后重试");
     return;
   }
-  releaseTaskCrontab({
-    crontab: value,
-    projectCode: userStore.projectCode,
-    projectId: userStore.projectId,
-    id: taskId,
-  }).then(() => {
-    if (String(form.value.id) !== String(taskId)) return;
-    form.value.crontab = value;
-    form.value.cronExpression = value;
-    nodeData.value.crontab = value;
-    if (currentShell.value) {
-      const saved = JSON.parse(form.value.shellSavedConfig);
-      form.value.shellSavedConfig = JSON.stringify({ ...saved, crontab: value });
-      form.value.shell.crontab = value;
-    }
-    nodeData.value.cronExpression = value;
-    openCron.value = false;
-    proxy.$modal.msgSuccess("操作成功");
-  });
+  const tabId = activeTaskTabId.value;
+  const projectId = userStore.projectId;
+  try {
+    await releaseTaskCrontab({
+      crontab: value,
+      ...(isPython.value ? pythonSaveVersion() : {}),
+      projectCode: userStore.projectCode,
+      projectId: userStore.projectId,
+      id: taskId,
+    });
+  } catch {
+    // 拦截器已提示失败，保留原值。
+    return;
+  }
+  if (tabId !== activeTaskTabId.value || projectId !== userStore.projectId) return;
+  form.value.crontab = value;
+  form.value.cronExpression = value;
+  nodeData.value.crontab = value;
+  if (currentShell.value) {
+    const saved = JSON.parse(form.value.shellSavedConfig);
+    form.value.shellSavedConfig = JSON.stringify({ ...saved, crontab: value });
+    form.value.shell.crontab = value;
+  }
+  nodeData.value.cronExpression = value;
+  openCron.value = false;
+  proxy.$modal.msgSuccess("操作成功");
 }
 // 5. 查询按钮
 async function handleQuery() {
-  if (currentShell.value) return;
+  if (isPython.value || currentShell.value) return;
   sql.value = editorRef.value?.getEditorSelectedOrAll();
   const errors = [];
   if (!sql.value) {
@@ -4043,10 +4201,36 @@ function handleEditorReady(editor, monacoIns) {
   refreshPrimarySyntaxMarkers();
   syncAllEditorMinimap();
 }
+function pythonSettings(task) {
+  return pick(task, [
+    "pythonRuntime", "pythonSchedule", "pythonEnvironment", "pythonFiles",
+    "pythonRequirements", "runMode", "executionType",
+  ]);
+}
+
+function taskHasChanges(taskForm, savedSql) {
+  return taskForm.sql !== savedSql ||
+    (!!taskForm.shell && JSON.stringify(taskForm.shell) !== taskForm.shellSavedConfig) ||
+    (!!taskForm.savedPythonSettings && !isEqual(pythonSettings(taskForm), taskForm.savedPythonSettings));
+}
+
+function insertPythonParam(name, direct) {
+  if (!isPython.value || isTaskSqlReadOnly()) return;
+  const text = direct === "OUT"
+    ? `print("#{setValue(${name}=" + str(${name}) + ")}")`
+    : "${" + name + "}";
+  editorRef.value?.insertText(text);
+}
+
+function changePythonSetting(key, value) {
+  form.value[key] = value;
+  hasUnsavedChanges.value = taskHasChanges(form.value, savedSqlSnapshot.value);
+  saveActiveTaskTabState();
+}
+
 function changeTextarea(val) {
   form.value.sql = val;
-  hasUnsavedChanges.value = val !== savedSqlSnapshot.value
-    || (currentShell.value && JSON.stringify(form.value.shell) !== form.value.shellSavedConfig);
+  hasUnsavedChanges.value = taskHasChanges(form.value, savedSqlSnapshot.value);
   nextTick(refreshPrimarySyntaxMarkers);
 }
 const formStatus = ref(null);
@@ -4088,10 +4272,15 @@ function isFlinkScript(datasourceType) {
   return String(datasourceType || "") === SCRIPT_TYPE_FLINK;
 }
 
-// 仅实时任务（processType=STREAM）支持停止
+// Python 只允许停止当前控制台已绑定的实例，避免误停其他执行。
+function handleRunInstance(instanceId) {
+  if (!isPython.value) return;
+  currentTaskRunInstanceId.value = instanceId;
+  currentTaskRunInstanceTaskId.value = String(getCurrentTaskId() || "");
+}
 const canStopCurrentTask = computed(
   () =>
-    currentProcessType.value === "STREAM" &&
+    (currentProcessType.value === "STREAM" || isPython.value) &&
     !!currentTaskRunInstanceId.value &&
     currentTaskRunInstanceTaskId.value === String(getCurrentTaskId() || "")
 );
@@ -4152,7 +4341,8 @@ async function loadTaskById(taskId) {
   await new Promise((resolve) => window.requestAnimationFrame(resolve));
   try {
     const response = await etlTask(taskId);
-    if (requestSeq !== taskLoadSeq) return response;
+    // 切换路由会取消在途请求，公共拦截器返回 null。
+    if (requestSeq !== taskLoadSeq || !response?.data) return;
     applyTaskDetail(response.data, taskId);
     return response;
   } finally {
@@ -4191,7 +4381,7 @@ function getDeptTree() {
     }),
   ])
     .then(([taskCatRes, userRes]) => {
-      deptOptions.value = [];
+      if (!taskCatRes?.data || !userRes?.data) return;
       // 处理部门类别数据
       deptOptions.value = [
         {
@@ -4210,16 +4400,228 @@ function getDeptTree() {
 
       // 处理用户数据
       userList.value = userRes.data;
-    })
-    .finally(() => {
-      // 所有请求完成后，隐藏 loading
     });
 }
 
 if (route.query.id) {
   getList();
 }
-const handleRun = async () => {
+// 试运行绑定发起时的文档。分屏里打开同一任务时，主标签持有最新正文和属性。
+const debugTarget = computed(() => {
+  const group = activeEditorGroup.value;
+  if (group === "primary-down") return getActiveDownSplitTab("primary");
+  if (group === "split-down") return getActiveDownSplitTab("split");
+  if (group === "split") return activeSplitTab.value;
+  return currentDebugTab();
+});
+
+watch([() => debugTarget.value?.id, () => userStore.projectId], () => {
+  versionTask.value = null;
+});
+onDeactivated(() => { versionTask.value = null; });
+
+function currentDebugTab() {
+  return {
+    id: activeTaskTabId.value,
+    name: nodeData.value?.name || form.value?.name,
+    typaCode: nodeData.value?.typaCode,
+    ...getCurrentTaskStatusContext(),
+  };
+}
+
+const debugRun = ref(null);
+let disposePythonMarker;
+function clearPythonMarker() {
+  disposePythonMarker?.();
+  disposePythonMarker = null;
+}
+
+function locatePythonError({ line, message }) {
+  const run = debugRun.value;
+  const { editor, monaco } = activeEditorRefs() || {};
+  const model = editor?.getModel();
+  if (!run?.sourceHash || debugTarget.value?.id !== run.taskId ||
+      model?.getLanguageId() !== "python" || line > model.getLineCount() ||
+      SHA256(model.getValue()).toString() !== run.sourceHash) {
+    proxy.$modal.msgWarning(t("dpp.python.debugSourceChanged"));
+    return;
+  }
+  clearPythonMarker();
+  // Worker 不同版本的指示符宽度可能不同，只标记确定的源码行。
+  const column = model.getLineFirstNonWhitespaceColumn(line) || 1;
+  const owner = "qdata-python-debug";
+  monaco.editor.setModelMarkers(model, owner, [{
+    severity: monaco.MarkerSeverity.Error,
+    message,
+    startLineNumber: line,
+    startColumn: column,
+    endLineNumber: line,
+    endColumn: model.getLineMaxColumn(line),
+  }]);
+  const changed = editor.onDidChangeModelContent(clearPythonMarker);
+  const switched = editor.onDidChangeModel(clearPythonMarker);
+  disposePythonMarker = () => {
+    changed.dispose();
+    switched.dispose();
+    if (!model.isDisposed()) monaco.editor.setModelMarkers(model, owner, []);
+  };
+  editor.setPosition({ lineNumber: line, column });
+  editor.revealLineInCenter(line);
+  editor.focus();
+}
+
+watch([debugRun, activeEditorGroup], clearPythonMarker);
+onBeforeUnmount(clearPythonMarker);
+
+const debugConsoleActive = computed(() =>
+  !!debugRun.value && activeValue.value.type === "debug" && consoleVisible.value
+);
+const debugStopping = ref(false);
+const canStopDebug = computed(() => !debugStopping.value &&
+  ["WAITING", "RUNNING", "UNKNOWN", "STOP_FAILED"].includes(debugRun.value?.status)
+);
+
+function openDebugConsole() {
+  if (!debugRun.value) return;
+  activeValue.value = { type: "debug", name: t("dpp.python.debugResult"), data: {} };
+  consoleVisible.value = true;
+}
+
+async function stopDebug() {
+  if (!canStopDebug.value) return;
+  const run = debugRun.value;
+  debugStopping.value = true;
+  clearTimeout(debugTimer);
+  try {
+    const { data } = await stopPythonDebug(run.taskId, run.debugId);
+    if (run !== debugRun.value || data?.debugId !== run.debugId) return;
+    run.status = data.status;
+    if (["STOP_REQUESTED", "STOPPING"].includes(run.status)) {
+      proxy.$modal.msgSuccess(t("dpp.python.stopSubmitted"));
+    }
+  } catch {
+    // 请求层提示失败。继续查询原记录，避免把响应丢失当作已经停止。
+  } finally {
+    debugStopping.value = false;
+    scheduleDebugStatus();
+  }
+}
+
+const debugPending = computed(() => debugRun.value &&
+  !["SUCCESS", "FAILURE", "STOP", "REJECTED"].includes(debugRun.value.status));
+const debugStatusLabel = computed(() => {
+  if (!debugRun.value) return "";
+  const { name, status } = debugRun.value;
+  return t("dpp.python.debugState", {
+    name: name?.length > 16 ? name.slice(0, 15) + "…" : name,
+    state: t(`dpp.python.debugStatus.${status}`),
+  });
+});
+const debugTagType = computed(() => {
+  if (debugPending.value) return "info";
+  return debugRun.value?.status === "SUCCESS" ? "success" : "danger";
+});
+
+function canDebug(tab) {
+  return tab?.id && tab.id !== "draft" && isPythonScript(tab.typaCode) &&
+    !isTaskSqlReadOnly(tab) && !loading.value && !taskLoading.value && !debugPending.value;
+}
+
+function debugSnapshot(task) {
+  const runtime = task.pythonRuntime;
+  return cloneData({
+    source: task.sql,
+    scheduleParams: task.pythonSchedule,
+    taskPriority: runtime.taskPriority,
+    localParams: runtime.localParams,
+    scriptArgs: runtime.scriptArgs,
+    pythonEnvironment: task.pythonEnvironment,
+    pythonResources: task.pythonFiles,
+    pythonRequirements: task.pythonRequirements,
+  });
+}
+
+function handleDebug(target = debugTarget.value) {
+  const tab = target?.id === activeTaskTabId.value ? currentDebugTab() : target;
+  if (!canDebug(tab)) return;
+  const task = tab.form;
+  if (!task.sql?.trim()) return proxy.$modal.msgWarning(t("dpp.python.empty"));
+  const error = pythonParamError(task.pythonRuntime, task.pythonSchedule, t);
+  if (error) return proxy.$modal.msgWarning(error);
+  const snapshot = debugSnapshot(task);
+  let requestId = uuid();
+  const project = userStore.projectId;
+  const activeId = activeTaskTabId.value;
+  pythonRunDialog.value.open(tab, async ({ overrides }) => {
+    const latest = tab.id === activeTaskTabId.value ? currentDebugTab() : target;
+    if (project !== userStore.projectId || activeId !== activeTaskTabId.value || !canDebug(latest) ||
+        !isEqual(snapshot, debugSnapshot(latest.form))) {
+      proxy.$modal.msgWarning(t("dpp.python.debugChanged"));
+      return false;
+    }
+    let result;
+    try {
+      result = await debugPythonTask(tab.id, snapshot, requestId, overrides);
+    } catch {
+      // 请求层已提示错误。保留输入和请求标识，避免响应丢失后再次启动。
+      return false;
+    }
+    if (!result?.data?.debugId) return false;
+    if (project !== userStore.projectId || activeId !== activeTaskTabId.value) return true;
+    debugRun.value = { ...result.data, taskId: tab.id, name: tab.name };
+    if (debugPending.value) {
+      proxy.$modal.msgSuccess(t("dpp.python.debugSubmitted"));
+      scheduleDebugStatus();
+    } else if (debugRun.value.status === "REJECTED") {
+      requestId = uuid();
+      proxy.$modal.msgWarning(t("dpp.python.debugStatus.REJECTED"));
+      return false;
+    }
+    openDebugConsole();
+    return true;
+  }, snapshot.scheduleParams);
+}
+
+let debugTimer;
+let debugPageActive = true;
+function scheduleDebugStatus() {
+  clearTimeout(debugTimer);
+  if (!debugPageActive || !debugPending.value) return;
+  const run = debugRun.value;
+  debugTimer = setTimeout(async () => {
+    try {
+      const previous = run.status;
+      const result = await getPythonDebugStatus(run.taskId, run.debugId);
+      if (result?.data?.debugId === run.debugId && !debugStopping.value && run.status === previous) {
+        run.status = result.data.status;
+      }
+    } catch {
+      if (!debugStopping.value && !["STOP_REQUESTED", "STOPPING", "STOP_FAILED"].includes(run.status)) {
+        run.status = "UNKNOWN";
+      }
+    }
+    if (run === debugRun.value && !debugStopping.value) scheduleDebugStatus();
+  }, run.status === "UNKNOWN" ? 10000 : 3000);
+}
+
+function pauseDebugStatus() {
+  debugPageActive = false;
+  clearTimeout(debugTimer);
+}
+
+onBeforeUnmount(pauseDebugStatus);
+onDeactivated(pauseDebugStatus);
+onActivated(() => {
+  debugPageActive = true;
+  scheduleDebugStatus();
+});
+
+const pythonRunDialog = ref();
+const handleRun = async (confirmDefault = false) => {
+  if (loading.value) return;
+  if (isPython.value && !currentTaskOnline.value) {
+    return proxy.$modal.msgWarning(t("dpp.python.publishFirst"));
+  }
   if (currentShell.value) {
     if (String(formStatus.value) !== "1") {
       proxy.$modal.msgWarning(t('dpp.shell.publishFirst'));
@@ -4237,13 +4639,34 @@ const handleRun = async () => {
     proxy.$modal.msgWarning("无效的任务id，请刷新后重试");
     return;
   }
+  if (isPython.value && pythonRunDialog.value.open(form.value, (params) => runTask(id, params))) return;
+  // 有可覆盖参数时，运行参数弹窗本身就是执行确认。
+  if (confirmDefault) {
+    try {
+      await proxy.$modal.confirm("是否确认运行当前任务？");
+    } catch {
+      return;
+    }
+  }
+  await runTask(id, isPython.value ? { version: form.value.version, overrides: {} } : undefined);
+};
+
+const runTask = async (id, params) => {
+  if (loading.value || (params && String(id) !== String(getCurrentTaskId()))) return false;
   loading.value = true;
   try {
     // 本次运行的开始时间，日志控制台按该时间匹配本次运行实例
     const startTime = proxy.parseTime(new Date(), "{y}-{m}-{d} {h}:{i}:{s}");
-    const res = await startDppEtlTask(id);
+    const res = await startDppEtlTask(id, params);
+    if (!res) return false;
     if (res.code == 200) {
-      proxy.$modal.msgSuccess("操作成功");
+      if (String(id) !== String(getCurrentTaskId())) return true;
+      handleRunInstance("");
+      if (isPython.value && !res.triggerCode) {
+        proxy.$modal.msgWarning(t("dpp.python.unconfirmed"));
+        return true;
+      }
+      proxy.$modal.msgSuccess(isPython.value ? t("dpp.python.submitted") : "操作成功");
       // 延迟执行：任务不会立即运行，打开执行历史记录查看调度状态
       if (Number(getCurrentTaskParams().delayTime || 0) > 0) {
         const historyItem = iconList.value.find(
@@ -4262,35 +4685,42 @@ const handleRun = async () => {
         if (wasHistoryActive) {
           consoleRef.value?.refreshHistory(historyItem.id);
         }
-        return;
+        return true;
       }
       // 打开控制台
       activeValue.value = iconList.value[0];
       consoleVisible.value = true;
       // 任务实例由调度端异步创建：轮询实例 ID（最多 2 分钟），拿到后按实例渲染日志
       await nextTick();
-      consoleRef.value?.loadRunLog(id, startTime);
-    } else {
-      proxy.$modal.msgWarning(res?.msg || "执行失败，请联系管理员");
+      if (String(id) !== String(getCurrentTaskId())) return true;
+      consoleRef.value?.loadRunLog(id, startTime, res.triggerCode);
+      return true;
     }
+    proxy.$modal.msgWarning(res?.msg || "执行失败，请联系管理员");
+    return false;
   } finally {
     loading.value = false;
   }
 };
 
 const handleStop = async () => {
-  const taskInstanceId = currentTaskInstanceId.value;
+  if (debugConsoleActive.value) return stopDebug();
+  if (isPython.value && !canStopCurrentTask.value) return;
+  const taskInstanceId = isPython.value ? currentTaskRunInstanceId.value : currentTaskInstanceId.value;
   if (!taskInstanceId) {
     proxy.$modal.msgWarning("当前任务无法停止，请刷新后重试");
     return;
   }
   loading.value = true;
   try {
+    const taskId = getCurrentTaskId();
+    const python = isPython.value;
     const res = await execute(taskInstanceId, "STOP");
-    if (Number(res?.code) === 200) {
-      proxy.$modal.msgSuccess("停止成功");
-      const taskId = getCurrentTaskId();
-      if (taskId) {
+    if (!res) return;
+    if (Number(res.code) === 200) {
+      proxy.$modal.msgSuccess(python ? t("dpp.python.stopSubmitted") : "停止成功");
+      // Python 的终态由控制台跟随当前实例更新，重载定义会打断日志跟随。
+      if (!python && taskId && taskId === getCurrentTaskId()) {
         await loadTaskById(taskId);
       }
     } else {
@@ -4315,6 +4745,11 @@ const handletaskConfig = (obj) => {
       ...nodeData.value,
     },
   };
+  if (isPython.value) {
+    form.value.runMode = obj.runMode;
+    form.value.executionType = obj.executionType ?? null;
+    hasUnsavedChanges.value = taskHasChanges(form.value, savedSqlSnapshot.value);
+  }
   saveActiveTaskTabState();
   refreshTaskPanels(form.value);
   // 配置内改名后同步页签标题、面包屑与表单名称，保持与重命名一致的无感体验
@@ -4342,7 +4777,7 @@ const handletaskConfig = (obj) => {
 
 function getCurrentTaskParams() {
   let taskParams = {};
-  if (configViewRef.value?.form) {
+  if (configViewRef.value?.form && (!isPython.value || configViewRef.value.form.taskType === "PYTHON")) {
     taskParams = configViewRef.value.form;
   } else {
     const taskDefinition = Array.isArray(form.value?.taskDefinitionList)
@@ -4374,6 +4809,18 @@ function getCurrentTaskParams() {
   const draftProcessType = String(
     draftJson.processType || nodeData.value?.processType || ""
   ).toUpperCase();
+  if (isPythonScript(datasourceType)) {
+    // 仅提交 Python 节点实际使用的属性，避免混入其他标签页的 SQL 配置。
+    return {
+      typaCode: "7",
+      taskType: "PYTHON",
+      componentType: "54",
+      ...form.value.pythonRuntime,
+      // 自定义 Worker 分组由服务端按项目环境解析，节点不接收用户指定的分组。
+      workerGroup: "default",
+      resourceList: [],
+    };
+  }
   const sqlType = String(taskParams.sqlType ?? "0");
   let taskType = sqlType === "2" ? "PROCEDURE" : "SQL";
   let componentType = sqlType === "2" ? "52" : "51";
@@ -4414,15 +4861,18 @@ async function validateCurrentTaskConfig() {
 
 const dataJson = () => {
   const taskParams = getCurrentTaskParams();
+  const pythonNode = isPython.value ? form.value.taskDefinitionList?.[0] : null;
+  const pythonDraft = isPython.value ? JSON.parse(form.value.draftJson) : {};
+  const nodeCode = pythonNode?.code || form.value.code;
+  const nodeVersion = pythonNode?.version ?? form.value.version;
   const taskDefinitionList = {
     taskParams: taskParams,
     // 配置
     id: form.value.id,
     name: nodeData.value.name,
-    code: form.value.code,
-    version: form.value.version,
+    code: nodeCode,
+    version: nodeVersion,
     description: nodeData.value.description,
-    // environmentCode: taskParams.environmentCode,
     // flag: taskParams.flag,
     // isCache: taskParams.isCache,
     // taskExecuteType: taskParams.taskExecuteType,
@@ -4445,15 +4895,16 @@ const dataJson = () => {
     name: "",
     preTaskCode: 0,
     preTaskVersion: 0,
-    postTaskCode: form.value?.code || 0,
-    postTaskVersion: form.value?.version || 0,
+    postTaskCode: nodeCode || 0,
+    postTaskVersion: nodeVersion || 0,
     conditionType: "NONE",
     conditionParams: {},
   };
-  const locations = [{ taskCode: form.value?.code, x: 0, y: 0 }];
+  const locations = [{ taskCode: nodeCode, x: 0, y: 0 }];
+  // Python 正文仅在加密的节点参数中提交，避免回传表单里的明文副本。
   const { localParams, ...taskForm } = form.value;
   return {
-    ...taskForm,
+    ...(isPython.value ? {} : taskForm),
     taskRelationJson: JSON.stringify([taskRelationData]),
     locations,
     taskDefinitionList: JSON.stringify([taskDefinitionList]),
@@ -4461,9 +4912,25 @@ const dataJson = () => {
     projectId: userStore.projectId,
     type: "3",
     ...nodeData.value,
+    ...(isPython.value ? {
+      ...pythonSaveVersion(),
+      id: form.value.id,
+      code: form.value.code,
+      draftJson: JSON.stringify({
+        ...pythonDraft,
+        schedulePanel: {
+          ...pythonDraft.schedulePanel,
+          scheduleParams: form.value.pythonSchedule,
+        },
+        pythonEnvironment: form.value.pythonEnvironment || undefined,
+        pythonResources: form.value.pythonFiles?.length ? form.value.pythonFiles : undefined,
+        pythonRequirements: Object.keys(form.value.pythonRequirements || {}).length
+          ? form.value.pythonRequirements
+          : undefined,
+      }),
+    } : {}),
   };
 };
-let exportData2 = ref();
 
 function syncSavedTaskId(res = {}) {
   const savedData = res.data || {};
@@ -4517,37 +4984,87 @@ function shouldCreateProcessDefinition() {
 }
 // 大保存
 const handleExportData = async () => {
+  if (loading.value || (isPython.value && currentTaskOnline.value)) return;
   if (currentShell.value) return saveShell();
   loading.value = true;
   try {
     if (!String(form.value.sql || "").trim()) {
-      return proxy.$modal.msgWarning("任务脚本不能为空，请输入 SQL 后再保存");
+      return proxy.$modal.msgWarning(
+        isPython.value ? t("dpp.python.empty") : "任务脚本不能为空，请输入 SQL 后再保存"
+      );
     }
     if (!nodeData.value?.name) {
       taskConfigDialogVisible.value = true;
       return;
     }
+    const saveTabId = activeTaskTabId.value;
+    if (isPython.value) {
+      const error = pythonParamError(form.value.pythonRuntime, form.value.pythonSchedule, t);
+      if (error) {
+        configPanelMounted.value = true;
+        activeValueR.value = iconListR.value[0];
+        return proxy.$modal.msgWarning(error);
+      }
+    }
     const valid = await validateCurrentTaskConfig();
+    if (saveTabId !== activeTaskTabId.value) return;
     if (!valid) {
       return proxy.$modal.msgWarning("保存失败，请检查属性配置必填项");
     }
-    exportData2.value = dataJson();
-    console.log(
-      "🚀 ~ handleExportData ~ exportData2.value:",
-      exportData2.value
-    );
+    const pythonSave = isPython.value;
+    const submittedSql = form.value.sql;
+    const savedPythonSettings = pythonSave ? cloneData(pythonSettings(form.value)) : null;
+    const submitted = dataJson();
     // 根据 nodeData.id 判断是更新还是创建
     const res = shouldCreateProcessDefinition()
-      ? await createProcessDefinition(exportData2.value)
+      ? await createProcessDefinition(submitted)
       : await updateProcessDefinition({
-          ...exportData2.value,
+          ...submitted,
           id: form.value?.id,
         });
 
-    // 成功后处理
-    if (res.code == "200") {
-      syncSavedTaskId(res);
-      handleSuccess();
+    if (!res) return;
+    if (res.code == "200" && (!pythonSave || res.data?.id)) {
+      if (pythonSave) {
+        // 只同步已保存的版本和节点信息，保留等待响应期间新输入的正文。
+        const tab = openedTaskTabs.value.find((item) => item.id === saveTabId);
+        const saved = res.data;
+        const metadata = {
+          code: saved.code,
+          version: saved.version,
+          crontab: submitted.crontab ?? submitted.expectedCrontab,
+          status: saved.status,
+          draftJson: submitted.draftJson,
+          savedPythonSettings,
+        };
+        if (saveTabId === activeTaskTabId.value) {
+          Object.assign(form.value, metadata);
+          syncSavedTaskId(res);
+          savedSqlSnapshot.value = submittedSql;
+          nodeData.value.draftJson = metadata.draftJson;
+          hasUnsavedChanges.value = taskHasChanges(form.value, submittedSql);
+          saveActiveTaskTabState();
+          refreshTaskPanels(form.value);
+        } else if (tab) {
+          Object.assign(tab.form, metadata);
+          tab.nodeData.status = tab.formStatus = saved.status;
+          tab.savedSqlSnapshot = submittedSql;
+          tab.nodeData.draftJson = metadata.draftJson;
+          tab.hasUnsavedChanges = taskHasChanges(tab.form, submittedSql);
+        }
+        proxy.$modal.msgSuccess("操作成功");
+        const detail = await etlTask(saved.id);
+        const definitions = detail?.data?.taskDefinitionList;
+        if (!Array.isArray(definitions) || !definitions.length) return;
+        if (tab) tab.form.taskDefinitionList = definitions;
+        if (saveTabId === activeTaskTabId.value) {
+          form.value.taskDefinitionList = definitions;
+          refreshTaskPanels(form.value);
+        }
+      } else if (saveTabId === activeTaskTabId.value) {
+        syncSavedTaskId(res);
+        handleSuccess();
+      }
     } else {
       proxy.$modal.msgWarning("操作失败，请联系管理员");
     }
@@ -4680,10 +5197,16 @@ onBeforeUnmount(() => {
   stopRightPanelDrag();
   stopResourcePaneDrag();
 });
-const shouldEnableQuery = computed(() => {
-  const scriptType = nodeData.value.typaCode;
-  return !currentShell.value && !isSparkScript(scriptType) && !isFlinkScript(scriptType);
-});
+const isPython = computed(() => isPythonScript(nodeData.value?.typaCode));
+function editorLanguage(tab) {
+  if (isShellTab(tab)) return "shell";
+  return isPythonScript(tab?.typaCode) ? "python" : "flinksql";
+}
+
+function canQuery(tab) {
+  const scriptType = tab?.typaCode;
+  return !isShellTab(tab) && !isPythonScript(scriptType) && !isSparkScript(scriptType) && !isFlinkScript(scriptType);
+}
 // 离开页面时提示
 onBeforeRouteLeave((to, from, next) => {
   if (hasUnsavedChanges.value) {
@@ -4747,8 +5270,7 @@ const iconList = ref([
   },
 ]);
 const filteredIconList = computed(() => {
-  const scriptType = nodeData.value.typaCode;
-  if (currentShell.value || isSparkScript(scriptType) || isFlinkScript(scriptType)) {
+  if (!canQuery(nodeData.value)) {
     return iconList.value.filter((item) => item.type !== "result");
   }
   return iconList.value;
@@ -4926,6 +5448,24 @@ const taskActionRowStyle = computed(() => ({
 }));
 
 // 全屏
+// 只恢复当前项目、当前脚本、本人最近一次调试。切换标签后旧响应不得覆盖新的控制台。
+watch([activeTaskTabId, isPython, () => userStore.projectId], async ([id, python], _, onCleanup) => {
+  clearTimeout(debugTimer);
+  if (activeValue.value.type === "debug") closeConsoleDialog();
+  debugRun.value = null;
+  if (!python || !id || id === "draft" || route.query.info) return;
+  let stale = false;
+  onCleanup(() => { stale = true; });
+  try {
+    const { data } = await getLatestPythonDebug(id);
+    if (stale || debugRun.value || !data?.debugId) return;
+    debugRun.value = { ...data, taskId: id, name: currentDebugTab().name };
+    scheduleDebugStatus();
+  } catch {
+    // 无法读取历史记录时保留编辑器正常操作。
+  }
+}, { immediate: true });
+
 watch(configWidth, () => {
   nextTick(() => refreshTaskTabLayout("auto"));
 });
@@ -5673,6 +6213,11 @@ const fullScreenCallBack = () => {
     justify-content: flex-start;
     gap: clamp(var(--qt-space-5), 1.7vw, 32px);
     box-sizing: border-box;
+  }
+
+  .task-action-row.with-versions {
+    overflow-x: auto;
+    gap: var(--qt-space-4);
   }
 
   .task-action-button {

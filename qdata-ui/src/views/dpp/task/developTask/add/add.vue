@@ -187,7 +187,20 @@
           </el-option>
         </el-select>
       </qt-form-item>
-      <el-form-item v-if="!info && !isShellScript" label="脚本模板">
+      <el-form-item
+        v-if="isPythonScript(form.typaCode)"
+        :label="t('dpp.python.runMode')"
+        prop="runMode"
+      >
+        <el-select v-if="!taskDetails" v-model="form.runMode" style="width: 100%">
+          <el-option :label="t('dpp.python.manual')" value="2" />
+          <el-option :label="t('dpp.python.automatic')" value="1" />
+        </el-select>
+        <div v-else class="form-readonly">
+          {{ t(form.runMode === "2" ? "dpp.python.manual" : "dpp.python.automatic") }}
+        </div>
+      </el-form-item>
+      <el-form-item v-if="!info && !isShellScript && !isPythonScript(form.typaCode)" label="脚本模板">
         <el-input class="form-item-fill" :model-value="templateAct.sqlData?.name" placeholder="未选择模板" disabled />
         <el-button type="primary" :disabled="!form.typaCode" @click="openPicker">选择模板</el-button>
       </el-form-item>
@@ -306,16 +319,16 @@
       <div style="text-align: right">
         <template v-if="info">
           <el-button @click="closeDialog">关闭</el-button>
-          <el-button type="primary" @click="saveClose" v-if="!taskDetails && !route.query.info" :loading="saveLoading"
+          <el-button type="primary" @click="submitForm('save')" v-if="!taskDetails && !route.query.info" :loading="saveLoading"
             >保存</el-button
           >
         </template>
         <template v-else>
           <el-button @click="closeDialog">取消</el-button>
-          <el-button :loading="saveLoading" @click="saveClose">
+          <el-button :loading="saveLoading" @click="submitForm('save')">
             {{ String(form.typaCode) === "6" ? t('dpp.shell.createOnly') : "仅保存" }}
           </el-button>
-          <el-button type="primary" :loading="saveLoading" @click="saveData">
+          <el-button type="primary" :loading="saveLoading" @click="submitForm('confirm')">
             {{ String(form.typaCode) === "6" ? t('dpp.shell.createAndEdit') : "保存并配置流程" }}
           </el-button>
         </template>
@@ -385,6 +398,7 @@ import {
   watch,
   getCurrentInstance,
 } from "vue";
+import { getScriptTypeIcon, isPythonScript } from "../taskIcon.js";
 import { listTemplates, getTemplate } from "@/api/dpp/scriptTemplate";
 import Crontab from "@/components/QtCrontab/index.vue";
 import { usePageRefresh } from "@/composables/usePageRefresh";
@@ -408,7 +422,6 @@ const statusOptions = computed(() =>
 );
 import useUserStore from "@/store/system/user";
 const userStore = useUserStore();
-import { getScriptTypeIcon } from "../taskIcon.js";
 
 const props = defineProps({
   visible: { type: Boolean, default: true },
@@ -436,19 +449,13 @@ const normalizeScriptType = (val) =>
     .toLowerCase()
     .replace(/[\s_\-./]/g, "");
 
-// 离线任务不支持的脚本类型：按字典 dpp_script_type 的值精确匹配
-// 7 为暂未开放的 Python 脚本
-const OFFLINE_DISABLED_SCRIPT_VALUES = new Set(["7"]);
-
 // 脚本类型下拉：选项完全来自字典 dpp_script_type
 const scriptTypeOptions = computed(() => {
   const isOffline = (props.processType || "BATCH") !== "STREAM";
   const list = (dpp_script_type.value || []).map((item) => ({
     label: item.label,
     value: item.value,
-    disabled:
-      (isOffline && OFFLINE_DISABLED_SCRIPT_VALUES.has(String(item.value))) ||
-      (!isOffline && String(item.value) === "6"),
+    disabled: !isOffline && (String(item.value) === "6" || isPythonScript(item.value)),
   }));
   const allowed = (props.allowedScriptTypes || [])
     .map(normalizeScriptType)
@@ -469,7 +476,9 @@ const getFirstEnabledValue = (options) =>
 
 
 // 实时任务不显示调度周期
-const showCrontab = computed(() => processType.value !== "STREAM");
+const showCrontab = computed(() =>
+  processType.value !== "STREAM" && !(isPythonScript(form.value.typaCode) && form.value.runMode === "2")
+);
 
 // 调度系统固定为 DolphinScheduler（不再提供选择）
 const SCHEDULER_TYPE = "DOLPHINSCHEDULER";
@@ -589,6 +598,7 @@ watch(
     pickerVisible.value = false;
     if (newVal) {
       form.value = { ...form.value, ...props.data };
+      form.value.runMode = String(props.data?.runMode || "1");
       // 调度系统固定为 DolphinScheduler，忽略历史数据中的其他调度系统
       form.value.scheduler = SCHEDULER_TYPE;
       // 回填草稿参数 { datasourceType, processType, sqlData }
@@ -664,71 +674,33 @@ const buildDraftJson = () => {
 const closeDialog = () => {
   emit("update:visible", false);
 };
-const saveClose = async () => {
+const submitForm = async (event) => {
+  if (saveLoading.value) return;
+  saveLoading.value = true;
   try {
-    const valid = await daDiscoveryTaskRef.value.validate();
-    if (valid) {
-      saveLoading.value = true;
-      if (!form.value.code) {
+    if (!(await daDiscoveryTaskRef.value.validate().catch(() => false))) return;
+    const formData = JSON.parse(JSON.stringify(form.value));
+    formData.draftJson = buildDraftJson();
+    if (!isPythonScript(formData.typaCode)) {
+      delete formData.runMode;
+      if (!formData.code) {
         const response = await getNodeUniqueKey({
           projectCode: userStore.projectCode,
           projectId: userStore.projectId,
         });
-        if (response && response.data) {
-          form.value.code = response.data; // Set unique code
-        }
+        if (!response?.data) return;
+        formData.code = response.data;
       }
-      const formData = JSON.parse(JSON.stringify(form.value));
-      formData.draftJson = buildDraftJson();
-      console.log("🚀 ~ saveData ~ formData:", formData);
-      if (!form.value.id) {
-        setRefreshNeeded();
-      }
-      if (props.saveConfig) {
-        await props.saveConfig(formData);
-      } else {
-        emit("save", formData);
-      }
-      emit("update:visible", false);
-      saveLoading.value = false;
-    } else {
-      console.log("表单校验未通过");
     }
-  } catch (error) {
-    saveLoading.value = false;
-    console.error("保存数据时出错:", error);
-  }
-};
-// 保存数据的方法
-const saveData = async () => {
-  try {
-    const valid = await daDiscoveryTaskRef.value.validate();
-    if (valid) {
-      saveLoading.value = true;
-      if (!form.value.code) {
-        const response = await getNodeUniqueKey({
-          projectCode: userStore.projectCode,
-          projectId: userStore.projectId,
-        });
-        if (response && response.data) {
-          form.value.code = response.data; // Set unique code
-        }
-      }
-      const formData = JSON.parse(JSON.stringify(form.value));
-      formData.draftJson = buildDraftJson();
-      console.log("🚀 ~ saveData ~ formData:", formData);
-      if (!form.value.id) {
-        setRefreshNeeded();
-      }
-      emit("confirm", formData);
-      emit("update:visible", false);
-      saveLoading.value = false;
+    if (!formData.id) setRefreshNeeded();
+    if (event === "save" && props.saveConfig) {
+      await props.saveConfig(formData);
     } else {
-      console.log("表单校验未通过");
+      emit(event, formData);
     }
-  } catch (error) {
+    closeDialog();
+  } finally {
     saveLoading.value = false;
-    console.error("保存数据时出错:", error);
   }
 };
 

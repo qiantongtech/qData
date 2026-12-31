@@ -141,7 +141,7 @@ let minimapNudgeFrame = 0;
 const minimapNudgeDisposables = [];
 const contextMenuItems = computed(() => {
   const writable = !props.readOnly;
-  return [
+  const items = [
     {
       id: "editor.action.changeAll",
       label: "更改所有匹配项",
@@ -221,6 +221,9 @@ const contextMenuItems = computed(() => {
       disabled: false,
     },
   ];
+  return props.language === "python"
+    ? items.filter((item) => !["format", "formatSelection"].includes(item.id))
+    : items;
 });
 
 function closeCustomContextMenu() {
@@ -515,12 +518,9 @@ onMounted(() => {
     wordWrap: props.autoWrap,
     autoDetectHighContrast: true,
     lineNumbers: props.lineNumbers,
-    value:
-      props.modelValue ||
-      `
--- 在此编写任务脚本
-`.trim(),
+    value: props.modelValue || (props.language === "python" ? "" : "-- 在此编写任务脚本"),
     language: props.language,
+    ...(props.language === "python" ? { autoIndent: "full", insertSpaces: true, tabSize: 4 } : {}),
     ...props.config,
     // Keep read-only options last so caller config cannot reopen the input DOM.
     readOnly: props.readOnly,
@@ -530,7 +530,7 @@ onMounted(() => {
   window.addEventListener("mousedown", closeCustomContextMenu);
   window.addEventListener("keydown", handleContextMenuKeydown);
   // 注册快捷键及右键菜单
-  registerEditorKeyBindingAndAction(monacoInstance, props.enableQuery);
+  registerEditorKeyBindingAndAction(monacoInstance, props.enableQuery, props.language !== "python");
   // 注册自定义语言 monacoLanguages, monacoEditor, registerCompletion: 代码提示
   FlinkSQLLanguage(monaco.languages, monaco.editor, true);
   LogLanguage(monaco.languages);
@@ -595,6 +595,7 @@ onBeforeUnmount(() => {
   monacoInstance?.dispose();
 });
 const format = () => {
+  if (props.language === "python") return;
   const formatStr = beautify(props.modelValue, { indent_size: 4 });
   monacoInstance?.setValue(formatStr);
 };

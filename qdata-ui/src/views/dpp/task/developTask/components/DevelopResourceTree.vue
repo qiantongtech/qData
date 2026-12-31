@@ -345,7 +345,7 @@ import {
 } from "@/components/QtDatasource/utils.js";
 import { getDatasourceIcon } from "@/utils/datasource";
 import categoryTreeLevelIcon from "@/assets/modules/dpp/icons/developTask/category-tree-level.svg";
-import { getTaskInfoIcon } from "../taskIcon.js";
+import { getScriptTypeFromDraft, getTaskInfoIcon, isPythonScript } from "../taskIcon.js";
 import queryDatabaseIcon from "@/assets/modules/dpp/icons/developTask/query-database.svg";
 import dataQueryTableIcon from "@/assets/common/images/img-sr.png";
 import dataQueryColumnIcon from "@/assets/common/images/img-zt.png";
@@ -402,6 +402,8 @@ const CATEGORY_MODES = {
 };
 
 const props = defineProps({
+  allowDebug: { type: Boolean, default: false },
+  allowSqlInsert: { type: Boolean, default: true },
   leftWidth: {
     type: Number,
     default: 280,
@@ -512,7 +514,7 @@ const dialogAppendTarget = ref(null);
 const taskNodeMenuItems = [
   { command: "create", label: "新增任务", iconComponent: Plus },
   { command: "run", label: "执行一次", iconComponent: VideoPlay },
-  { command: "debug", label: "调试一次", icon: menuDebugIcon, disabled: true },
+  { command: "debug", label: proxy.$t("dpp.python.debugOnce"), icon: menuDebugIcon },
   { command: "config", label: "配置", iconComponent: Edit },
   { command: "schedule", label: "调度周期", iconComponent: Operation },
   { command: "rename", label: "重命名", icon: menuRenameIcon },
@@ -520,7 +522,7 @@ const taskNodeMenuItems = [
 ];
 const recentTaskMenuItems = [
   { command: "run", label: "执行一次", iconComponent: VideoPlay },
-  { command: "debug", label: "调试一次", icon: menuDebugIcon, disabled: true },
+  { command: "debug", label: proxy.$t("dpp.python.debugOnce"), icon: menuDebugIcon },
   { command: "config", label: "配置", iconComponent: Edit },
   { command: "schedule", label: "调度周期", iconComponent: Operation },
   { command: "rename", label: "重命名", icon: menuRenameIcon },
@@ -575,15 +577,18 @@ const queryTableMenuItems = [
     icon: queryGenerateDeleteIcon,
   },
 ];
-const withOnlineConfigDisabled = (items) =>
-  items.map((item) =>
-    item.command === "config" && isTaskOnline(nodeMenuNode.value || {})
-      ? { ...item, disabled: true }
-      : item
-  );
+function taskMenuItems(items) {
+  const node = nodeMenuNode.value || {};
+  const online = isTaskOnline(node);
+  const python = isPythonScript(node.typaCode || getScriptTypeFromDraft(node.draftJson || node.raw?.draftJson));
+  return items.map((item) => {
+    if (item.command === "debug") return { ...item, disabled: !python || online || !props.allowDebug };
+    return item.command === "config" && online ? { ...item, disabled: true } : item;
+  });
+}
 const nodeMenuItems = computed(() => {
   if (nodeMenuNode.value?.isRecentTask) {
-    return withOnlineConfigDisabled(recentTaskMenuItems);
+    return taskMenuItems(recentTaskMenuItems);
   }
   if (nodeMenuNode.value?.nodeType === NODE_TYPES.ROOT) {
     return rootCategoryMenuItems;
@@ -592,9 +597,11 @@ const nodeMenuItems = computed(() => {
     return categoryMenuItems;
   }
   if (nodeMenuNode.value?.nodeType === NODE_TYPES.TABLE) {
-    return queryTableMenuItems;
+    return props.allowSqlInsert
+      ? queryTableMenuItems
+      : queryTableMenuItems.filter((item) => item.command === "query-copy-table");
   }
-  return withOnlineConfigDisabled(taskNodeMenuItems);
+  return taskMenuItems(taskNodeMenuItems);
 });
 const isTaskNodeMenu = computed(
   () =>

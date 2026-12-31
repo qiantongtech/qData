@@ -28,7 +28,7 @@
       v-model="currCode.log"
       enableMiniMap
       enableAutoScroll
-      language="javalog"
+      :language="language"
       :config="codeConfig"
       v-if="currCode.log"
     />
@@ -36,6 +36,7 @@
 </template>
 <script setup name="">
 import CodeShow from "@/components/QtSqlEditor/editorShow/index.vue";
+defineProps({ language: { type: String, default: "javalog" } });
 const currCode = ref({
   log: "",
 });

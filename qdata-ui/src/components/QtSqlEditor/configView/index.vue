@@ -61,7 +61,7 @@
               class="icon"
               src="@/assets/modules/da/icons/asset/h2 (1).svg"
               alt=""
-            />基础配置
+            />{{ isPythonScript ? t("dpp.python.runtime") : "基础配置" }}
           </div>
           <qt-form-item
             label="任务优先级:"
@@ -83,6 +83,81 @@
               />
             </el-select>
           </qt-form-item>
+          <template v-if="isPythonScript">
+            <qt-form-item :label="t('dpp.python.version')">
+              <el-select
+                :model-value="pythonEnvironment?.version || 'default'"
+                @change="changePythonVersion"
+              >
+                <el-option :label="t('dpp.python.platformVersion')" value="default" />
+                <el-option
+                  v-for="version in pythonVersions"
+                  :key="version"
+                  :label="'Python ' + version"
+                  :value="version"
+                />
+              </el-select>
+            </qt-form-item>
+            <qt-form-item
+              :label="t('dpp.python.environment')"
+              :tip="{ content: t('dpp.python.environmentTip') }"
+            >
+              <el-select
+                :model-value="environmentUnavailable ? 'invalid' : pythonEnvironment?.code || 'default'"
+                @change="changePythonEnvironment"
+              >
+                <el-option :label="t('dpp.python.platformEnvironment')" value="default" />
+                <el-option
+                  v-if="environmentUnavailable"
+                  :label="pythonEnvironment.name + ' (' + t('dpp.python.unavailable') + ')'"
+                  value="invalid"
+                  disabled
+                />
+                <el-option
+                  v-for="item in matchingEnvironments"
+                  :key="item.code"
+                  :label="item.name"
+                  :value="item.code"
+                />
+              </el-select>
+            </qt-form-item>
+            <qt-form-item
+              :label="t('dpp.python.files')"
+              :tip="{ content: t('dpp.python.filesTip') }"
+            >
+              <el-select
+                :model-value="pythonFiles"
+                multiple
+                filterable
+                :placeholder="t('dpp.python.selectFiles')"
+                :no-data-text="t('dpp.python.noFiles')"
+                @change="emits('filesChange', $event)"
+              >
+                <el-option v-for="path in pythonResources" :key="path" :value="path" :label="path" />
+              </el-select>
+              <el-text v-if="pythonFiles.some((path) => !pythonResources.includes(path))" type="warning">
+                {{ t("dpp.python.filesUnavailable") }}
+              </el-text>
+            </qt-form-item>
+            <qt-form-item
+              :label="t('dpp.python.requirements')"
+              :tip="{ content: t('dpp.python.packagesTip') }"
+            >
+              <el-select
+                :model-value="requiredPackages"
+                filterable
+                multiple
+                :placeholder="t('dpp.python.selectPackages')"
+                :no-data-text="t('dpp.python.noPackages')"
+                @change="changePackages"
+              >
+                <el-option v-for="item in installedPackages" :key="item" :label="item" :value="item" />
+              </el-select>
+              <el-text v-if="requiredPackages.some((item) => !installedPackages.includes(item))" type="warning">
+                {{ t("dpp.python.packagesUnavailable") }}
+              </el-text>
+            </qt-form-item>
+          </template>
           <qt-form-item
             label="Worker分组:"
             prop="workerGroup"
@@ -92,7 +167,7 @@
             }"
           >
             <el-input
-              v-model="form.workerGroup"
+              :model-value="isPythonScript ? pythonEnvironment?.workerGroup || 'default' : form.workerGroup"
               placeholder="请输入Worker分组"
               disabled
             />
@@ -109,6 +184,8 @@
               style="width: 85%; margin-right: 5px"
               controls-position="right"
               :min="0"
+              :max="isPythonScript ? 2147483647 : undefined"
+              :step-strictly="isPythonScript"
               v-model="form.failRetryTimes"
               placeholder="请输入失败重试次数"
             >
@@ -118,35 +195,39 @@
           <qt-form-item
             label="失败重试间隔:"
             prop="failRetryInterval"
-            :tip="{ content: '两次重试之间的等待时间（单位：秒）' }"
+            :tip="{ content: isPythonScript ? t('dpp.python.intervalTip') : '两次重试之间的等待时间（单位：秒）' }"
           >
             <el-input-number
               style="width: 85%; margin-right: 5px"
               controls-position="right"
               :min="0"
+              :max="isPythonScript ? 2147483647 : undefined"
+              :step-strictly="isPythonScript"
               v-model="form.failRetryInterval"
               placeholder="请输入失败重试间隔"
             >
             </el-input-number>
-            <span>秒</span>
+            <span>{{ isPythonScript ? t("dpp.python.minutes") : "秒" }}</span>
           </qt-form-item>
           <qt-form-item
             label="延迟执行时间:"
             prop="delayTime"
             :tip="{
               content:
-                '若任务因资源不足等原因无法立即执行，系统将延迟多久后再次尝试',
+                isPythonScript ? t('dpp.python.delayTip') : '若任务因资源不足等原因无法立即执行，系统将延迟多久后再次尝试',
             }"
           >
             <el-input-number
               style="width: 85%; margin-right: 5px"
               controls-position="right"
               :min="0"
+              :max="isPythonScript ? 2147483647 : undefined"
+              :step-strictly="isPythonScript"
               v-model="form.delayTime"
               placeholder="请输入延迟执行时间"
             >
             </el-input-number>
-            <span>分</span>
+            <span>{{ isPythonScript ? t("dpp.python.minutes") : "分" }}</span>
           </qt-form-item>
           </template>
           <template v-if="isFlinkScript">
@@ -272,7 +353,7 @@
               </el-input>
             </el-form-item>
           </template>
-          <div v-if="!temporaryRun || showDatasourcePicker" class="h2">
+          <div v-if="!isPythonScript && (!temporaryRun || showDatasourcePicker)" class="h2">
             <img
               class="icon"
               src="@/assets/modules/da/icons/asset/h2 (1).svg"
@@ -297,7 +378,7 @@
             />
           </el-form-item>
           <qt-form-item
-            v-if="!isOdpsType && !temporaryRun"
+            v-if="!isPythonScript && !isOdpsType && !temporaryRun"
             label="分段执行符号:"
             prop="segm"
             :tip="{
@@ -311,6 +392,18 @@
               placeholder="请输入分段执行符号"
             ></el-input>
           </qt-form-item>
+          <template v-if="isPythonScript">
+            <div class="h2">
+              <img class="icon" src="@/assets/modules/da/icons/asset/h2 (1).svg" alt="" />
+              {{ t("dpp.python.schedule") }}
+            </div>
+            <PythonSchedule
+              :rows="pythonSchedule"
+              :read-only="readOnly"
+              @change="emits('scheduleChange', $event)"
+              @insert="emits('insertParam', $event)"
+            />
+          </template>
           <div v-if="parameterTitle" class="h2">{{ parameterTitle }}</div>
           <slot name="parameters" :types="columnType">
           <div class="h2">
@@ -318,9 +411,18 @@
               class="icon"
               src="@/assets/modules/da/icons/asset/h2 (1).svg"
               alt=""
-            />参数配置
+            />{{ isPythonScript ? t("dpp.python.nodeParams") : "参数配置" }}
           </div>
+          <PythonNodeParams
+            v-if="isPythonScript"
+            :rows="form.localParams"
+            :schedule="pythonSchedule"
+            :read-only="readOnly"
+            @change="form.localParams = $event"
+            @insert="emits('insertParam', $event.prop, $event.direct)"
+          />
           <qt-form-item
+            v-else
             label="自定义参数:"
             prop="localParams"
             :tip="{
@@ -337,7 +439,7 @@
           </qt-form-item>
           <div
             class="wrap"
-            v-for="(item, index) in form.localParams"
+            v-for="(item, index) in isPythonScript ? [] : form.localParams"
             :key="index"
           >
             <el-input
@@ -362,13 +464,26 @@
               v-model="item.value"
               placeholder="值"
             ></el-input>
-            <div class="del-btn" @click="handleDelDiy(index)">
+            <div v-if="!readOnly" class="del-btn" @click="handleDelDiy(index)">
               <el-icon class="icon">
                 <Delete />
               </el-icon>
             </div>
           </div>
           </slot>
+          <template v-if="isPythonScript">
+            <div class="h2">
+              <img class="icon" src="@/assets/modules/da/icons/asset/h2 (1).svg" alt="" />
+              {{ t("dpp.python.scriptArgs") }}
+            </div>
+            <PythonScriptArgs
+              :rows="form.scriptArgs"
+              :schedule="pythonSchedule"
+              :local-params="form.localParams"
+              :read-only="readOnly"
+              @change="form.scriptArgs = $event"
+            />
+          </template>
         </el-form>
       </template>
     </div>
@@ -376,7 +491,13 @@
 </template>
 <script setup name="EditorConfigView">
 //
+import { cloneDeep, isEqual, pick } from "lodash-es";
+import PythonScriptArgs from "./PythonScriptArgs.vue";
+import PythonNodeParams from "./PythonNodeParams.vue";
+import PythonSchedule from "./PythonSchedule.vue";
+import { useI18n } from "vue-i18n";
 import DatasourceList from "@/components/QtDatasource/List.vue";
+const { t } = useI18n();
 const { proxy } = getCurrentInstance();
 const { dpp_etl_task_priority, dpp_script_type } = proxy.useDict(
   "dpp_etl_task_priority",
@@ -404,8 +525,22 @@ const ANALYTICS_DATASOURCE_TYPES = [
   "Hive",
   "StarRocks",
 ];
-const emits = defineEmits(["close"]);
+const emits = defineEmits([
+  "close", "environmentChange", "filesChange", "requirementsChange",
+  "runtimeChange", "scheduleChange", "insertParam",
+]);
 const props = defineProps({
+  pythonRuntime: { type: Object, default: null },
+  pythonSchedule: { type: Array, default: () => [] },
+  pythonFiles: { type: Array, default: () => [] },
+  pythonResources: { type: Array, default: () => [] },
+  pythonPackages: { type: Object, default: () => ({}) },
+  pythonRequirements: { type: Object, default: () => ({}) },
+  pythonEnvironment: { type: Object, default: null },
+  pythonEnvironments: {
+    type: Array,
+    default: () => [],
+  },
   temporaryRun: Boolean,
   parameterTitle: String,
   currValue: {
@@ -475,6 +610,42 @@ const scriptTypeRule = computed(() => {
 });
 const scriptKind = computed(() => scriptTypeRule.value?.kind || "");
 const isRelationalScript = computed(() => scriptKind.value === "rds");
+const isPythonScript = computed(() => scriptKind.value === "python");
+const pythonVersions = computed(() => [
+  ...new Set(props.pythonEnvironments.map((item) => item.version)),
+]);
+const matchingEnvironments = computed(() =>
+  props.pythonEnvironments.filter((item) => item.version === props.pythonEnvironment?.version)
+);
+const environmentUnavailable = computed(() =>
+  !!props.pythonEnvironment &&
+  !matchingEnvironments.value.some((item) => isEqual(item, props.pythonEnvironment))
+);
+
+function packageLabels(packages) {
+  return Object.entries(packages).map(([name, version]) => name + "==" + version);
+}
+
+const installedPackages = computed(() =>
+  packageLabels(props.pythonPackages[props.pythonEnvironment?.code] || {})
+);
+const requiredPackages = computed(() => packageLabels(props.pythonRequirements));
+
+function changePackages(labels) {
+  const requirements = Object.fromEntries(labels.map((item) => item.split("==")));
+  emits("requirementsChange", requirements);
+}
+
+function changePythonVersion(version) {
+  const selected = props.pythonEnvironments.find((item) => item.version === version);
+  emits("environmentChange", selected || null);
+}
+
+function changePythonEnvironment(code) {
+  const selected = matchingEnvironments.value.find((item) => item.code === code);
+  emits("environmentChange", selected || null);
+}
+
 const isSparkScript = computed(() => scriptKind.value === "spark");
 const isFlinkScript = computed(() => scriptKind.value === "flink");
 // 按脚本类型收敛可选的数据源类型；识别不出（历史任务）时放开关系型 + 分析型
@@ -671,6 +842,7 @@ const data = reactive({
     componentType: "",
     // 参数配置
     localParams: [],
+    scriptArgs: [],
   },
   rules: {
     taskPriority: [
@@ -754,7 +926,10 @@ watch(
           : "BATCH"
         : "";
       let obj;
-      if (isSparkScript.value) {
+      if (isPythonScript.value) {
+        Object.assign(form.value, cloneDeep(props.pythonRuntime));
+        obj = { taskType: "PYTHON", componentType: "54" };
+      } else if (isSparkScript.value) {
         obj = radioOptions.value?.find((option) => option.id == 4);
       } else if (isFlinkScript.value) {
         obj = radioOptions.value?.find((option) => option.id == 5);
@@ -772,6 +947,20 @@ watch(
   {
     immediate: true,
   }
+);
+
+// 运行参数的草稿由父页面持有，切换标签重建面板时从对应任务恢复。
+watch(
+  () => {
+    if (!isPythonScript.value || !props.pythonRuntime) return null;
+    return pick(form.value, Object.keys(props.pythonRuntime));
+  },
+  (runtime) => {
+    if (runtime && !props.readOnly && !isEqual(runtime, props.pythonRuntime)) {
+      emits("runtimeChange", runtime);
+    }
+  },
+  { deep: true }
 );
 
 const handleSqlTypeChange = () => {

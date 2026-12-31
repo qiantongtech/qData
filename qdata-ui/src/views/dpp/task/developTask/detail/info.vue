@@ -48,9 +48,12 @@
   </div>
 </template>
 <script setup name="BasicInfo">
+import { isPythonScript } from "../taskIcon.js";
 import moment from "moment";
+import { useI18n } from "vue-i18n";
 import { cronToZh } from "@/utils/cronUtils";
 import { treeData } from "@/views/dpp/task/developTask/data";
+const { t } = useI18n();
 const { proxy } = getCurrentInstance();
 const { dpp_etl_task_instance } = proxy.useDict("dpp_etl_task_instance");
 const props = defineProps({
@@ -227,7 +230,9 @@ const sqlTypeText = computed(() => {
   if (v === "1") return "更新";
   return "-";
 });
+const isPython = computed(() => isPythonScript(props.dppEtlTaskDetail?.typaCode));
 const typaName = computed(() => {
+  if (isPython.value) return "Python";
   const code = props.dppEtlTaskDetail?.typaCode;
   const item = treeData.find((t) => t.value === code);
   // 脚本类型来自字典 dpp_script_type，内置列表里没有时直接展示字典值
@@ -321,6 +326,7 @@ const baseItems = computed(() => {
     },
     {
       label: "SQL类型",
+      key: "sqlType",
       formatter: () => sqlTypeText.value,
       tip: {
         content: `
@@ -334,6 +340,9 @@ const baseItems = computed(() => {
     },
   ];
   const type = props.dppEtlTaskDetail?.taskType;
+  if (isPython.value) {
+    return items.filter((item) => !["sqlType", "yarnQueue"].includes(item.key));
+  }
   if (type === "SPARK") {
     items.push(
       { label: "Driver核心数", key: "driverCores" },
@@ -398,8 +407,10 @@ const baseItems = computed(() => {
   }
   return items;
 });
-const otherItems = computed(() => [
-  { label: "脚本类型", value: typaName.value },
+const otherItems = computed(() => isPython.value ? [
+  { label: t("dpp.python.scriptType"), value: typaName.value },
+] : [
+  { label: t("dpp.python.scriptType"), value: typaName.value },
   { label: "数据源连接", key: "datasourceId" },
   {
     label: "SQL类型",

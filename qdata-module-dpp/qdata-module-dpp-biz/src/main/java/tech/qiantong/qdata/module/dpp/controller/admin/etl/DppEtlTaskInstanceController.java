@@ -31,6 +31,7 @@ import java.nio.charset.StandardCharsets;
 
 
 import java.util.List;
+import java.util.Map;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -150,12 +151,24 @@ public class DppEtlTaskInstanceController extends BaseController {
 
     @Operation(summary = "获取正在运行的实例")
     @GetMapping("/getRunTaskInstance")
-    public CommonResult<DppEtlRunTaskInstanceRespVO> getRunTaskInstance(@RequestParam Long taskId, @RequestParam(required = false) String startTime) {
-        DppEtlTaskInstanceDO instance = dppEtlTaskInstanceService.getRunTaskInstance(taskId, startTime);
+    public CommonResult<DppEtlRunTaskInstanceRespVO> getRunTaskInstance(@RequestParam Long taskId,
+            @RequestParam(required = false) String startTime, @RequestParam(required = false) Long triggerCode,
+            @RequestParam(required = false) Long afterInstanceId) {
+        // 旧编辑器只能给出提交前的实例 ID，无法确认本次运行。
+        if (afterInstanceId != null && triggerCode == null) {
+            return CommonResult.success(null);
+        }
+        DppEtlTaskInstanceDO instance = dppEtlTaskInstanceService.getRunTaskInstance(taskId, startTime, triggerCode);
         if (instance == null) {
             return CommonResult.success(null);
         }
         return CommonResult.success(new DppEtlRunTaskInstanceRespVO(instance.getId(), instance.getStatus()));
+    }
+
+    @Operation(summary = "查询 Python 运行实例的节点输出")
+    @GetMapping("/pythonOutputs/{id}")
+    public CommonResult<Map<String, String>> getPythonOutputs(@PathVariable("id") Long id) {
+        return CommonResult.success(dppEtlTaskInstanceService.getPythonOutputs(id));
     }
 
     @Operation(summary = "通过实例id获取格式化日志详情")

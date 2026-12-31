@@ -33,6 +33,13 @@ export function listDppEtlTaskInstance(query) {
   })
 }
 
+export function getPythonOutputs(id) {
+  return request({
+    url: `/dpp/etlTaskInstance/pythonOutputs/${id}`,
+    method: 'get'
+  })
+}
+
 // Query ETL task instance statistics
 export function getEtlTaskInstanceStatistics(query) {
   return request({

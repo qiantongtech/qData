@@ -69,7 +69,7 @@
               plain
               icon="CircleCheck"
               :loading="batchUpdating"
-              :disabled="!canBatchEnable || batchUpdating"
+              :disabled="!canBatchEnable || batchDisabled"
               @click="handleBatchEnable"
             >
               批量启用
@@ -79,7 +79,7 @@
               plain
               icon="CircleClose"
               :loading="batchUpdating"
-              :disabled="!canBatchDisable || batchUpdating"
+              :disabled="!canBatchDisable || batchDisabled"
               @click="handleBatchDisable"
             >
               批量禁用
@@ -89,7 +89,7 @@
               plain
               icon="VideoPlay"
               :loading="batchUpdating"
-              :disabled="!canBatchStartSchedule || batchUpdating"
+              :disabled="!canBatchStartSchedule || batchDisabled"
               @click="handleBatchStartSchedule"
             >
               批量启用调度
@@ -99,7 +99,7 @@
               plain
               icon="VideoPause"
               :loading="batchUpdating"
-              :disabled="!canBatchStopSchedule || batchUpdating"
+              :disabled="!canBatchStopSchedule || batchDisabled"
               @click="handleBatchStopSchedule"
             >
               批量暂停调度
@@ -109,7 +109,7 @@
               plain
               icon="Delete"
               :loading="batchDeleteLoading"
-              :disabled="!selectedRows.length || batchUpdating"
+              :disabled="!selectedRows.length || batchDisabled"
               @click="handleBatchDelete"
             >
               批量删除
@@ -127,7 +127,8 @@
                     inactive-color="#ff4949"
                     active-value="1"
                     :inactive-value="getStatus(row.status)"
-                    @change="handleStatusChange(row.id, row)"
+                    :loading="isStatusLoading(row)"
+                    :before-change="() => handleStatusChange(row)"
                     :disabled="row.status == '-1'"
                   />
                 </div>
@@ -139,7 +140,7 @@
                     inactive-color="#ff4949"
                     active-value="1"
                     inactive-value="0"
-                    :disabled="row.status != '1'"
+                    :disabled="cannotToggleSchedule(row)"
                     @change="handleschedulerState(row.id, row)"
                   />
                 </div>
@@ -154,7 +155,8 @@
                     :value="row.executionType"
                   />
                 </div>
-                <div class="flex-center mt7">
+                <div v-if="isManualPython(row)" class="mt7">{{ t("dpp.python.manual") }}</div>
+                <div v-else class="flex-center mt7">
                   <el-icon class="mr5" style="color: #3b82f6"
                     ><Clock
                   /></el-icon>
@@ -189,6 +191,7 @@
                 link
                 type="primary"
                 icon="Edit"
+                :disabled="isStatusLoading(row)"
                 @click="routeTo('/dpp/developTask/batch/edit', row)"
                 >配置任务</el-button
               >
@@ -196,6 +199,7 @@
                 link
                 type="primary"
                 icon="view"
+                :disabled="isStatusLoading(row)"
                 @click="
                   routeTo('/dpp/developTask/batch/detail', {
                     ...row,
@@ -217,7 +221,7 @@
                     type="primary"
                     icon="Operation"
                     @click="handleJobLog(row)"
-                    :disabled="row.schedulerState == '1'"
+                    :disabled="isScheduleOn(row) || isManualPython(row)"
                     v-if="row.processType !== 'STREAM'"
                     >调度周期</el-button
                   >
@@ -235,7 +239,7 @@
                     link
                     type="primary"
                     icon="VideoPlay"
-                    :disabled="row.status != 1"
+                    :disabled="row.status != 1 || isStatusLoading(row)"
                     :loading="executeLoading[row.id]"
                     @click="handleExecuteOnce(row)"
                     >执行一次</el-button
@@ -252,7 +256,7 @@
                     link
                     type="danger"
                     icon="Delete"
-                    :disabled="row.status == 1"
+                    :disabled="row.status == 1 || isStatusLoading(row)"
                     :loading="deleteLoading[row.id]"
                     @click="handleDelete(row)"
                     >删除任务</el-button
@@ -267,11 +271,13 @@
     <instance
       :visible="DataView"
       :taskType="3"
+      :python="isPythonTask(form)"
       @update:visible="DataView = $event"
       @confirm="submitForm"
       :data="form"
       title="运行实例"
     />
+    <PythonRunDialog ref="pythonRunDialog" />
     <TaskLogDialog ref="taskLogDialogRef" :title="taskLogTitle" />
     <el-dialog
       title="调度周期"
@@ -351,6 +357,7 @@ import ScheduleConfig from "@/components/QtScheduleSelect/ScheduleConfig.vue";
 import instance from "@/views/dpp/components/logs/instance.vue";
 import TaskLogDialog from "@/views/dpp/components/logs/taskLog.vue";
 import StatsCardContainer from "@/views/dpp/components/logs/statsCardContainer.vue";
+import PythonRunDialog from "./components/PythonRunDialog.vue";
 import LastRunInfo from "../components/lastRunInfo.vue";
 import useUserStore from "@/store/system/user";
 
@@ -374,7 +381,10 @@ import runningTaskIcon from "@/assets/modules/dpp/icons/etl/instance/running-tas
 import todayErrorTaskIcon from "@/assets/modules/dpp/icons/etl/instance/today-error-task.svg";
 import todayExecutionIcon from "@/assets/modules/dpp/icons/etl/instance/today-execution.svg";
 import todaySuccessRateIcon from "@/assets/modules/dpp/icons/etl/instance/today-success-rate.svg";
-import { getTaskInfoIcon } from "./taskIcon.js";
+import { getTaskInfoIcon, getScriptTypeFromDraft, isPythonScript } from "./taskIcon.js";
+import { useI18n } from "vue-i18n";
+const { t } = useI18n();
+const isPythonTask = (row) => isPythonScript(getScriptTypeFromDraft(row.draftJson));
 const { proxy } = getCurrentInstance();
 
 const api = {
@@ -441,7 +451,7 @@ const handleSave = (form) => {
     type: "3", //数据开发新增标识
   };
   createEtlTaskFront(parms).then((res) => {
-    if (res.code == 200) {
+    if (res?.code == 200) {
       handleQuery();
     }
   });
@@ -455,7 +465,7 @@ const handleConfirm = (form) => {
     type: "3", //数据开发新增标识
   };
   createEtlTaskFront(parms).then((res) => {
-    if (res.code == 200) {
+    if (res?.code == 200 && res.data?.id) {
       handleQuery();
       routeTo("/dpp/developTask/batch/edit", {
         ...res.data,
@@ -499,10 +509,11 @@ function getDeptTree() {
       validFlag: true,
     })
     .then((response) => {
+      if (!response?.data) return;
       deptOptions.value = proxy.handleTree(response.data, "id", "parentId");
     });
   deptUserTree().then((res) => {
-    userList.value = res.data;
+    if (res?.data) userList.value = res.data;
   });
 }
 function handleNodeClick(data) {
@@ -561,51 +572,51 @@ function handleschedulerState(id, row, e) {
     });
 }
 
-/** 改变启用状态值 */
-function handleStatusChange(id, row, e) {
-  const text = row.status == "1" ? "上线" : "下线";
-
-  // 弹出确认框
-  proxy.$modal
-    .confirm('确认要"' + text + '","' + row.name + '"数据开发任务吗？')
-    .then(function () {
-      loading.value = true; // 开始加载
-      // 调用后台接口更新发布状态
-      updateReleaseJobTask({
-        id,
-        releaseState: row.status,
-        projectCode: userStore.projectCode,
-        projectId: userStore.projectId,
-      })
-        .then((response) => {
-          proxy.$modal.msgSuccess("操作成功");
-          handleQuery();
-        })
-        .catch((error) => {
-          // 失败时恢复状态
-          row.status = row.status === "1" ? "0" : "1";
-        })
-        .finally(() => {
-          loading.value = false; // 无论成功失败都停止加载
-        });
-    })
-    .catch((error) => {
-      // 失败时恢复状态
-      row.status = row.status === "1" ? "0" : "1";
+// 上下线完成前保留原状态，避免编辑器提前读取旧的任务详情。
+const statusLoadingIds = ref(new Set());
+const isStatusLoading = (row) => statusLoadingIds.value.has(row.id);
+async function handleStatusChange(row) {
+  if (isStatusLoading(row) || isDraft(row)) return false;
+  const releaseState = isTaskOnline(row) ? "0" : "1";
+  const text = releaseState === "1" ? "上线" : "下线";
+  statusLoadingIds.value.add(row.id);
+  try {
+    await proxy.$modal.confirm(
+      '确认要"' + text + '","' + row.name + '"数据开发任务吗？'
+    );
+    const response = await updateReleaseJobTask({
+      id: row.id,
+      releaseState,
+      projectCode: userStore.projectCode,
+      projectId: userStore.projectId,
     });
-}
-/** 确定后回传值 */
-function crontabFill(value) {
-  row.value.crontab = value;
-  releaseTaskCrontab({
-    crontab: row.value.crontab,
-    projectCode: userStore.projectCode,
-    projectId: userStore.projectId,
-    id: row.value.id,
-  }).then((response) => {
+    if (response?.code !== 200) return false;
     proxy.$modal.msgSuccess("操作成功");
     handleQuery();
-  });
+    return true;
+  } catch {
+    // 取消或请求失败时开关保持原值，接口错误由拦截器提示。
+    return false;
+  } finally {
+    statusLoadingIds.value.delete(row.id);
+  }
+}
+/** 确定后回传值 */
+async function crontabFill(value) {
+  try {
+    await releaseTaskCrontab({
+      crontab: value,
+      ...(isPythonTask(row.value) ? { version: row.value.version, expectedCrontab: expression.value } : {}),
+      projectCode: userStore.projectCode,
+      projectId: userStore.projectId,
+      id: row.value.id,
+    });
+  } catch {
+    // 拦截器已提示失败，保留原值。
+    return;
+  }
+  proxy.$modal.msgSuccess("操作成功");
+  handleQuery();
 }
 // 二次确认文案: 操作影响与问句合并为一句, 与实时集成页同一格式
 const CONFIRM_TEXT = {
@@ -641,23 +652,32 @@ function confirmAction(conf) {
     .catch(() => false);
 }
 
+const pythonRunDialog = ref();
 const handleExecuteOnce = async (row) => {
   if (!row?.id) {
     proxy.$modal.msgWarning("无效的任务id，请刷新后重试");
     return;
   }
+  if (executeLoading[row.id]) return;
+  if (isPythonTask(row) && pythonRunDialog.value.open(row, (params) => executeOnce(row, params))) return;
   if (!(await confirmAction(CONFIRM_TEXT.runOnce(row.name || row.id)))) return;
+  await executeOnce(row, isPythonTask(row) ? { version: row.version, overrides: {} } : undefined);
+};
+
+const executeOnce = async (row, params) => {
+  if (executeLoading[row.id]) return false;
   executeLoading[row.id] = "starting";
   // 先恢复轮询, 等待调度端异步生成实例; 列表拿到启动中状态后继续自动刷新
   listPolling.resume();
   try {
-    const res = await startDppEtlTask(row.id);
-
-    if (Number(res?.code) === 200) {
-      proxy.$modal.msgSuccess("执行成功");
-    } else {
-      proxy.$modal.msgWarning(res?.msg || "执行失败，请联系管理员");
+    const res = await startDppEtlTask(row.id, params);
+    if (!res) return false;
+    if (Number(res.code) === 200) {
+      proxy.$modal.msgSuccess(isPythonTask(row) ? t("dpp.python.submitted") : "执行成功");
+      return true;
     }
+    proxy.$modal.msgWarning(res?.msg || "执行失败，请联系管理员");
+    return false;
   } finally {
     setTimeout(() => {
       executeLoading[row.id] = false;
@@ -676,8 +696,9 @@ const handleExecuteStop = async (row) => {
   loading.value = true;
   try {
     const res = await execute(row.taskInstanceId, "STOP");
-    if (Number(res?.code) === 200) {
-      proxy.$modal.msgSuccess("执行成功");
+    if (!res) return;
+    if (Number(res.code) === 200) {
+      proxy.$modal.msgSuccess(isPythonTask(row) ? t("dpp.python.stopSubmitted") : "执行成功");
     } else {
       proxy.$modal.msgWarning(res?.msg || "执行失败，请联系管理员");
     }
@@ -1091,6 +1112,9 @@ function submitForm() {
 // 任务状态: 草稿(-1)不可切换, 与行内开关一致; 调度中的任务不能禁用, 需先暂停调度; 文案与结果提示统一走 @/utils/batchEnable
 const selectedRows = ref([]);
 const batchUpdating = ref(false);
+const batchDisabled = computed(() =>
+  batchUpdating.value || selectedRows.value.some(isStatusLoading)
+);
 const batchDeleteLoading = ref(false);
 const isTaskOnline = (row) => String(row?.status) === "1";
 const isDraft = (row) => String(row?.status) === "-1";
@@ -1106,16 +1130,21 @@ function batchStatusOptions(releaseState) {
   return {
     rows: selectedRows.value,
     isEnabled: isTaskOnline,
-    update: (row) =>
-      updateReleaseJobTask({
+    update: async (row) => {
+      const response = await updateReleaseJobTask({
         id: row.id,
         releaseState,
         projectCode: userStore.projectCode,
         projectId: userStore.projectId,
-      }),
+      });
+      if (response?.code !== 200) throw new Error(t("common.message.msgOpFailed"));
+      // 批量操作逐行解锁，先同步当前行的开关状态。
+      row.status = releaseState;
+    },
     entityName: "离线脚本任务",
     unit: "个",
     loading: batchUpdating,
+    loadingIds: statusLoadingIds,
     onDone: () => handleQuery(),
   };
 }
@@ -1135,7 +1164,9 @@ function handleBatchDisable() {
 }
 
 // 批量启用/暂停调度: 仅任务状态为上线的任务可操作, 与行内调度开关一致
-const cannotToggleSchedule = (row) => !isTaskOnline(row);
+const isManualPython = (row) => String(row.runMode) === "2" && isPythonTask(row);
+const cannotToggleSchedule = (row) =>
+  isStatusLoading(row) || !isTaskOnline(row) || (isManualPython(row) && !isScheduleOn(row));
 const canBatchStartSchedule = computed(() =>
   selectedRows.value.some((row) => !isScheduleOn(row) && !cannotToggleSchedule(row))
 );
@@ -1156,7 +1187,7 @@ function batchScheduleOptions(schedulerState) {
     entityName: "离线脚本任务",
     unit: "个",
     blocked: cannotToggleSchedule,
-    blockedReason: "未上线",
+    blockedReason: schedulerState === "1" ? t("dpp.python.scheduleBlocked") : "未上线",
     loading: batchUpdating,
     onDone: () => handleQuery(),
   };
@@ -1205,6 +1236,7 @@ async function handleDelete(row) {
 }
 
 function routeTo(link, row) {
+  if (isStatusLoading(row)) return;
   if (link !== "" && link.indexOf("http") !== -1) {
     window.location.href = link;
     return;
@@ -1225,8 +1257,6 @@ function routeTo(link, row) {
 }
 
 usePageRefresh("developTask", () => getList());
-
-getDeptTree();
 </script>
 <style lang="scss" src="@/styles/common/table-style-optimized.scss"></style>
 <style scoped lang="scss">

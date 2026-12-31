@@ -210,7 +210,7 @@ public interface IDppEtlTaskInstanceService extends IService<DppEtlTaskInstanceD
     /**
      * 查询状态同步后仍在运行的任务实例，无匹配实例时返回 null。
      */
-    DppEtlTaskInstanceDO getRunTaskInstance(Long taskId,String startTime);
+    DppEtlTaskInstanceDO getRunTaskInstance(Long taskId, String startTime, Long triggerCode);
 
     /**
      * Get data integration task detail info by task instance ID
@@ -244,4 +244,9 @@ public interface IDppEtlTaskInstanceService extends IService<DppEtlTaskInstanceD
      * @return 任务实例日志详情
      */
     DppEtlTaskInstanceLogDetailRespVO getTaskInstanceLog(Long taskInstanceId);
+
+    Map<String, String> getPythonOutputs(Long taskInstanceId);
+
+    /** 核对 Python 节点的流程实例和项目后再读取日志。 */
+    void checkPythonNodeAccess(Long taskInstanceId, Long projectId);
 }

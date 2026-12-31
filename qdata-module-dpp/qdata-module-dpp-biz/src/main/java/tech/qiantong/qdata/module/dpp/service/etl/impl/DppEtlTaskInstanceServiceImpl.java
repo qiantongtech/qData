@@ -1437,6 +1437,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         if (instance == null) {
             return null;
         }
+        checkPythonInstanceAccess(instance);
         checkSyncInstance(instance);
         return fillInstanceDetail(instance);
     }
@@ -1998,6 +1999,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
                 || !attProjectApi.hasCurrentUserProjectAccess(dppEtlTaskInstanceDO.getProjectId())) {
             return error("任务实例不存在，请刷新后重试！");
         }
+        checkPythonInstanceAccess(dppEtlTaskInstanceDO);
         if ("4".equals(dppEtlTaskInstanceDO.getTaskType())
                 && (!SecurityUtils.hasPermi("dpp:jobInstance:list") || !SecurityUtils.hasPermi("dpp:job:once"))) {
             throw new ServiceException("dpp.job.instance.access", "作业实例不存在或无权访问");
@@ -2290,6 +2292,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
                 throw new ServiceException("dpp.job.instance.access", "作业实例不存在或无权访问");
             }
         }
+        checkPythonInstanceAccess(child);
         return readLogDetail(child, job.getProjectId());
     }
 
@@ -2309,6 +2312,8 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
                         .orderByAsc(DppEtlNodeInstanceDO::getStartTime)
                         .orderByAsc(DppEtlNodeInstanceDO::getId));
 
+        // 汇总日志会直接读取缓存，包括尚未产生节点日志的子任务。
+        taskInstances.forEach(this::checkPythonInstanceAccess);
         Map<Long, DppEtlTaskInstanceDO> taskInstanceMap = taskInstances.stream()
                 .collect(Collectors.toMap(DppEtlTaskInstanceDO::getId, value -> value));
         Set<Long> instantiatedSubProcessNodeIds = taskInstances.stream()
@@ -2837,7 +2842,31 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     }
 
     @Override
-    public DppEtlTaskInstanceDO getRunTaskInstance(Long taskId,String startTime) {
+    public DppEtlTaskInstanceDO getRunTaskInstance(Long taskId, String startTime, Long triggerCode) {
+        if (triggerCode != null) {
+            DppEtlTaskDO task = dppEtlTaskMapper.selectById(taskId);
+            if (task == null || !TaskConverter.isPythonScript(task.getType(), task.getDraftJson())) {
+                throw new ServiceException("dpp.python.denied", "无权操作该 Python 脚本");
+            }
+            dppEtlTaskService.checkOfflineScriptAccess(task.getProjectId());
+            if (triggerCode <= 0 || task.getVersion() == null) {
+                return null;
+            }
+            ProcessInstance process = dsEtlTaskService.getPythonInstance(task.getProjectCode(), task.getCode(), triggerCode);
+            if (process == null || process.getId() == null || process.getId() <= 0
+                    || !Objects.equals(task.getProjectCode(), process.getProjectCode())
+                    || !Objects.equals(task.getCode(), process.getProcessDefinitionCode())
+                    || task.getVersion() != process.getProcessDefinitionVersion()) {
+                return null;
+            }
+            DppEtlTaskInstanceDO instance = getByDsId(process.getId());
+            if (instance == null || !Objects.equals(taskId, instance.getTaskId())
+                    || !sameScript(task, instance)
+                    || !Objects.equals(instance.getTaskVersion(), process.getProcessDefinitionVersion())) {
+                return null;
+            }
+            return instance;
+        }
         Date now = new Date();
         if (StringUtils.isNotBlank(startTime)) {
             now = DateUtil.parse(startTime, "yyyy-MM-dd HH:mm:ss");
@@ -3374,6 +3403,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         if (dppEtlTaskInstanceDO == null) {
             throw new ServiceException("任务实例不存在");
         }
+        checkPythonInstanceAccess(dppEtlTaskInstanceDO);
         checkSyncInstance(dppEtlTaskInstanceDO);
         if ("5".equals(dppEtlTaskInstanceDO.getTaskType())
                 && !SecurityUtils.hasPermi("dpp:realTimeDbSync:detail") && !SecurityUtils.hasPermi("dpp:realTimeDbSync:edit")
@@ -3521,6 +3551,63 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
 
 
     @Override
+    public Map<String, String> getPythonOutputs(Long taskInstanceId) {
+        DppEtlTaskInstanceDO instance = dppEtlTaskInstanceMapper.selectById(taskInstanceId);
+        if (instance == null || !"3".equals(instance.getTaskType()) || instance.getTaskId() == null
+                || instance.getProjectId() == null || !attProjectApi.hasCurrentUserProjectAccess(instance.getProjectId())) {
+            throw new ServiceException("dpp.python.denied", "无权操作该 Python 脚本");
+        }
+        DppEtlTaskDO task = dppEtlTaskMapper.selectById(instance.getTaskId());
+        if (task == null || !TaskConverter.isPythonScript(task.getType(), task.getDraftJson())
+                || !sameScript(task, instance)) {
+            throw new ServiceException("dpp.python.denied", "无权操作该 Python 脚本");
+        }
+        dppEtlTaskService.checkOfflineScriptAccess(task.getProjectId());
+        if (!"7".equals(instance.getStatus()) || instance.getDsId() == null) {
+            throw new ServiceException("dpp.python.outputUnavailable", "无法核对 Python 节点实例");
+        }
+        return dsEtlTaskService.getPythonOutputs(instance.getProjectCode(), instance.getDsId());
+    }
+
+    @Override
+    public void checkPythonNodeAccess(Long taskInstanceId, Long projectId) {
+        DppEtlTaskInstanceDO instance = taskInstanceId == null ? null : getById(taskInstanceId);
+        if (instance == null || projectId == null || !projectId.equals(instance.getProjectId())) {
+            throw new ServiceException("dpp.python.denied", "无权操作该 Python 脚本");
+        }
+        dppEtlTaskService.checkOfflineScriptAccess(projectId);
+    }
+
+    private boolean sameScript(DppEtlTaskDO task, DppEtlTaskInstanceDO instance) {
+        return Objects.equals(task.getProjectId(), instance.getProjectId())
+                && Objects.equals(task.getProjectCode(), instance.getProjectCode())
+                && Objects.equals(task.getCode(), instance.getTaskCode());
+    }
+
+    private void checkPythonInstanceAccess(DppEtlTaskInstanceDO instance) {
+        if (!"3".equals(instance.getTaskType())) {
+            return;
+        }
+        DppEtlTaskDO task = dppEtlTaskMapper.selectById(instance.getTaskId());
+        if (task == null) {
+            // 正式任务被删除后按历史版本识别脚本，不能借缺失的当前定义绕过授权。
+            if (instance.getProjectId() == null || !attProjectApi.hasCurrentUserProjectAccess(instance.getProjectId())) {
+                throw new ServiceException("dpp.python.denied", "无权操作该 Python 脚本");
+            }
+            if (instance.getTaskVersion() != null && StringUtils.isNotBlank(instance.getTaskCode())
+                    && dppEtlNodeLogService.listByTaskCode(instance.getTaskCode(), instance.getTaskVersion()).stream()
+                    .anyMatch(node -> "PYTHON".equals(node.getType()))) {
+                dppEtlTaskService.checkOfflineScriptAccess(instance.getProjectId());
+            }
+        } else if (TaskConverter.isPythonScript(task.getType(), task.getDraftJson())) {
+            if (!sameScript(task, instance)) {
+                throw new ServiceException("dpp.python.denied", "无权操作该 Python 脚本");
+            }
+            dppEtlTaskService.checkOfflineScriptAccess(task.getProjectId());
+        }
+    }
+
+    @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public DppEtlTaskInstanceLogDetailRespVO getTaskInstanceLog(Long taskInstanceId) {
         return readTaskInstanceLog(getLogInstance(taskInstanceId), true);
@@ -3551,6 +3638,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     }
 
     private DppEtlTaskInstanceLogDetailRespVO readTaskInstanceLog(DppEtlTaskInstanceDO taskInstance, boolean singleNode) {
+        checkPythonInstanceAccess(taskInstance);
         if (isStreamingInstance(taskInstance)) {
             DppEtlTaskInstanceLogDetailRespVO detail = readLogDetail(taskInstance, null);
             return singleNode ? trimLiveLog(detail) : detail;

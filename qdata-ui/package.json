@@ -31,6 +31,7 @@
     "@antv/x6-plugin-keyboard": "^2.2.3",
     "@antv/x6-plugin-selection": "^2.2.2",
     "@antv/x6-vue-shape": "^2.1.2",
+    "@astral-sh/ruff-wasm-web": "0.17.8",
     "@codemirror/basic-setup": "^0.20.0",
     "@codemirror/state": "^6.5.2",
     "@codemirror/view": "^6.36.4",

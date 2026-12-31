@@ -117,6 +117,9 @@
         {{ scope.row.personChargeName || "-" }}
       </template>
       <template #handle="{ row }">
+        <el-button v-if="python && String(row.status) === '7'" :loading="loadingOutputId === row.id" link type="primary" @click="showOutputs(row.id)">
+          {{ t("dpp.python.outputs") }}
+        </el-button>
         <el-button
           link
           type="primary"
@@ -176,6 +179,12 @@
       </div>
     </template>
   </el-dialog>
+  <el-dialog v-if="python" v-model="outputVisible" :title="t('dpp.python.outputs')" width="520px" append-to-body>
+    <el-table :data="outputs" :empty-text="t('dpp.python.noOutputs')">
+      <el-table-column prop="name" :label="t('dpp.python.name')" />
+      <el-table-column prop="value" :label="t('dpp.python.value')" />
+    </el-table>
+  </el-dialog>
   <TaskLogDialog ref="logDialogRef" />
 </template>
 
@@ -205,9 +214,11 @@ import {
   getCurrentInstance,
 } from "vue";
 import {
+  getPythonOutputs,
   listDppEtlTaskInstance,
   getEtlTaskInstanceStatistics,
 } from "@/api/dpp/instance/job";
+import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { ElMessageBox } from "element-plus";
 import { canStartSyncInstance, syncRunStatus } from "@/utils/dpp/model.js";
@@ -238,8 +249,26 @@ const props = defineProps({
   visible: { type: Boolean, default: true },
   title: { type: String, default: "表单标题" },
   taskType: { type: Number, default: 1 },
+  python: Boolean,
   data: { type: Object, default: () => ({}) },
 });
+
+const { t } = useI18n();
+const outputVisible = ref(false);
+const outputs = ref([]);
+const loadingOutputId = ref(null);
+
+async function showOutputs(id) {
+  loadingOutputId.value = id;
+  try {
+    const { data } = await getPythonOutputs(id);
+    if (loadingOutputId.value !== id || !props.visible) return;
+    outputs.value = Object.entries(data || {}).map(([name, value]) => ({ name, value }));
+    outputVisible.value = true;
+  } finally {
+    if (loadingOutputId.value === id) loadingOutputId.value = null;
+  }
+}
 
 const tableRef = ref(null);
 const logDialogRef = ref(null);
@@ -466,7 +495,12 @@ const emit = defineEmits(["update:visible", "confirm", "metrics"]);
 watch(
   () => props.visible,
   (newVal) => {
+    outputVisible.value = false;
+    loadingOutputId.value = null;
     if (newVal) {
+      if (props.taskType === 3) {
+        tableStore.columns.find((item) => item.slot === "handle").width = props.python ? 300 : 200;
+      }
       isLoading.value = true; // Set loading true when dialog opens
       activeTab.value = "all";
       totalCount.value = 0; // Reset before fetching

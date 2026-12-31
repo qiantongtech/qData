@@ -23,6 +23,7 @@
  */
 
 import request from '@/utils/request';
+import { encrypt, isDecrypted } from '@/utils/aesEncrypt';
 
 // Query data source list
 export function listDaDatasource(query) {
@@ -42,10 +43,14 @@ export function daList(query) {
 }
 // Query data source list
 export function sqlParse(data) {
+    const submitData = { ...(data || {}) };
+    if (typeof submitData.sql === 'string' && submitData.sql.trim() && !isDecrypted(submitData.sql)) {
+        submitData.sql = encrypt(submitData.sql);
+    }
     return request({
         url: '/da/dataSource/sqlParse',
         method: 'post',
-        data: data
+        data: submitData
     });
 }
 

@@ -470,7 +470,9 @@ const standardRelationalConfig = (type, options = {}) => {
   }
 
   if (hasSid) {
-    fields.push(...sidField);
+    fields.push(['Oracle', 'Oracle11'].includes(type)
+      ? { ...sidField[0], label: '服务名', placeholder: '请输入服务名' }
+      : sidField[0]);
   }
 
   if (hasSsl) {

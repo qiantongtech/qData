@@ -32,7 +32,7 @@ export default {
     extensionLabel: 'News',
     extensionContent: '<span class="guide-tip-announcement-brand">qData Open Source</span> <span class="guide-tip-announcement-dict-tag">v2.0.0</span> is here! It rebuilds <span class="guide-tip-announcement-keyword">data synchronization and job scheduling</span>, improves warehouse modeling, metrics, and data quality, and adds <span class="guide-tip-announcement-keyword">master data management and a data marketplace</span>.',
     type: 'danger',
-    version: '2.0.1'
+    version: '2.0.2'
   },
   attAuditRule: {
     title: 'Audit Rules — A core means to ensure data quality, based on <u>standard data element</u> definitions (such as field types, value domains, etc.) to establish specific check logic for evaluating data quality performance.',

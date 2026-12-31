@@ -34,6 +34,7 @@ import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Locale;
 
 public class MD5Util {
     private static final String ORACLE_SERVICE_NAME = "ORACLE_SERVICE_NAME"; // The default condition type is "NONE"
@@ -119,8 +120,8 @@ public class MD5Util {
             return null;
         }
         // If the string is the same as its lowercase counterpart, it means all lowercase
-        if (input.equals(input.toLowerCase())) {
-            return input.toUpperCase();
+        if (input.equals(input.toLowerCase(Locale.ROOT))) {
+            return input.toUpperCase(Locale.ROOT);
         }
         return input;
     }

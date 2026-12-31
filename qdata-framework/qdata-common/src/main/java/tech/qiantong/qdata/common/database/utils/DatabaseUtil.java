@@ -46,6 +46,13 @@ public class DatabaseUtil {
     private static final Pattern SQL_NUMERIC_LITERAL =
             Pattern.compile("[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?");
 
+    private static final Pattern SYNC_IDENTIFIER = Pattern.compile("[\\p{L}\\p{N}_$#-]+");
+
+    /** 整库同步的单段库、模式和表名。路径分隔符由调用方添加，不接收引号、通配符或配置占位符。 */
+    public static boolean isSyncIdentifier(String name) {
+        return name != null && !name.contains("--") && SYNC_IDENTIFIER.matcher(name).matches();
+    }
+
     public static String unwrapSqlStringLiteral(String value) {
         if (value != null && SQL_STRING_LITERAL.matcher(value).matches()) {
             return value.substring(1, value.length() - 1).replace("''", "'");

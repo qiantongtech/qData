@@ -63,6 +63,8 @@ import { getEtlTaskInstanceStatistics } from "@/api/dpp/instance/job.js";
 const props = defineProps({
   taskId: { type: [String, Number], default: "" },
   taskType: { type: [String, Number], default: "" },
+  // 整库实时等场景需补 processType=1; 不传时保持原有请求参数不变
+  processType: { type: [String, Number], default: "" },
 });
 
 const userStore = useUserStore();
@@ -76,6 +78,7 @@ async function loadStatistics() {
     const res = await getEtlTaskInstanceStatistics({
       taskId: props.taskId,
       taskType: props.taskType,
+      ...(props.processType !== "" ? { processType: props.processType } : {}),
       projectId: userStore.projectId,
       projectCode: userStore.projectCode,
     });

@@ -37,9 +37,14 @@ import tech.qiantong.qdata.api.ds.api.etl.DsPythonDebugNodeDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsStartTaskReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveRespDTO;
+import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessDefinition;
 import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessInstance;
+import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessTaskRelation;
+import tech.qiantong.qdata.api.ds.api.etl.ds.TaskDefinition;
+import tech.qiantong.qdata.api.ds.api.etl.ds.TaskInstance;
 import tech.qiantong.qdata.api.ds.api.service.etl.IDsEtlTaskService;
 import tech.qiantong.qdata.common.enums.CommandType;
+import tech.qiantong.qdata.common.enums.Flag;
 import tech.qiantong.qdata.common.enums.WorkflowExecutionStatus;
 import tech.qiantong.qdata.common.exception.ServiceException;
 import tech.qiantong.qdata.common.httpClient.DsRequestUtils;
@@ -90,6 +95,91 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
                 apiType.getMethod(),
                 JSONObject.parseObject(JSONObject.toJSONString(dsTaskSaveReqDTO)),
                 DsTaskSaveRespDTO.class);
+    }
+
+    @Override
+    public ProcessDefinition getJobDefinition(String projectCode, String taskCode) {
+        try (HttpResponse response = schedulerGet("/projects/" + projectCode + "/process-definition/" + taskCode).execute()) {
+            JSONObject responseBody = response.isOk() ? JSONObject.parseObject(response.body()) : null;
+            JSONObject data = responseBody != null && Integer.valueOf(0).equals(responseBody.getInteger("code"))
+                    ? responseBody.getJSONObject("data") : null;
+            return jobDefinition(data, projectCode, taskCode);
+        }
+    }
+
+    @Override
+    public ProcessInstance getJobProcess(String projectCode, String taskCode, Long processId) {
+        if (!StringUtils.isNumeric(projectCode) || !StringUtils.isNumeric(taskCode) || processId == null || processId <= 0) {
+            return null;
+        }
+        String path = DsRequestUtils.replaceProjectCodeAndId(
+                QianTongDCApiType.GET_PROCESS_INSTANCE_BY_ID.getUrl(), projectCode, processId);
+        try (HttpResponse response = schedulerGet(path).timeout(2000).execute()) {
+            JSONObject body = response.isOk() ? JSONObject.parseObject(response.body()) : null;
+            JSONObject data = body != null && Integer.valueOf(0).equals(body.getInteger("code"))
+                    ? body.getJSONObject("data") : null;
+            if (data == null || !processId.equals(data.getLong("id")) || !projectCode.equals(data.getString("projectCode"))
+                    || !taskCode.equals(data.getString("processDefinitionCode"))) {
+                return null;
+            }
+            ProcessInstance process = convertToProcessInstance(body);
+            String subProcess = parseCode(data.get("isSubProcess"));
+            if (subProcess == null) {
+                subProcess = data.getString("isSubProcess");
+            }
+            if ("NO".equals(subProcess) || "0".equals(subProcess)) {
+                process.setIsSubProcess(Flag.NO);
+            } else if ("YES".equals(subProcess) || "1".equals(subProcess)) {
+                process.setIsSubProcess(Flag.YES);
+            }
+            // DS 通过执行版本从定义日志生成 dagData，不能用后续发布的定义覆盖它。
+            ProcessDefinition definition = jobDefinition(data.getJSONObject("dagData"), projectCode, taskCode);
+            if (definition != null && definition.getVersion() == process.getProcessDefinitionVersion()) {
+                process.setProcessDefinition(definition);
+            }
+            return process;
+        } catch (RuntimeException e) {
+            log.warn("作业执行版本不可用，项目编码={}，流程实例ID={}", projectCode, processId);
+            return null;
+        }
+    }
+
+    private ProcessDefinition jobDefinition(JSONObject data, String projectCode, String taskCode) {
+        JSONObject definition = data == null ? null : data.getJSONObject("processDefinition");
+        if (definition == null || definition.getIntValue("version") <= 0
+                || data.getJSONArray("taskDefinitionList") == null || data.getJSONArray("processTaskRelationList") == null
+                || !taskCode.equals(definition.getString("code")) || !projectCode.equals(definition.getString("projectCode"))) {
+            return null;
+        }
+        ProcessDefinition result = definition.to(ProcessDefinition.class);
+        result.setTaskDefinitionList(data.getList("taskDefinitionList", TaskDefinition.class));
+        result.setTaskRelationList(data.getList("processTaskRelationList", ProcessTaskRelation.class));
+        for (ProcessTaskRelation relation : result.getTaskRelationList()) {
+            if (relation == null || relation.getProcessDefinitionVersion() != result.getVersion()
+                    || (relation.getProcessDefinitionCode() != null && !taskCode.equals(relation.getProcessDefinitionCode()))
+                    || (relation.getProjectCode() != null && !projectCode.equals(relation.getProjectCode()))) {
+                return null;
+            }
+        }
+        return result;
+    }
+
+    @Override
+    public Long getSubProcessInstanceId(String projectCode, Long taskInstanceId) {
+        if (!StringUtils.isNumeric(projectCode) || taskInstanceId == null || taskInstanceId <= 0) {
+            return null;
+        }
+        String path = "/projects/" + projectCode + "/process-instances/query-sub-by-parent?taskId=" + taskInstanceId;
+        // 关联补查不能长时间阻塞回调和详情轮询。
+        try (HttpResponse response = schedulerGet(path).timeout(2000).execute()) {
+            JSONObject result = response.isOk() ? JSONObject.parseObject(response.body()) : null;
+            JSONObject data = result != null && Integer.valueOf(0).equals(result.getInteger("code"))
+                    ? result.getJSONObject("data") : null;
+            return data == null ? null : data.getLong("subProcessInstanceId");
+        } catch (RuntimeException e) {
+            log.warn("查询调度子流程实例失败，项目编码={}，节点实例ID={}", projectCode, taskInstanceId);
+            return null;
+        }
     }
 
     @Override
@@ -212,11 +302,42 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
     @Override
     public ProcessInstance getProcessInstanceById(String projectCode, Long processInstanceId) {
         QianTongDCApiType apiType = QianTongDCApiType.GET_PROCESS_INSTANCE_BY_ID;
-        JSONObject response = DsRequestUtils.request(DsRequestUtils.replaceProjectCodeAndId(apiType.getUrl(), projectCode, processInstanceId),
-                apiType.getMethod(),
-                null, null,
-                JSONObject.class);
-        return convertToProcessInstance(response);
+        String path = DsRequestUtils.replaceProjectCodeAndId(apiType.getUrl(), projectCode, processInstanceId);
+        try (HttpResponse response = schedulerGet(path).execute()) {
+            JSONObject result = response.isOk() ? JSONObject.parseObject(response.body()) : null;
+            return result != null && Integer.valueOf(0).equals(result.getInteger("code"))
+                    ? convertToProcessInstance(result) : null;
+        }
+    }
+
+    @Override
+    public ProcessInstance findSyncProcess(String projectCode, String taskCode, String requestId) {
+        if (StringUtils.isBlank(requestId)) {
+            return null;
+        }
+        // DS 3.2.2 按启动时间倒序返回。只接受本次启动参数，不能按时间或任务名认领其他执行。
+        try (HttpResponse response = schedulerGet("/projects/" + projectCode + "/process-instances")
+                .form("processDefineCode", taskCode).form("pageNo", 1).form("pageSize", 10).execute()) {
+            JSONObject result = response.isOk() ? JSONObject.parseObject(response.body()) : null;
+            JSONObject data = result != null && Integer.valueOf(0).equals(result.getInteger("code"))
+                    ? result.getJSONObject("data") : null;
+            JSONArray rows = data == null ? null : data.getJSONArray("totalList");
+            ProcessInstance match = null;
+            for (int i = 0; rows != null && i < rows.size(); i++) {
+                JSONObject row = rows.getJSONObject(i);
+                JSONObject command = row.getJSONObject("commandParam");
+                JSONObject params = command == null ? null : command.getJSONObject("StartParams");
+                if (params != null && requestId.equals(params.getString("qdataSyncStart"))
+                        && projectCode.equals(row.getString("projectCode"))
+                        && taskCode.equals(row.getString("processDefinitionCode"))) {
+                    if (match != null) {
+                        return null;
+                    }
+                    match = convertToProcessInstance(row);
+                }
+            }
+            return match;
+        }
     }
 
     private ProcessInstance convertToProcessInstance(JSONObject response) {
@@ -334,7 +455,7 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
 
     @Override
     public DsPythonDebugNodeDTO getDebugNode(String projectCode, Long instanceId, String nodeCode) {
-        JSONArray tasks = getInstanceTasks(projectCode, instanceId);
+        JSONArray tasks = processTasks(projectCode, instanceId);
         if (tasks.isEmpty()) {
             return null;
         }
@@ -347,7 +468,7 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
 
     @Override
     public Map<String, String> getPythonOutputs(String projectCode, Long processInstanceId) {
-        return pythonOutputs(requirePythonNode(getInstanceTasks(projectCode, processInstanceId), processInstanceId));
+        return pythonOutputs(requirePythonNode(processTasks(projectCode, processInstanceId), processInstanceId));
     }
 
     private static JSONObject requirePythonNode(JSONArray tasks, Long instanceId) {
@@ -386,7 +507,58 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
         return result;
     }
 
-    private JSONArray getInstanceTasks(String projectCode, Long processInstanceId) {
+    @Override
+    public ProcessInstance getLatestProcessInstance(String projectCode, String processCode) {
+        String path = DsRequestUtils.replaceProjectCode(QianTongDCApiType.GET_PROCESS_INSTANCE_LIST.getUrl(), projectCode);
+        try (HttpResponse response = schedulerGet(path).form("processDefineCode", processCode)
+                .form("pageNo", 1).form("pageSize", 1).execute()) {
+            JSONObject data = schedulerData(response);
+            JSONArray instances = data.getJSONArray("totalList");
+            if (instances == null || instances.isEmpty()) {
+                return null;
+            }
+            JSONObject instance = instances.getJSONObject(0);
+            if (!processCode.equals(instance.getString("processDefinitionCode"))) {
+                throw new ServiceException("dpp.shell.debugInstanceMismatch", "The debug instance does not match the debug workflow.");
+            }
+            return convertToProcessInstance(JSONObject.of("data", instance));
+        }
+    }
+
+    @Override
+    public String getShellWorkerLog(String projectCode, Long processInstanceId) {
+        String path = DsRequestUtils.replaceProjectCodeAndId(
+                QianTongDCApiType.GET_PROCESS_INSTANCE_BY_ID.getUrl(), projectCode, processInstanceId);
+        try (HttpResponse response = schedulerGet(path + "/tasks").execute()) {
+            JSONArray nodes = schedulerData(response).getJSONArray("taskList");
+            if (nodes == null) {
+                return "";
+            }
+            for (int index = 0; index < nodes.size(); index++) {
+                JSONObject node = nodes.getJSONObject(index);
+                if ("SHELL".equals(node.getString("taskType"))) {
+                    try (HttpResponse logResponse = schedulerGet("/log/detail")
+                            .form("taskInstanceId", node.getLong("id")).form("skipLineNum", 0)
+                            .form("limit", 1000).execute()) {
+                        return StringUtils.abbreviate(schedulerData(logResponse).getString("message"), 256000);
+                    }
+                }
+            }
+            return "";
+        }
+    }
+
+    private JSONObject schedulerData(HttpResponse response) {
+        JSONObject body = response.isOk() ? JSONObject.parseObject(response.body()) : null;
+        JSONObject data = body != null && Integer.valueOf(0).equals(body.getInteger("code"))
+                ? body.getJSONObject("data") : null;
+        if (data == null) {
+            throw new ServiceException("dpp.shell.schedulerQueryFailed", "Could not retrieve scheduling data from DolphinScheduler.");
+        }
+        return data;
+    }
+
+    private JSONArray processTasks(String projectCode, Long processInstanceId) {
         String processPath = DsRequestUtils.replaceProjectCodeAndId(
                 QianTongDCApiType.GET_PROCESS_INSTANCE_BY_ID.getUrl(), projectCode, processInstanceId);
         JSONArray tasks;
@@ -409,8 +581,22 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
     }
 
     @Override
+    public TaskInstance getSeaTunnelTaskInstance(String projectCode, Long processInstanceId) {
+        JSONArray tasks = processTasks(projectCode, processInstanceId);
+        if (tasks.size() != 1) {
+            return null;
+        }
+        JSONObject task = tasks.getJSONObject(0);
+        if (!"SEATUNNEL".equalsIgnoreCase(task.getString("taskType"))
+                || !processInstanceId.equals(task.getLong("processInstanceId"))) {
+            return null;
+        }
+        return tasks.getObject(0, TaskInstance.class);
+    }
+
+    @Override
     public String getSeaTunnelWorkerLog(String projectCode, Long processInstanceId) {
-        JSONArray tasks = getInstanceTasks(projectCode, processInstanceId);
+        JSONArray tasks = processTasks(projectCode, processInstanceId);
         StringJoiner logs = new StringJoiner("\n");
         for (int i = 0; i < tasks.size(); i++) {
             JSONObject task = tasks.getJSONObject(i);
@@ -421,7 +607,7 @@ public class DsEtlTaskServiceImpl implements IDsEtlTaskService {
                 }
             }
         }
-        return logs.toString();
+        return logs.length() == 0 ? null : logs.toString();
     }
 
     private String downloadWorkerLog(String projectCode, Long nodeId) {

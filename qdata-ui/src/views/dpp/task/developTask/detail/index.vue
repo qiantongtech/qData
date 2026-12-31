@@ -51,7 +51,8 @@
       </template>
     </DetailInfo>
     <div class="pagecont-bottom" v-loading="loading">
-      <el-tabs v-model="activeName" class="demo-tabs" @tab-click="handleClick">
+      <ShellDetails v-if="String(nodeData.typaCode) === '6'" :task="nodeData" readonly />
+      <el-tabs v-else v-model="activeName" class="demo-tabs" @tab-click="handleClick">
         <el-tab-pane label="开发详情" name="1" key="1">
           <instanceLog ref="compReftwo" :language="isPython ? 'python' : 'javalog'" />
         </el-tab-pane>
@@ -80,6 +81,7 @@ import { getDatasourceTagType } from "@/utils/datasource";
 import { treeData } from "@/views/dpp/task/developTask/data";
 import { etlTask } from "@/api/dpp/task/index.js";
 import instanceLog from "./instanceLog.vue";
+import ShellDetails from "../components/ShellDetails.vue";
 import info from "./info.vue";
 import DetailInfo from "@/components/QtDetailInfo/index.vue";
 const { proxy } = getCurrentInstance();

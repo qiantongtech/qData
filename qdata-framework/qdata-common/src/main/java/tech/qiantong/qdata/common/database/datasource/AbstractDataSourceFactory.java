@@ -140,6 +140,8 @@ public abstract class AbstractDataSourceFactory implements DataSourceFactory {
             dataSource = new SimpleDataSource(property.trainToJdbcUrl(), property.getUsername(), password, "com.facebook.presto.jdbc.PrestoDriver");
         } else if (DbType.OPEN_GAUSS.getDb().equals(property.getDbType())) {
             dataSource = new SimpleDataSource(property.trainToJdbcUrl(), property.getUsername(), property.getPassword(), "org.opengauss.Driver");
+        } else if (DbType.GBASE8A.getDb().equals(property.getDbType())) {
+            dataSource = new SimpleDataSource(property.trainToJdbcUrl(), property.getUsername(), property.getPassword(), property.getDriver());
         } else if (DbType.GBASE8C.getDb().equals(property.getDbType())) {
             dataSource = new SimpleDataSource(property.trainToJdbcUrl(), property.getUsername(), property.getPassword(), "com.gbase8c.Driver");
         } else if (DbType.GAUSS_DB.getDb().equals(property.getDbType())) {

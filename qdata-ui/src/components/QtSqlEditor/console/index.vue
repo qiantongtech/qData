@@ -243,6 +243,7 @@
     // 本地数据存储
     const localData = ref({
         id: props.currValue.data?.id || '',
+        dbName: props.currValue.data?.dbName,
         sqlText: props.currValue.data?.sqlText || '',
         pageNum: 1,
         pageSize: 20,
@@ -262,6 +263,7 @@
         try {
             const res = await executeSqlQuery({
                 id: localData.value.id,
+                dbName: localData.value.dbName,
                 sqlText: localData.value.sqlText,
                 pageNum: localData.value.pageNum,
                 pageSize: localData.value.pageSize
@@ -300,6 +302,7 @@
                 localData.value = {
                     ...localData.value,
                     id: newValue.data.id || '',
+                    dbName: newValue.data.dbName,
                     sqlText: newValue.data.sqlText || '',
                     pageNum: newValue.data.pageNum || 1,
                     pageSize: newValue.data.pageSize || 20,
@@ -555,6 +558,7 @@
         // Prepare export parameters
         const exportParams = {
             id: localData.value.id || '',
+            dbName: localData.value.dbName,
             sqlText: localData.value.sqlText || '',
             pageSize,
             exportType: 0

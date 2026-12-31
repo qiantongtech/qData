@@ -78,6 +78,7 @@ export default {
     specify: 'Specify'
   },
   deleteConfirmDialog: {
+    itemVerificationText: "{name} item {id}",
     delete: 'Delete',
     warning: 'Warning:',
     cannotUndo: 'Deletion cannot be undone! Please proceed with caution!',

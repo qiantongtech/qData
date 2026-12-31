@@ -135,7 +135,7 @@ export function printConsoleBanner() {
     { text: `\n\n${licenseContent.patentNotice}`, style: styles.termTitle },
     { text: `\n${licenseContent.copyright}\n\n`, style: styles.copyright },
     { text: ' COMMUNITY ', style: styles.websiteLabel },
-    { text: ' https://docs.qdata.tech', style: styles.websiteUrl }
+    { text: ' https://docs.qdata.tech/qData/', style: styles.websiteUrl }
   ]
 
   console.info(

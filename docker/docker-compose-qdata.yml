@@ -23,6 +23,26 @@
 version: "3.8"
 
 services:
+  # qData frontend service
+  qdata-ui:
+    image: ${HUB}/qdata-ui-ce:${TAG}
+    restart: always
+    profiles: [ "all", "light" ]
+    env_file: .env
+    ports:
+      - '${EXPOSE_NGINX_PORT:-80}:${NGINX_PORT:-80}'
+    depends_on:
+      qdata-api:
+        condition: service_started
+      qdata-service-ai:
+        condition: service_started
+    networks:
+      - qdatanet
+    volumes:
+      - ./qdata-ui/logs:/var/log/nginx
+      - ./qdata-ui/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./qdata-ui/sites/:/etc/nginx/http_vhost/:ro
+
   # qData backend service
   qdata-api:
     image: ${HUB}/qdata-server-ce:${TAG}

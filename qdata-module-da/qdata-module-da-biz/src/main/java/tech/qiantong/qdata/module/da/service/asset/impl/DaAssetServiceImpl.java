@@ -574,7 +574,7 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
      */
     @Override
     public PageResult<DaAssetDO> getDaAssetPage(DaAssetPageReqVO pageReqVO, String daAssetQueryType) {
-        PageResult<DaAssetDO> daAssetDOPageResult = daAssetMapper.selectPage(pageReqVO);
+        PageResult<DaAssetDO> daAssetDOPageResult = daAssetMapper.selectAssetPage(pageReqVO, "tag".equals(daAssetQueryType));
         List<DaAssetDO> daAssetDOList = (List<DaAssetDO>) daAssetDOPageResult.getRows();
         List<Long> assetIds = daAssetDOList.stream().map(DaAssetDO::getId).collect(Collectors.toList());
         Map<Long, String> granularity = daAssetCollectStatisticsRelService.getStatisticsGranularityMap(assetIds);
@@ -660,7 +660,7 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
                 "'['|| WM_CONCAT(DISTINCT '{\"tagId\":\"' || d.ID || '\",\"tagName\":\"' || d.name || '\"}' ) ||']'\n" +
                 "FROM \n" +
                 "     ATT_TAG d \n" +
-                "JOIN ATT_TAG_ASSET_REL rel ON d.ID = rel.TAG_ID \n" +
+                "JOIN ATT_TAG_ASSET_REL rel ON d.ID = rel.TAG_ID AND rel.DEL_FLAG = '0'\n" +
                 "WHERE \n" +
                 "    d.DEL_FLAG ='0' \n" +
                 "    AND rel.ASSET_ID = t.ID \n" +
@@ -681,7 +681,7 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
                     "    ) AS json_result\n" +
                     "FROM \n" +
                     "     ATT_TAG d \n" +
-                    "JOIN ATT_TAG_ASSET_REL rel ON d.ID = rel.TAG_ID \n" +
+                    "JOIN ATT_TAG_ASSET_REL rel ON d.ID = rel.TAG_ID AND rel.DEL_FLAG = '0'\n" +
                     "WHERE \n" +
                     "    d.DEL_FLAG ='0' \n" +
                     "    AND rel.ASSET_ID = t.ID \n" +
@@ -691,7 +691,7 @@ public class DaAssetServiceImpl extends ServiceImpl<DaAssetMapper, DaAssetDO> im
                     "    CONCAT_WS('','[' , STRING_AGG(DISTINCT CONCAT_WS('', '{\"tagId\":\"', d.ID, '\",\"tagName\":\"', d.name, '\"}'), ',') , ']')\n" +
                     "FROM \n" +
                     "     ATT_TAG d \n" +
-                    "JOIN ATT_TAG_ASSET_REL rel ON d.ID = rel.TAG_ID \n" +
+                    "JOIN ATT_TAG_ASSET_REL rel ON d.ID = rel.TAG_ID AND rel.DEL_FLAG = '0'\n" +
                     "WHERE \n" +
                     "    d.DEL_FLAG ='0' \n" +
                     "    AND rel.ASSET_ID = t.ID \n" +

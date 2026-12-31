@@ -78,6 +78,7 @@ export default {
     specify: '指定'
   },
   deleteConfirmDialog: {
+    itemVerificationText: "{name}编号 {id} 的数据项",
     delete: '删除',
     warning: '警告：',
     cannotUndo: '删除无法撤消！请慎重操作！',

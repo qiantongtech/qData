@@ -1,4 +1,4 @@
-﻿/*
+/*
  * This file is part of qData.
  *
  * Copyright (c) 2025-present Jiangsu Qiantong Technology Co., Ltd.
@@ -22,29 +22,53 @@
  * Commercial licensing inquiries: https://docs.qdata.tech/business/policy.html
  */
 
+import Layout from '@/layout/index.vue'
 import integratio from './integratio/integratio'
 import job from './job/job'
 import developTask from './task/developTask'
 import integratioTask from './task/integratioTask'
 import synchronizeTask from './task/synchronizeTask'
+import realtimeSyncTask from './task/realtimeSyncTask'
 import offlineIntegration from './task/offlineIntegration'
 import realtimeIntegration from './task/realtimeIntegration'
 import offlineSyncInstance from './instance/offlineIntegration'
 import realtimeSyncInstance from './instance/realtimeIntegration'
+import realtimeSyncTaskInstance from './instance/realtimeSyncTask'
 import synchronizeInstance from './instance/synchronize'
 import datasource from './datasource/datasource'
 
 // Merge routes under all dpp modules
 const dppRouter = [
+    {
+        path: '/dpp/scriptTemplate',
+        component: Layout,
+        hidden: true,
+        children: [
+            {
+                path: 'edit',
+                name: 'ScriptTemplateEdit',
+                component: () => import('@/views/dpp/scriptTemplate/edit.vue'),
+                meta: { title: '修改脚本模板', activeMenu: '/dpp/developTask/developScriptTemplates', noCache: true }
+            },
+            {
+                path: 'detail',
+                name: 'ScriptTemplateDetail',
+                component: () => import('@/views/dpp/scriptTemplate/detail.vue'),
+                meta: { title: '脚本模板详情', activeMenu: '/dpp/developTask/developScriptTemplates', noCache: true }
+            }
+        ]
+    },
     ...integratio,
     ...job,
     ...developTask,
     ...integratioTask,
     ...synchronizeTask,
+    ...realtimeSyncTask,
     ...offlineIntegration,
     ...realtimeIntegration,
     ...offlineSyncInstance,
     ...realtimeSyncInstance,
+    ...realtimeSyncTaskInstance,
     ...synchronizeInstance,
     ...datasource
 ]

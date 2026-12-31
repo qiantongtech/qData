@@ -215,8 +215,8 @@
             title="执行记录" />
         <el-dialog title="调度周期" v-model="openCron" :append-to="$refs['app-container']" destroy-on-close
             :appendTo="'#app'">
-            <crontab ref="crontabRef" @hide="openCron = false" @fill="crontabFill" :expression="expression">
-            </crontab>
+            <ScheduleConfig dialog :editor="Crontab" ref="crontabRef" @hide="openCron = false" @fill="crontabFill" :expression="expression">
+            </ScheduleConfig>
             <!--      <crontab-->
             <!--        ref="crontabRef"-->
             <!--        @hide="openCron = false"-->
@@ -233,6 +233,7 @@
 </template>
 
 <script setup>
+import ScheduleConfig from "@/components/QtScheduleSelect/ScheduleConfig.vue";
 import * as echarts from 'echarts';
 import { useRoute } from 'vue-router';
 import { ref, onMounted, onBeforeUnmount } from 'vue';

@@ -366,6 +366,15 @@ export default {
     'SERIAL_PRIORITY': '串行优先',
     'SERIAL_WAIT': '串行等待',
   },
+  'dpp_task_current_status': {
+    'idle': '未运行',
+    'starting': '启动中',
+    'running': '运行中',
+    'success': '成功',
+    'failed': '失败',
+    'stopped': '已终止',
+    'pause': '已暂停',
+  },
   'dpp_etl_task_instance': {
     '0': '提交成功',
     '1': '正在执行',

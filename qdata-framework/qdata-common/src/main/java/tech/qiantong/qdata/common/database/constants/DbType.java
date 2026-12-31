@@ -45,11 +45,11 @@ public enum DbType {
     /**
      * ORACLE
      */
-    ORACLE("Oracle11", "Oracle11g及以下数据库", "jdbc:oracle:thin:@${host}:${port}:${sid}", Type.DB),
+    ORACLE("Oracle11", "Oracle11g及以下数据库", "jdbc:oracle:thin:@${host}:${port}/${sid}", Type.DB),
     /**
      * oracle12c new pagination
      */
-    ORACLE_12C("Oracle", "Oracle12c+数据库", "jdbc:oracle:thin:@${host}:${port}:${sid}", Type.DB),
+    ORACLE_12C("Oracle", "Oracle12c+数据库", "jdbc:oracle:thin:@${host}:${port}/${sid}", Type.DB),
     /**
      * POSTGRESQL
      */
@@ -137,6 +137,8 @@ public enum DbType {
     OSS_ALIYUN("OSS-ALIYUN", "OSS(阿里云)", "", Type.FILE),
 
     HIGHGO("HighGo", "瀚高数据库（HGDB）", "jdbc:highgo://${host}:${port}/${dbName}?stringtype=unspecified&sslmode=disable", Type.DB),
+
+    GBASE8A("GBase8a", "GBase 8a", "jdbc:gbase://${host}:${port}/${dbName}", Type.DB),
 
     GBase("GBase", "GBase 8s", "jdbc:gbasedbt-sqli://${host}:${port}/${dbName}:GBASEDBTSERVER=gbase01;DB_LOCALE=zh_CN.utf8;CLIENT_LOCALE=zh_CN.utf8;DELIMIDENT=y;IGNORECASE=TRUE", Type.DB),
 

@@ -200,9 +200,9 @@
                 重新执行
               </el-button>
 
-              <!-- 隐藏详情时下载日志直接平铺在操作列, 不再收进更多弹层(仅离线实例有日志文件) -->
+              <!-- 隐藏详情时，离线和实时实例都在操作列直接展示下载日志 -->
               <el-button
-                v-if="hideDetail && isOffline(rowProcessType(row))"
+                v-if="hideDetail"
                 v-hasPermi="['dppSynchronizeTask:instance:downloadLog']"
                 link
                 type="warning"
@@ -298,6 +298,7 @@
 <script setup name="SynchronizeInstanceList">
 import { computed, getCurrentInstance, h, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 import { ElMessageBox } from "element-plus";
 import { canStartSyncInstance, syncRunStatus } from "@/utils/dpp/model.js";
 import useUserStore from "@/store/system/user";
@@ -337,6 +338,7 @@ function readRateText(row) {
     : "-";
 }
 
+const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const userStore = useUserStore();
@@ -745,8 +747,11 @@ const RUN_ACTIONS = {
 // 运行控制共用流程: 确认 -> 调接口 -> 刷新
 function handleRunControl(row, key) {
   const conf = CONFIRM_TEXT[key];
+  const message = key === "retry" && !isOffline(rowProcessType(row))
+    ? t("dpp.realtimeWrite.retry", { name: row.name })
+    : conf.ask(row);
   ElMessageBox.confirm(
-    h("p", { class: "synchronize-instance-confirm" }, conf.ask(row)),
+    h("p", { class: "synchronize-instance-confirm" }, message),
     conf.title,
     {
       confirmButtonText: conf.confirmText,

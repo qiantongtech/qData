@@ -286,14 +286,14 @@
       :append-to="$refs['app-container']"
       destroy-on-close
     >
-      <crontab
+      <ScheduleConfig dialog
         ref="crontabRef"
         @hide="openCron = false"
         @fill="crontabFill"
         :expression="expression"
         :btn="false"
       >
-      </crontab>
+      </ScheduleConfig>
       <!--      <crontab-->
       <!--        ref="crontabRef"-->
       <!--        @hide="openCron = false"-->
@@ -353,7 +353,7 @@ import {
   updateAttTaskCat,
   delAttTaskCat,
 } from "@/api/att/cat/taskCat/taskCat";
-import Crontab from "@/components/QtCrontab/index.vue";
+import ScheduleConfig from "@/components/QtScheduleSelect/ScheduleConfig.vue";
 import instance from "@/views/dpp/components/logs/instance.vue";
 import TaskLogDialog from "@/views/dpp/components/logs/taskLog.vue";
 import StatsCardContainer from "@/views/dpp/components/logs/statsCardContainer.vue";

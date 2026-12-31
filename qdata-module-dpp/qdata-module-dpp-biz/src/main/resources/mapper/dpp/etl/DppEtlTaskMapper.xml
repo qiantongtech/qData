@@ -580,7 +580,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                     END AS TODAY_SUCCESS_RATE
                 </when>
                 <otherwise>
-                    COUNT(DISTINCT CASE WHEN ti.STATUS IN ('0', '1', '12') THEN t.ID END) AS RUNNING_COUNT,
+                    <choose>
+                        <when test="taskType == '5'.toString()">
+                            COUNT(DISTINCT CASE WHEN ti.STATUS = '1' OR
+                                (NOT <include refid="streamingSyncTask"/> AND ti.STATUS IN ('0', '12')) THEN t.ID END) AS RUNNING_COUNT,
+                        </when>
+                        <otherwise>
+                            COUNT(DISTINCT CASE WHEN ti.STATUS IN ('0', '1', '12') THEN t.ID END) AS RUNNING_COUNT,
+                        </otherwise>
+                    </choose>
                     COUNT(DISTINCT CASE WHEN latestTi.STATUS = '6' THEN t.ID END) AS RECENT_FAILED_COUNT,
                     COALESCE(SUM(CASE WHEN ti.CREATE_TIME &gt;= #{beginOfDay} AND ti.CREATE_TIME &lt;= #{endOfDay} THEN 1 ELSE 0 END), 0) AS TODAY_EXECUTE_COUNT,
                     CASE
@@ -615,6 +623,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             AND t.PROJECT_ID = #{projectId}
             AND t.PROJECT_CODE = #{projectCode}
             <choose>
+                <when test="taskType == '5'.toString() and processType == '1'.toString()">
+                    AND <include refid="streamingSyncTask"/>
+                </when>
+                <when test="taskType == '5'.toString() and processType == '2'.toString()">
+                    AND NOT <include refid="streamingSyncTask"/>
+                </when>
                 <when test="taskType == '3'.toString() and processType != null and processType != ''">
                     <choose>
                         <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
@@ -815,6 +829,46 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </choose>
     </sql>
 
+    <!-- 正式任务按当前整库节点识别，预建草稿尚无节点时沿用表单类型。 -->
+    <sql id="streamingSyncTask">
+        (EXISTS (SELECT 1 FROM DPP_ETL_TASK_NODE_REL sr
+            JOIN DPP_ETL_NODE sn ON sn.CODE = sr.POST_NODE_CODE AND sn.VERSION = sr.POST_NODE_VERSION
+            WHERE sr.TASK_ID = t.ID AND sr.TASK_VERSION = t.VERSION AND sr.DEL_FLAG = '0'
+              AND sn.DEL_FLAG = '0' AND sn.COMPONENT_TYPE = 'ALL_DB_SYNC'
+              AND (sn.PARAMETERS LIKE '%"executionMode":"STREAMING"%' OR sn.PARAMETERS LIKE '%"job.mode":"STREAMING"%'))
+        OR (t.STATUS = '-1' AND t.DRAFT_JSON IS NOT NULL AND
+            <choose>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                    JSON_VALID(t.DRAFT_JSON) AND COALESCE(t.DRAFT_JSON ->> '$.type', '') = '2'
+                </when>
+                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                    COALESCE(JSON_VALUE(t.DRAFT_JSON, '$.type'), '0') = '2'
+                </when>
+                <otherwise>t.DRAFT_JSON LIKE '%"type":"2"%'</otherwise>
+            </choose>))
+    </sql>
+
+    <select id="selectStreamingSyncTaskIds" resultType="java.lang.Long">
+        SELECT t.ID FROM DPP_ETL_TASK t
+        WHERE t.TYPE = '5' AND t.DEL_FLAG = '0'
+        <choose>
+            <when test="ids != null and ids.size() > 0">
+                AND t.ID IN <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach>
+            </when>
+            <otherwise>AND 1 = 0</otherwise>
+        </choose>
+        AND <include refid="streamingSyncTask"/>
+    </select>
+
+    <sql id="dbSyncTaskMode">
+        <if test="params.type == '5'.toString()">
+            <choose>
+                <when test="params.processType == '1'.toString()">AND <include refid="streamingSyncTask"/></when>
+                <otherwise>AND NOT <include refid="streamingSyncTask"/></otherwise>
+            </choose>
+        </if>
+    </sql>
+
     <select id="getDppEtlTaskPage" resultType="tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskRespVO">
         <bind name="databaseType" value="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType()"/>
         <bind name="queryDatasourceType" value="params.type == '3'.toString() and
@@ -880,6 +934,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             t.DEL_FLAG = '0'
             AND t.STATUS NOT IN ('-2', '-3')
             AND t.TYPE = #{params.type}
+            <include refid="dbSyncTaskMode"/>
             <if test="params.catCode != null and params.catCode != ''">
                 <choose>
                     <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'gbase8s'">
@@ -922,7 +977,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                     <when test="params.currentStatus == 'success'.toString()">AND ti.STATUS = '7'</when>
                     <when test="params.currentStatus == 'failed'.toString()">AND ti.STATUS = '6'</when>
                     <when test="params.currentStatus == 'stopped'.toString()">AND ti.STATUS IN ('5', '9')</when>
+                    <when test="params.type == '5'.toString() and params.currentStatus == 'pausing'.toString()">AND ti.STATUS = '2'</when>
                     <when test="params.currentStatus == 'pause'.toString()">AND ti.STATUS = '3'</when>
+                    <when test="params.type == '5'.toString() and params.currentStatus == 'stopping'.toString()">AND ti.STATUS = '4'</when>
                     <when test="params.currentStatus == 'idle'.toString()">AND ti.STATUS IS NULL</when>
                 </choose>
             </if>
@@ -1186,20 +1243,49 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <!-- 列表展示和类型筛选共用同一取值，草稿可能尚未选择具体连接。 -->
     <sql id="dbSyncDatasourceType">
         <choose>
-            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+            <when test="dbType == 'dm8'">
                 COALESCE(${datasource}.DATASOURCE_TYPE, JSON_VALUE(t.DRAFT_JSON, '$.${draftType}'))
             </when>
-            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+            <when test="dbType == 'mysql'">
                 COALESCE(${datasource}.DATASOURCE_TYPE, t.DRAFT_JSON ->> '$.${draftType}')
             </when>
-            <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+            <when test="dbType == 'kingbase8'">
                 COALESCE(${datasource}.DATASOURCE_TYPE, t.DRAFT_JSON::json ->> '${draftType}')
             </when>
             <otherwise>''</otherwise>
         </choose>
     </sql>
 
+    <!-- 整库实时暂存保留正式节点，展示和筛选均按草稿中当前选择的连接。 -->
+    <sql id="dbSyncDatasourceId">
+        <if test="realtimeSync">
+            CASE WHEN t.STATUS = '-1' THEN
+            <choose>
+                <when test="dbType == 'dm8'">
+                    JSON_VALUE(t.DRAFT_JSON, '$.formState.${side}.config.datasourceId')
+                </when>
+                <when test="dbType == 'mysql'">
+                    t.DRAFT_JSON ->> '$.formState.${side}.config.datasourceId'
+                </when>
+                <otherwise>t.DRAFT_JSON::json -> 'formState' -> '${side}' -> 'config' ->> 'datasourceId'</otherwise>
+            </choose>
+            ELSE
+        </if>
+        <choose>
+            <when test="dbType == 'dm8'">
+                JSON_VALUE(n.PARAMETERS, '$.${side}.datasourceId')
+            </when>
+            <when test="dbType == 'mysql'">
+                n.PARAMETERS ->> '$.${side}.datasourceId'
+            </when>
+            <otherwise>n.PARAMETERS::json -> '${side}' ->> 'datasourceId'</otherwise>
+        </choose>
+        <if test="realtimeSync">END</if>
+    </sql>
+
     <select id="selectDBSyncTaskPage" resultMap="DBSyncTaskPageResult">
+        <bind name="realtimeSync" value="params.type == '5'.toString() and params.processType == '1'.toString()"/>
+        <bind name="dbType" value="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType()"/>
         SELECT
             t.*,
             cu.NICK_NAME AS personChargeName,
@@ -1216,15 +1302,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             (CASE WHEN ti.WRITE_QPS !=0 THEN ti.WRITE_QPS ELSE ti.RECEIVED_QPS END) AS syncRateRecords
             <!-- 提取完整连接器配置，由类型处理器仅解析 Jdbc 的 tables 数组。 -->
             <choose>
-                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                <when test="dbType == 'dm8'">
                     ,JSON_QUERY(n.PARAMETERS, '$.source') AS originTable
                     ,JSON_QUERY(n.PARAMETERS, '$.sink') AS targetTable
                 </when>
-                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                <when test="dbType == 'mysql'">
                     ,(n.PARAMETERS ->> '$.source') AS originTable
                     ,(n.PARAMETERS ->> '$.sink') AS targetTable
                 </when>
-                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                <when test="dbType == 'kingbase8'">
                     ,(n.PARAMETERS::json ->> 'source') AS originTable
                     ,(n.PARAMETERS::json ->> 'sink') AS targetTable
                 </when>
@@ -1235,19 +1321,19 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             </choose>
             <choose>
                 <!-- 未关联到数据源时，分别使用任务草稿中的来源和目标信息。 -->
-                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                <when test="dbType == 'dm8'">
                     ,CASE WHEN originDatasource.ID IS NULL THEN JSON_VALUE(t.DRAFT_JSON, '$.originDb')
                         ELSE originDatasource.DATASOURCE_NAME END AS originDb
                     ,CASE WHEN targetDatasource.ID IS NULL THEN JSON_VALUE(t.DRAFT_JSON, '$.targetDb')
                         ELSE targetDatasource.DATASOURCE_NAME END AS targetDb
                 </when>
-                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                <when test="dbType == 'mysql'">
                     ,CASE WHEN originDatasource.ID IS NULL THEN (t.DRAFT_JSON ->> '$.originDb')
                         ELSE originDatasource.DATASOURCE_NAME END AS originDb
                     ,CASE WHEN targetDatasource.ID IS NULL THEN (t.DRAFT_JSON ->> '$.targetDb')
                         ELSE targetDatasource.DATASOURCE_NAME END AS targetDb
                 </when>
-                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                <when test="dbType == 'kingbase8'">
                     ,CASE WHEN originDatasource.ID IS NULL THEN (t.DRAFT_JSON::json ->> 'originDb')
                         ELSE originDatasource.DATASOURCE_NAME END AS originDb
                     ,CASE WHEN targetDatasource.ID IS NULL THEN (t.DRAFT_JSON::json ->> 'targetDb')
@@ -1255,7 +1341,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                 </when>
 
                 <otherwise>
-                    ,0 AS tableCount
+                    ,CASE WHEN t.TYPE = '5' AND <include refid="streamingSyncTask"/> THEN NULL ELSE 0 END AS tableCount
                     ,'' AS originDb
                     ,'' AS targetDb
                 </otherwise>
@@ -1269,13 +1355,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                 <property name="draftType" value="targetType"/>
             </include> AS targetType
             <choose>
-                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
+                <when test="dbType == 'dm8'">
                     ,JSON_VALUE(n.PARAMETERS, '$.sink.write_mode') AS writeMode
                 </when>
-                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
+                <when test="dbType == 'mysql'">
                     ,(n.PARAMETERS ->> '$.sink.write_mode') AS writeMode
                 </when>
-                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                <when test="dbType == 'kingbase8'">
                     ,(n.PARAMETERS::json -> 'sink' ->> 'write_mode')  AS writeMode
                 </when>
             </choose>
@@ -1312,31 +1398,24 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             ) ti ON ti.TASK_CODE = t.CODE
             LEFT JOIN DPP_ETL_TASK_NODE_REL tnRel ON t.CODE = tnRel.TASK_CODE AND tnRel.DEL_FLAG = '0'
             LEFT JOIN DPP_ETL_NODE n ON n.CODE = tnRel.POST_NODE_CODE AND n.DEL_FLAG = '0'
-            <!-- 使用 source/sink；统一关联数据源 -->
-            <choose>
-                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8'">
-                    LEFT JOIN DA_DATASOURCE originDatasource
-                        ON originDatasource.ID = JSON_VALUE(n.PARAMETERS, '$.source.datasourceId')
-                    LEFT JOIN DA_DATASOURCE targetDatasource
-                        ON targetDatasource.ID = JSON_VALUE(n.PARAMETERS, '$.sink.datasourceId')
-                </when>
-                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql'">
-                    LEFT JOIN DA_DATASOURCE originDatasource
-                        ON originDatasource.ID = (n.PARAMETERS ->> '$.source.datasourceId')
-                    LEFT JOIN DA_DATASOURCE targetDatasource
-                        ON targetDatasource.ID = (n.PARAMETERS ->> '$.sink.datasourceId')
-                </when>
-                <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
-                    LEFT JOIN DA_DATASOURCE originDatasource
-                        ON originDatasource.ID::text = (n.PARAMETERS::json -> 'source' ->> 'datasourceId')
-                    LEFT JOIN DA_DATASOURCE targetDatasource
-                        ON targetDatasource.ID::text = (n.PARAMETERS::json -> 'sink' ->> 'datasourceId')
-                </when>
-            </choose>
+                <if test="realtimeSync">
+                    AND t.STATUS != '-1'
+                </if>
+            <if test="dbType == 'dm8' or dbType == 'mysql' or dbType == 'kingbase8'">
+                LEFT JOIN DA_DATASOURCE originDatasource
+                    ON originDatasource.ID<if test="dbType == 'kingbase8'">::text</if> = (
+                        <include refid="dbSyncDatasourceId"><property name="side" value="source"/></include>
+                    )
+                LEFT JOIN DA_DATASOURCE targetDatasource
+                    ON targetDatasource.ID<if test="dbType == 'kingbase8'">::text</if> = (
+                        <include refid="dbSyncDatasourceId"><property name="side" value="sink"/></include>
+                    )
+            </if>
         WHERE
             t.DEL_FLAG = '0'
             AND t.STATUS NOT IN ('-2', '-3')
             AND t.TYPE = #{params.type}
+            <include refid="dbSyncTaskMode"/>
             <if test="params.catCode != null and params.catCode != ''">
                 AND t.CAT_CODE LIKE CONCAT(#{params.catCode}, '%')
             </if>
@@ -1366,7 +1445,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                             <property name="draftType" value="originType"/>
                         </include> = #{params.originDb}
                     </when>
-                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8' or @tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql' or @tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                    <when test="dbType == 'dm8' or dbType == 'mysql' or dbType == 'kingbase8'">
                         AND originDatasource.ID = #{params.originDb}
                     </when>
 
@@ -1383,7 +1462,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                             <property name="draftType" value="targetType"/>
                         </include> = #{params.targetDb}
                     </when>
-                    <when test="@tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'dm8' or @tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'mysql' or @tech.qiantong.qdata.mybatis.config.MasterDataSourceConfig@getDatabaseType() == 'kingbase8'">
+                    <when test="dbType == 'dm8' or dbType == 'mysql' or dbType == 'kingbase8'">
                         AND targetDatasource.ID = #{params.targetDb}
                     </when>
                     <otherwise>
@@ -1396,7 +1475,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                     <when test="params.currentStatus == 'waiting'.toString()">AND ti.STATUS IN ('12')</when>
                     <when test="params.currentStatus == 'starting'.toString()">AND ti.STATUS = '0'</when>
                     <when test="params.currentStatus == 'running'.toString()">AND ti.STATUS = '1'</when>
+                    <when test="params.type == '5'.toString() and params.currentStatus == 'pausing'.toString()">AND ti.STATUS = '2'</when>
                     <when test="params.currentStatus == 'pause'.toString()">AND ti.STATUS = '3'</when>
+                    <when test="params.type == '5'.toString() and params.currentStatus == 'stopping'.toString()">AND ti.STATUS = '4'</when>
                     <when test="params.currentStatus == 'success'.toString()">AND ti.STATUS = '7'</when>
                     <when test="params.currentStatus == 'failed'.toString()">AND ti.STATUS = '6'</when>
                     <when test="params.currentStatus == 'stopped'.toString()">AND ti.STATUS IN ('5', '9')</when>

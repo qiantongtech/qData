@@ -71,6 +71,7 @@ function updateIds(idsRef, ids, add) {
  * @param {string} [options.blockedReason] 不可切换的原因，用于提示文案，如“调度中”
  * @param {Function} [options.getId] 写入 loadingIds 的行标识，默认 row.id
  * @param {Object} [options.loadingIds] ref<Set>，执行期间包含正在处理的行 id
+ * @param {boolean} [options.showResultCounts] 始终显示成功、失败数量
  * @param {Function} [options.onDone] 有记录成功时回调（通常用于刷新列表）
  * @returns {Promise<{status: string, successCount: number, failCount: number}>}
  *          status: empty 无可处理 | cancel 取消 | success | partial | fail
@@ -89,6 +90,7 @@ async function batchSetStatus(enable, options = {}) {
     getId = (row) => row.id,
     loading,
     loadingIds,
+    showResultCounts = false,
     onDone,
   } = options;
 
@@ -153,15 +155,16 @@ async function batchSetStatus(enable, options = {}) {
 
   const failCount = targets.length - successCount;
   if (successCount && typeof onDone === "function") await onDone();
+  const counts = `成功${action} ${successCount} ${unit}，失败 ${failCount} ${unit}`;
   if (!failCount) {
-    ElMessage.success(`已${action} ${successCount} ${unit}${entityName}`);
+    ElMessage.success(showResultCounts ? counts : `已${action} ${successCount} ${unit}${entityName}`);
     return { status: "success", successCount, failCount };
   }
   if (successCount) {
-    ElMessage.warning(`${action}成功 ${successCount} ${unit}，失败 ${failCount} ${unit}`);
+    ElMessage.warning(showResultCounts ? counts : `${action}成功 ${successCount} ${unit}，失败 ${failCount} ${unit}`);
     return { status: "partial", successCount, failCount };
   }
-  ElMessage.warning(`批量${action}失败，所选${entityName}均未${action}`);
+  ElMessage.warning(showResultCounts ? counts : `批量${action}失败，所选${entityName}均未${action}`);
   return { status: "fail", successCount, failCount };
 }
 

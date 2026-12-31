@@ -191,7 +191,7 @@
                       v-if="data.nodeType === NODE_TYPES.DEV_TASK"
                       class="task-status-dot"
                       :class="{ 'is-online': isTaskOnline(data) }"
-                      :title="isTaskOnline(data) ? '已上线' : '未上线'"
+                      :title="nodeStatusTitle(data)"
                     ></span>
                     <span v-if="showCount(data)" class="node-count">
                       ({{ data.dppEtlTaskCount || data.tableCount }})
@@ -251,7 +251,7 @@
                       v-if="data.nodeType === NODE_TYPES.DEV_TASK"
                       class="task-status-dot"
                       :class="{ 'is-online': isTaskOnline(data) }"
-                      :title="isTaskOnline(data) ? '已上线' : '未上线'"
+                      :title="nodeStatusTitle(data)"
                     ></span>
                     <button
                       v-if="hasNodeMenu(data)"
@@ -674,7 +674,7 @@ function getNodeIcon(data, node) {
       : themeAsset("common/icons/tree/file.svg");
   }
   if (data.nodeType === NODE_TYPES.DEV_TASK) {
-    return getTaskInfoIcon(data);
+    return props.api?.loadDevTree ? data.raw?.displayIcon : getTaskInfoIcon(data);
   }
   if (data.nodeType === NODE_TYPES.DATASOURCE) {
     return (
@@ -701,6 +701,11 @@ function showCount(data) {
   );
 }
 
+function nodeStatusTitle(data) {
+  if (props.api?.loadDevTree) return data.raw?.statusTitle;
+  return isTaskOnline(data) ? "已上线" : "未上线";
+}
+
 function isTaskOnline(data = {}) {
   const status =
     data.status ??
@@ -713,6 +718,7 @@ function isTaskOnline(data = {}) {
 }
 
 function hasNodeMenu(data) {
+  if (props.api?.loadDevTree) return false;
   return (
     data?.isRecentTask ||
     data?.nodeKey === ROOT_KEYS.DEV ||
@@ -1210,16 +1216,18 @@ async function refreshTree() {
   loading.value = true;
   try {
     const [devRes, datasourceRows] = await Promise.all([
-      getDppEtlTaskListTree({
+      props.api?.loadDevTree ? props.api.loadDevTree() : getDppEtlTaskListTree({
         projectId: props.projectId || props.extraParams.projectId,
         projectCode: props.projectCode || props.extraParams.projectCode,
         types: "3",
         processType: props.processType || undefined,
       }).catch(() => ({ data: [] })),
-      getDatasourceData().catch(() => []),
+      getDatasourceData(props.api?.loadDevTree
+        ? { projectId: props.extraParams.projectId, projectCode: props.extraParams.projectCode, pageNum: 1, pageSize: -1 }
+        : undefined).catch(() => []),
     ]);
 
-    const devChildren = getDevTreeChildren(devRes?.data || []);
+    const devChildren = props.api?.loadDevTree ? devRes : getDevTreeChildren(devRes?.data || []);
     treeData.value = [
       createRootNode(
         ROOT_KEYS.DEV,

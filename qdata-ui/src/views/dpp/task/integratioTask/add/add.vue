@@ -492,37 +492,39 @@
           />
           <div class="form-readonly" v-else>{{ form.scheduler || "-" }}</div>
         </el-form-item>
-        <qt-form-item
-          label="调度周期"
-          prop="crontab"
-          tip="定义任务自动触发的时间和频率"
-          :rules="[
-            {
-              required: title != '任务详情',
-              message: '请配置调度周期',
-              trigger: ['blur', 'change'],
-            },
-          ]"
-        >
-          <el-input
-            v-if="title != '任务详情'"
-            v-model="form.crontab"
-            placeholder="请配置调度周期"
-            readonly
+        <ScheduleConfig v-if="visibleDialog" v-model="form.crontab" prop="crontab" :readonly="title === '任务详情'">
+          <qt-form-item
+            label="调度周期"
+            prop="crontab"
+            tip="定义任务自动触发的时间和频率"
+            :rules="[
+              {
+                required: title != '任务详情',
+                message: '请配置调度周期',
+                trigger: ['blur', 'change'],
+              },
+            ]"
           >
-            <template #append>
-              <el-button
-                type="primary"
-                @click="handleShowCron"
-                class="qt-btn-theme"
-              >
-                配置
-                <i class="el-icon-time el-icon--right"></i>
-              </el-button>
-            </template>
-          </el-input>
-          <div class="form-readonly" v-else>{{ form.crontab }}</div>
-        </qt-form-item>
+            <el-input
+              v-if="title != '任务详情'"
+              v-model="form.crontab"
+              placeholder="请配置调度周期"
+              readonly
+            >
+              <template #append>
+                <el-button
+                  type="primary"
+                  @click="handleShowCron"
+                  class="qt-btn-theme"
+                >
+                  配置
+                  <i class="el-icon-time el-icon--right"></i>
+                </el-button>
+              </template>
+            </el-input>
+            <div class="form-readonly" v-else>{{ form.crontab }}</div>
+          </qt-form-item>
+        </ScheduleConfig>
         <qt-form-item
           label="Worker分组"
           prop="workerGroup"
@@ -687,6 +689,7 @@
 </template>
 
 <script setup>
+import ScheduleConfig from "@/components/QtScheduleSelect/ScheduleConfig.vue";
 import {
   defineProps,
   defineEmits,

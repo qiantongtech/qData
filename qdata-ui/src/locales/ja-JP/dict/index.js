@@ -366,6 +366,15 @@ export default {
     'SERIAL_PRIORITY': '直列優先',
     'SERIAL_WAIT': '直列待機',
   },
+  'dpp_task_current_status': {
+    'idle': '未実行',
+    'starting': '起動中',
+    'running': '実行中',
+    'success': '成功',
+    'failed': '失敗',
+    'stopped': '停止',
+    'pause': '一時停止',
+  },
   'dpp_etl_task_instance': {
     '0': '送信成功',
     '1': '実行中',

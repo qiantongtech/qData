@@ -35,12 +35,14 @@ import shellIcon from "@/assets/common/images/datasource/db/type/img-shell.png";
 import pythonIcon from "@/assets/modules/dpp/icons/developTask/python.svg";
 import { getDatasourceIcon } from "@/utils/datasource";
 
-// 脚本类型字典值（字典 dpp_script_type）：4=Spark SQL脚本，5=Flink SQL脚本
+// 脚本类型字典值（字典 dpp_script_type）
 const SCRIPT_TYPE_SPARK = "4";
 const SCRIPT_TYPE_FLINK = "5";
+const SCRIPT_TYPE_SHELL = "6";
+const SCRIPT_TYPE_PYTHON = "7";
 
 export function isPythonScript(value) {
-  return String(value) === "7";
+  return String(value) === SCRIPT_TYPE_PYTHON;
 }
 
 // 脚本类型选择器使用 dpp_script_type 字典值，和具体的数据源类型分开。
@@ -50,8 +52,8 @@ const scriptTypeIcons = {
   3: getDatasourceIcon("Hive"),
   [SCRIPT_TYPE_SPARK]: sparkIcon,
   [SCRIPT_TYPE_FLINK]: flinkIcon,
-  6: shellIcon,
-  7: pythonIcon,
+  [SCRIPT_TYPE_SHELL]: shellIcon,
+  [SCRIPT_TYPE_PYTHON]: pythonIcon,
 };
 
 export function getScriptTypeIcon(value) {
@@ -83,14 +85,18 @@ export function getDevelopTaskIcon(task) {
 
 /**
  * 获取任务信息列图标
- * Spark/Flink 脚本展示引擎图标，其余脚本按任务的数据源类型展示，缺失时回退默认图标
+ * Spark、Flink、Shell 和 Python 展示各自的图标，其余任务按数据源类型展示。
  * @param {Object} [row] 任务行数据
  * @returns {string} 图标 URL
  */
 export function getTaskInfoIcon(row = {}) {
   const scriptType = getScriptTypeFromDraft(row.draftJson);
-  if (isPythonScript(scriptType)) return pythonIcon;
-  if (scriptType === SCRIPT_TYPE_SPARK) return sparkIcon;
-  if (scriptType === SCRIPT_TYPE_FLINK) return flinkIcon;
+  switch (scriptType) {
+    case SCRIPT_TYPE_SPARK:
+    case SCRIPT_TYPE_FLINK:
+    case SCRIPT_TYPE_SHELL:
+    case SCRIPT_TYPE_PYTHON:
+      return getScriptTypeIcon(scriptType);
+  }
   return getDatasourceIcon(row.datasourceType) || getDevelopTaskIcon();
 }

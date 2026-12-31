@@ -82,7 +82,6 @@
               批量禁用
             </el-button>
             <el-button
-              v-if="isOffline"
               type="primary"
               plain
               icon="VideoPlay"
@@ -94,7 +93,6 @@
               批量启用调度
             </el-button>
             <el-button
-              v-if="isOffline"
               type="warning"
               plain
               icon="VideoPause"
@@ -161,7 +159,7 @@
                 @click="handleTaskLog(row)"
               />
             </template>
-            <!-- 运行控制: 仅离线页签的自动调度任务显示调度状态 -->
+            <!-- 运行控制: 自动调度任务显示调度状态 -->
             <template #runControl="{ row }">
               <div class="flex-column fz12">
                 <div
@@ -179,10 +177,10 @@
                     @change="handleStatusChange(row)"
                   />
                 </div>
-                <!-- 离线页签固定两行, 手动执行任务的调度位显示 - -->
+                <!-- 固定两行, 手动执行任务的调度位显示 - -->
                 <div
                   class="flex-center mt2"
-                  v-if="isOffline && !isManualExecution(row)"
+                  v-if="!isManualExecution(row)"
                   v-hasPermi="['dpp:realTimeDbSync:edit']"
                 >
                   <span class="black-label mr5">调度状态:</span>
@@ -244,7 +242,7 @@
                 type="primary"
                 icon="VideoPlay"
                 :loading="Boolean(runLoading[row.id])"
-                @click="handleRun(row, isOffline ? 'runOnce' : 'start')"
+                @click="handleRun(row, 'runOnce')"
                 v-hasPermi="['dpp:realTimeDbSync:once']"
               >
                 立即执行
@@ -268,14 +266,14 @@
                 popper-class="table-action-popover"
               >
                 <template #reference>
-                  <el-button link type="primary" icon="ArrowDown"
-                    >更多</el-button
-                  >
+                  <el-button link type="primary" icon="ArrowDown">
+                    更多
+                  </el-button>
                 </template>
                 <div class="butgdlist task-action-list">
-                  <!-- 调度配置: 仅离线页签且非手动执行, 已启用时置灰 -->
+                  <!-- 调度配置: 非手动执行任务可配置, 已启用时置灰 -->
                   <el-button
-                    v-if="isOffline && !isManualExecution(row)"
+                    v-if="!isManualExecution(row)"
                     link
                     type="primary"
                     :disabled="
@@ -289,11 +287,7 @@
                   </el-button>
                   <!-- 暂停/启用调度: 手动执行任务无调度, 不展示 -->
                   <el-button
-                    v-if="
-                      isOffline &&
-                      !isManualExecution(row) &&
-                      row.schedulerState == '1'
-                    "
+                    v-if="!isManualExecution(row) && row.schedulerState == '1'"
                     link
                     type="primary"
                     :disabled="!canToggleSchedule(row)"
@@ -304,7 +298,7 @@
                     暂停调度
                   </el-button>
                   <el-button
-                    v-else-if="isOffline && !isManualExecution(row)"
+                    v-else-if="!isManualExecution(row)"
                     link
                     type="primary"
                     :disabled="!canToggleSchedule(row)"
@@ -424,7 +418,7 @@
       destroy-on-close
       draggable
     >
-      <Crontab
+      <ScheduleConfig dialog
         show-schedule-summary
         ref="crontabRef"
         :expression="cronExpression"
@@ -437,8 +431,7 @@
 
 <script setup name="SynchronizeTaskList">
 /**
- * 整库同步任务列表: 离线同步/实时同步两个页签共用 type=5 任务列表,
- * 列、运行控制与操作按页签切换, 二次确认文案集中在 model.js。
+ * 整库离线同步任务列表: 列表 type=5&processType=2, 二次确认文案集中在 model.js。
  */
 import { computed, getCurrentInstance, h, reactive, ref, watch } from "vue";
 import ExecutionPlan from "../components/executionPlan.vue";
@@ -448,9 +441,8 @@ import { ElMessageBox } from "element-plus";
 import useUserStore from "@/store/system/user";
 import { checkPermi } from "@/utils/permission";
 import { useSyncListPolling } from "@/utils/dpp/useSyncListPolling";
-import { isStoppableStatus } from "@/utils/dpp/model.js";
 import DatasourceLink from "@/components/QtDatasource/DatasourceLink.vue";
-import Crontab from "@/components/QtCrontab/index.vue";
+import ScheduleConfig from "@/components/QtScheduleSelect/ScheduleConfig.vue";
 import StatusTag from "@/views/dpp/components/logs/statusTag.vue";
 import SynchronizeInstanceList from "@/views/dpp/instance/synchronize/index.vue";
 import InstanceStatistics from "@/views/dpp/components/logs/instanceStatistics.vue";
@@ -458,7 +450,6 @@ import TaskLogDialog from "@/views/dpp/components/logs/taskLog.vue";
 import { getSeaTunnelLiveLog } from "@/api/dpp/instance/seatunnelLiveLog.js";
 import RunMetrics from "./components/runMetrics.vue";
 import SynchronizeTaskAddDialog from "./add/index.vue";
-import { readSyncBusinessDetail } from "./payload/offlineRequest.js";
 import {
   delDppEtlTask,
   updateReleaseJobTask,
@@ -468,7 +459,6 @@ import {
   stopDBSyncTask,
 } from "@/api/dpp/task/index.js";
 import { listSynchronizeTask } from "@/api/dpp/task/offlineIntegration.js";
-import { listRealtimeSyncTask } from "@/api/dpp/task/realtimeIntegration.js";
 import {
   listAttTaskCat,
   getAttTaskCat,
@@ -476,7 +466,7 @@ import {
   updateAttTaskCat,
   delAttTaskCat,
 } from "@/api/att/cat/taskCat/taskCat.js";
-import { SYNC_MODE_TABS, TASK_CONFIRM_TEXT } from "./model.js";
+import { TASK_CONFIRM_TEXT } from "./model.js";
 import { batchDelete } from "@/utils/batchDelete";
 import { batchEnable, batchDisable } from "@/utils/batchEnable";
 
@@ -495,12 +485,12 @@ const statusFilterOptions = computed(() =>
 
 // 整库同步任务类型: 后端 DPP_ETL_TASK.TYPE
 const SYNC_TASK_TYPE = "5";
+// 后端处理类型口径: 2 批处理(离线)
+const PROCESS_TYPE_OFFLINE = "2";
 
 const tableRef = ref(null);
 function fetchSyncTasks(params) {
-  return params.processType === SYNC_MODE_TABS[1].value
-    ? listRealtimeSyncTask(params)
-    : listSynchronizeTask(params);
+  return listSynchronizeTask(params);
 }
 
 const listPolling = useSyncListPolling(
@@ -586,9 +576,7 @@ const canDeleteTask = (row) =>
   !isRunning(row) &&
   !isStarting(row);
 const canTerminate = (row) =>
-  isOnline(row) &&
-  Boolean(row.taskInstanceId) &&
-  (isOffline.value ? isRunning(row) : isStoppableStatus(instanceStatus(row)));
+  isOnline(row) && Boolean(row.taskInstanceId) && isRunning(row);
 const canToggleSchedule = (row) =>
   isOnline(row) && !isRunning(row) && !isStarting(row);
 // 调度开关禁用原因, 悬浮提示用
@@ -605,11 +593,7 @@ function getStatus(status) {
 }
 
 function canRunImmediately(row) {
-  if (!isOnline(row) || isRunning(row) || isStarting(row)) return false;
-  return (
-    isOffline.value ||
-    !["starting", "pause", "stopped"].includes(instanceStatus(row))
-  );
+  return isOnline(row) && !isRunning(row) && !isStarting(row);
 }
 
 function handleSelectionChange(rows) {
@@ -620,7 +604,8 @@ function handleSelectionChange(rows) {
 const batchUpdating = ref(false);
 const isTaskOnline = (row) => String(row?.status) === "1";
 // 调度中(已开启调度)的任务不能禁用, 需先暂停调度
-const isScheduling = (row) => isOffline.value && row.schedulerState == "1" && !isManualExecution(row);
+const isScheduling = (row) =>
+  row.schedulerState == "1" && !isManualExecution(row);
 const cannotDisable = (row) => !canToggleTaskStatus(row) || isScheduling(row);
 const canBatchEnable = computed(() =>
   selectedRows.value.some((row) => !isTaskOnline(row) && canToggleTaskStatus(row))
@@ -706,7 +691,7 @@ function handleBatchStopSchedule() {
   });
 }
 
-// 两个页签共用的列: 勾选、编号、任务信息(含源→目标流向)、任务类目、最近执行信息、运行控制
+// 表格列: 勾选、编号、任务信息(含源→目标流向)、任务类目、最近执行信息、运行控制
 function commonColumns() {
   return [
     { type: "selection", width: 55 },
@@ -752,7 +737,7 @@ function commonColumns() {
   ];
 }
 
-// 两个页签各自持有一份列对象: 显隐列勾选会给列写 hide, 不能跨页签共用同一个对象
+// 列对象按需生成: 显隐列勾选会给列写 hide, 不能多份表格共用同一个对象
 function actionColumn() {
   return {
     label: "操作",
@@ -772,7 +757,7 @@ function personColumn() {
   };
 }
 
-// 离线页签独有列: 执行计划
+// 任务级列: 执行计划
 const OFFLINE_COLUMNS = [
   {
     label: "执行计划",
@@ -781,8 +766,6 @@ const OFFLINE_COLUMNS = [
     slot: "execution",
   },
 ];
-
-const REALTIME_COLUMNS = [];
 
 // 尾部公共列: 负责人、最近执行时间、操作
 function footerColumns() {
@@ -801,7 +784,7 @@ function footerColumns() {
   ];
 }
 
-// 表格配置: processType 同时是页签值, 后端口径 1 流处理 2 批处理
+// 表格配置: processType 后端处理类型口径 2 批处理(离线)
 const tableStore = reactive({
   config: {
     initResquest: true,
@@ -816,10 +799,9 @@ const tableStore = reactive({
     },
   },
   params: {
-    // 离线同步 tab 走 listSynchronizeTask (type=5); 实时同步 tab 走 listRealtimeSyncTask (type=2),
-    // 两个页签均为真实接口 /dpp/etlTask/listDBSyncTask, params 里的 type 仅作为离线页签兜底
+    // 走 /dpp/etlTask/listDBSyncTask, type=5&processType=2 为整库离线同步任务
     type: SYNC_TASK_TYPE,
-    processType: SYNC_MODE_TABS[0].value,
+    processType: PROCESS_TYPE_OFFLINE,
     name: "",
     originDb: "",
     targetDb: "",
@@ -828,33 +810,12 @@ const tableStore = reactive({
     projectId: userStore.projectId,
     projectCode: userStore.projectCode,
   },
-  // 接口选择使用入队时的参数快照，切换页签不会改变已排队请求的同步方式。
   func: listPolling.loadList,
   events: {
     // 启动中也继续轮询，直到实例进入运行或结束状态
     onDataLoaded: listPolling.onDataLoaded,
   },
   columns: [...commonColumns(), ...OFFLINE_COLUMNS, ...footerColumns()],
-});
-
-const isOffline = computed(
-  () => tableStore.params.processType === SYNC_MODE_TABS[0].value
-);
-
-// 页签切换: 换 processType -> 换列 -> 只发一次请求
-const activeSyncMode = computed({
-  get: () => tableStore.params.processType,
-  set: (value) => {
-    tableStore.params.processType = value;
-    tableStore.columns = [
-      ...commonColumns(),
-      ...(value === SYNC_MODE_TABS[0].value
-        ? OFFLINE_COLUMNS
-        : REALTIME_COLUMNS),
-      ...footerColumns(),
-    ];
-    handleQuery();
-  },
 });
 
 // 数据连接类型口径, 与实时同步列表 (realtimeIntegration) 一致
@@ -905,7 +866,7 @@ function handleQuery() {
   return tableRef.value?.getList();
 }
 
-// 重置只清搜索条字段: 同步方式属于页签, 不参与重置
+// 重置只清搜索条字段
 function resetQuery() {
   tableStore.params.name = "";
   tableStore.params.originDb = "";
@@ -940,15 +901,11 @@ const RUN_ACTIONS = {
     confirm: TASK_CONFIRM_TEXT.terminate,
     run: (row) => stopDBSyncTask(row.taskInstanceId),
   },
-  start: {
-    confirm: TASK_CONFIRM_TEXT.start,
-    run: (row) => startDppEtlTask(row.id),
-  },
 };
 
 async function handleRun(row, key) {
   const action = RUN_ACTIONS[key];
-  const starting = ["runOnce", "start"].includes(key);
+  const starting = key === "runOnce";
   if (!action || runLoading[row.id] || isStarting(row)) return;
   if (starting && !canRunImmediately(row)) return;
   if (key === "terminate" && !canTerminate(row)) return;
@@ -956,10 +913,12 @@ async function handleRun(row, key) {
   try {
     if (!(await confirmAction(action.confirm))) return;
     if (starting && !canRunImmediately(row)) return;
-    runLoading[row.id] = starting ? "starting" : true;
-    if (starting) listPolling.resume();
     const res = await action.run(row);
     if (Number(res?.code) === 200) {
+      if (starting) {
+        runLoading[row.id] = "starting";
+        listPolling.resume();
+      }
       proxy.$modal.msgSuccess(res?.msg || "操作成功");
     } else {
       proxy.$modal.msgWarning(res?.msg || "操作失败，请联系管理员");
@@ -1063,27 +1022,16 @@ function handleAddSuccess(initialTask, configure) {
     handleQuery();
     return;
   }
-  const isRealtime = initialTask.processType === SYNC_MODE_TABS[1].value;
   router.push({
-    path: isRealtime
-      ? "/dpp/synchronizeTask/realtimeEdit"
-      : "/dpp/synchronizeTask/edit",
+    path: "/dpp/synchronizeTask/edit",
     query: { id: initialTask.id },
     state: { synchronizeTaskDraft: JSON.parse(JSON.stringify(initialTask)) },
   });
 }
 
-// 编辑: 类型与配置由编辑页按 id 拉详情回填, URL 只带 id
+// 编辑: 配置由编辑页按 id 拉详情回填, URL 只带 id
 function handleUpdate(row) {
-  const processType =
-    readSyncBusinessDetail(row)?.processType ??
-    row.processType ??
-    tableStore.params.processType;
-  const path =
-    String(processType) === SYNC_MODE_TABS[1].value
-      ? "/dpp/synchronizeTask/realtimeEdit"
-      : "/dpp/synchronizeTask/edit";
-  router.push({ path, query: { id: row.id } });
+  router.push({ path: "/dpp/synchronizeTask/edit", query: { id: row.id } });
 }
 
 function handleDetail(row) {
@@ -1147,13 +1095,7 @@ function handleTaskLog(row) {
 
 // 执行实例弹窗复用整库同步实例列表(嵌入模式), 按当前任务 taskId + processType 过滤
 function handleInstance(row) {
-  instanceRow.value = {
-    ...row,
-    processType:
-      readSyncBusinessDetail(row)?.processType ??
-      row.processType ??
-      activeSyncMode.value,
-  };
+  instanceRow.value = { ...row, processType: PROCESS_TYPE_OFFLINE };
   instanceVisible.value = true;
   instanceTab.value = "all";
 }

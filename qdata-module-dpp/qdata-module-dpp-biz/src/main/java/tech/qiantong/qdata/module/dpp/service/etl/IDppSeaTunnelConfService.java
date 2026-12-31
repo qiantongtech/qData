@@ -24,6 +24,7 @@
 
 package tech.qiantong.qdata.module.dpp.service.etl;
 
+import com.alibaba.fastjson2.JSONObject;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppSeaTunnelConfFormReqVO;
 import tech.qiantong.qdata.module.dpp.seatunnel.enums.ConfFeature;
 import tech.qiantong.qdata.module.dpp.seatunnel.form.SeaTunnelConfForm;
@@ -39,6 +40,9 @@ public interface IDppSeaTunnelConfService {
      * 三个功能共用的生成入口：表单适配与运行模式归一化后进入同一个生成器。
      */
     String generate(ConfFeature feature, SeaTunnelConfForm form);
+
+    /** 生成整库实时配置时，校验实际用于生成脚本的连接与正式保存的目标一致。 */
+    String generate(ConfFeature feature, SeaTunnelConfForm form, JSONObject identities);
 
     /**
      * 根据离线集成表单生成批处理配置。

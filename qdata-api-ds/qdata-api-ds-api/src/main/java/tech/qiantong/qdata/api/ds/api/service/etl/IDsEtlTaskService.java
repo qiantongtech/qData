@@ -29,7 +29,9 @@ import tech.qiantong.qdata.api.ds.api.etl.DsPythonDebugNodeDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsStartTaskReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveReqDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DsTaskSaveRespDTO;
+import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessDefinition;
 import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessInstance;
+import tech.qiantong.qdata.api.ds.api.etl.ds.TaskInstance;
 
 import java.util.Map;
 
@@ -63,6 +65,15 @@ public interface IDsEtlTaskService {
 
     /** 读取调度端当前流程定义版本，并确认它仍引用刚保存的整库节点版本。 */
     int getDatabaseSyncVersion(String projectCode, String taskCode, String nodeCode, int nodeVersion);
+
+    /** 读取作业定义，供缺失编排快照的同版本实例使用。 */
+    ProcessDefinition getJobDefinition(String projectCode, String taskCode);
+
+    /** 按流程实例读取本次执行的编排和父流程参数。 */
+    ProcessInstance getJobProcess(String projectCode, String taskCode, Long processId);
+
+    /** 按父流程的节点实例 ID 查询本次执行对应的子流程实例。 */
+    Long getSubProcessInstanceId(String projectCode, Long taskInstanceId);
 
     /**
      * Release or offline task
@@ -101,6 +112,20 @@ public interface IDsEtlTaskService {
      * @return DS 流程实例详情
      */
     ProcessInstance getProcessInstanceById(String projectCode, Long processInstanceId);
+
+    /** 按流程定义和本次启动参数补查实例。未接入调度器时无法确认。 */
+    default ProcessInstance findSyncProcess(String projectCode, String taskCode, String requestId) {
+        return null;
+    }
+
+    /** 整库同步只有一个 SeaTunnel 节点。未接入调度器的实现无法确认节点归属。 */
+    default TaskInstance getSeaTunnelTaskInstance(String projectCode, Long processInstanceId) {
+        return null;
+    }
+
+    ProcessInstance getLatestProcessInstance(String projectCode, String processCode);
+
+    String getShellWorkerLog(String projectCode, Long processInstanceId);
 
     /** DS 返回触发编码，0 表示明确拒绝，null 表示结果待确认。 */
     Long startPythonTask(DsStartTaskReqDTO request, String projectCode, String debugWorkerGroup);

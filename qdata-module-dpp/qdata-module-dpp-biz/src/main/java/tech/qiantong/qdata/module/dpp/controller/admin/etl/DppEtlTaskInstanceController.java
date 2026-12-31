@@ -39,9 +39,11 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import tech.qiantong.qdata.common.annotation.Log;
 import tech.qiantong.qdata.common.core.controller.BaseController;
 import tech.qiantong.qdata.common.core.domain.CommonResult;
 import tech.qiantong.qdata.common.core.page.PageResult;
+import tech.qiantong.qdata.common.enums.BusinessType;
 import tech.qiantong.qdata.common.exception.ServiceException;
 import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.*;
@@ -68,6 +70,7 @@ public class DppEtlTaskInstanceController extends BaseController {
 
     /** 按任务实例编号暂停对应的 SeaTunnel 作业。 */
     @Operation(summary = "暂停实时整库同步任务实例")
+    @Log(title = "log.op.title.dpp.syncInstance", businessType = BusinessType.UPDATE, isSaveRequestData = false, isSaveResponseData = false)
     @PostMapping("/pauseDBSyncTask/{id}")
     public CommonResult<Void> pauseDBSyncTask(@PathVariable("id") Long id) {
         if (!Boolean.TRUE.equals(dppEtlTaskInstanceService.pauseDBSyncTask(id))) {
@@ -78,6 +81,7 @@ public class DppEtlTaskInstanceController extends BaseController {
 
     /** 按任务实例编号恢复原 SeaTunnel 作业及其状态。 */
     @Operation(summary = "恢复实时整库同步任务实例")
+    @Log(title = "log.op.title.dpp.syncInstance", businessType = BusinessType.UPDATE, isSaveRequestData = false, isSaveResponseData = false)
     @PostMapping("/resumeDBSyncTask/{id}")
     public CommonResult<Void> resumeDBSyncTask(@PathVariable("id") Long id) {
         if (!Boolean.TRUE.equals(dppEtlTaskInstanceService.resumeDBSyncTask(id))) {
@@ -87,6 +91,7 @@ public class DppEtlTaskInstanceController extends BaseController {
     }
 
     @Operation(summary = "停止任务实例")
+    @Log(title = "log.op.title.dpp.syncInstance", businessType = BusinessType.UPDATE, isSaveRequestData = false, isSaveResponseData = false)
     @PostMapping("/stopDBSyncTask/{id}")
     public CommonResult<Void> stopDBSyncTask(@PathVariable("id") Long id) {
         if (!Boolean.TRUE.equals(dppEtlTaskInstanceService.stopDBSyncTask(id))) {
@@ -99,7 +104,11 @@ public class DppEtlTaskInstanceController extends BaseController {
     @Operation(summary = "查询数据集成任务实例列表")
 //    @PreAuthorize("@ss.hasPermi('dpp:etlTaskInstance:list')")
     @GetMapping("/list")
-    public CommonResult<PageResult<DppEtlTaskInstanceRespVO>> list(DppEtlTaskInstancePageReqVO dppEtlTaskInstance) {
+    public CommonResult<PageResult<DppEtlTaskInstanceRespVO>> list(DppEtlTaskInstancePageReqVO dppEtlTaskInstance,
+                                                                   @RequestParam(required = false) Integer pageSize) {
+        if ("5".equals(dppEtlTaskInstance.getTaskType()) && "1".equals(dppEtlTaskInstance.getProcessType()) && pageSize == null) {
+            dppEtlTaskInstance.setPageSize(10);
+        }
         if (StringUtils.isBlank(dppEtlTaskInstance.getTaskType())) {
             dppEtlTaskInstance.setTaskType("1");//Default offline data integration
         }
@@ -108,6 +117,13 @@ public class DppEtlTaskInstanceController extends BaseController {
     }
 
 
+
+    @Operation(summary = "查询作业实例详情")
+    @PreAuthorize("@ss.hasAnyPermi('dpp:jobInstance:list,dpp:job:instance:list')")
+    @GetMapping("/jobDetail/{taskInstanceId}")
+    public CommonResult<DppEtlJobInstanceDetailRespVO> jobDetail(@PathVariable Long taskInstanceId) {
+        return CommonResult.success(dppEtlTaskInstanceService.getJobInstanceDetail(taskInstanceId));
+    }
 
     @Operation(summary = "获取数据集成任务实例详细信息")
 //    @PreAuthorize("@ss.hasPermi('dpp:etlTaskInstance:query')")
@@ -162,14 +178,21 @@ public class DppEtlTaskInstanceController extends BaseController {
     }
 
     @Operation(summary = "通过作业实例id获取平铺汇总日志")
+    @PreAuthorize("@ss.hasAnyPermi('dpp:jobInstance:list,dpp:job:instance:list')")
     @GetMapping("/getJobLogByTaskInstanceId")
-    public CommonResult<DppEtlTaskInstanceLogDetailRespVO> getJobLogByTaskInstanceId(@RequestParam Long taskInstanceId) {
+    public CommonResult<DppEtlTaskInstanceLogDetailRespVO> getJobLogByTaskInstanceId(
+            @RequestParam Long taskInstanceId, @RequestParam(required = false) Long jobInstanceId,
+            @RequestParam(required = false) Long nodeInstanceId) {
+        if (jobInstanceId != null || nodeInstanceId != null) {
+            return CommonResult.success(dppEtlTaskInstanceService.getJobNodeLog(jobInstanceId, nodeInstanceId, taskInstanceId));
+        }
         return CommonResult.success(dppEtlTaskInstanceService.getJobLogDetailByTaskInstanceId(taskInstanceId));
     }
 
 
     @RequestMapping(value = "/downloadLog", method = RequestMethod.POST)
     @Operation(summary = "下载日志文件")
+    @Log(title = "log.op.title.dpp.instanceLog", businessType = BusinessType.EXPORT, isSaveRequestData = false, isSaveResponseData = false)
     public void downloadLog(HttpServletResponse response, Long taskInstanceId, String name) {
         try {
             String log = dppEtlTaskInstanceService.getLogByTaskInstanceId(taskInstanceId);
@@ -195,12 +218,15 @@ public class DppEtlTaskInstanceController extends BaseController {
         }
     }
 
+    @PreAuthorize("@ss.hasAnyPermi('dpp:jobInstance:list,dpp:job:instance:list')")
     @RequestMapping(value = "/downloadJobLog", method = RequestMethod.POST)
     @Operation(summary = "下载作业平铺汇总日志")
-    public void downloadJobLog(HttpServletResponse response, Long taskInstanceId, String name) {
+    public void downloadJobLog(HttpServletResponse response, Long taskInstanceId, String name,
+                               Long jobInstanceId, Long nodeInstanceId) {
         try {
-            DppEtlTaskInstanceLogDetailRespVO detail =
-                    dppEtlTaskInstanceService.getJobLogDetailByTaskInstanceId(taskInstanceId);
+            DppEtlTaskInstanceLogDetailRespVO detail = jobInstanceId != null || nodeInstanceId != null
+                    ? dppEtlTaskInstanceService.getJobNodeLog(jobInstanceId, nodeInstanceId, taskInstanceId)
+                    : dppEtlTaskInstanceService.getJobLogDetailByTaskInstanceId(taskInstanceId);
             response.setContentType("application/octet-stream");
             String downloadName = StringUtils.isBlank(name) ? detail.getTaskName() : name;
             response.setHeader("Content-Disposition", "attachment;filename=" + downloadName + ".log");
@@ -212,6 +238,8 @@ public class DppEtlTaskInstanceController extends BaseController {
                     out.write(buffer, 0, length);
                 }
             }
+        } catch (ServiceException e) {
+            throw e;
         } catch (Exception e) {
             logger.error(e.getMessage(), e);
             try {

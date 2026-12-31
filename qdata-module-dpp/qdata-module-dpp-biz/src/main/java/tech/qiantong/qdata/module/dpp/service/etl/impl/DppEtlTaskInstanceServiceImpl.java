@@ -25,6 +25,7 @@
 package tech.qiantong.qdata.module.dpp.service.etl.impl;
 
 import cn.hutool.core.date.DateUtil;
+import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONObject;
@@ -36,18 +37,29 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.github.yulichang.wrapper.MPJLambdaWrapper;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.math.NumberUtils;
+import org.apache.seatunnel.shade.com.typesafe.config.ConfigFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.util.CollectionUtils;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
 import tech.qiantong.qdata.api.ds.api.base.DsStatusRespDTO;
 import tech.qiantong.qdata.api.ds.api.etl.DSExecuteDTO;
+import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessDefinition;
 import tech.qiantong.qdata.api.ds.api.etl.ds.ProcessInstance;
+import tech.qiantong.qdata.api.ds.api.etl.ds.TaskDefinition;
+import tech.qiantong.qdata.api.ds.api.etl.ds.TaskInstance;
 import tech.qiantong.qdata.api.ds.api.service.etl.IDsEtlExecutorService;
 import tech.qiantong.qdata.api.ds.api.service.etl.IDsEtlTaskService;
 import tech.qiantong.qdata.api.seatunnel.api.job.StJobInfoRespDTO;
-import com.alibaba.fastjson2.JSON;
+import tech.qiantong.qdata.api.seatunnel.api.job.StStopJobReqDTO;
+import tech.qiantong.qdata.api.seatunnel.api.job.StStopJobRespDTO;
+import tech.qiantong.qdata.api.seatunnel.api.job.StSubmitJobReqDTO;
+import tech.qiantong.qdata.api.seatunnel.api.job.StSubmitJobRespDTO;
+import tech.qiantong.qdata.api.seatunnel.api.service.job.IDsSeatunnelJobService;
 import tech.qiantong.qdata.api.seatunnel.api.log.StLogFileRespDTO;
 import tech.qiantong.qdata.api.seatunnel.api.service.log.IDsSeatunnelLogService;
 import tech.qiantong.qdata.api.seatunnel.api.service.monitor.IDsSeatunnelMonitorService;
@@ -58,6 +70,7 @@ import tech.qiantong.qdata.common.enums.*;
 import tech.qiantong.qdata.common.exception.ServiceException;
 import tech.qiantong.qdata.common.utils.DateUtils;
 import tech.qiantong.qdata.common.utils.StringUtils;
+import tech.qiantong.qdata.common.utils.SecurityUtils;
 import tech.qiantong.qdata.common.utils.object.BeanUtils;
 import tech.qiantong.qdata.module.att.api.cat.dto.AttTaskCatReqDTO;
 import tech.qiantong.qdata.module.att.api.cat.dto.AttTaskCatRespDTO;
@@ -67,14 +80,19 @@ import tech.qiantong.qdata.module.da.api.datasource.dto.DaDatasourceRespDTO;
 import tech.qiantong.qdata.module.da.api.service.asset.IDaDatasourceApiService;
 import tech.qiantong.qdata.module.dpp.api.etl.dto.*;
 import tech.qiantong.qdata.module.dpp.api.service.etl.DppEtlTaskInstanceService;
-import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlTaskInstanceTreeListRespVO;
+import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.DppEtlJobInstanceDetailRespVO.Node;
 import tech.qiantong.qdata.module.dpp.controller.admin.etl.vo.*;
+import tech.qiantong.qdata.module.dpp.convert.etl.DppEtlJobInstanceConvert;
 import tech.qiantong.qdata.module.dpp.dal.dataobject.etl.*;
 import tech.qiantong.qdata.module.dpp.dal.mapper.etl.DppEtlTaskInstanceMapper;
 import tech.qiantong.qdata.module.dpp.dal.mapper.etl.DppEtlTaskMapper;
+import tech.qiantong.qdata.module.dpp.seatunnel.enums.ConfFeature;
 import tech.qiantong.qdata.module.dpp.service.etl.*;
+import tech.qiantong.qdata.module.dpp.service.etl.sync.RealtimeSyncConfig;
+import tech.qiantong.qdata.module.dpp.service.etl.sync.RealtimeSyncPlanner;
 import tech.qiantong.qdata.module.dpp.service.instance.IDppTaskInstanceStatService;
 import tech.qiantong.qdata.module.dpp.utils.TaskConverter;
+import tech.qiantong.qdata.module.dpp.utils.ds.component.dbSync.AllDBSyncComponent;
 import tech.qiantong.qdata.redis.service.IRedisService;
 import tech.qiantong.qdata.module.system.service.ISysUserService;
 
@@ -123,6 +141,8 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     private static final String JOB_METRICS_LOCK_KEY = "dpp:etl:job-metrics:refresh-lock";
     private static final long JOB_METRICS_LOCK_TTL_SECONDS = 120;
     private static final long JOB_METRICS_END_WINDOW_MILLIS = TimeUnit.SECONDS.toMillis(30);
+    private static final long CONTROL_CONFIRM_MILLIS = TimeUnit.MINUTES.toMillis(1);
+    private int pendingJobCursor;
 
     @Resource
     private DppEtlTaskInstanceMapper dppEtlTaskInstanceMapper;
@@ -167,6 +187,12 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     private IDppEtlTaskNodeRelService iDppEtlTaskNodeRelService;
 
     @Resource
+    private IDppEtlTaskNodeRelLogService iDppEtlTaskNodeRelLogService;
+
+    @Resource
+    private RealtimeSyncPlanner realtimePlanner;
+
+    @Resource
     private IDppTaskInstanceStatService dppTaskInstanceStatService;
 
     @Resource
@@ -175,41 +201,256 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     @Resource
     private IDsSeatunnelLogService seatunnelLogService;
 
+    @Resource
+    private IDsSeatunnelJobService seatunnelJobService;
+
+    @Resource
+    private IDppSeaTunnelConfService seaTunnelConfService;
+
     @Override
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Boolean pauseDBSyncTask(Long id) {
-        return executeDBSyncTask(id, ExecuteType.PAUSE) && updateDBSyncTaskStatus(id, "3");
+        return executeDBSyncTask(id, ExecuteType.PAUSE, "3");
     }
 
     @Override
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Boolean resumeDBSyncTask(Long id) {
-        return executeDBSyncTask(id, ExecuteType.RECOVER_SUSPENDED_PROCESS) && updateDBSyncTaskStatus(id, "1");
+        return executeDBSyncTask(id, ExecuteType.RECOVER_SUSPENDED_PROCESS, "1");
     }
 
     @Override
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Boolean stopDBSyncTask(Long id) {
-        return executeDBSyncTask(id, ExecuteType.STOP) && updateDBSyncTaskStatus(id, "5");
+        return executeDBSyncTask(id, ExecuteType.STOP, "5");
     }
 
-    private boolean updateDBSyncTaskStatus(Long id, String status) {
-        // DS 操作成功后，仅更新当前实例的本地状态。
+    private boolean executeDBSyncTask(Long id, ExecuteType action, String status) {
+        DppEtlTaskInstanceDO instance = getById(id);
+        if (instance == null) {
+            throw new ServiceException("dpp.sync.instance", "同步实例不存在或无权访问");
+        }
+        if (isStreamingInstance(instance)) {
+            return controlRealtimeJob(instance, action);
+        }
+        checkSyncInstance(instance);
+        if ("4".equals(instance.getTaskType())) {
+            checkJobAccess(instance);
+            if (!SecurityUtils.hasPermi("dpp:jobInstance:list") || !SecurityUtils.hasPermi("dpp:job:once")) {
+                throw new ServiceException("dpp.job.instance.access", "作业实例不存在或无权访问");
+            }
+            if (action == ExecuteType.STOP && !StringUtils.equalsAny(instance.getStatus(), "0", "1", "2", "3", "12", "14")) {
+                return false;
+            }
+        }
+        boolean stopJob = "4".equals(instance.getTaskType()) && action == ExecuteType.STOP;
+        DSExecuteDTO request = DSExecuteDTO.builder()
+                .processInstanceId(stopJob && instance.getDsId() == null ? instance.getId() : instance.getDsId())
+                .executeType(action)
+                .build();
+        DsStatusRespDTO response = dsEtlExecutorService.execute(request, instance.getProjectCode());
+        if (response == null || !Boolean.TRUE.equals(response.getSuccess())) {
+            return false;
+        }
+        // 作业停止请求被受理时，Master 仍可能在停止节点，终态由回调或 DS 状态同步确认。
+        if (stopJob) {
+            return true;
+        }
         DppEtlTaskInstanceDO update = new DppEtlTaskInstanceDO();
         update.setId(id);
         update.setStatus(status);
         return updateById(update);
     }
 
-    private boolean executeDBSyncTask(Long id, ExecuteType executeType) {
-        // 根据本地实例主键查询 DS 项目编码和流程实例 ID。
-        DppEtlTaskInstanceDO instance = getById(id);
-        if (instance == null) {
-            throw new ServiceException("任务实例不存在");
+    /** 同一作业恢复可能复用 JobId。控制与轮询均按读取时的实例、执行版本、轮次和状态更新。 */
+    private LambdaUpdateWrapper<DppEtlTaskInstanceDO> executionCondition(DppEtlTaskInstanceDO instance, String status) {
+        return Wrappers.lambdaUpdate(DppEtlTaskInstanceDO.class)
+                .eq(DppEtlTaskInstanceDO::getId, instance.getId())
+                .eq(DppEtlTaskInstanceDO::getTaskVersion, instance.getTaskVersion())
+                .eq(DppEtlTaskInstanceDO::getDsId, instance.getDsId())
+                .eq(DppEtlTaskInstanceDO::getStatus, status)
+                .eq(instance.getRunTimes() != null, DppEtlTaskInstanceDO::getRunTimes, instance.getRunTimes())
+                .isNull(instance.getRunTimes() == null, DppEtlTaskInstanceDO::getRunTimes)
+                .eq(instance.getJobId() != null, DppEtlTaskInstanceDO::getJobId, instance.getJobId())
+                .isNull(instance.getJobId() == null, DppEtlTaskInstanceDO::getJobId);
+    }
+
+    static boolean validJobId(String jobId) {
+        return jobId != null && jobId.matches("[1-9][0-9]{0,18}")
+                && (jobId.length() < 19 || jobId.compareTo(String.valueOf(Long.MAX_VALUE)) <= 0);
+    }
+
+    private boolean controlRealtimeJob(DppEtlTaskInstanceDO instance, ExecuteType action) {
+        realtimePlanner.checkProject(instance.getProjectId(), instance.getProjectCode());
+        if (!SecurityUtils.hasPermi("dpp:realTimeDbSync:edit")
+                && !SecurityUtils.hasPermi("dppSynchronizeTask:instance:actions")) {
+            throw new ServiceException("dpp.sync.instance", "同步实例不存在或无权访问");
         }
-        DSExecuteDTO request = DSExecuteDTO.builder()
-                .processInstanceId(instance.getDsId())
-                .executeType(executeType)
-                .build();
-        DsStatusRespDTO response = dsEtlExecutorService.execute(request, instance.getProjectCode());
-        return response != null && Boolean.TRUE.equals(response.getSuccess());
+        String status = instance.getStatus();
+        boolean pause = action == ExecuteType.PAUSE;
+        boolean resume = action == ExecuteType.RECOVER_SUSPENDED_PROCESS;
+        boolean retryStop = action == ExecuteType.STOP && "4".equals(status) && confirmationDue(instance);
+        if (instance.getDsId() == null || instance.getDsId() <= 0 || instance.getTaskVersion() == null
+                || (pause && !"1".equals(status)) || (resume && !"3".equals(status))
+                || (!pause && !resume && !retryStop && (action != ExecuteType.STOP || !StringUtils.equalsAny(status, "0", "1", "3", "12")))) {
+            throw new ServiceException("dpp.sync.control", "当前实例状态不允许此操作，请刷新后重试");
+        }
+        String jobId = instance.getJobId();
+        if (StringUtils.isBlank(jobId)) {
+            if (action != ExecuteType.STOP || "3".equals(status)) {
+                throw new ServiceException("dpp.sync.control", "当前实例状态不允许此操作，请刷新后重试");
+            }
+            return stopBeforeSubmission(instance);
+        }
+        if (!validJobId(jobId)) {
+            throw new ServiceException("dpp.sync.control", "当前实例状态不允许此操作，请刷新后重试");
+        }
+        // 保存点已完成时引擎作业已结束，不再向引擎发送取消请求。
+        if (action == ExecuteType.STOP && "3".equals(status)) {
+            return changeRealtimeStatus(instance, "5");
+        }
+        // 恢复与原保存点共用 JobId。仅在确认本次已运行后接受并发停止或重试停止。
+        if (retryStop || (action == ExecuteType.STOP && "0".equals(status))) {
+            StJobInfoRespDTO info;
+            try {
+                info = seatunnelMonitorService.jobInfo(jobId);
+            } catch (RuntimeException e) {
+                log.warn("停止前未能核实引擎状态，实例={}，异常类型={}", instance.getId(), e.getClass().getSimpleName());
+                throw new ServiceException("dpp.sync.remote", "无法确认引擎操作结果，请核对作业状态");
+            }
+            if (info == null || !jobId.equals(info.getJobId()) || !"RUNNING".equalsIgnoreCase(info.getJobStatus())) {
+                throw new ServiceException("dpp.sync.control", "当前实例状态不允许此操作，请刷新后重试");
+            }
+        }
+        StSubmitJobReqDTO config = resume ? resumeConfiguration(instance) : null;
+        String pending = pause ? "2" : resume ? "0" : "4";
+        DppEtlTaskInstanceDO transition = DppEtlTaskInstanceDO.builder().status(pending).build();
+        if (!saveRealtimeSample(instance, transition, false)) {
+            throw new ServiceException("dpp.sync.control", "当前实例状态不允许此操作，请刷新后重试");
+        }
+        return sendRealtimeControl(instance, transition, action, config);
+    }
+
+    private boolean confirmationDue(DppEtlTaskInstanceDO instance) {
+        return instance.getUpdateTime() == null
+                || System.currentTimeMillis() - instance.getUpdateTime().getTime() >= CONTROL_CONFIRM_MILLIS;
+    }
+
+    private boolean sendRealtimeControl(DppEtlTaskInstanceDO instance, DppEtlTaskInstanceDO transition,
+                                        ExecuteType action, StSubmitJobReqDTO config) {
+        String jobId = instance.getJobId();
+        Long id = Long.valueOf(jobId);
+        try {
+            if (action == ExecuteType.RECOVER_SUSPENDED_PROCESS) {
+                StSubmitJobRespDTO response = seatunnelJobService.resumeJob(id, config);
+                if (response != null && jobId.equals(response.getJobId())) {
+                    return true;
+                }
+            } else {
+                StStopJobRespDTO response = action == ExecuteType.PAUSE ? seatunnelJobService.pauseJob(id)
+                        : seatunnelJobService.stopJob(StStopJobReqDTO.builder().jobId(id).isStopWithSavePoint(false).force(false).build());
+                if (response != null && id.equals(response.getJobId())) {
+                    return true;
+                }
+            }
+        } catch (HttpClientErrorException rejected) {
+            // 仅在明确拒绝时还原。并发控制或轮询已推进状态的实例不能回退。
+            rollbackRejectedControl(instance, transition, "4".equals(instance.getStatus()) ? "1" : instance.getStatus());
+            throw new ServiceException("dpp.sync.rejected", "引擎已拒绝操作，请核对作业状态和权限");
+        } catch (RuntimeException e) {
+            log.warn("整库实时控制结果未确认，实例={}，操作={}，异常类型={}", instance.getId(), action, e.getClass().getSimpleName());
+        }
+        // 超时、空响应和不匹配的编号都交由原 JobId 的轮询确认，不能重发恢复。
+        throw new ServiceException("dpp.sync.remote", "无法确认引擎操作结果，请核对作业状态");
+    }
+
+    private void rollbackRejectedControl(DppEtlTaskInstanceDO instance, DppEtlTaskInstanceDO transition, String previous) {
+        update(DppEtlTaskInstanceDO.builder().status(previous).build(), executionCondition(instance, transition.getStatus())
+                .eq(transition.getUpdateTime() != null, DppEtlTaskInstanceDO::getUpdateTime, transition.getUpdateTime()));
+    }
+
+    private boolean stopBeforeSubmission(DppEtlTaskInstanceDO instance) {
+        ProcessInstance process = dsEtlTaskService.getProcessInstanceById(instance.getProjectCode(), instance.getDsId());
+        if (!matchesExecution(instance, process)) {
+            throw new ServiceException("dpp.sync.control", "当前实例状态不允许此操作，请刷新后重试");
+        }
+        DppEtlTaskInstanceDO transition = DppEtlTaskInstanceDO.builder().status("4").build();
+        if (!saveRealtimeSample(instance, transition, false)) {
+            // 回查 DS 时可能刚好补齐了 JobId。只允许转向同一次执行的真实引擎作业。
+            DppEtlTaskInstanceDO current = getById(instance.getId());
+            if (current != null && validJobId(current.getJobId()) && matchesExecution(current, process)
+                    && Objects.equals(instance.getProjectId(), current.getProjectId())
+                    && Objects.equals(instance.getRunTimes(), current.getRunTimes())
+                    && Objects.equals(instance.getStartTime(), current.getStartTime()) && isStreamingInstance(current)) {
+                return controlRealtimeJob(current, ExecuteType.STOP);
+            }
+            return false;
+        }
+        // 客户端已退出时保留停止意图，向调用方说明实际作业仍待确认。
+        if (stoppingOrFinished(process)) {
+            return true;
+        }
+        DSExecuteDTO request = DSExecuteDTO.builder().processInstanceId(instance.getDsId()).executeType(ExecuteType.STOP).build();
+        try {
+            DsStatusRespDTO result = dsEtlExecutorService.execute(request, instance.getProjectCode());
+            if (result != null && Boolean.FALSE.equals(result.getSuccess())) {
+                // 流程可能已在两次请求之间退出。此时仍需等候引擎作业编号，不能丢弃停止意图。
+                ProcessInstance current = dsEtlTaskService.getProcessInstanceById(instance.getProjectCode(), instance.getDsId());
+                if (!matchesExecution(instance, current)) {
+                    return false;
+                }
+                if (stoppingOrFinished(current)) {
+                    return true;
+                }
+                rollbackRejectedControl(instance, transition, instance.getStatus());
+                return false;
+            }
+            return result != null && Boolean.TRUE.equals(result.getSuccess());
+        } catch (ServiceException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            log.warn("停止调度流程结果未确认，实例={}，异常类型={}", instance.getId(), e.getClass().getSimpleName());
+            return false;
+        }
+    }
+
+    private boolean stoppingOrFinished(ProcessInstance process) {
+        WorkflowExecutionStatus state = process.getState();
+        if (state.isSuccess()) {
+            throw new ServiceException("dpp.sync.stopPending", "已记录停止请求，调度端已完成提交，正在确认引擎作业编号");
+        }
+        return state.isReadyStop() || state.isStop() || state.isFailure();
+    }
+
+    private boolean matchesExecution(DppEtlTaskInstanceDO instance, ProcessInstance process) {
+        return process != null && process.getState() != null && Objects.equals(instance.getDsId(), process.getId())
+                && Objects.equals(instance.getTaskCode(), process.getProcessDefinitionCode())
+                && (StringUtils.isBlank(process.getProjectCode()) || process.getProjectCode().equals(instance.getProjectCode()))
+                && Objects.equals(instance.getTaskVersion(), process.getProcessDefinitionVersion())
+                && (instance.getRunTimes() == null || Objects.equals(instance.getRunTimes(), process.getRunTimes()));
+    }
+
+    /** 仅读取该次执行的节点版本，不使用当前任务、客户端脚本或重新扫描的表清单。 */
+    private StSubmitJobReqDTO resumeConfiguration(DppEtlTaskInstanceDO instance) {
+        List<DppEtlNodeLogDO> nodes = dppEtlNodeLogService.listByTaskCode(instance.getTaskCode(), instance.getTaskVersion());
+        if (nodes == null || nodes.size() != 1 || !isSyncNode(instance, nodes.get(0))
+                || !Objects.equals(instance.getProjectId(), nodes.get(0).getProjectId())) {
+            throw new ServiceException("dpp.sync.snapshot", "无法读取本次执行的整库实时配置，请核对版本和数据源权限");
+        }
+        try {
+            JSONObject params = JSON.parseObject(nodes.get(0).getParameters());
+            JSONObject identities = RealtimeSyncPlanner.savedIdentities(instance.getProjectId(), params);
+            String script = seaTunnelConfService.generate(ConfFeature.DATABASE_SYNC,
+                    AllDBSyncComponent.parseForm(params), identities);
+            StSubmitJobReqDTO request = JSON.parseObject(JSON.toJSONString(ConfigFactory.parseString(script).root().unwrapped()),
+                    StSubmitJobReqDTO.class);
+            if (request.getEnv() == null || CollectionUtils.isEmpty(request.getSource()) || CollectionUtils.isEmpty(request.getSink())) {
+                throw new IllegalArgumentException();
+            }
+            return request;
+        } catch (RuntimeException e) {
+            throw new ServiceException("dpp.sync.snapshot", "无法读取本次执行的整库实时配置，请核对版本和数据源权限");
+        }
     }
 
     @Value("${ds.http_projectCode}")
@@ -255,47 +496,369 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         Date now = new Date();
         Date cutoff = new Date(now.getTime() - JOB_METRICS_END_WINDOW_MILLIS);
         String runningStatus = String.valueOf(WorkflowExecutionStatus.RUNNING_EXECUTION.getCode());
-        List<DppEtlTaskInstanceDO> instances = list(Wrappers.lambdaQuery(DppEtlTaskInstanceDO.class)
-                .select(DppEtlTaskInstanceDO::getId, DppEtlTaskInstanceDO::getJobId,
-                        DppEtlTaskInstanceDO::getTaskType, DppEtlTaskInstanceDO::getTableMetricsJson)
-                .isNotNull(DppEtlTaskInstanceDO::getJobId)
-                .ne(DppEtlTaskInstanceDO::getJobId, "")
-                .and(condition -> condition
-                        .eq(DppEtlTaskInstanceDO::getStatus, runningStatus)
-                        .or(recent -> recent.between(DppEtlTaskInstanceDO::getEndTime, cutoff, now))));
+        // 在原有一次查询中识别执行版本。过渡状态也需要由作业回报确认。
+        String streaming = DppEtlTaskInstanceMapper.etlProcessTypeCondition("DPP_ETL_TASK_INSTANCE", "5", "1");
+        List<DppEtlTaskInstanceDO> instances = list(Wrappers.query(DppEtlTaskInstanceDO.class)
+                .select("ID", "JOB_ID", "TASK_TYPE", "TASK_VERSION", "DS_ID", "STATUS", "RUN_TIMES", "END_TIME",
+                        "TASK_CODE", "PROJECT_CODE", "PROJECT_ID", "UPDATE_TIME", "TABLE_METRICS_JSON",
+                        "CASE WHEN TASK_TYPE = '5' AND " + streaming
+                                + " THEN '1' ELSE '2' END AS processType")
+                .lambda()
+                .and(query -> query.nested(known -> known.isNotNull(DppEtlTaskInstanceDO::getJobId)
+                        .ne(DppEtlTaskInstanceDO::getJobId, "")
+                        .and(condition -> condition.eq(DppEtlTaskInstanceDO::getStatus, runningStatus)
+                                .or(recent -> recent.between(DppEtlTaskInstanceDO::getEndTime, cutoff, now))))
+                        .or(pending -> pending.eq(DppEtlTaskInstanceDO::getTaskType, "5")
+                                .in(DppEtlTaskInstanceDO::getStatus, "0", "1", "2", "4", "12").apply(streaming))));
 
+        List<DppEtlTaskInstanceDO> pendingJobs = new ArrayList<>();
         for (DppEtlTaskInstanceDO instance : instances) {
             String jobId = instance.getJobId();
             if (StringUtils.isBlank(jobId)) {
+                if (isStreamingInstance(instance)) {
+                    pendingJobs.add(instance);
+                }
                 continue;
             }
-            // 逐个作业续租，防止整批刷新耗时超过初始租期。
             if (!renewJobMetricsLock(lockToken)) {
                 return;
             }
             try {
-                StJobInfoRespDTO info = seatunnelMonitorService.jobInfo(jobId);
-                if (info == null) {
+                boolean realtime = isStreamingInstance(instance);
+                if (realtime && !validJobId(jobId)) {
                     continue;
                 }
-                DppEtlTaskInstanceDO metrics = new DppEtlTaskInstanceDO();
-                applyJobMetrics(instance, metrics, jobId, info);
-                // 远程调用可能耗尽租期，写入前重新确认锁仍归本轮持有。
+                StJobInfoRespDTO info;
+                try {
+                    info = seatunnelMonitorService.jobInfo(jobId);
+                } catch (RuntimeException e) {
+                    log.warn("读取作业指标失败，实例={}，异常类型={}", instance.getId(), e.getClass().getSimpleName());
+                    info = null;
+                }
                 if (!renewJobMetricsLock(lockToken)) {
                     return;
                 }
-                // 远程调用期间实例可能已关联其他作业，按原作业 ID 限制写入。
-                update(metrics, Wrappers.lambdaUpdate(DppEtlTaskInstanceDO.class)
-                        .eq(DppEtlTaskInstanceDO::getId, instance.getId())
-                        .eq(DppEtlTaskInstanceDO::getJobId, jobId));
+                if (realtime && "0".equals(instance.getStatus()) && info != null
+                        && jobId.equals(info.getJobId()) && StringUtils.isBlank(info.getJobStatus())) {
+                    // 引擎可能在分配编号后、注册作业前拒绝提交；空状态本身不能认定失败。
+                    pendingJobs.add(instance);
+                } else if (realtime) {
+                    refreshRealtimeJob(instance, info, jobId);
+                } else if (info != null) {
+                    DppEtlTaskInstanceDO metrics = new DppEtlTaskInstanceDO();
+                    applyJobMetrics(instance, metrics, jobId, info);
+                    update(metrics, Wrappers.lambdaUpdate(DppEtlTaskInstanceDO.class)
+                            .eq(DppEtlTaskInstanceDO::getId, instance.getId())
+                            .eq(DppEtlTaskInstanceDO::getJobId, jobId));
+                }
             } catch (Exception e) {
-                log.warn("刷新实例 {} 的 SeaTunnel 作业 {} 指标失败", instance.getId(), jobId, e);
+                log.warn("刷新实例 {} 的 SeaTunnel 作业 {} 指标失败，异常类型={}", instance.getId(), jobId, e.getClass().getSimpleName());
+            }
+        }
+        // 先采集已有作业，每轮最多补查一个待确认实例，慢日志不会逐个阻塞原来的离线和单表实时采集。
+        if (!pendingJobs.isEmpty() && renewJobMetricsLock(lockToken)) {
+            pendingJobs.sort(Comparator.comparing(DppEtlTaskInstanceDO::getId));
+            DppEtlTaskInstanceDO pending = pendingJobs.get(Math.floorMod(pendingJobCursor++, pendingJobs.size()));
+            try {
+                if (redisService.setIfAbsent("dpp:instance:startup-status:" + pending.getId(), "1",
+                        TimeUnit.MILLISECONDS.toSeconds(DS_STATUS_SYNC_INTERVAL_MILLIS))) {
+                    recoverRealtimeJob(pending, lockToken);
+                }
+            } catch (RuntimeException e) {
+                log.warn("整库实时作业补查失败，实例={}，异常类型={}", pending.getId(), e.getClass().getSimpleName());
+            }
+        }
+        if (renewJobMetricsLock(lockToken)) {
+            try {
+                dppEtlTaskService.recoverRealtimeStart();
+            } catch (RuntimeException e) {
+                log.warn("整库实时启动补查失败，异常类型={}", e.getClass().getSimpleName());
             }
         }
     }
 
+    private static final Pattern JOB_CANDIDATE = Pattern.compile("(?:Start submit job|Submit job finished), job id:\\s*([0-9]+)");
+
+    private static final Pattern CLIENT_EXIT_ERROR = Pattern.compile("process has exited\\..*\\bexitStatusCode:1\\b");
+
+    /** 同一份 Worker 日志出现多个不同编号时，不用最后一个编号猜测作业归属。 */
+    static String findSubmittedJob(String workerLog, boolean submittedOnly) {
+        if (StringUtils.isBlank(workerLog)) {
+            return null;
+        }
+        Matcher matcher = JOB_CANDIDATE.matcher(workerLog);
+        String id = null;
+        while (matcher.find()) {
+            String next = matcher.group(1);
+            if (!validJobId(next) || (id != null && !id.equals(next))) {
+                return null;
+            }
+            id = next;
+        }
+        return submittedOnly && !DppEtlNodeInstanceServiceImpl.SEATUNNEL_JOB_ID_PATTERN.matcher(workerLog).find() ? null : id;
+    }
+
+    /** 只补查当前调度执行，不按作业名猜测，也不重新提交。 */
+    private void recoverRealtimeJob(DppEtlTaskInstanceDO instance, String lockToken) {
+        if (instance.getDsId() == null || instance.getDsId() <= 0 || StringUtils.isBlank(instance.getProjectCode())) {
+            return;
+        }
+        ProcessInstance process = dsEtlTaskService.getProcessInstanceById(instance.getProjectCode(), instance.getDsId());
+        if (!matchesExecution(instance, process)) {
+            return;
+        }
+        boolean bound = StringUtils.isNotBlank(instance.getJobId());
+        if (bound && !process.getState().isFailure()) {
+            return;
+        }
+        // 派发前即被终止的节点没有 Worker 日志，不能等日志下载成功后才处理。
+        if (process.getState().isStop() && killedBeforeDispatch(instance, process)) {
+            if (renewJobMetricsLock(lockToken)) {
+                changeRealtimeStatus(instance, "5");
+            }
+            return;
+        }
+        String worker = dsEtlTaskService.getSeaTunnelWorkerLog(instance.getProjectCode(), instance.getDsId());
+        String jobId = findSubmittedJob(worker, false);
+        if (bound && !instance.getJobId().equals(jobId)) {
+            return;
+        }
+        if (jobId == null) {
+            if ((process.getState().isStop() || process.getState().isFailure())
+                    && failedBeforeSubmission(worker, false) && renewJobMetricsLock(lockToken)) {
+                String status = "4".equals(instance.getStatus()) ? "5" : String.valueOf(process.getState().getCode());
+                changeRealtimeStatus(instance, status, process.getEndTime());
+            }
+            return;
+        }
+        StJobInfoRespDTO info = seatunnelMonitorService.jobInfo(jobId);
+        if (info == null || !jobId.equals(info.getJobId()) || !renewJobMetricsLock(lockToken)) {
+            return;
+        }
+        if (StringUtils.isBlank(info.getJobStatus())) {
+            if (process.getState().isFailure() && failedBeforeSubmission(worker, true)) {
+                changeRealtimeStatus(instance, "4".equals(instance.getStatus()) ? "5" : "6", process.getEndTime());
+            }
+            return;
+        }
+        // 提交中尚不能取消，继续保留未绑定的停止意图。首次确认运行并成功抢到空编号时才发送停止。
+        boolean stopping = "4".equals(instance.getStatus());
+        if (stopping && !StringUtils.equalsAnyIgnoreCase(info.getJobStatus(),
+                "RUNNING", "FINISHED", "FAILED", "CANCELED", "CANCELLED", "SAVEPOINT_DONE")) {
+            return;
+        }
+        refreshRealtimeJob(instance, info, jobId);
+    }
+
+    /** 仅确认首次执行中未分配 Worker 的单个 SeaTunnel 节点，不能用流程停止推断远端作业已停止。 */
+    private boolean killedBeforeDispatch(DppEtlTaskInstanceDO instance, ProcessInstance process) {
+        if (process.getEndTime() == null || !Integer.valueOf(1).equals(process.getRunTimes())) {
+            return false;
+        }
+        TaskInstance node = dsEtlTaskService.getSeaTunnelTaskInstance(instance.getProjectCode(), instance.getDsId());
+        return node != null && node.getState() == TaskExecutionStatus.KILL && node.getEndTime() != null
+                && instance.getDsId().equals(node.getProcessInstanceId()) && instance.getProjectCode().equals(node.getProjectCode())
+                && node.getRetryTimes() == 0 && node.getStartTime() == null
+                && StringUtils.isAllBlank(node.getHost(), node.getExecutePath(), node.getLogPath());
+    }
+
+    /** 只认提交完成前的明确失败。空日志、普通退出或已提交成功时继续等引擎确认。 */
+    private boolean failedBeforeSubmission(String worker, boolean hasJobId) {
+        if (StringUtils.isBlank(worker) || worker.contains("Submit job finished")
+                || (!hasJobId && worker.contains("Start submit job"))) {
+            return false;
+        }
+        String command = "SeaTunnel task command:";
+        int start = worker.indexOf(command);
+        if (start >= 0) {
+            Matcher exit = CLIENT_EXIT_ERROR.matcher(worker);
+            if (start != worker.lastIndexOf(command) || !exit.find(start)) {
+                return false;
+            }
+            String output = worker.substring(start, exit.start());
+            if (hasJobId) {
+                // JobMaster 注册作业前先检查目标表再建表，仅接受同一次提交的失败堆栈。
+                return StringUtils.countMatches(output, "Start submit job") == 1
+                        && output.contains("ErrorCode:[API-09]")
+                        && output.contains("JobMaster.handleSaveMode(")
+                        && StringUtils.containsAny(output, "DefaultSaveModeHandler.tableExists(", "JdbcSaveModeHandler.createTable(");
+            }
+            // JDK 检查及构建逻辑 DAG 均早于提交。
+            return (output.contains("Error: SeaTunnel requires Java ") && output.contains(" or newer, but Java "))
+                    || (output.contains("FactoryException: ErrorCode:[API-06]")
+                    && output.contains("MultipleTableJobConfigParser.parseSource(")
+                    && output.contains("ClientJobExecutionEnvironment.getLogicalDag("));
+        }
+        if (hasJobId) {
+            return false;
+        }
+        return (worker.contains("TaskException: SeaTunnel task params is not valid") && worker.contains("SeaTunnelTask.init("))
+                || (worker.contains("Task execute failed, due to meet an exception")
+                && worker.contains("WorkerTaskExecutor.beforeExecute("));
+    }
+
+    private boolean changeRealtimeStatus(DppEtlTaskInstanceDO instance, String status) {
+        return changeRealtimeStatus(instance, status, null);
+    }
+
+    private boolean changeRealtimeStatus(DppEtlTaskInstanceDO instance, String status, Date endTime) {
+        DppEtlTaskInstanceDO result = new DppEtlTaskInstanceDO();
+        result.setStatus(status);
+        result.setEndTime(endTime);
+        return saveRealtimeSample(instance, result, false);
+    }
+
+    /** 作业已提交时以引擎为准。查询不到状态不能推断作业成功，也不能撤销用户正在执行的控制。 */
+    private boolean refreshRealtimeJob(DppEtlTaskInstanceDO instance, StJobInfoRespDTO info, String jobId) {
+        if (info != null && StringUtils.isNotBlank(info.getJobId()) && !jobId.equals(info.getJobId())) {
+            info = null;
+        }
+        String remote = info == null ? "" : StringUtils.trimToEmpty(info.getJobStatus()).toUpperCase(Locale.ROOT);
+        String status = instance.getStatus();
+        DppEtlTaskInstanceDO result = new DppEtlTaskInstanceDO();
+        boolean binding = StringUtils.isBlank(instance.getJobId());
+        if (binding) {
+            result.setJobId(jobId);
+        }
+        boolean confirming = !binding && StringUtils.equalsAny(status, "0", "2", "4");
+        if (isLocalRunningStatus(status) && info != null && jobId.equals(info.getJobId())) {
+            switch (remote) {
+                case "FINISHED":
+                    status = "7";
+                    break;
+                case "FAILED":
+                    status = "6";
+                    break;
+                case "CANCELED":
+                case "CANCELLED":
+                    status = "5";
+                    break;
+                case "SAVEPOINT_DONE":
+                    // 恢复请求已受理后，旧保存点在新作业就绪前可能仍然可见。
+                    if ("4".equals(status)) {
+                        Date finished = DateUtils.parseDate(info.getFinishTime());
+                        if (binding || (finished != null && instance.getUpdateTime() != null && finished.after(instance.getUpdateTime()))) {
+                            status = "5";
+                        }
+                    } else if (!"0".equals(status)) {
+                        status = "3";
+                    }
+                    break;
+                case "RUNNING":
+                    // 退回运行中会丢失停止意图。超时后允许用户核实运行状态再请求停止。
+                    if (!"4".equals(status) && (!"2".equals(status) || confirmationDue(instance))) {
+                        status = "1";
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+        // 过渡时已清空速率。旧状态和超时不能用一次空更新不断推迟确认时间。
+        if (confirming && status.equals(instance.getStatus()) && instance.getUpdateTime() != null) {
+            return false;
+        }
+        result.setStatus(status);
+        if (info != null) {
+            applyJobMetrics(instance, result, jobId, info);
+            if (StringUtils.equalsAny(status, "5", "6", "7") && instance.getEndTime() == null) {
+                result.setEndTime(DateUtils.parseDate(info.getFinishTime()));
+            }
+        }
+        boolean saved = saveRealtimeSample(instance, result, "1".equals(status) && "RUNNING".equals(remote));
+        if (saved && binding && "4".equals(status) && "RUNNING".equals(remote)) {
+            // 仅抢到空编号的请求发送停止。拒绝时保留已确认的编号，未知结果继续按原作业核实。
+            instance.setJobId(jobId);
+            return sendRealtimeControl(instance, result, ExecuteType.STOP, null);
+        }
+        return saved;
+    }
+
+    private boolean saveRealtimeSample(DppEtlTaskInstanceDO instance, DppEtlTaskInstanceDO result, boolean running) {
+        LambdaUpdateWrapper<DppEtlTaskInstanceDO> condition = executionCondition(instance, instance.getStatus())
+                .eq(instance.getUpdateTime() != null, DppEtlTaskInstanceDO::getUpdateTime, instance.getUpdateTime());
+        if (StringUtils.equalsAny(result.getStatus(), "5", "6", "7") && instance.getEndTime() == null && result.getEndTime() == null) {
+            result.setEndTime(new Date());
+        }
+        if (!running) {
+            result.setReceivedQps(null);
+            result.setWriteQps(null);
+            result.setCommittedQps(null);
+            result.setReceivedBytesPerSecond(null);
+            result.setWriteBytesPerSecond(null);
+            result.setCommittedBytesPerSecond(null);
+            result.setIntermediateQueueSize(null);
+        }
+        // MyBatis-Plus 默认跳过 null，速率和积压必须显式清空，累计值可保留最后有效值。
+        condition.set(result.getReceivedQps() == null, DppEtlTaskInstanceDO::getReceivedQps, null)
+                .set(result.getWriteQps() == null, DppEtlTaskInstanceDO::getWriteQps, null)
+                .set(result.getCommittedQps() == null, DppEtlTaskInstanceDO::getCommittedQps, null)
+                .set(result.getReceivedBytesPerSecond() == null, DppEtlTaskInstanceDO::getReceivedBytesPerSecond, null)
+                .set(result.getWriteBytesPerSecond() == null, DppEtlTaskInstanceDO::getWriteBytesPerSecond, null)
+                .set(result.getCommittedBytesPerSecond() == null, DppEtlTaskInstanceDO::getCommittedBytesPerSecond, null)
+                .set(result.getIntermediateQueueSize() == null, DppEtlTaskInstanceDO::getIntermediateQueueSize, null);
+        result.setTableMetricsJson(mergeRealtimeTables(instance.getTableMetricsJson(), result.getTableMetricsJson(), running));
+        return update(result, condition);
+    }
+
+    /** 仅累计项跨采样保留，不能从离线快照回填上一轮速率。 */
+    private String mergeRealtimeTables(String previous, String current, boolean running) {
+        Map<String, JSONObject> tables = new LinkedHashMap<>();
+        for (int iSample = 0; iSample < 2; iSample++) {
+            String json = iSample == 0 ? previous : current;
+            if (StringUtils.isBlank(json)) {
+                continue;
+            }
+            try {
+                JSONObject snapshot = readTableMetricsSnapshot(json);
+                JSONArray rows = snapshot == null ? JSON.parseArray(json) : snapshot.getJSONArray("metrics");
+                for (int i = 0; rows != null && i < rows.size(); i++) {
+                    JSONObject row = rows.getJSONObject(i);
+                    if (row == null || StringUtils.isBlank(row.getString("operatorAndTable"))) {
+                        continue;
+                    }
+                    String key = row.getString("side") + ":" + row.getString("operatorAndTable");
+                    JSONObject table = tables.computeIfAbsent(key, ignored -> new JSONObject());
+                    table.putAll(row);
+                    if (!running || iSample == 0) {
+                        table.remove("rowsPerSecond");
+                        table.remove("bytesPerSecond");
+                        table.remove("committedRowsPerSecond");
+                        table.remove("committedBytesPerSecond");
+                    }
+                }
+            } catch (JSONException e) {
+                log.debug("无法解析整库实时分表指标");
+            }
+        }
+        return JSON.toJSONString(tables.values());
+    }
+
     private boolean renewJobMetricsLock(String lockToken) {
         return redisService.expireIfValue(JOB_METRICS_LOCK_KEY, lockToken, JOB_METRICS_LOCK_TTL_SECONDS);
+    }
+
+    /** 引擎可能混合返回数字和数字字符串，单项无效时不丢弃同一作业的其他指标。 */
+    private BigDecimal metricValue(JSONObject values, String key) {
+        Object value = values.get(key);
+        if (!(value instanceof Number) && !(value instanceof String)) {
+            return null;
+        }
+        try {
+            BigDecimal number = new BigDecimal(value.toString().trim());
+            return number.signum() < 0 ? null : number;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private Long metricCount(JSONObject values, String key) {
+        BigDecimal value = metricValue(values, key);
+        try {
+            return value == null ? null : value.longValueExact();
+        } catch (ArithmeticException e) {
+            return null;
+        }
     }
 
     private void applyJobMetrics(DppEtlTaskInstanceDO instance, DppEtlTaskInstanceDO update,
@@ -303,28 +866,29 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         JSONObject metrics = info.getMetrics();
         JSONArray tableMetrics = new JSONArray();
         if (metrics != null) {
-            update.setReceivedBytes(metrics.getLong("SourceReceivedBytes"));
-            update.setWriteBytes(metrics.getLong("SinkWriteBytes"));
-            update.setReceivedCount(metrics.getLong("SourceReceivedCount"));
-            update.setWriteCount(metrics.getLong("SinkWriteCount"));
-            update.setReceivedQps(metrics.getBigDecimal("SourceReceivedQPS"));
-            update.setWriteQps(metrics.getBigDecimal("SinkWriteQPS"));
-            update.setReceivedBytesPerSecond(metrics.getBigDecimal("SourceReceivedBytesPerSeconds"));
-            update.setWriteBytesPerSecond(metrics.getBigDecimal("SinkWriteBytesPerSeconds"));
+            update.setReceivedBytes(metricCount(metrics, "SourceReceivedBytes"));
+            update.setWriteBytes(metricCount(metrics, "SinkWriteBytes"));
+            update.setReceivedCount(metricCount(metrics, "SourceReceivedCount"));
+            update.setWriteCount(metricCount(metrics, "SinkWriteCount"));
+            update.setReceivedQps(metricValue(metrics, "SourceReceivedQPS"));
+            update.setWriteQps(metricValue(metrics, "SinkWriteQPS"));
+            update.setReceivedBytesPerSecond(metricValue(metrics, "SourceReceivedBytesPerSeconds"));
+            update.setWriteBytesPerSecond(metricValue(metrics, "SinkWriteBytesPerSeconds"));
 
             // checkpoint 成功后的已提交指标，与写入尝试指标分别记录。
-            update.setCommittedCount(metrics.getLong("SinkCommittedCount"));
-            update.setCommittedQps(metrics.getBigDecimal("SinkCommittedQPS"));
-            update.setCommittedBytes(metrics.getLong("SinkCommittedBytes"));
-            update.setCommittedBytesPerSecond(metrics.getBigDecimal("SinkCommittedBytesPerSeconds"));
+            update.setCommittedCount(metricCount(metrics, "SinkCommittedCount"));
+            update.setCommittedQps(metricValue(metrics, "SinkCommittedQPS"));
+            update.setCommittedBytes(metricCount(metrics, "SinkCommittedBytes"));
+            update.setCommittedBytesPerSecond(metricValue(metrics, "SinkCommittedBytesPerSeconds"));
 
             // 中间队列积压是当前条数，随每次轮询更新。
-            update.setIntermediateQueueSize(metrics.getLong("IntermediateQueueSize"));
+            update.setIntermediateQueueSize(metricCount(metrics, "IntermediateQueueSize"));
 
             appendTableMetrics(tableMetrics, metrics, "SOURCE", "TableSourceReceived");
             appendTableMetrics(tableMetrics, metrics, "SINK", "TableSinkWrite");
         }
-        update.setTableMetricsJson(buildTableMetricsSnapshot(instance, jobId, info.getJobDag(), tableMetrics));
+        update.setTableMetricsJson("1".equals(instance.getProcessType()) && "5".equals(instance.getTaskType())
+                ? tableMetrics.toJSONString() : buildTableMetricsSnapshot(instance, jobId, info.getJobDag(), tableMetrics));
     }
 
     @Override
@@ -336,8 +900,17 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         Long instanceId = Long.valueOf(params.get("taskInstanceId").toString());
         DppEtlTaskInstanceDO instance = getById(instanceId);
         if (instance == null) {
-            endTask(instanceId);
             return true;
+        }
+        if (isStreamingInstance(instance)) {
+            if (!jobId.equals(instance.getJobId()) || !isLocalRunningStatus(instance.getStatus())) {
+                return true;
+            }
+            if (!validJobId(jobId) || !refreshRealtimeJob(instance, seatunnelMonitorService.jobInfo(jobId), jobId)) {
+                return false;
+            }
+            DppEtlTaskInstanceDO latest = getById(instanceId);
+            return latest == null || !isLocalRunningStatus(latest.getStatus());
         }
         StJobInfoRespDTO info = seatunnelMonitorService.jobInfo(jobId);
         if (info == null || StringUtils.isBlank(info.getJobStatus())) {
@@ -423,10 +996,356 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         return terminal;
     }
 
+    private void checkJobAccess(DppEtlTaskInstanceDO job) {
+        if (job == null || !"4".equals(job.getTaskType()) || job.getProjectId() == null
+                || (!SecurityUtils.hasPermi("dpp:jobInstance:list") && !SecurityUtils.hasPermi("dpp:job:instance:list"))
+                || !attProjectApi.hasCurrentUserProjectAccess(job.getProjectId())) {
+            throw new ServiceException("dpp.job.instance.access", "作业实例不存在或无权访问");
+        }
+    }
+
+    @Override
+    public DppEtlJobInstanceDetailRespVO getJobInstanceDetail(Long taskInstanceId) {
+        DppEtlTaskInstanceDO job = getById(taskInstanceId);
+        checkJobAccess(job);
+        DppEtlJobInstanceDetailRespVO detail = loadJobSnapshot(job);
+        List<AttTaskCatRespDTO> categories = fillJobCategory(job, detail);
+        try {
+            fillJobNodeMetadata(job, detail, categories);
+        } catch (RuntimeException e) {
+            // 子任务基础资料不可用时仍可查看本次运行的节点和依赖。
+            log.warn("读取作业实例 {} 的子任务基础信息失败", job.getId(), e);
+        }
+        return detail;
+    }
+
+    private DppEtlJobInstanceDetailRespVO loadJobSnapshot(DppEtlTaskInstanceDO job) {
+        String locations = null;
+        List<DppEtlNodeLogDO> definitions = Collections.emptyList();
+        List<DppEtlTaskNodeRelLogDO> relations = Collections.emptyList();
+        String code = job.getTaskCode();
+        DppEtlTaskLogRespVO history = jobHistory(job);
+        ProcessInstance process = null;
+        // 旧回调可能在重新发布后才到达。晚于本次执行的快照不能用作本次编排。
+        boolean stale = history != null && history.getCreateTime() != null && job.getStartTime() != null
+                && history.getCreateTime().after(job.getStartTime());
+        boolean verifyVersion = history == null || stale || String.valueOf(CommandType.REPEAT_RUNNING.getCode()).equals(job.getCommandType());
+        if (verifyVersion) {
+            process = readDsProcess(job);
+            if (process != null && process.getProcessDefinitionVersion() > 0) {
+                job.setTaskVersion(process.getProcessDefinitionVersion());
+                history = jobHistory(job);
+            } else if (stale) {
+                history = null;
+                job.setTaskVersion(null);
+            }
+        }
+        Integer version = job.getTaskVersion();
+        if (history != null) {
+            locations = history.getLocations();
+            definitions = dppEtlNodeLogService.listByTaskCode(code, version).stream()
+                    .filter(node -> job.getProjectId().equals(node.getProjectId())).collect(Collectors.toList());
+            relations = iDppEtlTaskNodeRelLogService.list(Wrappers.lambdaQuery(DppEtlTaskNodeRelLogDO.class)
+                    .eq(DppEtlTaskNodeRelLogDO::getProjectId, job.getProjectId())
+                    .eq(DppEtlTaskNodeRelLogDO::getTaskCode, code)
+                    .eq(DppEtlTaskNodeRelLogDO::getTaskVersion, version)
+                    .eq(DppEtlTaskNodeRelLogDO::getDelFlag, false));
+        }
+        List<DppEtlNodeInstanceDO> runs = dppEtlTNodeInstanceService.list(Wrappers.lambdaQuery(DppEtlNodeInstanceDO.class)
+                .eq(DppEtlNodeInstanceDO::getProjectId, job.getProjectId())
+                .eq(DppEtlNodeInstanceDO::getTaskInstanceId, job.getId())
+                .orderByDesc(DppEtlNodeInstanceDO::getId));
+        List<DppEtlTaskInstanceDO> children = list(Wrappers.lambdaQuery(DppEtlTaskInstanceDO.class)
+                .eq(DppEtlTaskInstanceDO::getProjectId, job.getProjectId())
+                .eq(DppEtlTaskInstanceDO::getParentTaskInstanceId, job.getId())
+                .orderByDesc(DppEtlTaskInstanceDO::getCreateTime, DppEtlTaskInstanceDO::getId));
+        children = completeJobChildren(job, runs, children);
+        List<Long> displayIds = children.stream().filter(child -> "3".equals(child.getTaskType())
+                        || DppEtlJobInstanceConvert.showsDatasource(child.getTaskType()))
+                .map(DppEtlTaskInstanceDO::getId).collect(Collectors.toList());
+        List<DppEtlNodeInstanceDO> childNodes = Collections.emptyList();
+        if (!displayIds.isEmpty()) {
+            childNodes = dppEtlTNodeInstanceService.list(Wrappers.lambdaQuery(DppEtlNodeInstanceDO.class)
+                    .select(DppEtlNodeInstanceDO::getTaskInstanceId, DppEtlNodeInstanceDO::getNodeType,
+                            DppEtlNodeInstanceDO::getNodeCode, DppEtlNodeInstanceDO::getNodeVersion)
+                    .eq(DppEtlNodeInstanceDO::getProjectId, job.getProjectId())
+                    .in(DppEtlNodeInstanceDO::getTaskInstanceId, displayIds));
+        }
+        DppEtlJobInstanceDetailRespVO detail = DppEtlJobInstanceConvert.detail(
+                job, locations, definitions, relations, runs, children, childNodes);
+        if (!detail.getDag().isSnapshotAvailable() && StringUtils.isNumeric(code)
+                && StringUtils.isNumeric(job.getProjectCode())
+                && job.getProjectId().equals(attProjectApi.getProjectIdByProjectCode(job.getProjectCode()))) {
+            if (!verifyVersion && job.getDsId() != null) {
+                process = dsEtlTaskService.getJobProcess(job.getProjectCode(), code, job.getDsId());
+            }
+            try {
+                ProcessDefinition actual = process == null ? null : process.getProcessDefinition();
+                if (process != null && process.getProcessDefinitionVersion() > 0) {
+                    int executed = process.getProcessDefinitionVersion();
+                    if (!Objects.equals(version, executed)) {
+                        // 不保留其他版本的节点和连线。调度快照不可用时仅展示真实执行记录。
+                        version = executed;
+                        job.setTaskVersion(version);
+                        detail = DppEtlJobInstanceConvert.detail(job, null, Collections.emptyList(),
+                                Collections.emptyList(), runs, children, childNodes);
+                    }
+                }
+                if (actual == null && version != null) {
+                    actual = dsEtlTaskService.getJobDefinition(job.getProjectCode(), code);
+                }
+                if (actual != null && version != null && actual.getVersion() == version && actual.getTaskDefinitionList() != null
+                        && actual.getTaskRelationList() != null && !actual.getTaskRelationList().isEmpty()) {
+                    DppEtlJobInstanceDetailRespVO recovered = recoverJobDag(job, actual, runs, children, childNodes);
+                    if (recovered.getDag().getTaskRelationJson().size() == actual.getTaskRelationList().size()) {
+                        detail = recovered;
+                    }
+                }
+            } catch (RuntimeException e) {
+                log.warn("作业实例 {} 的调度定义不可用，保留本地记录", job.getId());
+            }
+        }
+        fillJobNodeDisplay(detail, children, childNodes);
+        return detail;
+    }
+
+    private DppEtlTaskLogRespVO jobHistory(DppEtlTaskInstanceDO job) {
+        if (StringUtils.isBlank(job.getTaskCode()) || job.getTaskVersion() == null) {
+            return null;
+        }
+        DppEtlTaskLogRespVO history = dppEtlTaskLogService.getDppEtlTaskLogById(
+                DppEtlTaskLogPageReqVO.builder().code(job.getTaskCode()).version(job.getTaskVersion()).build());
+        return history != null && job.getProjectId().equals(history.getProjectId()) ? history : null;
+    }
+
+    /** 只接受与本地实例、项目和任务定义一致的调度记录。 */
+    private ProcessInstance readDsProcess(DppEtlTaskInstanceDO instance) {
+        if (instance.getDsId() == null || instance.getDsId() <= 0 || !StringUtils.isNumeric(instance.getProjectCode())
+                || !StringUtils.isNumeric(instance.getTaskCode()) || instance.getProjectId() == null
+                || !instance.getProjectId().equals(attProjectApi.getProjectIdByProjectCode(instance.getProjectCode()))) {
+            return null;
+        }
+        return dsEtlTaskService.getJobProcess(instance.getProjectCode(), instance.getTaskCode(), instance.getDsId());
+    }
+
+    private DppEtlJobInstanceDetailRespVO recoverJobDag(DppEtlTaskInstanceDO job, ProcessDefinition actual,
+            List<DppEtlNodeInstanceDO> runs, List<DppEtlTaskInstanceDO> children, List<DppEtlNodeInstanceDO> childNodes) {
+        List<DppEtlNodeLogDO> definitions = new ArrayList<>();
+        for (TaskDefinition task : actual.getTaskDefinitionList()) {
+            DppEtlNodeLogDO history = dppEtlNodeLogService.getByNodeCodeAndVersion(task.getCode(), task.getVersion());
+            if (history == null || !job.getProjectId().equals(history.getProjectId())) {
+                history = DppEtlNodeLogDO.builder().code(task.getCode()).name(task.getName())
+                        .version((long) task.getVersion()).type(task.getTaskType()).taskType("4")
+                        .componentType("SUB_PROCESS".equals(task.getTaskType()) ? TaskComponentTypeEnum.SUB_PROCESS.getCode() : null)
+                        .description(task.getDescription()).parameters(task.getTaskParams()).build();
+            }
+            definitions.add(history);
+        }
+        List<DppEtlTaskNodeRelLogDO> relations = actual.getTaskRelationList().stream()
+                .map(edge -> DppEtlTaskNodeRelLogDO.builder()
+                        .preNodeCode(edge.getPreTaskCode()).preNodeVersion(edge.getPreTaskVersion())
+                        .postNodeCode(edge.getPostTaskCode()).postNodeVersion(edge.getPostTaskVersion()).build())
+                .collect(Collectors.toList());
+        return DppEtlJobInstanceConvert.detail(job, actual.getLocations(), definitions, relations, runs, children, childNodes);
+    }
+
+    /** 历史实例或回调乱序时，仅补查最新一次子流程节点，按调度实例 ID 批量匹配本项目的记录。 */
+    private List<DppEtlTaskInstanceDO> completeJobChildren(DppEtlTaskInstanceDO job, List<DppEtlNodeInstanceDO> runs,
+                                                          List<DppEtlTaskInstanceDO> children) {
+        Set<Long> linked = children.stream().map(DppEtlTaskInstanceDO::getParentNodeInstanceId).collect(Collectors.toSet());
+        Set<String> seen = new HashSet<>();
+        Set<Long> missing = new LinkedHashSet<>();
+        for (DppEtlNodeInstanceDO run : runs) {
+            if (job.getStartTime() != null && run.getEndTime() != null && run.getEndTime().before(job.getStartTime())) {
+                continue;
+            }
+            if (StringUtils.isBlank(run.getNodeCode()) || !seen.add(run.getNodeCode())
+                    || !"SUB_PROCESS".equals(run.getNodeType())) {
+                continue;
+            }
+            Long nodeId = run.getDsId() == null ? run.getId() : run.getDsId();
+            if (nodeId != null && !linked.contains(nodeId)) {
+                missing.add(nodeId);
+            }
+        }
+        if (missing.isEmpty() || !StringUtils.isNumeric(job.getProjectCode())
+                || !job.getProjectId().equals(attProjectApi.getProjectIdByProjectCode(job.getProjectCode()))) {
+            return children;
+        }
+        Map<Long, Long> parentByChild = new HashMap<>();
+        for (Long nodeId : missing) {
+            Long childId = dsEtlTaskService.getSubProcessInstanceId(job.getProjectCode(), nodeId);
+            if (childId != null && childId > 0 && !childId.equals(job.getDsId())) {
+                parentByChild.putIfAbsent(childId, nodeId);
+            }
+        }
+        if (parentByChild.isEmpty()) {
+            return children;
+        }
+        Map<Long, DppEtlTaskInstanceDO> result = new LinkedHashMap<>();
+        children.forEach(child -> result.put(child.getId(), child));
+        List<DppEtlTaskInstanceDO> matches = list(Wrappers.lambdaQuery(DppEtlTaskInstanceDO.class)
+                .eq(DppEtlTaskInstanceDO::getProjectId, job.getProjectId())
+                .eq(DppEtlTaskInstanceDO::getProjectCode, job.getProjectCode())
+                .in(DppEtlTaskInstanceDO::getDsId, parentByChild.keySet()));
+        for (DppEtlTaskInstanceDO child : matches) {
+            Long parent = child.getParentTaskInstanceId();
+            Long node = child.getParentNodeInstanceId();
+            Long nodeId = parentByChild.get(child.getDsId());
+            // 批量重跑可能复用子流程实例，DS 已把它关联到同一作业的新节点。
+            if (nodeId == null || job.getId().equals(child.getId()) || !job.getProjectId().equals(child.getProjectId())
+                    || (parent != null && parent > 0 && !job.getId().equals(parent))
+                    || (node != null && node > 0 && !nodeId.equals(node) && (!job.getId().equals(parent) || node > nodeId))) {
+                continue;
+            }
+            child.setParentTaskInstanceId(job.getId());
+            child.setParentNodeInstanceId(nodeId);
+            result.put(child.getId(), child);
+        }
+        return new ArrayList<>(result.values());
+    }
+
+    /** 只为本次实际选中的子任务补充执行版本摘要，不读取当前配置。 */
+    private void fillJobNodeDisplay(DppEtlJobInstanceDetailRespVO detail, List<DppEtlTaskInstanceDO> children,
+                                    List<DppEtlNodeInstanceDO> childNodes) {
+        Map<Long, DppEtlTaskInstanceDO> byId = children.stream()
+                .collect(Collectors.toMap(DppEtlTaskInstanceDO::getId, child -> child, (first, second) -> first));
+        Map<Long, List<DppEtlNodeInstanceDO>> runs = childNodes.stream()
+                .filter(run -> run.getTaskInstanceId() != null)
+                .collect(Collectors.groupingBy(DppEtlNodeInstanceDO::getTaskInstanceId));
+        Map<String, List<DppEtlNodeLogDO>> snapshots = new HashMap<>();
+        Map<String, Optional<DppEtlNodeLogDO>> executed = new HashMap<>();
+        Map<String, Optional<DppEtlTaskLogRespVO>> taskLogs = new HashMap<>();
+        for (Node node : detail.getTaskNodeList()) {
+            DppEtlTaskInstanceDO child = byId.get(node.getSubTaskInstanceId());
+            if (child == null || StringUtils.isBlank(child.getTaskCode())) {
+                continue;
+            }
+            String code = child.getTaskCode();
+            ProcessInstance process = child.getTaskVersion() == null || String.valueOf(CommandType.REPEAT_RUNNING.getCode()).equals(child.getCommandType())
+                    ? readDsProcess(child) : null;
+            Integer version = process != null && process.getProcessDefinitionVersion() > 0
+                    ? Integer.valueOf(process.getProcessDefinitionVersion()) : child.getTaskVersion();
+            if (version == null) {
+                continue;
+            }
+            String description = null;
+            try {
+                if (DppEtlJobInstanceConvert.showsDatasource(node.getTaskType())) {
+                    List<DppEtlNodeLogDO> history = snapshots.computeIfAbsent(code + ":" + version, key ->
+                            dppEtlNodeLogService.listByTaskCode(code, version).stream()
+                                    .filter(log -> child.getProjectId().equals(log.getProjectId()))
+                                    .collect(Collectors.toList()));
+                    fillInstanceDatasourcesFromHistory(child, history);
+                    if (!hasInstanceDatasources(child)) {
+                        List<DppEtlNodeLogDO> records = new ArrayList<>();
+                        for (DppEtlNodeInstanceDO run : runs.getOrDefault(child.getId(), Collections.emptyList())) {
+                            if (StringUtils.isBlank(run.getNodeCode()) || run.getNodeVersion() == null) {
+                                continue;
+                            }
+                            executed.computeIfAbsent(run.getNodeCode() + ":" + run.getNodeVersion(), key ->
+                                    Optional.ofNullable(dppEtlNodeLogService.getByNodeCodeAndVersion(
+                                            run.getNodeCode(), run.getNodeVersion())))
+                                    .filter(log -> child.getProjectId().equals(log.getProjectId())).ifPresent(records::add);
+                        }
+                        fillInstanceDatasourcesFromHistory(child, records);
+                    }
+                } else {
+                    description = taskLogs.computeIfAbsent(code + ":" + version, key -> Optional.ofNullable(
+                                    dppEtlTaskLogService.getDppEtlTaskLogById(DppEtlTaskLogPageReqVO.builder()
+                                            .code(code).version(version).build())))
+                            .filter(log -> child.getProjectId().equals(log.getProjectId()))
+                            .map(DppEtlTaskLogRespVO::getDescription).orElse(null);
+                }
+            } catch (RuntimeException e) {
+                log.warn("读取作业子任务实例 {} 的历史展示摘要失败", child.getId());
+            }
+            DppEtlJobInstanceConvert.fillNodeDisplay(detail, node, child, description);
+        }
+    }
+
+    private List<AttTaskCatRespDTO> fillJobCategory(DppEtlTaskInstanceDO job, DppEtlJobInstanceDetailRespVO detail) {
+        List<AttTaskCatRespDTO> categories = attTaskCatApiService.getAttTaskCatApiList(
+                AttTaskCatReqDTO.builder().projectId(job.getProjectId()).build());
+        Map<Long, AttTaskCatRespDTO> byId = categories.stream()
+                .collect(Collectors.toMap(AttTaskCatRespDTO::getId, cat -> cat, (first, second) -> first));
+        AttTaskCatRespDTO category = byId.get(job.getCatId());
+        if (category == null && StringUtils.isNotBlank(job.getCatCode())) {
+            category = categories.stream().filter(cat -> job.getCatCode().equals(cat.getCode()))
+                    .max(Comparator.comparing(AttTaskCatRespDTO::getId)).orElse(null);
+        }
+        if (category != null) {
+            detail.getBasicInfo().setCatName(category.getName());
+            LinkedList<String> path = new LinkedList<>();
+            while (category != null && byId.remove(category.getId()) != null) {
+                path.addFirst(category.getName());
+                category = byId.get(category.getParentId());
+            }
+            detail.getBasicInfo().setCatPath(String.join(" / ", path));
+        }
+        return categories;
+    }
+
+    private void fillJobNodeMetadata(DppEtlTaskInstanceDO job, DppEtlJobInstanceDetailRespVO detail,
+                                     List<AttTaskCatRespDTO> categories) {
+        Set<Long> ids = detail.getTaskNodeList().stream().map(Node::getSubTaskId)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        if (ids.isEmpty()) {
+            return;
+        }
+        MPJLambdaWrapper<DppEtlTaskDO> query = new MPJLambdaWrapper<>();
+        query.select("t.ID", "t.CAT_CODE", "t.CREATE_BY", "t.CREATE_TIME", "t.CONTACT_NUMBER",
+                        "owner.NICK_NAME AS personChargeName", "creator.PHONENUMBER AS createUserContactNumber",
+                        "cat.NAME AS catName")
+                .leftJoin("SYSTEM_USER owner ON t.PERSON_CHARGE = owner.USER_ID AND owner.DEL_FLAG = '0'")
+                .leftJoin("SYSTEM_USER creator ON t.CREATOR_ID = creator.USER_ID AND creator.DEL_FLAG = '0'")
+                .leftJoin("ATT_TASK_CAT cat ON cat.ID = t.CAT_ID AND cat.PROJECT_ID = t.PROJECT_ID AND cat.DEL_FLAG = '0'")
+                .eq(DppEtlTaskDO::getProjectId, job.getProjectId())
+                .in(DppEtlTaskDO::getId, ids);
+        Map<Long, DppEtlTaskRespVO> metadata = dppEtlTaskMapper.selectJoinList(DppEtlTaskRespVO.class, query).stream()
+                .collect(Collectors.toMap(DppEtlTaskRespVO::getId, row -> row, (first, second) -> first));
+        Map<String, AttTaskCatRespDTO> byCode = categories.stream().filter(cat -> StringUtils.isNotBlank(cat.getCode()))
+                .collect(Collectors.toMap(AttTaskCatRespDTO::getCode, cat -> cat, (first, second) -> first));
+        for (Node node : detail.getTaskNodeList()) {
+            DppEtlTaskRespVO task = metadata.get(node.getSubTaskId());
+            if (task != null) {
+                AttTaskCatRespDTO category = byCode.get(task.getCatCode());
+                node.setCatName(task.getCatName() == null && category != null ? category.getName() : task.getCatName());
+                node.setPersonChargeName(task.getPersonChargeName());
+                node.setContactNumber(task.getContactNumber());
+                node.setCreateBy(task.getCreateBy());
+                node.setCreateUserContactNumber(task.getCreateUserContactNumber());
+                node.setCreateTime(task.getCreateTime());
+            }
+        }
+    }
+
+
     @Override
     public PageResult<DppEtlTaskInstanceDO> getDppEtlTaskInstancePage(DppEtlTaskInstancePageReqVO pageReqVO) {
+        pageReqVO.setTaskType(StringUtils.trim(pageReqVO.getTaskType()));
+        pageReqVO.setProcessType(StringUtils.trim(pageReqVO.getProcessType()));
+        if ("4".equals(pageReqVO.getTaskType()) && (pageReqVO.getProjectId() == null
+                || (!SecurityUtils.hasPermi("dpp:jobInstance:list") && !SecurityUtils.hasPermi("dpp:job:instance:list"))
+                || !attProjectApi.hasCurrentUserProjectAccess(pageReqVO.getProjectId()))) {
+            throw new ServiceException("dpp.job.instance.project", "无权查看该项目作业实例");
+        }
+        if ("5".equals(pageReqVO.getTaskType())) {
+            pageReqVO.setProjectId(realtimePlanner.checkQueryProject(pageReqVO.getProjectId(), pageReqVO.getProjectCode()));
+            if ("1".equals(pageReqVO.getProcessType())) {
+                checkInstancePermission();
+                if (pageReqVO.getPageNum() == null || pageReqVO.getPageNum() < 1 || pageReqVO.getPageSize() == null
+                        || pageReqVO.getPageSize() < 1 || pageReqVO.getPageSize() > 100) {
+                    throw new ServiceException("dpp.sync.page", "页码必须为正整数，每页条数应在 1 到 100 之间");
+                }
+            }
+        }
         PageResult<DppEtlTaskInstanceDO> pageResult = dppEtlTaskInstanceMapper.selectPage(pageReqVO);
         if (pageResult != null && pageResult.getRows() != null) {
+            if ("5".equals(pageReqVO.getTaskType())) {
+                String mode = "1".equals(pageReqVO.getProcessType()) ? "1" : "2";
+                pageResult.getRows().forEach(row -> row.setProcessType(mode));
+            }
             syncPageInstanceStatuses(pageResult.getRows(), false);
             pageResult.getRows().forEach(this::fillInstanceDisplayInfo);
             fillInstanceDatasources(pageResult.getRows(), false);
@@ -437,33 +1356,10 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
 
     private void fillInstanceDisplayInfo(DppEtlTaskInstanceDO instance) {
         String status = instance.getStatus();
-        boolean running = isRunningInstanceStatus(status);
+        boolean running = isRunningInstanceStatus(instance.getTaskType(), status);
 
-        if (isOptimizedStatusTaskType(instance.getTaskType()) && (StringUtils.equals(status, "0") || StringUtils.equals(status, "12"))) {
-            instance.setCurrentStatus("waiting");
-            instance.setCurrentStatusName("等待");
-        } else if (running) {
-            instance.setCurrentStatus("running");
-            instance.setCurrentStatusName("运行中");
-        } else if (StringUtils.equals(status, "7")) {
-            instance.setCurrentStatus("success");
-            instance.setCurrentStatusName("成功");
-        } else if (StringUtils.equals(status, "6")) {
-            instance.setCurrentStatus("failed");
-            instance.setCurrentStatusName("失败");
-        } else if (isOptimizedStatusTaskType(instance.getTaskType()) && (StringUtils.equals(status, "5") || StringUtils.equals(status, "9"))) {
-            instance.setCurrentStatus("stopped");
-            instance.setCurrentStatusName("停止");
-        } else if ("3".equals(status)) {
-            instance.setCurrentStatus("pause");
-            instance.setCurrentStatusName("已暂停");
-        } else if ("0".equals(status)) {
-            instance.setCurrentStatus("starting");
-            instance.setCurrentStatusName("启动中");
-        } else {
-            instance.setCurrentStatus("idle");
-            instance.setCurrentStatusName("空闲");
-        }
+        instance.setCurrentStatus(getInstanceCurrentStatus(instance.getTaskType(), status));
+        instance.setCurrentStatusName("3".equals(status) ? "已暂停" : getInstanceStatusName(instance.getTaskType(), status));
 
         if (instance.getStartTime() != null) {
             Date endTime = running ? new Date() : instance.getEndTime();
@@ -478,8 +1374,9 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         }
     }
 
-    private boolean isRunningInstanceStatus(String status) {
-        return StringUtils.equals(status, "0") || StringUtils.equals(status, "1") || StringUtils.equals(status, "12");
+    private boolean isRunningInstanceStatus(String taskType, String status) {
+        // 作业等待调度器确认停止时继续轮询，整库实时保留独立的 stopping 状态。
+        return StringUtils.equalsAny(status, "0", "1", "12") || ("4".equals(taskType) && "4".equals(status));
     }
 
     private DppEtlNodeInstanceDO getCurrentNodeInstance(Long taskInstanceId, boolean running) {
@@ -522,6 +1419,10 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         DppEtlTaskInstanceDO dictType = BeanUtils.toBean(reqVO, DppEtlTaskInstanceDO.class);
 
         DppEtlTaskInstanceDO dppEtlTaskInstanceDO = dppEtlTaskInstanceMapper.selectOneNew(dictType);
+        if (dppEtlTaskInstanceDO == null) {
+            return null;
+        }
+        checkSyncInstance(dppEtlTaskInstanceDO);
         exposeTableMetrics(dppEtlTaskInstanceDO);
 
         return BeanUtils.toBean(dppEtlTaskInstanceDO, DppEtlTaskInstanceRespVO.class);
@@ -537,12 +1438,72 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
             return null;
         }
         checkPythonInstanceAccess(instance);
+        checkSyncInstance(instance);
+        return fillInstanceDetail(instance);
+    }
+
+    private void checkInstancePermission() {
+        if (!SecurityUtils.hasPermi("dpp:realTimeDbSync:instance")
+                && !SecurityUtils.hasPermi("dppSynchronizeTask:instance:query")) {
+            throw new ServiceException("dpp.sync.instance", "同步实例不存在或无权访问");
+        }
+    }
+
+    private void checkSyncInstance(DppEtlTaskInstanceDO instance) {
+        if ("5".equals(instance.getTaskType())) {
+            realtimePlanner.checkQueryProject(instance.getProjectId(), instance.getProjectCode());
+            if (isStreamingInstance(instance)) {
+                checkInstancePermission();
+            }
+        }
+    }
+
+    @Override
+    public boolean isStreamingInstance(DppEtlTaskInstanceDO instance) {
+        if (!"5".equals(instance.getTaskType())) {
+            return false;
+        }
+        if (instance.getProcessType() == null) {
+            boolean streaming = dppEtlTaskInstanceMapper.selectCount(Wrappers.lambdaQuery(DppEtlTaskInstanceDO.class)
+                    .eq(DppEtlTaskInstanceDO::getId, instance.getId())
+                    .apply(DppEtlTaskInstanceMapper.etlProcessTypeCondition("DPP_ETL_TASK_INSTANCE", "5", "1"))) > 0;
+            instance.setProcessType(streaming ? "1" : "2");
+        }
+        return "1".equals(instance.getProcessType());
+    }
+
+    @Override
+    public DppEtlTaskInstanceRespVO getRealtimeInstance(Long id) {
+        checkInstancePermission();
+        DppEtlTaskInstanceDO instance = dppEtlTaskInstanceMapper.selectOne(Wrappers.lambdaQuery(DppEtlTaskInstanceDO.class)
+                .eq(DppEtlTaskInstanceDO::getId, id)
+                .eq(DppEtlTaskInstanceDO::getTaskType, "5")
+                .apply(DppEtlTaskInstanceMapper.etlProcessTypeCondition("DPP_ETL_TASK_INSTANCE", "5", "1")));
+        if (instance == null) {
+            throw new ServiceException("dpp.sync.instance", "同步实例不存在或无权访问");
+        }
+        realtimePlanner.checkQueryProject(instance.getProjectId(), instance.getProjectCode());
+        instance.setProcessType("1");
+        return BeanUtils.toBean(fillInstanceDetail(instance), DppEtlTaskInstanceRespVO.class);
+    }
+
+    private DppEtlTaskInstanceDO fillInstanceDetail(DppEtlTaskInstanceDO instance) {
+        boolean realtime = isStreamingInstance(instance);
+        if (realtime) {
+            fillInstanceDisplayInfo(instance);
+        }
         fillInstanceDatasources(Collections.singletonList(instance), true);
         exposeTableMetrics(instance);
-        if (instance.getCreatorId() != null) {
-            SysUser creator = sysUserService.selectUserById(instance.getCreatorId());
-            if (creator != null && "0".equals(creator.getDelFlag())) {
-                instance.setCreatePhone(StringUtils.defaultIfBlank(creator.getPhonenumber(), null));
+        SysUser creator = instance.getCreatorId() == null ? null : sysUserService.selectUserById(instance.getCreatorId());
+        if (creator != null && "0".equals(creator.getDelFlag())) {
+            instance.setCreatePhone(StringUtils.defaultIfBlank(creator.getPhonenumber(), null));
+        }
+        // 与实例列表一致，按本次执行的负责人取昵称，不读取任务当前配置。
+        long ownerId = realtime ? NumberUtils.toLong(instance.getPersonCharge()) : 0;
+        if (ownerId > 0) {
+            SysUser owner = Long.valueOf(ownerId).equals(instance.getCreatorId()) ? creator : sysUserService.selectUserById(ownerId);
+            if (owner != null && "0".equals(owner.getDelFlag())) {
+                instance.setPersonChargeName(owner.getNickName());
             }
         }
         if (instance.getProjectId() == null || StringUtils.isBlank(instance.getCatCode())) {
@@ -577,7 +1538,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
                     fillTableMappings(instance, nodes);
                 }
             }
-            if (!hasInstanceDatasources(instance) && instance.getTaskId() != null) {
+            if (!hasInstanceDatasources(instance) && instance.getTaskId() != null && !"1".equals(instance.getProcessType())) {
                 // 旧实例的执行版本可能没有节点快照。使用任务详情的数据源摘要补齐缺项。
                 tasks.computeIfAbsent(instance.getTaskId(), id -> Optional.ofNullable(dppEtlTaskMapper.getDbSyncTaskById(id)))
                         .filter(task -> StringUtils.equals(instance.getTaskCode(), task.getCode())
@@ -587,20 +1548,32 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         }
     }
 
+    private boolean isSyncNode(DppEtlTaskInstanceDO instance, DppEtlNodeLogDO node) {
+        return node != null && "ALL_DB_SYNC".equals(node.getComponentType()) && !Boolean.TRUE.equals(node.getDelFlag())
+                && (node.getProjectId() == null || Objects.equals(instance.getProjectId(), node.getProjectId()));
+    }
+
     private void fillInstanceDatasourcesFromHistory(DppEtlTaskInstanceDO instance, List<DppEtlNodeLogDO> nodes) {
         boolean readTableTotals = "5".equals(instance.getTaskType());
         for (DppEtlNodeLogDO node : nodes) {
+            if ("5".equals(instance.getTaskType()) && !isSyncNode(instance, node)) {
+                continue;
+            }
             JSONObject params;
             try {
                 params = JSON.parseObject(node.getParameters());
                 if (params == null) {
                     continue;
                 }
-                if (readTableTotals && "ALL_DB_SYNC".equals(node.getComponentType())
-                        && !Boolean.TRUE.equals(node.getDelFlag())
-                        && (instance.getProjectId() == null || node.getProjectId() == null
-                        || Objects.equals(instance.getProjectId(), node.getProjectId()))
-                        && ("BATCH".equals(params.getString("executionMode"))
+                if (readTableTotals && "STREAMING".equals(params.getString("executionMode"))) {
+                    instance.setProcessType("1");
+                    JSONObject summary = params.getJSONObject("syncTableSummary");
+                    if (summary != null) {
+                        instance.setSourceTableTotal(summary.getInteger("tableCount"));
+                        instance.setTargetTableTotal(summary.getInteger("tableCount"));
+                    }
+                    readTableTotals = false;
+                } else if (readTableTotals && ("BATCH".equals(params.getString("executionMode"))
                         || "BATCH".equals(params.getString("job.mode")))) {
                     readTableTotals = false;
                     try {
@@ -1018,6 +1991,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     }
 
     @Override
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public AjaxResult execute(Long taskInstanceId, ExecuteType executeType) {
         DppEtlTaskInstanceDO dppEtlTaskInstanceDO = this.getById(taskInstanceId);
 
@@ -1026,6 +2000,13 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
             return error("任务实例不存在，请刷新后重试！");
         }
         checkPythonInstanceAccess(dppEtlTaskInstanceDO);
+        if ("4".equals(dppEtlTaskInstanceDO.getTaskType())
+                && (!SecurityUtils.hasPermi("dpp:jobInstance:list") || !SecurityUtils.hasPermi("dpp:job:once"))) {
+            throw new ServiceException("dpp.job.instance.access", "作业实例不存在或无权访问");
+        }
+        if (isStreamingInstance(dppEtlTaskInstanceDO)) {
+            return controlRealtimeJob(dppEtlTaskInstanceDO, executeType) ? success() : error("操作失败");
+        }
         String status = dppEtlTaskInstanceDO.getStatus();
         if (ExecuteType.REPEAT_RUNNING.getCode() == executeType.getCode() && !StringUtils.equals(status, "3") && !StringUtils.equals(status, "5") && !StringUtils.equals(status, "6") && !StringUtils.equals(status, "7")) {
             return error("当前状态无法重跑，请刷新后重试！");
@@ -1059,35 +2040,47 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     }
 
     @Override
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public String getLogByTaskInstanceId(Long taskInstanceId) {
-        return StringUtils.defaultString(getTaskInstanceLog(taskInstanceId).getLog());
+        DppEtlTaskInstanceDO instance = getById(taskInstanceId);
+        if (instance == null) {
+            throw new ServiceException("任务实例不存在");
+        }
+        if (isStreamingInstance(instance)) {
+            realtimePlanner.checkQueryProject(instance.getProjectId(), instance.getProjectCode());
+            if (!SecurityUtils.hasPermi("dppSynchronizeTask:instance:downloadLog")) {
+                throw new ServiceException("dpp.sync.instance", "同步实例不存在或无权访问");
+            }
+            return readTaskInstanceLogWithStatusSync(instance, null, false);
+        }
+        checkSyncInstance(instance);
+        return StringUtils.defaultString(readTaskInstanceLog(instance, true).getLog());
     }
 
     /**
-     * 读取任务级日志并同步实例状态，供节点日志缺失和 SeaTunnel 实时日志回退时使用。
+     * 读取任务级日志并同步实例状态，作业关联的节点限定在已授权项目内。
      */
-    private String readTaskInstanceLogWithStatusSync(Long taskInstanceId) {
-        DppEtlTaskInstanceDO dppEtlTaskInstanceDO = this.getById(taskInstanceId);
-        if (dppEtlTaskInstanceDO == null) {
-            throw new RuntimeException("任务实例不存在");
-        }
+    private String readTaskInstanceLogWithStatusSync(DppEtlTaskInstanceDO dppEtlTaskInstanceDO, Long jobProjectId, boolean preview) {
+        Long taskInstanceId = dppEtlTaskInstanceDO.getId();
         dppEtlTaskInstanceDO = syncRunningTaskInstanceStatus(dppEtlTaskInstanceDO);
         String taskType = dppEtlTaskInstanceDO.getTaskType();
         String taskLog = "";
         if (StringUtils.equalsAny(taskType, "1", "2", "5")) {
             // 查看和下载共用展示文本，原始日志保留在执行端。
             taskLog = SCHEDULER_NAME_IN_LOG.matcher(getSyncInstanceLog(dppEtlTaskInstanceDO)).replaceAll("[执行服务]");
-            if (StringUtils.isNotBlank(taskLog)) {
+            // 运行中暂未产生可用日志时仍返回实例信息，供弹窗继续刷新。
+            if (StringUtils.isNotBlank(taskLog) || (preview && isLocalRunningStatus(dppEtlTaskInstanceDO.getStatus())
+                    && isStreamingInstance(dppEtlTaskInstanceDO))) {
                 return taskLog;
-            } else {
-                throw new ServiceException("节点日志已过期或被清理，无法查看", 601);
             }
+            throw new ServiceException("节点日志已过期或被清理，无法查看", 601);
         }
 
         List<DppEtlNodeInstanceDO> dppEtlNodeInstanceDOList = dppEtlTNodeInstanceService.list(Wrappers.lambdaQuery(DppEtlNodeInstanceDO.class)
-                .select(DppEtlNodeInstanceDO::getId, DppEtlNodeInstanceDO::getNodeCode, DppEtlNodeInstanceDO::getName, DppEtlNodeInstanceDO::getStatus, DppEtlNodeInstanceDO::getStartTime)
+                .select(DppEtlNodeInstanceDO::getId, DppEtlNodeInstanceDO::getDsId, DppEtlNodeInstanceDO::getNodeCode)
+                .eq(jobProjectId != null, DppEtlNodeInstanceDO::getProjectId, jobProjectId)
                 .eq(DppEtlNodeInstanceDO::getTaskInstanceId, taskInstanceId)
-                .orderByAsc(DppEtlNodeInstanceDO::getStartTime));
+                .orderByAsc(DppEtlNodeInstanceDO::getStartTime, DppEtlNodeInstanceDO::getId));
 
         // 优先按实例的任务编码和版本获取快照，用于恢复节点定义顺序；文件入库实例可能没有任务日志快照。
         DppEtlTaskLogRespVO taskSnapshot = dppEtlTaskLogService.getDppEtlTaskLogById(DppEtlTaskLogPageReqVO.builder()
@@ -1158,17 +2151,25 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     }
 
     @Override
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public DppEtlTaskInstanceLogDetailRespVO getLogDetailByTaskInstanceId(Long taskInstanceId) {
-        DppEtlTaskInstanceDO taskInstance = this.getById(taskInstanceId);
-        if (taskInstance == null) {
-            throw new RuntimeException("任务实例不存在");
-        }
+        return readTaskInstanceLog(getLogInstance(taskInstanceId), false);
+    }
 
-        checkPythonInstanceAccess(taskInstance);
-        String log = readTaskInstanceLogWithStatusSync(taskInstanceId);
-        // 读取任务级日志时会同步运行中实例状态，重新查询以使用最新状态和时间。
-        taskInstance = this.getById(taskInstanceId);
-        return buildTaskInstanceLogDetail(taskInstance, log);
+    private DppEtlTaskInstanceDO getLogInstance(Long id) {
+        DppEtlTaskInstanceDO instance = getById(id);
+        if (instance == null) {
+            throw new ServiceException("任务实例不存在");
+        }
+        checkSyncInstance(instance);
+        return instance;
+    }
+
+    private DppEtlTaskInstanceLogDetailRespVO readLogDetail(DppEtlTaskInstanceDO instance, Long jobProjectId) {
+        String log = readTaskInstanceLogWithStatusSync(instance, jobProjectId, true);
+        // 日志查询可能补写调度状态和结束时间。
+        instance = getById(instance.getId());
+        return buildTaskInstanceLogDetail(instance, log);
     }
 
     private DppEtlTaskInstanceLogDetailRespVO buildTaskInstanceLogDetail(DppEtlTaskInstanceDO taskInstance, String log) {
@@ -1187,14 +2188,16 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         return respVO;
     }
 
-    /** DolphinScheduler Worker 日志中 SeaTunnel 客户端打印的作业编号。 */
-    private static final Pattern LIVE_LOG_SUBMIT_JOB_ID = Pattern.compile("Submit job finished, job id:\\s*(\\d+)");
     /** 运行中日志每次全量拉取，只返回最近部分，避免长时间运行的实时任务把接口拖慢。 */
     private static final int LIVE_LOG_MAX_CHARS = 2 * 1024 * 1024;
 
     @Override
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public DppEtlTaskInstanceLogDetailRespVO getSeaTunnelLiveLogDetail(Long taskInstanceId) {
-        DppEtlTaskInstanceLogDetailRespVO detail = getLogDetailByTaskInstanceId(taskInstanceId);
+        return trimLiveLog(getLogDetailByTaskInstanceId(taskInstanceId));
+    }
+
+    private DppEtlTaskInstanceLogDetailRespVO trimLiveLog(DppEtlTaskInstanceLogDetailRespVO detail) {
         String log = detail.getLog();
         if (log != null && log.length() > LIVE_LOG_MAX_CHARS) {
             String tail = tailLiveLog(log);
@@ -1219,7 +2222,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
                 log.debug("运行中读取调度 Worker 日志失败，taskInstanceId={}", instance.getId(), e);
             }
             if (StringUtils.isNotBlank(workerLog)) {
-                Matcher matcher = LIVE_LOG_SUBMIT_JOB_ID.matcher(workerLog);
+                Matcher matcher = DppEtlNodeInstanceServiceImpl.SEATUNNEL_JOB_ID_PATTERN.matcher(workerLog);
                 while (matcher.find()) {
                     jobId = matcher.group(1);
                 }
@@ -1268,24 +2271,46 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     }
 
     @Override
+    public DppEtlTaskInstanceLogDetailRespVO getJobNodeLog(Long jobInstanceId, Long nodeInstanceId, Long childId) {
+        if (jobInstanceId == null || nodeInstanceId == null || childId == null || jobInstanceId.equals(childId)) {
+            throw new ServiceException("dpp.job.instance.access", "作业实例不存在或无权访问");
+        }
+        DppEtlTaskInstanceDO job = getById(jobInstanceId);
+        checkJobAccess(job);
+        DppEtlNodeInstanceDO node = dppEtlTNodeInstanceService.getById(nodeInstanceId);
+        DppEtlTaskInstanceDO child = getById(childId);
+        if (node == null || !"SUB_PROCESS".equals(node.getNodeType()) || !jobInstanceId.equals(node.getTaskInstanceId())
+                || !job.getProjectId().equals(node.getProjectId()) || child == null
+                || !job.getProjectId().equals(child.getProjectId()) || !Objects.equals(job.getProjectCode(), child.getProjectCode())) {
+            throw new ServiceException("dpp.job.instance.access", "作业实例不存在或无权访问");
+        }
+        Long parentNodeId = node.getDsId() == null ? node.getId() : node.getDsId();
+        if (!jobInstanceId.equals(child.getParentTaskInstanceId()) || !parentNodeId.equals(child.getParentNodeInstanceId())) {
+            // 老数据或乱序回调尚未落库时，重新核对详情中使用的 DS 映射。查询失败不能降级为普通任务。
+            List<DppEtlTaskInstanceDO> matches = completeJobChildren(job, Collections.singletonList(node), Collections.emptyList());
+            if (matches.stream().noneMatch(item -> childId.equals(item.getId()) && parentNodeId.equals(item.getParentNodeInstanceId()))) {
+                throw new ServiceException("dpp.job.instance.access", "作业实例不存在或无权访问");
+            }
+        }
+        checkPythonInstanceAccess(child);
+        return readLogDetail(child, job.getProjectId());
+    }
+
+    @Override
     public DppEtlTaskInstanceLogDetailRespVO getJobLogDetailByTaskInstanceId(Long taskInstanceId) {
         DppEtlTaskInstanceDO rootInstance = this.getById(taskInstanceId);
-        if (rootInstance == null) {
-            throw new RuntimeException("作业实例不存在");
-        }
-        if (!StringUtils.equals("4", rootInstance.getTaskType())) {
-            throw new RuntimeException("当前实例不是作业实例");
-        }
-
+        checkJobAccess(rootInstance);
         rootInstance = syncRunningTaskInstanceStatus(rootInstance);
         List<DppEtlTaskInstanceDO> taskInstances = listJobTaskInstances(rootInstance);
         List<Long> taskInstanceIds = taskInstances.stream()
                 .map(DppEtlTaskInstanceDO::getId)
                 .collect(Collectors.toList());
-        List<DppEtlNodeInstanceDO> nodeInstances = taskInstanceIds.isEmpty() ? Collections.emptyList() : dppEtlTNodeInstanceService.list(Wrappers.lambdaQuery(DppEtlNodeInstanceDO.class)
-                                                                                                                                         .in(DppEtlNodeInstanceDO::getTaskInstanceId, taskInstanceIds)
-                                                                                                                                         .orderByAsc(DppEtlNodeInstanceDO::getStartTime)
-                                                                                                                                         .orderByAsc(DppEtlNodeInstanceDO::getId));
+        List<DppEtlNodeInstanceDO> nodeInstances = taskInstanceIds.isEmpty() ? Collections.emptyList()
+                : dppEtlTNodeInstanceService.list(Wrappers.lambdaQuery(DppEtlNodeInstanceDO.class)
+                        .eq(DppEtlNodeInstanceDO::getProjectId, rootInstance.getProjectId())
+                        .in(DppEtlNodeInstanceDO::getTaskInstanceId, taskInstanceIds)
+                        .orderByAsc(DppEtlNodeInstanceDO::getStartTime)
+                        .orderByAsc(DppEtlNodeInstanceDO::getId));
 
         // 汇总日志会直接读取缓存，包括尚未产生节点日志的子任务。
         taskInstances.forEach(this::checkPythonInstanceAccess);
@@ -1373,6 +2398,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         List<Long> parentIds = Collections.singletonList(rootInstance.getId());
         while (!parentIds.isEmpty()) {
             List<DppEtlTaskInstanceDO> children = this.list(Wrappers.lambdaQuery(DppEtlTaskInstanceDO.class)
+                    .eq(DppEtlTaskInstanceDO::getProjectId, rootInstance.getProjectId())
                     .in(DppEtlTaskInstanceDO::getParentTaskInstanceId, parentIds)
                     .eq(DppEtlTaskInstanceDO::getTaskType, "4")
                     .orderByAsc(DppEtlTaskInstanceDO::getStartTime)
@@ -1390,6 +2416,14 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     }
 
     private String getSyncInstanceLog(DppEtlTaskInstanceDO instance) {
+        if (isStreamingInstance(instance)) {
+            String jobId = instance.getJobId();
+            String content = validJobId(jobId) ? readSeaTunnelJobLog(instance.getId(), jobId) : null;
+            if (StringUtils.isBlank(content)) {
+                content = readRealtimeWorkerLog(instance);
+            }
+            return DppEtlNodeInstanceServiceImpl.maskSyncLog(content);
+        }
         String cachedLog = readStoredTaskInstanceLog(instance.getId());
         if (StringUtils.isNotBlank(cachedLog)) {
             return cachedLog;
@@ -1397,6 +2431,26 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         return StringUtils.defaultString(readSeaTunnelLog(instance));
     }
 
+
+    /** 只回退到同次调度执行，恢复前的 Worker 日志不能串到新作业。 */
+    private String readRealtimeWorkerLog(DppEtlTaskInstanceDO instance) {
+        String projectCode = instance.getProjectCode();
+        Long processId = instance.getDsId();
+        if (processId == null || processId <= 0 || StringUtils.isBlank(projectCode)) {
+            return null;
+        }
+        try {
+            if (!matchesExecution(instance, dsEtlTaskService.getProcessInstanceById(projectCode, processId))) {
+                return null;
+            }
+            String worker = dsEtlTaskService.getSeaTunnelWorkerLog(projectCode, processId);
+            String jobId = instance.getJobId();
+            return StringUtils.isBlank(jobId) || jobId.equals(findSubmittedJob(worker, true)) ? worker : null;
+        } catch (RuntimeException e) {
+            log.warn("读取整库实时 Worker 日志失败，实例={}，异常类型={}", instance.getId(), e.getClass().getSimpleName());
+            return null;
+        }
+    }
 
     /**
      * 整场日志会重复包含节点输出，扣除已读取的节点日志后仅保留调度信息和缺失的异常片段。
@@ -1647,7 +2701,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         if (taskInstance == null || taskInstance.getStartTime() == null) {
             return null;
         }
-        Date endTime = isRunningInstanceStatus(taskInstance.getStatus()) ? new Date() : taskInstance.getEndTime();
+        Date endTime = isRunningInstanceStatus(taskInstance.getTaskType(), taskInstance.getStatus()) ? new Date() : taskInstance.getEndTime();
         if (endTime == null) {
             return null;
         }
@@ -1731,11 +2785,20 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     }
 
     private String getInstanceStatusName(String taskType, String status) {
+        if ("5".equals(taskType) && "2".equals(status)) {
+            return "暂停中";
+        }
+        if ("5".equals(taskType) && "4".equals(status)) {
+            return "停止中";
+        }
         if (isOptimizedStatusTaskType(taskType) && (StringUtils.equals(status, "0") || StringUtils.equals(status, "12"))) {
             return "等待";
         }
-        if (isRunningInstanceStatus(status)) {
+        if (isRunningInstanceStatus(taskType, status)) {
             return "运行中";
+        }
+        if ("5".equals(taskType) && "3".equals(status)) {
+            return "已暂停";
         }
         if (StringUtils.equals(status, "7")) {
             return "成功";
@@ -1750,7 +2813,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     }
 
     private String getInstanceCurrentStatus(String taskType, String status) {
-        boolean running = isRunningInstanceStatus(status);
+        boolean running = isRunningInstanceStatus(taskType, status);
         if (isOptimizedStatusTaskType(taskType) && (StringUtils.equals(status, "0") || StringUtils.equals(status, "12"))) {
             return "waiting";
         } else if (running) {
@@ -1761,6 +2824,10 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
             return "failed";
         } else if (isOptimizedStatusTaskType(taskType) && (StringUtils.equals(status, "5") || StringUtils.equals(status, "9"))) {
             return "stopped";
+        } else if ("5".equals(taskType) && "2".equals(status)) {
+            return "pausing";
+        } else if ("5".equals(taskType) && "4".equals(status)) {
+            return "stopping";
         } else if ("3".equals(status)) {
             return "pause";
         } else if ("0".equals(status)) {
@@ -1815,8 +2882,10 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
                     .ge(DppEtlTaskInstanceDO::getScheduleTime, now)
                     .orderByDesc(DppEtlTaskInstanceDO::getStartTime));
         }
-        if (dppEtlTaskInstanceDOList.size() > 0) {
-            return dppEtlTaskInstanceDOList.get(0);
+        if (!dppEtlTaskInstanceDOList.isEmpty()) {
+            DppEtlTaskInstanceDO instance = dppEtlTaskInstanceDOList.get(0);
+            checkSyncInstance(instance);
+            return instance;
         }
         return null;
     }
@@ -1882,14 +2951,19 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
 
     private void syncRunningTaskInstanceStatusFromDs(DppEtlTaskInstanceDO taskInstanceDO, boolean startupFailureOnly) {
         try {
-            // 判断是暂停的的话就不走这个逻辑
-            if (taskInstanceDO.getStatus().equals(WorkflowExecutionStatus.PAUSE.getCode())) {
+            if (isStreamingInstance(taskInstanceDO)) {
+                // 实时整库由统一轮询检查提交日志及引擎状态，页面访问不能抢先结束实例。
                 return;
             }
             ProcessInstance processInstance = dsEtlTaskService.getProcessInstanceById(taskInstanceDO.getProjectCode(), taskInstanceDO.getDsId());
             // 调度提交成功时 SeaTunnel 作业可能仍在执行，任务列表只补写已确认的失败。
             if (processInstance != null && processInstance.getState() != null
                     && (!startupFailureOnly || processInstance.getState() == WorkflowExecutionStatus.FAILURE)) {
+                // 独立作业列表不查询准备停止状态，仅在本次响应展示过渡态，保留后续轮询直到 DS 确认终态。
+                if ("4".equals(taskInstanceDO.getTaskType()) && processInstance.getState() == WorkflowExecutionStatus.READY_STOP) {
+                    taskInstanceDO.setStatus(String.valueOf(processInstance.getState().getCode()));
+                    return;
+                }
                 applyDsInstanceStatus(taskInstanceDO, processInstance);
             }
         } catch (Exception e) {
@@ -1907,6 +2981,12 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
                 .runTimes(process.getRunTimes())
                 .commandType(process.getCommandType() == null ? null : String.valueOf(process.getCommandType().getCode()))
                 .build();
+        if ("4".equals(instance.getTaskType()) && process.getProcessDefinitionVersion() > 0
+                && Objects.equals(instance.getDsId(), process.getId())
+                && Objects.equals(instance.getTaskCode(), process.getProcessDefinitionCode())
+                && Objects.equals(instance.getProjectCode(), process.getProjectCode())) {
+            update.setTaskVersion(process.getProcessDefinitionVersion());
+        }
         update.setUpdateTime(DateUtils.getNowDate());
         boolean updated;
         if (process.getState() == WorkflowExecutionStatus.FAILURE && isRealtimeAwaitingSubmission(instance)) {
@@ -1921,6 +3001,9 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
             updated = updateReportedStatus(instance, update);
         }
         if (updated) {
+            if (update.getTaskVersion() != null) {
+                instance.setTaskVersion(update.getTaskVersion());
+            }
             instance.setStatus(update.getStatus());
             instance.setStartTime(update.getStartTime());
             instance.setEndTime(update.getEndTime());
@@ -2040,14 +3123,13 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
      * 按实例执行版本的整库配置，对照分表指标中的来源表与目标表。
      */
     private void fillTableMappings(DppEtlTaskInstanceDO instance, List<DppEtlNodeLogDO> nodes) {
-        if (!"5".equals(instance.getTaskType()) || StringUtils.isBlank(instance.getTableMetricsJson())) {
+        if (!"5".equals(instance.getTaskType()) || (!"1".equals(instance.getProcessType())
+                && StringUtils.isBlank(instance.getTableMetricsJson()))) {
             return;
         }
         try {
             for (DppEtlNodeLogDO node : nodes) {
-                if (!"ALL_DB_SYNC".equals(node.getComponentType()) || Boolean.TRUE.equals(node.getDelFlag())
-                        || (instance.getProjectId() != null && node.getProjectId() != null
-                        && !Objects.equals(instance.getProjectId(), node.getProjectId()))) {
+                if (!isSyncNode(instance, node)) {
                     continue;
                 }
                 // 有历史配置时，空映射也要明确返回，避免页面自行配对。
@@ -2056,8 +3138,8 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
                 JSONObject snapshot = readTableMetricsSnapshot(instance.getTableMetricsJson());
                 JSONArray metrics = snapshot == null ? JSON.parseArray(instance.getTableMetricsJson())
                         : snapshot.getJSONArray("metrics");
-                if (params != null && metrics != null) {
-                    instance.setTableMappings(resolveTableMappings(params, metrics));
+                if (params != null) {
+                    instance.setTableMappings(resolveTableMappings(params, metrics == null ? new JSONArray() : metrics));
                     return;
                 }
             }
@@ -2080,6 +3162,26 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
                     targets.add(path);
                 }
             }
+        }
+
+        // 实时版本的表清单已排除无主键表并验证映射唯一性，未采到指标时也能展示。
+        if ("STREAMING".equals(params.getString("executionMode"))) {
+            JSONObject config = params.getJSONObject("businessConfig");
+            JSONArray tables = config == null ? null : config.getJSONArray("sourceTables");
+            List<Map<String, String>> mappings = new ArrayList<>();
+            for (int i = 0; tables != null && i < tables.size(); i++) {
+                JSONObject table = tables.getJSONObject(i);
+                String source = table.getString("tableName");
+                String target = table.getString("targetTable");
+                if (StringUtils.isAnyBlank(source, target)) {
+                    continue;
+                }
+                Map<String, String> mapping = new LinkedHashMap<>();
+                mapping.put("source", metricPath(sources, source));
+                mapping.put("target", metricPath(targets, target));
+                mappings.add(mapping);
+            }
+            return mappings;
         }
 
         Map<String, String> matched = new LinkedHashMap<>();
@@ -2111,6 +3213,11 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
             }
         });
         return result;
+    }
+
+    private String metricPath(Set<String> paths, String name) {
+        List<String> matches = findTablesByName(paths, name);
+        return matches.size() == 1 ? matches.get(0) : name;
     }
 
     /**
@@ -2263,7 +3370,7 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         }
         for (String key : values.keySet()) {
             // SeaTunnel 以字符串返回数值，使用 BigDecimal 保留计数和速率精度。
-            BigDecimal value = values.getBigDecimal(key);
+            BigDecimal value = metricValue(values, key);
             if (value != null) {
                 JSONObject table = tables.computeIfAbsent(key, ignored -> new JSONObject());
                 table.put(field, value);
@@ -2297,6 +3404,13 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
             throw new ServiceException("任务实例不存在");
         }
         checkPythonInstanceAccess(dppEtlTaskInstanceDO);
+        checkSyncInstance(dppEtlTaskInstanceDO);
+        if ("5".equals(dppEtlTaskInstanceDO.getTaskType())
+                && !SecurityUtils.hasPermi("dpp:realTimeDbSync:detail") && !SecurityUtils.hasPermi("dpp:realTimeDbSync:edit")
+                && isStreamingInstance(dppEtlTaskInstanceDO)) {
+            throw new ServiceException("dpp.sync.task", "任务不存在或当前状态不允许操作");
+        }
+
         //Get task info
         DppEtlTaskLogRespVO dppEtlTaskLogRespVO = dppEtlTaskLogService.getDppEtlTaskLogById(DppEtlTaskLogPageReqVO.builder()
                 .code(dppEtlTaskInstanceDO.getTaskCode())
@@ -2307,16 +3421,27 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         }
         DppEtlTaskUpdateQueryRespVO bean = new DppEtlTaskUpdateQueryRespVO(BeanUtils.toBean(dppEtlTaskLogRespVO, DppEtlTaskDO.class));
         bean.setTaskInstance(dppEtlTaskInstanceDO);
-        //Get relation data
-        List<DppEtlTaskNodeRelRespVO> dppEtlTaskNodeRelRespVOList = iDppEtlTaskNodeRelService.getDppEtlTaskNodeRelRespVOList(DppEtlTaskNodeRelPageReqVO.builder()
-                .taskCode(bean.getCode())
-                .taskVersion(bean.getVersion())
-                .build());
-        bean.setTaskRelationJsonFromNodeRelList(dppEtlTaskNodeRelRespVOList);
+        // 整库任务编辑后当前关系会被替换。旧任务没有关系日志时只回退到相同版本。
+        List<DppEtlTaskNodeRelRespVO> relations = Collections.emptyList();
+        if ("5".equals(dppEtlTaskInstanceDO.getTaskType())) {
+            DppEtlTaskNodeRelLogPageReqVO query = new DppEtlTaskNodeRelLogPageReqVO();
+            query.setTaskCode(dppEtlTaskInstanceDO.getTaskCode());
+            query.setTaskVersion(dppEtlTaskInstanceDO.getTaskVersion());
+            relations = BeanUtils.toBean(iDppEtlTaskNodeRelLogService.getDppEtlTaskNodeRelLogRespVOList(query),
+                    DppEtlTaskNodeRelRespVO.class);
+        }
+        if (relations == null || relations.isEmpty()) {
+            relations = iDppEtlTaskNodeRelService.getDppEtlTaskNodeRelRespVOList(DppEtlTaskNodeRelPageReqVO.builder()
+                    .taskCode(bean.getCode()).taskVersion(bean.getVersion()).build());
+        }
+        bean.setTaskRelationJsonFromNodeRelList(relations);
 
         //Get node info
         List<DppEtlNodeLogDO> dppEtlNodeLogDOList = dppEtlNodeLogService.listByTaskCode(dppEtlTaskInstanceDO.getTaskCode(), dppEtlTaskInstanceDO.getTaskVersion());
         bean.setTaskDefinitionList(BeanUtils.toBean(dppEtlNodeLogDOList, DppEtlNodeRespVO.class));
+        if ("5".equals(dppEtlTaskInstanceDO.getTaskType())) {
+            RealtimeSyncConfig.fillNodeDefaults(bean.getTaskDefinitionList());
+        }
         bean.createTaskConfig();
         return bean;
     }
@@ -2342,6 +3467,22 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
 
     @Override
     public DppEtlTaskInstanceStatisticsRespVO getStatistics(Long projectId, String projectCode, Long taskId, String taskType, String processType) {
+        taskType = StringUtils.trim(taskType);
+        processType = StringUtils.trim(processType);
+        if ("5".equals(taskType)) {
+            projectId = realtimePlanner.checkQueryProject(projectId, projectCode);
+            // 任务详情弹窗只传任务 ID，不传处理类型。项目汇总未指定类型时统计两种模式。
+            if (taskId != null && StringUtils.isBlank(processType)) {
+                DppEtlTaskDO task = dppEtlTaskMapper.selectById(taskId);
+                if (task == null || !"5".equals(task.getType()) || !projectId.equals(task.getProjectId())) {
+                    throw new ServiceException("dpp.sync.task", "任务不存在或当前状态不允许操作");
+                }
+                processType = dppEtlTaskMapper.selectStreamingSyncTaskIds(Collections.singletonList(taskId)).isEmpty() ? "2" : "1";
+            }
+            if (!"2".equals(processType)) {
+                checkInstancePermission();
+            }
+        }
         Date beginOfDay = DateUtil.beginOfDay(new Date());
         Date endOfDay = DateUtil.endOfDay(new Date());
         String processTypeCondition = DppEtlTaskInstanceMapper.etlProcessTypeCondition("DPP_ETL_TASK_INSTANCE", taskType, processType);
@@ -2351,8 +3492,14 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
         long runningCount;
         if (StringUtils.equals(taskType, "4")) {
             runningCount = this.count(buildStatisticsQuery(projectId, projectCode, taskId, taskType, processTypeCondition).in(DppEtlTaskInstanceDO::getStatus, "1", "2", "4", "14", "15", "17"));
-        } else if (StringUtils.equals(taskType, "3")) {
+        } else if ("3".equals(taskType) || ("5".equals(taskType) && "1".equals(processType))) {
             runningCount = this.count(buildStatisticsQuery(projectId, projectCode, taskId, taskType, processTypeCondition).eq(DppEtlTaskInstanceDO::getStatus, "1"));
+        } else if ("5".equals(taskType) && processTypeCondition == null) {
+            // 项目汇总时仅离线实例将启动中、等待中计入运行数。
+            runningCount = this.count(buildStatisticsQuery(projectId, projectCode, taskId, taskType, null)
+                    .and(query -> query.eq(DppEtlTaskInstanceDO::getStatus, "1").or()
+                            .in(DppEtlTaskInstanceDO::getStatus, "0", "12")
+                            .apply(DppEtlTaskInstanceMapper.etlProcessTypeCondition("DPP_ETL_TASK_INSTANCE", "5", "2"))));
         } else {
             runningCount = this.count(buildStatisticsQuery(projectId, projectCode, taskId, taskType, processTypeCondition).in(DppEtlTaskInstanceDO::getStatus, "0", "1", "12"));
         }
@@ -2461,29 +3608,74 @@ public class DppEtlTaskInstanceServiceImpl extends ServiceImpl<DppEtlTaskInstanc
     }
 
     @Override
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public DppEtlTaskInstanceLogDetailRespVO getTaskInstanceLog(Long taskInstanceId) {
-        DppEtlTaskInstanceDO taskInstance = this.getById(taskInstanceId);
-        if (taskInstance == null) {
-            throw new ServiceException("任务实例不存在");
-        }
+        return readTaskInstanceLog(getLogInstance(taskInstanceId), true);
+    }
 
+    /** 通用日志仅接受本地已关联的作业，缺失归属的子任务走作业节点入口。 */
+    private DppEtlTaskInstanceDO resolveJobForLog(DppEtlTaskInstanceDO instance) {
+        Long parentId = instance.getParentTaskInstanceId();
+        if (parentId != null && parentId > 0) {
+            DppEtlTaskInstanceDO parent = getById(parentId);
+            if (parent == null || parent.getProjectId() == null || !parent.getProjectId().equals(instance.getProjectId())) {
+                throw new ServiceException("dpp.job.instance.access", "作业实例不存在或无权访问");
+            }
+            if ("4".equals(parent.getTaskType())) {
+                return parent;
+            }
+            return "4".equals(instance.getTaskType()) ? instance : null;
+        }
+        if ("4".equals(instance.getTaskType())) {
+            return instance;
+        }
+        if ("1".equals(instance.getSubTaskFlag())
+                || (instance.getParentNodeInstanceId() != null && instance.getParentNodeInstanceId() > 0)) {
+            // 缺失父实例的子任务只能经作业节点入口校验，不在通用日志入口反查调度器。
+            throw new ServiceException("dpp.job.instance.access", "作业实例不存在或无权访问");
+        }
+        return null;
+    }
+
+    private DppEtlTaskInstanceLogDetailRespVO readTaskInstanceLog(DppEtlTaskInstanceDO taskInstance, boolean singleNode) {
         checkPythonInstanceAccess(taskInstance);
-        List<DppEtlNodeInstanceDO> nodeInstances = dppEtlTNodeInstanceService.list(Wrappers.lambdaQuery(DppEtlNodeInstanceDO.class)
-                .eq(DppEtlNodeInstanceDO::getTaskInstanceId, taskInstanceId)
-                .orderByAsc(DppEtlNodeInstanceDO::getStartTime, DppEtlNodeInstanceDO::getId));
-        if (nodeInstances.isEmpty()) {
-            // 节点实例尚未生成时，仍返回已有的任务级日志和状态。
-            return getLogDetailByTaskInstanceId(taskInstanceId);
+        if (isStreamingInstance(taskInstance)) {
+            DppEtlTaskInstanceLogDetailRespVO detail = readLogDetail(taskInstance, null);
+            return singleNode ? trimLiveLog(detail) : detail;
+        }
+        Long taskInstanceId = taskInstance.getId();
+        DppEtlTaskInstanceDO job = resolveJobForLog(taskInstance);
+        if (job != null) {
+            checkJobAccess(job);
+        } else if (StringUtils.equalsAny(taskInstance.getTaskType(), "1", "2", "3", "5")) {
+            if (taskInstance.getProjectId() == null || !attProjectApi.hasCurrentUserProjectAccess(taskInstance.getProjectId())) {
+                throw new ServiceException("dpp.job.instance.access", "作业实例不存在或无权访问");
+            }
+            // 未标记的旧实例仅在任务被作业引用时核对，独立任务不额外查询 DS。
+            if (taskInstance.getDsId() != null && (taskInstance.getTaskId() == null
+                    || dppEtlTaskMapper.checkTaskIdInSubTasks(taskInstance.getTaskId()) > 0)) {
+                ProcessInstance process = readDsProcess(taskInstance);
+                if (process == null || process.getIsSubProcess() != Flag.NO) {
+                    throw new ServiceException("dpp.job.instance.access", "作业实例不存在或无权访问");
+                }
+            }
+        }
+        if (job == null && singleNode) {
+            // 独立单节点任务保留原有日志入口，SeaTunnel 节点复用实时日志查询。
+            List<DppEtlNodeInstanceDO> nodeInstances = dppEtlTNodeInstanceService.list(Wrappers.lambdaQuery(DppEtlNodeInstanceDO.class)
+                    .eq(DppEtlNodeInstanceDO::getTaskInstanceId, taskInstanceId)
+                    .orderByAsc(DppEtlNodeInstanceDO::getStartTime, DppEtlNodeInstanceDO::getId));
+            if (!nodeInstances.isEmpty()) {
+                DppEtlNodeInstanceDO nodeInstance = nodeInstances.get(0);
+                if ("SEATUNNEL".equalsIgnoreCase(nodeInstance.getNodeType())) {
+                    return trimLiveLog(readLogDetail(taskInstance, null));
+                }
+                return buildTaskInstanceLogDetail(taskInstance, dppEtlTNodeInstanceService.getFullNodeInstanceLog(nodeInstance));
+            }
         }
 
-        // 此入口用于单节点任务，SeaTunnel 节点复用实时日志查询。
-        DppEtlNodeInstanceDO nodeInstance = nodeInstances.get(0);
-        if ("SEATUNNEL".equalsIgnoreCase(nodeInstance.getNodeType())) {
-            return getSeaTunnelLiveLogDetail(taskInstanceId);
-        }
-
-        String log = dppEtlTNodeInstanceService.getFullNodeInstanceLog(nodeInstance);
-        return buildTaskInstanceLogDetail(taskInstance, log);
+        // 作业及其子任务查看、下载共用完整日志。同步运行状态后重新读取实例时间和状态。
+        return readLogDetail(taskInstance, job == null ? null : job.getProjectId());
     }
 
     /**

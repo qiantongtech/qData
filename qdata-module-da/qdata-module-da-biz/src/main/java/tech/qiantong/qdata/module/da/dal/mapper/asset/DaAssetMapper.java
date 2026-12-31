@@ -51,6 +51,10 @@ import java.util.stream.Collectors;
 public interface DaAssetMapper extends BaseMapperX<DaAssetDO> {
 
     default PageResult<DaAssetDO> selectPage(DaAssetPageReqVO reqVO) {
+        return selectAssetPage(reqVO, false);
+    }
+
+    default PageResult<DaAssetDO> selectAssetPage(DaAssetPageReqVO reqVO, boolean useMartCategory) {
         // Define sortable fields (prevent SQL injection, must match database column names)
         Set<String> allowedColumns = new HashSet<>(Arrays.asList("id", "create_time", "update_time"));
 
@@ -59,7 +63,6 @@ public interface DaAssetMapper extends BaseMapperX<DaAssetDO> {
         MPJLambdaWrapperX<DaAssetDO> lambdaWrapper = new MPJLambdaWrapperX();
         lambdaWrapper.selectAll(DaAssetDO.class)
                 .select(
-                        "t2.NAME AS catName",
                         "t3.NAME AS dataLayerName",
                         "t3.ENG_NAME AS dataLayerEngName",
                         "t4.NAME AS businessCategoryName",
@@ -70,13 +73,21 @@ public interface DaAssetMapper extends BaseMapperX<DaAssetDO> {
                         "t6.ENG_NAME AS themeDomainEngName",
                         "t7.NAME AS dataSectionName",
                         "t7.ICON AS dataSectionIcon")
-                .leftJoin("ATT_ASSET_CAT t2 on t.CAT_CODE = t2.CODE AND t2.DEL_FLAG = '0'")
 
                 .leftJoin("DM_DATA_LAYER t3 ON t.DATA_LAYER_ID = t3.id AND t3.DEL_FLAG = '0'")
                 .leftJoin("DM_BUSINESS_CATEGORY t4 ON t.BUSINESS_CATEGORY_ID = t4.id AND t4.DEL_FLAG = '0'")
                 .leftJoin("DM_DATA_DOMAIN t5 ON t.DATA_DOMAIN_ID = t5.id AND t5.DEL_FLAG = '0'")
                 .leftJoin("DM_THEME_DOMAIN t6 ON t.THEME_DOMAIN_ID = t6.id AND t6.DEL_FLAG = '0'")
                 .leftJoin("DM_DATA_SECTION t7 ON t.DATA_SECTION_ID = t7.ID AND t7.DEL_FLAG = '0'");
+
+        if (useMartCategory) {
+            lambdaWrapper.select("c.NAME AS catName")
+                    .leftJoin("DA_ASSET_MART m ON m.ASSET_ID = t.ID AND m.DEL_FLAG = '0' AND m.STATUS <> '5'")
+                    .leftJoin("ATT_ASSET_MART_CAT c ON c.CODE = m.CAT_CODE AND c.DEL_FLAG = '0'");
+        } else {
+            lambdaWrapper.select("t2.NAME AS catName")
+                    .leftJoin("ATT_ASSET_CAT t2 on t.CAT_CODE = t2.CODE AND t2.DEL_FLAG = '0'");
+        }
 
         // Add tag filtering
         if (CollectionUtils.isNotEmpty(reqVO.getTagIdList())) {
@@ -94,9 +105,9 @@ public interface DaAssetMapper extends BaseMapperX<DaAssetDO> {
                 "'['|| WM_CONCAT(DISTINCT '{\"tagId\":\"' || d.ID || '\",\"tagName\":\"' || d.name || '\"}' ) ||']'\n" +
                 "FROM \n" +
                 "     ATT_TAG d \n" +
-                "JOIN ATT_TAG_ASSET_REL rel ON d.ID = rel.TAG_ID \n" +
+                "JOIN ATT_TAG_ASSET_REL rel ON d.ID = rel.TAG_ID AND rel.DEL_FLAG = '0'\n" +
                 "WHERE \n" +
-                "    d.DEL_FLAG ='0' AND rel.DEL_FLAG = '0'  \n" +
+                "    d.DEL_FLAG ='0' \n" +
                 "    AND rel.ASSET_ID = t.ID \n" +
                 "HAVING COUNT(d.ID) > 0";
 
@@ -115,7 +126,7 @@ public interface DaAssetMapper extends BaseMapperX<DaAssetDO> {
                     "    ) AS json_result\n" +
                     "FROM \n" +
                     "     ATT_TAG d \n" +
-                    "JOIN ATT_TAG_ASSET_REL rel ON d.ID = rel.TAG_ID \n" +
+                    "JOIN ATT_TAG_ASSET_REL rel ON d.ID = rel.TAG_ID AND rel.DEL_FLAG = '0'\n" +
                     "WHERE \n" +
                     "    d.DEL_FLAG ='0' \n" +
                     "    AND rel.ASSET_ID = t.ID \n" +
@@ -125,7 +136,7 @@ public interface DaAssetMapper extends BaseMapperX<DaAssetDO> {
                     "    CONCAT_WS('','[' , STRING_AGG(DISTINCT CONCAT_WS('', '{\"tagId\":\"', d.ID, '\",\"tagName\":\"', d.name, '\"}'), ',') , ']')\n" +
                     "FROM \n" +
                     "     ATT_TAG d \n" +
-                    "JOIN ATT_TAG_ASSET_REL rel ON d.ID = rel.TAG_ID \n" +
+                    "JOIN ATT_TAG_ASSET_REL rel ON d.ID = rel.TAG_ID AND rel.DEL_FLAG = '0'\n" +
                     "WHERE \n" +
                     "    d.DEL_FLAG ='0' \n" +
                     "    AND rel.ASSET_ID = t.ID \n" +

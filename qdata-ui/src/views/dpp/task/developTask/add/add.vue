@@ -27,7 +27,7 @@
     v-model="visibleDialog"
     draggable
     class="dialog"
-    :title="title"
+    :title="isShellScript && !info && !taskDetails ? t('dpp.shell.createTitle') : title"
     width="60%"
     :append-to="$refs['app-container']"
   >
@@ -37,15 +37,15 @@
       label-width="146px"
       class="column-form"
       @submit.prevent
-      :disabled="title == '任务详情'"
+      :disabled="taskDetails"
     >
-      <div class="h2-title row-full">基本信息</div>
+      <div class="h2-title row-full">{{ isShellScript ? t('dpp.shell.basicInfo') : '基本信息' }}</div>
       <el-form-item
-        label="任务类目"
+        :label="isShellScript ? t('dpp.shell.category') : '任务类目'"
         prop="catCode"
         :rules="[
           {
-            required: title != '任务详情',
+            required: !taskDetails,
             message: '请选择任务类目',
             trigger: 'change',
           },
@@ -64,7 +64,7 @@
         />
       </el-form-item>
       <el-form-item
-        label="任务名称"
+        :label="isShellScript ? t('dpp.shell.name') : '任务名称'"
         prop="name"
         :rules="[
           {
@@ -85,7 +85,7 @@
         ]"
       >
         <el-input
-          v-if="title != '任务详情'"
+          v-if="!taskDetails"
           v-model="form.name"
           :placeholder="
             processType === 'STREAM'
@@ -98,12 +98,12 @@
       </el-form-item>
 
       <el-form-item
-        label="责任人"
+        :label="isShellScript ? t('dpp.shell.owner') : '负责人'"
         prop="personCharge"
         :rules="[
           {
-            required: title != '任务详情',
-            message: '请选择责任人',
+            required: !taskDetails,
+            message: '请选择负责人',
             trigger: 'change',
           },
         ]"
@@ -118,13 +118,13 @@
             children: 'children',
           }"
           value-key="ID"
-          placeholder="任务维护责任人，用于异常跟进和追溯"
+          placeholder="任务维护负责人，用于异常跟进和追溯"
           check-strictly
           @change="handleContactChange"
         />
       </el-form-item>
       <el-form-item
-        label="联系电话"
+        :label="isShellScript ? t('dpp.shell.contactNumber') : '联系电话'"
         prop="contactNumber"
         :rules="[
           {
@@ -135,30 +135,29 @@
         ]"
       >
         <el-input
-          v-if="title != '任务详情'"
+          v-if="!taskDetails"
           v-model="form.contactNumber"
-          placeholder="责任人联系电话，随责任人自动带出"
+          placeholder="负责人联系电话，随负责人自动带出"
           disabled
         />
         <div class="form-readonly" v-else>{{ form.contactNumber }}</div>
       </el-form-item>
       <qt-form-item
-        label="脚本类型"
+        :label="isShellScript ? t('dpp.shell.scriptType') : '脚本类型'"
         prop="typaCode"
         :rules="[
           {
-            required: title != '任务详情',
-            message: '请选择脚本类型',
+            required: !taskDetails,
+            message: isShellScript ? t('dpp.shell.chooseTaskType') : '请选择脚本类型',
             trigger: 'change',
           },
         ]"
-        tip=""
       >
         <el-select
           filterable
           :disabled="info"
           v-model="form.typaCode"
-          :placeholder="title != '任务详情' ? '请选择脚本类型' : '-'"
+          :placeholder="taskDetails ? '-' : (isShellScript ? t('dpp.shell.chooseTaskType') : '请选择脚本类型')"
           style="width: 100%"
           @change="handleScriptTypeChange"
         >
@@ -193,7 +192,7 @@
         :label="t('dpp.python.runMode')"
         prop="runMode"
       >
-        <el-select v-if="title != '任务详情'" v-model="form.runMode" style="width: 100%">
+        <el-select v-if="!taskDetails" v-model="form.runMode" style="width: 100%">
           <el-option :label="t('dpp.python.manual')" value="2" />
           <el-option :label="t('dpp.python.automatic')" value="1" />
         </el-select>
@@ -201,20 +200,24 @@
           {{ t(form.runMode === "2" ? "dpp.python.manual" : "dpp.python.automatic") }}
         </div>
       </el-form-item>
+      <el-form-item v-if="!info && !isShellScript && !isPythonScript(form.typaCode)" label="脚本模板">
+        <el-input class="form-item-fill" :model-value="templateAct.sqlData?.name" placeholder="未选择模板" disabled />
+        <el-button type="primary" :disabled="!form.typaCode" @click="openPicker">选择模板</el-button>
+      </el-form-item>
       <qt-form-item
         label="执行策略"
         prop="executionType"
         tip="定义任务节点的执行组织方式"
         :rules="[
           {
-            required: title != '任务详情',
+            required: !taskDetails,
             message: '请选择执行策略',
             trigger: 'change',
           },
         ]"
       >
         <el-select
-          v-if="title != '任务详情'"
+          v-if="!taskDetails"
           class="el-form-input-width"
           v-model="form.executionType"
           placeholder="请选择执行策略"
@@ -235,48 +238,50 @@
           }}
         </div>
       </qt-form-item>
-      <qt-form-item
-        v-if="showCrontab"
-        label="调度周期"
-        prop="crontab"
-        tip="定义任务自动触发的时间和频率"
-        :rules="[
-          {
-            required: title != '任务详情',
-            message: '请配置调度周期',
-            trigger: ['blur', 'change'],
-          },
-        ]"
-      >
-        <el-input
-          v-if="title != '任务详情'"
-          v-model="form.crontab"
-          placeholder="请配置调度周期"
-          readonly
+      <ScheduleConfig v-if="visibleDialog && showCrontab" v-model="form.crontab" prop="crontab" :readonly="taskDetails">
+        <qt-form-item
+          label="调度周期"
+          prop="crontab"
+          tip="定义任务自动触发的时间和频率"
+          :rules="[
+            {
+              required: !taskDetails,
+              message: '请配置调度周期',
+              trigger: ['blur', 'change'],
+            },
+          ]"
         >
-          <template #append>
-            <el-button
-              type="primary"
-              @click="handleShowCron"
-              class="qt-btn-theme"
-            >
-              配置
-              <i
-                class="el-icon-time el-icon--right"
-                style="color: inherit !important"
-              ></i>
-            </el-button>
-          </template>
-        </el-input>
-        <div class="form-readonly" v-else>{{ form.crontab }}</div>
-      </qt-form-item>
+          <el-input
+            v-if="!taskDetails"
+            v-model="form.crontab"
+            placeholder="请配置调度周期"
+            readonly
+          >
+            <template #append>
+              <el-button
+                type="primary"
+                @click="handleShowCron"
+                class="qt-btn-theme"
+              >
+                配置
+                <i
+                  class="el-icon-time el-icon--right"
+                  style="color: inherit !important"
+                ></i>
+              </el-button>
+            </template>
+          </el-input>
+          <div class="form-readonly" v-else>{{ form.crontab }}</div>
+        </qt-form-item>
+      </ScheduleConfig>
 
       <el-form-item label="任务状态" prop="releaseState">
         <el-radio-group
           style="width: 100%"
           v-model="form.releaseState"
+          :disabled="!!saveConfig"
           class="el-form-input-width"
-          v-if="title != '任务详情'"
+          v-if="!taskDetails"
         >
           <el-radio
             v-for="dict in statusOptions"
@@ -294,9 +299,9 @@
           }}
         </div>
       </el-form-item>
-      <el-form-item label="描述" prop="description" class="row-full">
+      <el-form-item :label="isShellScript ? t('dpp.shell.description') : '描述'" prop="description" class="row-full">
         <el-input
-          v-if="title != '任务详情'"
+          v-if="!taskDetails"
           v-model="form.description"
           type="textarea"
           maxlength="256个字符"
@@ -307,82 +312,58 @@
           {{ form.description || "-" }}
         </div>
       </el-form-item>
-      <div v-if="!isPythonScript(form.typaCode)" class="h2 row-full" @click="templateShow = !templateShow">
-        > 使用模板
-      </div>
-      <template v-if="!isPythonScript(form.typaCode) && (templateAct.sqlData.id || templateShow)">
-        <div
-          class="h2-template row-full"
-          :class="{
-            'is-flink-template': isFlinkScript,
-          }"
-          v-loading="tempLoading"
-        >
-          <div
-            class="h2-item"
-            v-for="item in templateList"
-            :key="item.id"
-            v-if="templateList.length > 0"
-            :class="{ act: templateAct.sqlData.id == item.id }"
-            @click="handleTemplate(item)"
-          >
-            <div class="h2-item-title">{{ item.name }}</div>
-            <div class="h2-item-editor">
-              <CodeShow
-                v-model="item.content"
-                :config="{
-                  renderSideBySide: false,
-                  fontSize: 9,
-                  scrollbar: {
-                    vertical: 'hidden',
-                    horizontal: 'hidden',
-                  },
-                }"
-              />
-            </div>
-          </div>
-          <div class="emptyBg" v-else>
-            <img
-              src="@/assets/common/images/empty-state/empty-nodata.png"
-              alt=""
-            />
-            <p>暂无记录</p>
-          </div>
-        </div>
-        <pagination
-          class="row-full"
-          layout="prev, pager, next"
-          v-show="total > 0"
-          :total="total"
-          v-model:page="queryParams.pageNum"
-          v-model:limit="queryParams.pageSize"
-          @pagination="getList"
-        />
-      </template>
+
     </el-form>
 
     <template #footer>
       <div style="text-align: right">
         <template v-if="info">
           <el-button @click="closeDialog">关闭</el-button>
-          <el-button type="primary" @click="submitForm('save')" v-if="!route.query.info"
+          <el-button type="primary" @click="submitForm('save')" v-if="!taskDetails && !route.query.info" :loading="saveLoading"
             >保存</el-button
           >
         </template>
         <template v-else>
           <el-button @click="closeDialog">取消</el-button>
-          <el-button :loading="saveLoading" @click="submitForm('save')"
-            >仅保存</el-button
-          >
-          <el-button type="primary" :loading="saveLoading" @click="submitForm('confirm')"
-            >保存并配置流程</el-button
-          >
+          <el-button :loading="saveLoading" @click="submitForm('save')">
+            {{ String(form.typaCode) === "6" ? t('dpp.shell.createOnly') : "仅保存" }}
+          </el-button>
+          <el-button type="primary" :loading="saveLoading" @click="submitForm('confirm')">
+            {{ String(form.typaCode) === "6" ? t('dpp.shell.createAndEdit') : "保存并配置流程" }}
+          </el-button>
         </template>
       </div>
     </template>
   </el-dialog>
+  <el-dialog v-if="pickerVisible" v-model="pickerVisible" title="选择脚本模板"
+    width="55%" draggable destroy-on-close class="dialog" :close-on-click-modal="false"
+    :show-close="!selecting" :close-on-press-escape="!selecting">
+    <qt-search-bar :items="searchItems" :params="filters"
+      @query="pickerTable.resetQuery()" @reset="Object.assign(filters, { name: null, catCode: null }); pickerTable.resetQuery()" />
+    <qt-table ref="pickerTable" :params="filters" :func="loadTemplates" :columns="columns"
+      :config="{ table: { rowKey: 'id', stripe: true, maxHeight: 360, onRowClick: toggleTemplate } }">
+      <template #name="{ row }">
+        <span class="flex items-center">
+          <img :src="getScriptTypeIcon(row.type)" width="16" class="mr5" alt="" />
+          {{ row.name }}
+        </span>
+      </template>
+      <template #category="{ row }">{{ categoryNames.get(String(row.catId)) || row.catCode }}</template>
+      <template #choose="{ row }">
+        <el-checkbox :model-value="selectedId === row.id" :aria-label="row.name" :disabled="selecting"
+          @click.stop @change="toggleTemplate(row)" />
+      </template>
+    </qt-table>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button :disabled="selecting" @click="pickerVisible = false">取消</el-button>
+        <el-button type="primary" :loading="selecting" @click="chooseTemplate">确定</el-button>
+      </div>
+    </template>
+  </el-dialog>
   <el-dialog
-    title="Cron表达式生成器"
+    title="调度周期"
+    width="800px"
     v-model="openCron"
     class="dialog"
     :append-to="$refs['app-container']"
@@ -407,6 +388,8 @@
 </template>
 
 <script setup>
+import ScheduleConfig from "@/components/QtScheduleSelect/ScheduleConfig.vue";
+import { useI18n } from "vue-i18n";
 import {
   defineProps,
   defineEmits,
@@ -416,16 +399,14 @@ import {
   getCurrentInstance,
 } from "vue";
 import { getScriptTypeIcon, isPythonScript } from "../taskIcon.js";
-import CodeShow from "@/components/QtSqlEditor/editorShow/index.vue";
+import { listTemplates, getTemplate } from "@/api/dpp/scriptTemplate";
 import Crontab from "@/components/QtCrontab/index.vue";
 import { usePageRefresh } from "@/composables/usePageRefresh";
 import { useRoute, useRouter } from "vue-router";
-import { useI18n } from "vue-i18n";
-const { t } = useI18n();
 const route = useRoute();
 const { proxy } = getCurrentInstance();
 const { setRefreshNeeded } = usePageRefresh("developTask");
-import { dppEtlSqlTemp, getNodeUniqueKey } from "@/api/dpp/task/index.js";
+import { getNodeUniqueKey } from "@/api/dpp/task/index.js";
 const { dpp_etl_task_status, dpp_etl_task_execution_type, dpp_script_type } =
   proxy.useDict(
     "dpp_etl_task_status",
@@ -453,7 +434,12 @@ const props = defineProps({
   allowedScriptTypes: { type: Array, default: () => [] },
   // 处理类型：由父组件决定（离线批任务 BATCH / 实时流任务 STREAM）
   processType: { type: String, default: "BATCH" },
+  saveConfig: Function,
+  readOnly: { type: Boolean, default: undefined },
 });
+
+const { t } = useI18n();
+const taskDetails = computed(() => props.readOnly ?? (props.title === "任务详情"));
 
 const emit = defineEmits(["update:visible", "confirm", "save"]);
 
@@ -463,18 +449,13 @@ const normalizeScriptType = (val) =>
     .toLowerCase()
     .replace(/[\s_\-./]/g, "");
 
-// 离线任务不支持的脚本类型：按字典 dpp_script_type 的值精确匹配
-const OFFLINE_DISABLED_SCRIPT_VALUES = new Set(["6"]);
-
 // 脚本类型下拉：选项完全来自字典 dpp_script_type
 const scriptTypeOptions = computed(() => {
   const isOffline = (props.processType || "BATCH") !== "STREAM";
   const list = (dpp_script_type.value || []).map((item) => ({
     label: item.label,
     value: item.value,
-    disabled:
-      (isOffline && OFFLINE_DISABLED_SCRIPT_VALUES.has(String(item.value))) ||
-      (!isOffline && isPythonScript(item.value)),
+    disabled: !isOffline && (String(item.value) === "6" || isPythonScript(item.value)),
   }));
   const allowed = (props.allowedScriptTypes || [])
     .map(normalizeScriptType)
@@ -489,19 +470,10 @@ const scriptTypeOptions = computed(() => {
 // 处理类型：BATCH=离线，STREAM=实时
 const processType = computed(() => props.processType || "BATCH");
 
-// 取第一个可选项（跳过禁用的脚本）
+// 取第一个可选项（跳过不可用的脚本类型）
 const getFirstEnabledValue = (options) =>
   (options.find((item) => !item.disabled) || options[0] || {}).value || "";
 
-// 当前脚本类型是否 Flink：按字典 dpp_script_type 选中项的标签匹配，不在字典中视为非 Flink
-const isFlinkScript = computed(() => {
-  const code = form.value.typaCode;
-  if (!code) return false;
-  const label = (dpp_script_type.value || []).find(
-    (item) => String(item.value) === String(code)
-  )?.label;
-  return label ? normalizeScriptType(label).includes("flink") : false;
-});
 
 // 实时任务不显示调度周期
 const showCrontab = computed(() =>
@@ -529,43 +501,8 @@ const form = ref({
   status: "0",
   datasources: { datasourceId: "" },
 });
-const total = ref(0);
-const queryParams = ref({
-  pageNum: 1,
-  pageSize: 6,
-});
-const tempLoading = ref(false);
-// 模板列表：按脚本类型（字典 dpp_script_type 的值）查询
-// 同一组查询参数只发一次，避免选类型 + 分页联动等场景重复请求
-let lastTemplateQueryKey = "";
-const getList = async () => {
-  if (!form.value.typaCode || isPythonScript(form.value.typaCode)) {
-    templateList.value = [];
-    total.value = 0;
-    lastTemplateQueryKey = "";
-    return;
-  }
-  const params = {
-    ...queryParams.value,
-    type: form.value.typaCode,
-  };
-  const queryKey = JSON.stringify(params);
-  if (queryKey === lastTemplateQueryKey) return;
-  lastTemplateQueryKey = queryKey;
-  tempLoading.value = true;
-  try {
-    const response = await dppEtlSqlTemp(params);
-    templateList.value = response.data.rows;
-    total.value = response.data.total;
-  } catch {
-    // 失败时清掉缓存键，允许用户重试
-    lastTemplateQueryKey = "";
-  } finally {
-    tempLoading.value = false;
-  }
-};
+const isShellScript = computed(() => String(form.value.typaCode) === "6");
 
-const templateShow = ref(true);
 // 弹窗封装的草稿参数，序列化后作为 draftJson 提交：
 // { datasourceType: 脚本类型, processType: 处理类型, sqlData: 模板/SQL 数据 }
 const createEmptyDraftParams = () => ({
@@ -574,30 +511,91 @@ const createEmptyDraftParams = () => ({
   sqlData: { content: "" },
 });
 const templateAct = ref(createEmptyDraftParams());
-const templateList = ref([]);
-const handleTemplate = (item) => {
-  templateAct.value = {
-    ...templateAct.value,
-    datasourceType: form.value.typaCode,
-    processType: processType.value,
-    sqlData: item,
-  };
-};
+const selectedId = ref(null);
+const pickerVisible = ref(false);
+const pickerTable = ref();
+const filters = ref({});
+const selecting = ref(false);
+const searchItems = computed(() => [
+  { label: "任务类目", prop: "catCode", component: {
+    is: "tree-select", data: props.deptOptions, checkStrictly: true, nodeKey: "code",
+    props: { value: "code", label: "name", children: "children" },
+  } },
+  { label: "模板名称", prop: "name", component: { is: "input" } },
+]);
+const columns = [
+  { label: "", slot: "choose", width: 48, minWidth: 48, align: "left" },
+  { label: "编号", prop: "id", width: 80, minWidth: 80 },
+  { label: "模板名称", prop: "name", slot: "name", minWidth: 150, align: "left" },
+  { label: "任务类目", prop: "catId", slot: "category", minWidth: 140, align: "left" },
+  { label: "模板描述", prop: "description", minWidth: 180, align: "left" },
+];
+const categoryNames = computed(() => {
+  const names = new Map();
+  function visit(nodes) {
+    for (const node of nodes || []) {
+      names.set(String(node.id), node.name);
+      visit(node.children);
+    }
+  }
+  visit(props.deptOptions);
+  return names;
+});
+function toggleTemplate(row) {
+  if (selecting.value) return;
+  selectedId.value = selectedId.value === row.id ? null : row.id;
+}
+function openPicker() {
+  selectedId.value = templateAct.value.sqlData?.id ?? null;
+  filters.value = {};
+  pickerVisible.value = true;
+}
+function clearTemplate() {
+  templateAct.value.sqlData = { content: "" };
+  delete templateAct.value.taskParams;
+}
+function loadTemplates(params) {
+  return listTemplates({ ...params, type: form.value.typaCode, validFlag: true, projectCode: userStore.projectCode });
+}
+async function chooseTemplate() {
+  if (selecting.value) return;
+  if (selectedId.value == null) {
+    clearTemplate();
+    pickerVisible.value = false;
+    return;
+  }
+  const project = userStore.projectCode;
+  selecting.value = true;
+  try {
+    const { data } = await getTemplate(selectedId.value, project);
+    if (!pickerVisible.value || project !== userStore.projectCode) return;
+    if (data?.validFlag !== true || String(data.type) !== String(form.value.typaCode)) {
+      proxy.$modal.msgWarning("模板状态或类型已变更，请重新选择");
+      selectedId.value = null;
+      pickerTable.value.resetQuery();
+      return;
+    }
+    const localParams = JSON.parse(data.parameters || "[]").map(({ name, type, value }) => ({
+      prop: name, type: !type || type === "自定义参数" ? "VARCHAR" : type, value, direct: "IN",
+    }));
+    templateAct.value.sqlData = { id: data.id, name: data.name, content: data.content };
+    templateAct.value.taskParams = { localParams };
+    pickerVisible.value = false;
+  } finally {
+    selecting.value = false;
+  }
+}
 
-// 切换脚本类型：同步草稿参数、重置分页与已选数据源，只刷新模板列表
 function handleScriptTypeChange() {
   templateAct.value.datasourceType = form.value.typaCode;
-  if (isPythonScript(form.value.typaCode)) {
-    templateAct.value.sqlData = { content: "" };
-  }
   // 数据源连接不在弹窗内选择，切换脚本类型后清空已选值
   form.value.datasources.datasourceId = "";
-  queryParams.value.pageNum = 1;
-  getList();
+  clearTemplate();
 }
 watch(
   () => props.visible,
   (newVal) => {
+    pickerVisible.value = false;
     if (newVal) {
       form.value = { ...form.value, ...props.data };
       form.value.runMode = String(props.data?.runMode || "1");
@@ -605,7 +603,7 @@ watch(
       form.value.scheduler = SCHEDULER_TYPE;
       // 回填草稿参数 { datasourceType, processType, sqlData }
       let draft = {};
-      if (form.value.draftJson) {
+      if (props.info && form.value.draftJson) {
         try {
           draft = JSON.parse(form.value.draftJson) || {};
         } catch {
@@ -616,20 +614,17 @@ watch(
         datasourceType: draft.datasourceType || "",
         processType: draft.processType || processType.value,
         sqlData: draft.sqlData || { content: "" },
+        taskParams: draft.taskParams,
       };
       // 脚本类型：不做旧数据反解，取不到或不在字典中时回退到第一个可选项
       const options = scriptTypeOptions.value;
-      const optionValues = options.map((item) => item.value);
-      form.value.typaCode = optionValues.includes(
-        templateAct.value.datasourceType
-      )
-        ? templateAct.value.datasourceType
+      const scriptType = templateAct.value.datasourceType;
+      const matchingOption = options.find((item) => String(item.value) === String(scriptType));
+      form.value.typaCode = matchingOption || (props.info && scriptType)
+        ? matchingOption?.value ?? String(scriptType)
         : getFirstEnabledValue(options);
       templateAct.value.datasourceType = form.value.typaCode;
-      queryParams.value.pageNum = 1;
-      // 每次打开弹窗都重新拉取模板列表
-      lastTemplateQueryKey = "";
-      getList();
+
       form.value.personCharge = Number(form.value.personCharge) || "";
       // 任务状态
       if (form.value.status != null && form.value.status != undefined) {
@@ -650,8 +645,7 @@ watch(scriptTypeOptions, (options) => {
   const firstEnabled = getFirstEnabledValue(options);
   form.value.typaCode = firstEnabled;
   templateAct.value.datasourceType = firstEnabled;
-  queryParams.value.pageNum = 1;
-  getList();
+  if (!props.info) clearTemplate();
 });
 
 // 计算属性处理 v-model
@@ -673,6 +667,7 @@ const buildDraftJson = () => {
     datasourceType: form.value.typaCode || draft.datasourceType || "",
     processType: draft.processType || processType.value,
     sqlData: draft.sqlData || { content: "" },
+    taskParams: draft.taskParams,
   });
 };
 // 关闭对话框的方法
@@ -698,7 +693,11 @@ const submitForm = async (event) => {
       }
     }
     if (!formData.id) setRefreshNeeded();
-    emit(event, formData);
+    if (event === "save" && props.saveConfig) {
+      await props.saveConfig(formData);
+    } else {
+      emit(event, formData);
+    }
     closeDialog();
   } finally {
     saveLoading.value = false;
@@ -735,100 +734,3 @@ const handleContactChange = (selectedValue) => {
 };
 // 定义表单验证规则额
 </script>
-<style scoped lang="less">
-.h2 {
-  user-select: none;
-  cursor: pointer;
-  font-size: var(--qt-font-size-base);
-  color: var(--qt-primary);
-
-  &:hover {
-    color: var(--qt-primary-hover);
-  }
-}
-
-.h2-template {
-  display: flex;
-  flex-flow: row wrap;
-  margin-top: 10px;
-  //background: #f8f9fa;
-  padding: 10px;
-  gap: 10px;
-  border-radius: 6px;
-  .emptyBg {
-    width: 100%;
-    min-height: 280px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    img {
-      width: 120px;
-    }
-    p {
-      color: var(--qt-text-secondary);
-      margin-top: var(--qt-space-2);
-    }
-  }
-  .h2-item {
-    position: relative;
-    width: 32.6%;
-    border: 1px solid rgba(5, 5, 5, 0.06);
-    border-radius: 6px;
-    transition: box-shadow var(--qt-motion-duration),
-      border-color var(--qt-motion-duration);
-
-    &:hover {
-      border-color: transparent;
-      box-shadow: 0 1px 2px -2px #00000029, 0 3px 6px #0000001f,
-        0 5px 12px 4px #00000017;
-    }
-
-    &.act {
-      .h2-item-title,
-      .h2-item-editor {
-        background: #e6f7ff;
-      }
-
-      &::after {
-        visibility: visible;
-        position: absolute;
-        inset-block-start: 2px;
-        inset-inline-end: 2px;
-        opacity: 1;
-        width: 0;
-        height: 0;
-        border: 6px solid #1890ff;
-        border-block-end: 6px solid transparent;
-        border-inline-start: 6px solid transparent;
-        border-start-end-radius: var(--qt-radius-small);
-        content: "";
-      }
-    }
-
-    .h2-item-title {
-      background: var(--qt-surface-background);
-      padding: var(--qt-space-2) var(--qt-space-3) 0;
-      font-size: var(--qt-font-size-base);
-      color: #000000e0;
-    }
-
-    .h2-item-editor {
-      background: var(--qt-surface-background);
-      padding: var(--qt-space-2);
-      height: 150px;
-    }
-  }
-
-  &.is-flink-template {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-
-    .h2-item,
-    .h2-item-editor {
-      width: auto;
-      min-width: 0;
-    }
-  }
-}
-</style>

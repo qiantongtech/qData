@@ -50,7 +50,17 @@ import tech.qiantong.qdata.mybatis.core.mapper.BaseMapperX;
  */
 public interface DppEtlTaskMapper extends BaseMapperX<DppEtlTaskDO> {
 
+    default DppEtlTaskDO selectByIdForUpdate(Long id) {
+        return selectOne(com.baomidou.mybatisplus.core.toolkit.Wrappers.lambdaQuery(DppEtlTaskDO.class)
+                .eq(DppEtlTaskDO::getId, id)
+                .last("FOR UPDATE"));
+    }
+
+
     IPage<DppEtlTaskRespVO> getDppEtlTaskPage(Page page, @Param("params") DppEtlTaskPageReqVO reqVO);
+
+    /** 从候选整库任务中筛出使用流式同步的任务。 */
+    List<Long> selectStreamingSyncTaskIds(@Param("ids") Collection<Long> ids);
 
     List<Long> getDppEtlTaskIdList(@Param("params") DppEtlTaskPageReqVO reqVO);
 

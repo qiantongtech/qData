@@ -123,6 +123,9 @@ public interface IDppEtlTaskService extends IService<DppEtlTaskDO> {
 
     PageResult<DppEtlTaskRespVO> getDppEtlTaskPageList(DppEtlTaskPageReqVO dppEtlTask);
 
+    /** 当前项目可选的上线任务。 */
+    List<DppEtlTaskRespVO> getReleasedTaskList(DppEtlTaskPageReqVO dppEtlTask);
+
     /**
      * 获取数据集成任务统计
      *
@@ -185,6 +188,9 @@ public interface IDppEtlTaskService extends IService<DppEtlTaskDO> {
      */
     void dsEventHandle(String params);
 
+    /** 在统一指标轮询末尾补查已提交但尚未收到首条回调的整库实时任务。 */
+    void recoverRealtimeStart();
+
     DppEtlTaskSaveReqVO localUpdateEtlTask(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
 
     /**
@@ -208,12 +214,12 @@ public interface IDppEtlTaskService extends IService<DppEtlTaskDO> {
     DppEtlTaskSaveReqVO createDBSyncTask(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
 
     /**
-     * 修改数据集成同步任务
+     * 修改或暂存数据集成同步任务
      *
-     * @param dppEtlNewNodeSaveReqVO
-     * @return
+     * @param request 同步任务配置
+     * @param localSave 为 true 时仅暂存，不保存调度定义
      */
-    DppEtlTaskSaveReqVO updateDBSyncTask(DppEtlNewNodeSaveReqVO dppEtlNewNodeSaveReqVO);
+    DppEtlTaskSaveReqVO updateDBSyncTask(DppEtlNewNodeSaveReqVO request, boolean localSave);
 
     /**
      * 数据集成同步任务列表

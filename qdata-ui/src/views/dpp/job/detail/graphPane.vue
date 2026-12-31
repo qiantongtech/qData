@@ -23,7 +23,7 @@
 -->
 
 <template>
-  <div class="right-pane" v-loading="loading">
+  <div class="right-pane" ref="pane" v-loading="loading">
     <div id="graphContainer" class="graph-container" ref="graphContainer"></div>
     <TeleportContainer />
     <div class="toolbar">
@@ -32,11 +32,18 @@
           class="box-item"
           effect="light"
           :content="item.tip"
+          :teleported="!isFullscreen"
           placement="bottom"
-          v-if="!(route.query.info && item.tip == '重置')"
+          v-if="!(route.query.info && item.id === 'reset')"
         >
-          <div class="qt-graph-toolbar-item" @click="toolbarClick(item)">
-            <img :src="getAssetsFile(item.icon)" alt="" />
+          <div class="qt-graph-toolbar-item" :aria-label="item.tip" @click="toolbarClick(item)">
+            <img v-if="item.icon" :src="getAssetsFile(item.icon)" alt="" />
+            <i
+              v-else-if="item.id === 'fullscreen'"
+              class="iconfont"
+              :class="isFullscreen ? 'icon-fullscreen-exit-line' : 'icon-a-quanpingxianxing'"
+            />
+            <el-icon v-else><component :is="item.component" /></el-icon>
           </div>
         </el-tooltip>
       </template>
@@ -51,7 +58,10 @@ import {
   renderGraph,
   exportGraphAsPNG,
 } from "@/utils/opBase";
-import { ref, watch, onMounted, getCurrentInstance } from "vue";
+import { computed, ref, watch, onMounted, onUnmounted, getCurrentInstance } from "vue";
+import { useI18n } from "vue-i18n";
+import { Download } from "@element-plus/icons-vue";
+import { useFullscreen, useResizeObserver } from "@vueuse/core";
 import { useThemeAsset } from "@/utils/theme";
 import { useRoute } from "vue-router";
 import JobNode from "../edit/components/JobNode.vue";
@@ -66,6 +76,7 @@ register({
   component: JobNode,
 });
 const props = defineProps({
+  instance: Boolean,
   graphData: {
     type: Object,
     default: () => ({}),
@@ -81,33 +92,38 @@ const themeAsset = useThemeAsset();
 let loading = ref(false);
 let graph = null;
 
-const toolbar = ref([
+const { t } = useI18n();
+const emit = defineEmits(["nodeClick", "refresh"]);
+const pane = ref(null);
+const graphContainer = ref(null);
+const { isFullscreen, toggle, isSupported } = useFullscreen(pane);
+const toolbar = computed(() => [
   {
     id: "zoom-out",
     icon: "zoom-out.svg",
-    tip: "缩小",
+    tip: t("dpp.jobDag.zoomOut"),
   },
   {
     id: "zoom-in",
     icon: "zoom-in.svg",
-    tip: "放大",
+    tip: t("dpp.jobDag.zoomIn"),
   },
   {
     id: "auto-fit",
     icon: "location.svg",
-    tip: "重置视角",
+    tip: t("dpp.jobDag.fit"),
   },
-  // {
-  //   id: "export",
-  //   icon: "toolbar (2).png",
-  //   tip: "导出",
-  // },
-  {
-    id: "reset",
-    icon: "refresh.svg",
-    tip: "重置",
-  },
-]);
+  ...(props.instance
+    ? [
+        {
+          id: "fullscreen",
+          tip: t(isFullscreen.value ? "dpp.jobDag.exitFullscreen" : "dpp.jobDag.fullscreen"),
+        },
+        { id: "export", component: Download, tip: t("dpp.jobDag.export") },
+        { id: "refresh", icon: "refresh.svg", tip: t("dpp.jobDag.refresh") },
+      ]
+    : [{ id: "reset", icon: "refresh.svg", tip: t("dpp.jobDag.reset") }]),
+].filter((item) => item.id !== "fullscreen" || isSupported.value));
 const toolbarClick = (item) => {
   switch (item.id) {
     case "zoom-in":
@@ -117,10 +133,29 @@ const toolbarClick = (item) => {
       graph.zoom(-0.2);
       break;
     case "auto-fit":
-      graph.zoomToFit({ padding: 24, maxScale: 1 });
+      fitGraph();
+      break;
+    case "fullscreen":
+      toggle().catch(() => proxy.$modal.msgWarning(t("dpp.jobDag.fullscreenFailed")));
+      break;
+    case "refresh":
+      draw(props.graphData, true);
+      emit("refresh");
       break;
     case "export": {
-      exportGraphAsPNG(graph);
+      // X6 序列化 foreignObject 时会丢失纵向布局及外部图标，补齐节点文字布局。
+      exportGraphAsPNG(graph, {
+        fileName: t("dpp.jobDag.workflow"),
+        stylesheet: `
+          .task-node-container * { box-sizing: border-box; }
+          .task-node-container .flex-col { display: flex; flex-direction: column !important; }
+          .task-node-container .flex-row { display: flex; align-items: center; }
+          .task-right-content { min-width: 0; flex: 1; }
+          .task-info-card { justify-content: space-around; }
+          .instance-type { writing-mode: vertical-rl !important; }
+          .node-icon, .node-mini-icon, .status-icon { display: none !important; }
+        `,
+      });
       break;
     }
     case "reset": {
@@ -135,12 +170,13 @@ const getAssetsFile = (url) => {
 };
 
 function initializeGraph() {
+  const minScale = props.instance ? 0.2 : baseConfig.scaling.min;
   graph = new Graph({
-    container: proxy.$refs.graphContainer,
+    container: graphContainer.value,
     width: "100%",
     height: "100%",
     grid: false,
-    autoResize: true,
+    autoResize: !props.instance,
     panning: true,
     interactive: {
       nodeMovable: false,
@@ -148,10 +184,11 @@ function initializeGraph() {
       arrowheadMovable: false,
     },
     ...baseConfig,
+    scaling: { ...baseConfig.scaling, min: minScale },
     mousewheel: {
       enabled: true,
       zoomAtMousePosition: true,
-      minScale: 0.5,
+      minScale,
       maxScale: 3,
     },
     selecting: {
@@ -160,24 +197,48 @@ function initializeGraph() {
     },
   });
   usePlugins(graph);
+  if (props.instance) {
+    graph.on("node:click", ({ node }) => emit("nodeClick", node.getData()));
+  }
 }
+
+function fitGraph() {
+  if (!graph) return;
+  if (props.instance) {
+    // X6 会把尺寸写回画布元素，必须读取外层的可用空间。
+    const { clientWidth, clientHeight } = pane.value;
+    if (!clientWidth || !clientHeight) return;
+    graph.resize(clientWidth, clientHeight);
+  }
+  graph.zoomToFit({ padding: props.instance ? 20 : 24, maxScale: props.instance ? 0.9 : 1 });
+}
+
+// 全屏、窗口缩放和切回流程页签时按可见尺寸适配。
+if (props.instance) useResizeObserver(pane, fitGraph);
+
+// 只在编排、节点展示或日志关联发生变化时重绘，避免轮询反复重置视角。
+let lastFingerprint = "";
+function draw(data, force = false) {
+  if (!graph || !data?.locations) return;
+  if (props.instance) {
+    const nodes = data.taskDefinitionList.map((node) => [
+      node.code, node.name, node.typeLabel, node.runStatus, node.releaseState,
+      node.executeCount, node.nodeInstanceId, node.subTaskInstanceId,
+    ]);
+    const fingerprint = JSON.stringify([data.locations, data.taskRelationJson, nodes]);
+    if (!force && fingerprint === lastFingerprint) return;
+    lastFingerprint = fingerprint;
+  }
+  renderGraph(graph, data, 320);
+  fitGraph();
+}
+
 onMounted(() => {
   initializeGraph();
-  if (props.graphData && Object.keys(props.graphData).length) {
-    renderGraph(graph, props.graphData, 320);
-    graph.zoomToFit({ padding: 24, maxScale: 1 });
-  }
+  draw(props.graphData);
 });
-watch(
-  () => props.graphData,
-  (val) => {
-    if (graph && val) {
-      renderGraph(graph, val, 320);
-      graph.zoomToFit({ padding: 24, maxScale: 1 });
-    }
-  },
-  { deep: true }
-);
+watch(() => props.graphData, (data) => draw(data), { deep: true });
+onUnmounted(() => graph?.dispose());
 </script>
 <style scoped lang="less">
 .right-pane {
@@ -186,6 +247,9 @@ watch(
   display: flex;
   flex-direction: column;
   position: relative;
+}
+.right-pane:fullscreen {
+  background: var(--el-bg-color);
 }
 .toolbar {
   position: absolute;

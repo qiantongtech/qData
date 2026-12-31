@@ -191,38 +191,40 @@
 
             <el-row :gutter="20">
               <el-col :span="11">
-                <el-form-item
-                  :label="td('da.qualityTask.schedulePeriodLabel')"
-                  prop="cycle"
-                  :rules="[
-                    {
-                      required: true,
-                      message: td('da.qualityTask.schedulePeriodRequired'),
-                      trigger: 'blur',
-                    },
-                  ]"
-                >
-                  <el-input
-                    v-model="form.cycle"
-                    :placeholder="
-                      td('da.qualityTask.schedulePeriodPlaceholder')
-                    "
+                <ScheduleConfig v-model="form.cycle" prop="cycle" :readonly="!!route.query.info">
+                  <el-form-item
+                    :label="td('da.qualityTask.schedulePeriodLabel')"
+                    prop="cycle"
+                    :rules="[
+                      {
+                        required: true,
+                        message: td('da.qualityTask.schedulePeriodRequired'),
+                        trigger: 'blur',
+                      },
+                    ]"
                   >
-                    <template #append>
-                      <el-button
-                        type="primary"
-                        @click="handleShowCron"
-                        style="
-                          background-color: var(--qt-primary);
-                          color: var(--qt-text-inverse);
-                        "
-                      >
-                        {{ td("da.qualityTask.config") }}
-                        <el-icon class="el-icon--right"><Clock /></el-icon>
-                      </el-button>
-                    </template>
-                  </el-input>
-                </el-form-item>
+                    <el-input
+                      v-model="form.cycle"
+                      :placeholder="
+                        td('da.qualityTask.schedulePeriodPlaceholder')
+                      "
+                    >
+                      <template #append>
+                        <el-button
+                          type="primary"
+                          @click="handleShowCron"
+                          style="
+                            background-color: var(--qt-primary);
+                            color: var(--qt-text-inverse);
+                          "
+                        >
+                          {{ td("da.qualityTask.config") }}
+                          <el-icon class="el-icon--right"><Clock /></el-icon>
+                        </el-button>
+                      </template>
+                    </el-input>
+                  </el-form-item>
+                </ScheduleConfig>
               </el-col>
               <el-col :span="2"> </el-col>
               <el-col :span="11">
@@ -633,6 +635,7 @@
 </template>
 
 <script setup name="qualityTask">
+import ScheduleConfig from "@/components/QtScheduleSelect/ScheduleConfig.vue";
 import useDefaultLang from "@/composables/useDefaultLang";
 
 import { ref, reactive, toRefs, onMounted } from "vue";

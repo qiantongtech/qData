@@ -24,7 +24,6 @@
 
 package tech.qiantong.qdata.module.dpp.utils.ds.component.other;
 
-import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.MapUtils;
 import tech.qiantong.qdata.common.enums.TaskComponentTypeEnum;
 import tech.qiantong.qdata.module.dpp.utils.ds.component.ComponentItem;
@@ -38,7 +37,6 @@ import java.util.Map;
  * 用途:sparksql开发 组件
  * </p>
  **/
-@Slf4j
 public class SparkSQLComponent implements ComponentItem {
 
     /**
@@ -83,7 +81,7 @@ public class SparkSQLComponent implements ComponentItem {
         taskParams.put("executorMemory", MapUtils.getObject(params, "executorMemory", DEFAULT_EXECUTOR_MEMORY)); // 默认执行器内存
         taskParams.put("executorCores", MapUtils.getObject(params, "executorCores", DEFAULT_EXECUTOR_CORES)); // 默认执行器核心数
         taskParams.put("yarnQueue", MapUtils.getObject(params, "yarnQueue", "")); // 默认执行器核心数
-        log.info("taskParams:>>>>>>>>>>>>>>>>>>>>>>>"+taskParams);
+        ResourceTaskParameters.applySql(params, taskParams, true);
         return taskParams;
     }
 

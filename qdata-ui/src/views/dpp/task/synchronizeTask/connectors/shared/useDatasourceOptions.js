@@ -23,7 +23,7 @@
  */
 
 // 平台数据源连接下拉: 按数据源表单声明的类型范围请求接口, 筛选由后端完成, 各端表单共用同一份取数逻辑
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, toValue, watch } from 'vue'
 
 import { listDaDatasource } from '@/api/da/dataSource/dataSource.js'
 import useUserStore from '@/store/system/user.js'
@@ -32,9 +32,10 @@ import useUserStore from '@/store/system/user.js'
  * 取本数据源可选的平台数据源连接
  * @param {Array<String>|Function} declaredTypes 本表单承接的平台数据源类型标识，
  *        支持传静态数组或 getter：connectorId 异步回填时（实时任务向导）类型范围需响应式跟随
+ * @param {Object|Function} [project] 指定项目时，等待项目编码就绪并跟随项目切换刷新
  * @returns {Object} options 可选连接、loading 加载态、find 按 id 取连接
  */
-export function useDatasourceOptions(declaredTypes = []) {
+export function useDatasourceOptions(declaredTypes = [], project) {
   const userStore = useUserStore()
 
   const allDatasources = ref([])
@@ -57,30 +58,32 @@ export function useDatasourceOptions(declaredTypes = []) {
     return allDatasources.value.find((item) => item.id === datasourceId) || null
   }
 
-  async function load() {
-    const currentTypes = types.value
-    if (!currentTypes.length) {
+  async function load([datasourceType], _, onCleanup) {
+    const { projectId, projectCode } = toValue(project) ?? userStore
+    if (!datasourceType || (project && !projectCode)) {
       allDatasources.value = []
+      loading.value = false
       return
     }
+
+    // 项目或类型变化后，旧请求不能覆盖新的连接列表。
+    if (project) allDatasources.value = []
+    let expired = false
+    onCleanup(() => { expired = true })
     loading.value = true
     try {
-      const res = await listDaDatasource({
-        pageSize: 9999,
-        projectId: userStore.projectId,
-        projectCode: userStore.projectCode,
-        datasourceType: currentTypes.join(','),
-      })
-      allDatasources.value = res.data?.rows || []
+      const res = await listDaDatasource({ pageSize: 9999, projectId, projectCode, datasourceType })
+      if (!expired) allDatasources.value = res.data?.rows || []
+    } catch {
+      // 请求失败由全局拦截器提示
     } finally {
-      loading.value = false
+      if (!expired) loading.value = false
     }
   }
 
-  // connectorId 异步回填或切换类型时, 按新范围重新请求接口
-  watch(() => types.value.join(','), load)
-
-  onMounted(load)
+  onMounted(() => {
+    watch([() => types.value.join(','), () => toValue(project)?.projectCode], load, { immediate: true })
+  })
 
   // 表单在模板里直接写 datasource.options, 用 reactive 收口才能自动解包
   return reactive({ options, loading, find })

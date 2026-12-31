@@ -55,6 +55,7 @@
           @submit.prevent
           :disabled="readOnly"
         >
+          <template v-if="!temporaryRun">
           <div class="h2">
             <img
               class="icon"
@@ -228,6 +229,7 @@
             </el-input-number>
             <span>{{ isPythonScript ? t("dpp.python.minutes") : "分" }}</span>
           </qt-form-item>
+          </template>
           <template v-if="isFlinkScript">
             <qt-form-item
               label="JobManager内存数:"
@@ -351,7 +353,7 @@
               </el-input>
             </el-form-item>
           </template>
-          <div v-if="!isPythonScript" class="h2">
+          <div v-if="!isPythonScript && (!temporaryRun || showDatasourcePicker)" class="h2">
             <img
               class="icon"
               src="@/assets/modules/da/icons/asset/h2 (1).svg"
@@ -376,7 +378,7 @@
             />
           </el-form-item>
           <qt-form-item
-            v-if="!isOdpsType && !isPythonScript"
+            v-if="!isPythonScript && !isOdpsType && !temporaryRun"
             label="分段执行符号:"
             prop="segm"
             :tip="{
@@ -402,6 +404,8 @@
               @insert="emits('insertParam', $event)"
             />
           </template>
+          <div v-if="parameterTitle" class="h2">{{ parameterTitle }}</div>
+          <slot name="parameters" :types="columnType">
           <div class="h2">
             <img
               class="icon"
@@ -466,6 +470,7 @@
               </el-icon>
             </div>
           </div>
+          </slot>
           <template v-if="isPythonScript">
             <div class="h2">
               <img class="icon" src="@/assets/modules/da/icons/asset/h2 (1).svg" alt="" />
@@ -536,6 +541,8 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  temporaryRun: Boolean,
+  parameterTitle: String,
   currValue: {
     type: Object,
     default: () => {
@@ -981,7 +988,7 @@ const handleAddDiy = () => {
 const handleDelDiy = (index) => {
   form.value.localParams.splice(index, 1);
 };
-defineExpose({ currWidth, form, configRef });
+defineExpose({ currWidth, form, configRef, datasourceTypeScope, handleDatasourceChange });
 </script>
 <style lang="scss" scoped>
 .configView {

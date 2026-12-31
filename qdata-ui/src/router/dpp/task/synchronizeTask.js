@@ -68,19 +68,5 @@ export default [
                 meta: { title: '编辑整库同步任务', activeMenu: '/dpp/integratioTask/synchronizeTask' }
             }
         ]
-    },
-    {
-        path: '/dpp/synchronizeTask/realtimeEdit',
-        component: Layout,
-        hidden: true,
-        permissions: ['dpp:synchronizeTask:edit'],
-        children: [
-            {
-                path: '',
-                component: () => import('@/views/dpp/task/synchronizeTask/editor/realtime.vue'),
-                name: 'synchronizeTaskRealtimeEdit',
-                meta: { title: '编辑实时整库同步任务', activeMenu: '/dpp/integratioTask/synchronizeTask' }
-            }
-        ]
     }
 ];

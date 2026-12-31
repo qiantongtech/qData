@@ -25,6 +25,7 @@
 package tech.qiantong.qdata.module.mc.dal.dataobject.columnLog;
 
 import com.baomidou.mybatisplus.annotation.*;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import tech.qiantong.qdata.common.core.domain.BaseEntity;
 
@@ -132,5 +133,8 @@ public class McColumnLogDO extends BaseEntity {
     /** Description */
     private String description;
 
-
+    /** Change type; 0: No change, 1: Add, 2: Modify, 3: Delete */
+    @Schema(description = "Change type; 0: No change, 1: Add, 2: Modify, 3: Delete", example = "0")
+    @TableField(exist = false)
+    private String changeType;
 }

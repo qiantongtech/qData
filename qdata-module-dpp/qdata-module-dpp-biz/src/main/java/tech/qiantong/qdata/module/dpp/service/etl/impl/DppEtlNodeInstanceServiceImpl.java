@@ -39,6 +39,7 @@ import tech.qiantong.qdata.api.ds.api.etl.ds.TaskInstance;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.common.enums.TaskExecutionStatus;
 import tech.qiantong.qdata.common.exception.ServiceException;
+import tech.qiantong.qdata.common.utils.SecurityUtils;
 import tech.qiantong.qdata.common.httpClient.constants.QianTongDCApiType;
 import tech.qiantong.qdata.common.utils.StringUtils;
 import tech.qiantong.qdata.module.att.api.project.IAttProjectApi;
@@ -67,12 +68,15 @@ import java.util.stream.Collectors;
 @Transactional(rollbackFor = Exception.class)
 public class DppEtlNodeInstanceServiceImpl extends ServiceImpl<DppEtlNodeInstanceMapper, DppEtlNodeInstanceDO> implements IDppEtlNodeInstanceService {
 
-    private static final Pattern SEATUNNEL_JOB_ID_PATTERN = Pattern.compile("Submit job finished, job id:\\s*(\\d+)");
+    static final Pattern SEATUNNEL_JOB_ID_PATTERN = Pattern.compile("Submit job finished, job id:\\s*(\\d+)");
 
     // Worker 也会整行打印嵌套的 JSON / HOCON 配置，连同包含凭据的配置行一起屏蔽。
     private static final Pattern WORKER_CREDENTIAL_LINE = Pattern.compile(
-            "(?im)^[^\\r\\n]*?(?:password|passwd|pwd|secret[._-]?key|access[._-]?key|token|client[._-]?secret)"
-                    + "[\\\\\"']*[ \\t]*[:=][^\\r\\n]*");
+            "(?im)^[^\\r\\n]*?(?:password|passwd|pwd\\b|secret|access[._-]?key|token|authorization|jdbc:|://[^\\s/]+@)[^\\r\\n]*");
+
+    static String maskSyncLog(String content) {
+        return WORKER_CREDENTIAL_LINE.matcher(StringUtils.defaultString(content)).replaceAll("[***]");
+    }
 
     @Resource
     private DppEtlNodeInstanceMapper dppEtlNodeInstanceMapper;
@@ -117,7 +121,13 @@ public class DppEtlNodeInstanceServiceImpl extends ServiceImpl<DppEtlNodeInstanc
 
     @Override
     public DppEtlNodeInstanceDO getDppEtlNodeInstanceById(Long id) {
-        return dppEtlNodeInstanceMapper.selectById(id);
+        DppEtlNodeInstanceDO node = dppEtlNodeInstanceMapper.selectById(id);
+        if (node != null && "4".equals(node.getTaskType())
+                && ((!SecurityUtils.hasPermi("dpp:jobInstance:list") && !SecurityUtils.hasPermi("dpp:job:instance:list"))
+                || node.getProjectId() == null || !attProjectApi.hasCurrentUserProjectAccess(node.getProjectId()))) {
+            throw new ServiceException("dpp.job.instance.access", "作业实例不存在或无权访问");
+        }
+        return node;
     }
 
     @Override
@@ -246,6 +256,10 @@ public class DppEtlNodeInstanceServiceImpl extends ServiceImpl<DppEtlNodeInstanc
             DppEtlTaskInstanceDO dppEtlTaskInstanceDO = dppEtlTaskInstanceService.getById(Long.parseLong(processInstanceId));
             //判断是否是数据集成
             if (dppEtlTaskInstanceDO != null && StringUtils.equalsAny(dppEtlTaskInstanceDO.getTaskType(), "1", "2", "5")) {
+                // 整库实时只接受与执行版本匹配的提交回调，不允许日志中的旧编号覆盖 JobId。
+                if (dppEtlTaskInstanceService.isStreamingInstance(dppEtlTaskInstanceDO)) {
+                    return;
+                }
                 Matcher matcher = SEATUNNEL_JOB_ID_PATTERN.matcher(logStr);
                 if (matcher.find()) {
                     //更新实例数据
@@ -324,6 +338,13 @@ public class DppEtlNodeInstanceServiceImpl extends ServiceImpl<DppEtlNodeInstanc
         // 节点日志、最近一次日志及下载共用此入口，不能绕过 Python 所属项目的授权。
         if ("PYTHON".equals(nodeInstance.getNodeType())) {
             dppEtlTaskInstanceService.checkPythonNodeAccess(nodeInstance.getTaskInstanceId(), nodeInstance.getProjectId());
+        }
+        // 整库实时的作业日志仅通过任务实例入口读取，避免泄露 Worker 脚本及连接信息。
+        if ("ALL_DB_SYNC".equals(nodeInstance.getComponentType())) {
+            DppEtlTaskInstanceDO instance = dppEtlTaskInstanceService.getById(nodeInstance.getTaskInstanceId());
+            if (instance == null || dppEtlTaskInstanceService.isStreamingInstance(instance)) {
+                throw new ServiceException("dpp.sync.instance", "同步实例不存在或无权访问");
+            }
         }
         // 早期调度实例将 DS 节点实例 ID 保存为 DPP 主键，可能没有单独保存 dsId。
         Long nodeInstanceId = nodeInstance.getDsId() == null ? nodeInstance.getId() : nodeInstance.getDsId();

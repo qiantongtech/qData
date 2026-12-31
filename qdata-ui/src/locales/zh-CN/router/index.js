@@ -23,6 +23,9 @@
  */
 
 export default {
+  resource: "资源管理",
+  developResources: "资源管理",
+  attResourceDetail: "资源管理详情",
   dynamic: {
     "more": "更多菜单",
     "att": "基础管理",

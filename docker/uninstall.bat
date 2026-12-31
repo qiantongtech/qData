@@ -42,7 +42,7 @@ REM ============================================================================
 REM Initialize the command environment and resolve all relative paths from this file.
 setlocal EnableExtensions
 chcp 65001 >nul
-cd /d "%~dp0"
+cd /d "%~dp0" || goto :failed
 
 REM Define the Compose project, environment file, and final process result.
 set "QDATA_PROJECT=qdata"
@@ -58,6 +58,7 @@ echo 以及未被其他容器使用的相关镜像。
 echo 部署脚本、Compose 文件和 .env 将保留。
 echo.
 REM Require an exact confirmation phrase before deleting any qData resources.
+set "QDATA_CONFIRM="
 set /p "QDATA_CONFIRM=请输入 DELETE QDATA 确认卸载："
 if not "%QDATA_CONFIRM%"=="DELETE QDATA" (
 echo 确认内容不正确，已取消卸载。
@@ -102,6 +103,7 @@ for /f "usebackq delims=" %%I in (`docker compose --env-file "%QDATA_ENV%" -p "%
 REM Delete generated logs and runtime data while retaining deployment configuration.
 echo [信息] 正在删除运行数据目录...
 for %%D in (
+    "qdata-ui\logs"
     "nginx\logs"
     "qdata-server\logs"
     "qdata-server\upload"

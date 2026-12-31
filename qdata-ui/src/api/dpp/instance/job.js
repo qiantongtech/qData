@@ -82,3 +82,12 @@ export function getJobLogByTaskInstanceId(query) {
     params: query
   })
 }
+
+// 查询作业实例的流程图和任务节点
+export function getJobInstanceDetail(taskInstanceId, silent = false) {
+  return request({
+    url: '/dpp/etlTaskInstance/jobDetail/' + taskInstanceId,
+    headers: { hideErrorMessage: silent },
+    method: 'get'
+  })
+}

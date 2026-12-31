@@ -96,7 +96,6 @@
         label="读取方式"
         prop="readMode"
         :rules="rules.readMode"
-        class="row-full"
       >
         <el-radio-group
           v-bind="bind('readMode')"
@@ -116,7 +115,6 @@
           label="增量起点"
           prop="startPoint"
           :rules="rules.startPoint"
-          class="row-full"
         >
           <el-radio-group
             :model-value="config.startPoint"

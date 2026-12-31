@@ -86,6 +86,7 @@
               plain
               icon="Delete"
               :disabled="!selectedRows.length || batchUpdating"
+              :loading="batchDeleteLoading"
               @click="handleBatchDelete"
               v-hasPermi="['dpp:realTimeDbSync:remove']"
             >
@@ -99,7 +100,7 @@
             :params="tableStore.params"
           >
             <!-- 任务信息状态标签: 草稿给草稿, 运行中给运行中, 成功等其他执行状态不展示 -->
-            <template #taskStatus="{ row }">
+            <template #nameStatusTag="{ row }">
               <StatusTag
                 v-if="row.status == '-1'"
                 size="small"
@@ -117,67 +118,43 @@
                 :target-label="row.targetDb || '-'"
               />
             </template>
-
-            <template #execution="{ row }">
-              <ExecutionPlan
-                :run-mode="row.runMode"
-                :mode="row.executionMode"
-                :expression="row.cronExpression"
+            <template #readMode="{ row }">
+              <qt-dict-tag
+                v-if="readModeValue(row)"
+                :options="REALTIME_READ_MODE_OPTIONS"
+                :value="readModeValue(row)"
               />
+              <span v-else class="grey-black-text">-</span>
             </template>
 
             <!-- 最近执行信息: 标签旁放运行时长, 运行中在标签下方按描述样式追加一行同步速率 -->
             <template #lastRun="{ row }">
               <LastRunInfo
                 :row="row"
-                :status="instanceStatus(row)"
+                :status="lastRunStatus(row)"
                 :starting="isStarting(row)"
                 :running="isRunning(row)"
                 :clickable="canViewLog(row)"
                 @click="handleTaskLog(row)"
               />
             </template>
-            <!-- 运行控制: 自动调度任务显示调度状态 -->
-            <template #runControl="{ row }">
-              <div class="flex-column fz12">
-                <div
-                  class="flex-center"
-                  v-hasPermi="['dpp:realTimeDbSync:edit']"
-                >
-                  <span class="black-label mr5">任务状态:</span>
-                  <el-switch
-                    v-model="row.status"
-                    active-color="#13ce66"
-                    inactive-color="#ff4949"
-                    active-value="1"
-                    :inactive-value="getStatus(row.status)"
-                    :disabled="!canToggleTaskStatus(row)"
-                    @change="handleStatusChange(row)"
-                  />
-                </div>
-                <!-- 固定两行, 手动执行任务的调度位显示 - -->
-                <div
-                  class="flex-center mt2"
-                  v-if="!isManualExecution(row)"
-                  v-hasPermi="['dpp:realTimeDbSync:edit']"
-                >
-                  <span class="black-label mr5">调度状态:</span>
-                  <el-tooltip
-                    :content="scheduleDisabledReason(row)"
-                    :disabled="canToggleSchedule(row)"
-                    placement="top"
-                  >
-                    <el-switch
-                      v-model="row.schedulerState"
-                      active-color="#13ce66"
-                      inactive-color="#ff4949"
-                      active-value="1"
-                      inactive-value="0"
-                      :disabled="!canToggleSchedule(row)"
-                      @change="handleScheduleChange(row)"
-                    />
-                  </el-tooltip>
-                </div>
+
+            <!-- 任务状态: 上下线开关, 与单表实时列表同一展示口径 -->
+            <template #taskStatus="{ row }">
+              <div
+                class="flex-center fz12"
+                v-hasPermi="['dpp:realTimeDbSync:edit']"
+              >
+                <span class="black-label mr5">任务状态:</span>
+                <el-switch
+                  v-model="row.status"
+                  active-color="#13ce66"
+                  inactive-color="#ff4949"
+                  active-value="1"
+                  :inactive-value="getInactiveStatus(row.status)"
+                  :disabled="!canToggleTaskStatus(row)"
+                  @change="handleStatusChange(row)"
+                />
               </div>
             </template>
 
@@ -437,7 +414,6 @@
  * 启动按任务 ID, 暂停/恢复/停止/日志按本地实例 ID, 二次确认文案集中在 model.js。
  */
 import { computed, getCurrentInstance, h, reactive, ref, watch } from "vue";
-import ExecutionPlan from "../components/executionPlan.vue";
 import LastRunInfo from "../components/lastRunInfo.vue";
 import { useRouter } from "vue-router";
 import { ElMessageBox } from "element-plus";
@@ -474,7 +450,7 @@ import {
   updateAttTaskCat,
   delAttTaskCat,
 } from "@/api/att/cat/taskCat/taskCat.js";
-import { TASK_CONFIRM_TEXT } from "./model.js";
+import { REALTIME_READ_MODE_OPTIONS, TASK_CONFIRM_TEXT } from "./model.js";
 import { batchDelete } from "@/utils/batchDelete";
 import { batchEnable, batchDisable } from "@/utils/batchEnable";
 
@@ -559,6 +535,28 @@ function instanceStatus(row) {
   return INSTANCE_STATUS_KEY[row.lastExecuteStatus] || "idle";
 }
 
+// 读取方式: 后端从 businessConfig 下发 read_mode(initial/incremental), 兼容历史任务的扁平 readMode 字段
+function readModeValue(row) {
+  let config = row.businessConfig;
+  if (typeof config === "string") {
+    try {
+      config = JSON.parse(config);
+    } catch {
+      config = null;
+    }
+  }
+  return config?.read_mode || row.readMode || "";
+}
+
+// 最近一次执行结果: 优先取 lastExecuteStatus, 缺失时回退当前实例状态;
+// 实时任务强制停止后回到未运行, 列表不再展示"已终止"
+function lastRunStatus(row) {
+  if (isStarting(row)) return "starting";
+  const status =
+    INSTANCE_STATUS_KEY[row.lastExecuteStatus] || instanceStatus(row);
+  return status === "stopped" ? "idle" : status;
+}
+
 const isOnline = (row) => row.status == "1";
 const isRunning = (row) => instanceStatus(row) === "running";
 // 执行计划口径与 ExecutionPlan 组件一致: runMode 1 自动调度, 2 手动执行
@@ -583,16 +581,14 @@ const canTerminate = (row) =>
   isStoppableStatus(instanceStatus(row));
 const canToggleSchedule = (row) =>
   isOnline(row) && !isRunning(row) && !isStarting(row);
-// 调度开关禁用原因, 悬浮提示用
-const scheduleDisabledReason = (row) => {
-  if (!isOnline(row)) return "任务未上线，无法开启调度";
-  if (isStarting(row) || isRunning(row)) return "任务执行中，暂不可切换调度";
-  return "";
-};
-// 任务状态开关: 启动中/运行中禁用, 其余状态(含草稿/下线/上线)均可修改
-const canToggleTaskStatus = (row) => !isRunning(row) && !isStarting(row);
+// 启动中、运行中或最近执行信息为已暂停时，禁用任务状态开关。
+const canToggleTaskStatus = (row) =>
+  !isRunning(row) && !isStarting(row) && lastRunStatus(row) !== "pause";
 
-function getStatus(status) {
+/**
+ * 任务状态 -1 表示不可再切换的下线态, 开关需保持该值
+ */
+function getInactiveStatus(status) {
   return status == "-1" ? "-1" : "0";
 }
 
@@ -651,7 +647,7 @@ function handleBatchDisable() {
   });
 }
 
-// 表格列: 勾选、编号、任务信息(含源→目标流向)、任务类目、最近执行信息、运行控制
+// 表格列: 与单表实时列表 (realtimeIntegration) 同一列口径, 仅操作栏保留整库实时自身按钮
 function commonColumns() {
   return [
     { type: "selection", width: 55 },
@@ -670,7 +666,7 @@ function commonColumns() {
       info: {
         title: "name",
         click: (row) => handleDetail(row),
-        custom: "taskStatus",
+        custom: "nameStatusTag",
       },
       // 源库 -> 目标库流向: slot 内容渲染在 info 块下方, 与离线集成页同一组件口径
       slot: "dataLink",
@@ -680,6 +676,7 @@ function commonColumns() {
       prop: "catName",
       width: 150,
       align: "left",
+      showOverflowTooltip: { effect: "light" },
     },
     {
       label: "最近执行信息",
@@ -689,10 +686,16 @@ function commonColumns() {
       showHeaderTooltip: true,
     },
     {
-      label: "运行控制",
+      label: "任务状态",
       width: 140,
       align: "left",
-      slot: "runControl",
+      slot: "taskStatus",
+    },
+    {
+      label: "读取方式",
+      width: 150,
+      align: "left",
+      slot: "readMode",
     },
   ];
 }
@@ -715,16 +718,6 @@ function personColumn() {
     list: [{ prop: "personChargeName" }, { prop: "contactNumber" }],
   };
 }
-
-// 任务级列: 执行计划
-const EXECUTION_COLUMNS = [
-  {
-    label: "执行计划",
-    minWidth: 200,
-    align: "left",
-    slot: "execution",
-  },
-];
 
 // 尾部公共列: 负责人、最近执行时间、操作
 function footerColumns() {
@@ -774,7 +767,7 @@ const tableStore = reactive({
     // 启动中也继续轮询，直到实例进入运行或结束状态
     onDataLoaded: listPolling.onDataLoaded,
   },
-  columns: [...commonColumns(), ...EXECUTION_COLUMNS, ...footerColumns()],
+  columns: [...commonColumns(), ...footerColumns()],
 });
 
 // 数据连接类型口径, 与实时同步列表 (realtimeIntegration) 一致
@@ -934,31 +927,6 @@ async function handleStatusChange(row) {
   handleQuery();
 }
 
-// 调度状态开关: 取消或失败回滚开关
-async function handleScheduleChange(row) {
-  const on = row.schedulerState == "1";
-  if (
-    !(await confirmAction(
-      on ? TASK_CONFIRM_TEXT.startSchedule : TASK_CONFIRM_TEXT.stopSchedule
-    ))
-  ) {
-    row.schedulerState = on ? "0" : "1";
-    return;
-  }
-  try {
-    await updateReleaseSchedule({
-      id: row.id,
-      schedulerState: row.schedulerState,
-      projectCode: userStore.projectCode,
-      projectId: userStore.projectId,
-    });
-    proxy.$modal.msgSuccess("操作成功");
-  } catch {
-    row.schedulerState = on ? "0" : "1";
-  }
-  handleQuery();
-}
-
 // 暂停/启用调度: 与调度状态开关同一接口, 按目标状态落库并刷新列表
 async function handleScheduleToggle(row, schedulerState) {
   const conf =
@@ -1022,9 +990,11 @@ async function handleDelete(row) {
 }
 
 // 批量删除: 前端按任务状态校验, 确认文案与结果提示统一走 @/utils/batchDelete
+const batchDeleteLoading = ref(false);
 function handleBatchDelete() {
   return batchDelete({
     rows: selectedRows.value,
+    loading: batchDeleteLoading,
     blocked: (row) => !canDeleteTask(row),
     remove: (ids) => delDppEtlTask(ids),
     onSuccess: () => handleQuery(),

@@ -111,8 +111,8 @@ export const STEPS = [
   { title: '运行管理', id: 3 },
 ]
 
-// 基本信息表单只负责这些键（含调度）, 其余业务数据由本 composable 持有
-const BASIC_KEYS = ['catCode', 'name', 'description', 'personCharge', 'contactNumber', 'releaseState', 'executionMode', 'schedule']
+// 基本信息表单只负责这些键, 其余业务数据由本 composable 持有
+const BASIC_KEYS = ['catCode', 'name', 'description', 'personCharge', 'contactNumber', 'releaseState']
 
 // 保存/暂存前只刷新这些标识字段, 不覆盖用户未保存的表单修改
 const IDENTITY_KEYS = ['id', 'nodeId', 'nodeCode', 'nodeVersion']
@@ -268,6 +268,9 @@ export function useEditor() {
         return false
       }
       Object.assign(task, parseOfflineTaskDetail(business))
+      // 整库实时任务不开放调度配置，统一按手动执行处理
+      task.executionMode = 'MANUAL'
+      task.schedule = { mode: 'CUSTOM', bindTaskId: null, cronExpression: '' }
       loaded.value = true
       return true
     } catch {
@@ -424,7 +427,6 @@ export function useEditor() {
           return false
         }
       }
-      if (task.schedule?.mode === 'EXISTING' && task.executionMode === 'CRON') throw new Error('已有调度绑定尚未接入，请使用自定义 Cron')
       if (!(await loadTask(task.id, true)) || !(await ensureNodeCode())) return false
       const sourceConfig = inputFormRef.value.getData()
       const sourceSchemas = task.source.connectorId === 'starrocks' ? await inputFormRef.value.loadSourceSchemas(sourceConfig) : undefined

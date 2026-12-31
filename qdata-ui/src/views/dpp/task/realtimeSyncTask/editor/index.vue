@@ -204,8 +204,9 @@ async function handleSubmit() {
   if (await submit()) handleBack();
 }
 
+// 确认并退出 / 暂存 / 返回列表后直接回到上级路由
 function handleBack() {
-  router.push(route.meta.activeMenu);
+  router.back();
 }
 
 onMounted(async () => {

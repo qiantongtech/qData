@@ -67,38 +67,40 @@
         <el-radio :value="false">禁用</el-radio>
       </el-radio-group>
     </qt-form-item>
-    <qt-form-item
-      label="检查点间隔"
-      prop="checkpointInterval"
-      :rules="rules.checkpointInterval"
-      tip="两次检查点之间的时间间隔, 生成配置时换算为毫秒。"
-    >
-      <div class="unit-input">
-        <el-input-number
-          v-bind="bind('checkpointInterval')"
-          :min="1"
-          controls-position="right"
-          class="unit-input__control"
-        />
-        <span class="unit-input__unit">秒</span>
-      </div>
-    </qt-form-item>
-    <qt-form-item
-      label="检查点超时"
-      prop="checkpointTimeout"
-      :rules="rules.checkpointTimeout"
-      tip="单次检查点执行的超时时间, 生成配置时换算为毫秒。"
-    >
-      <div class="unit-input">
-        <el-input-number
-          v-bind="bind('checkpointTimeout')"
-          :min="1"
-          controls-position="right"
-          class="unit-input__control"
-        />
-        <span class="unit-input__unit">秒</span>
-      </div>
-    </qt-form-item>
+    <template v-if="config.checkpointEnabled">
+      <qt-form-item
+        label="检查点间隔"
+        prop="checkpointInterval"
+        :rules="rules.checkpointInterval"
+        tip="两次检查点之间的时间间隔, 生成配置时换算为毫秒。"
+      >
+        <div class="unit-input">
+          <el-input-number
+            v-bind="bind('checkpointInterval')"
+            :min="1"
+            controls-position="right"
+            class="unit-input__control"
+          />
+          <span class="unit-input__unit">秒</span>
+        </div>
+      </qt-form-item>
+      <qt-form-item
+        label="检查点超时"
+        prop="checkpointTimeout"
+        :rules="rules.checkpointTimeout"
+        tip="单次检查点执行的超时时间, 生成配置时换算为毫秒。"
+      >
+        <div class="unit-input">
+          <el-input-number
+            v-bind="bind('checkpointTimeout')"
+            :min="1"
+            controls-position="right"
+            class="unit-input__control"
+          />
+          <span class="unit-input__unit">秒</span>
+        </div>
+      </qt-form-item>
+    </template>
 
     <div class="h2-titles row-full">异常恢复配置</div>
     <qt-form-item

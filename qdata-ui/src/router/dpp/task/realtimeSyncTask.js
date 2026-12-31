@@ -25,7 +25,7 @@
 /* Layout */
 import Layout from '@/layout/index.vue';
 
-const activeMenu = '/dpp/integratioTask/wholeWarehouseRealTime';
+const activeMenu = '/dpp/integratioTask/realtimeSyncTask';
 
 // 数据研发模块公共路由
 export default [

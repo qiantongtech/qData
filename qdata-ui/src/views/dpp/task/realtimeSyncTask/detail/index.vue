@@ -217,8 +217,12 @@ const runGroups = computed(() => {
           label: "检查点状态",
           value: run.checkpointEnabled === false ? "禁用" : "启用",
         },
-        { label: "检查点间隔", value: withUnit(run.checkpointInterval, "秒") },
-        { label: "检查点超时", value: withUnit(run.checkpointTimeout, "秒") },
+        ...(run.checkpointEnabled === false
+          ? []
+          : [
+              { label: "检查点间隔", value: withUnit(run.checkpointInterval, "秒") },
+              { label: "检查点超时", value: withUnit(run.checkpointTimeout, "秒") },
+            ]),
       ],
     },
     {

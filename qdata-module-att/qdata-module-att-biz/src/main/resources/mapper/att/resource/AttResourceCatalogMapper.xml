@@ -52,10 +52,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         SELECT t.ID, t.PROJECT_ID, t.NAME, t.DESCRIPTION, t.STATUS, t.EXECUTION_TYPE, t.CREATE_TIME,
                JSON_VALUE(t.DRAFT_JSON, '$.typaCode') AS taskType,
                COALESCE(u.NICK_NAME, t.CREATE_BY) AS creatorName, u.PHONENUMBER AS creatorPhone,
-               t.PERSON_CHARGE AS ownerName, t.CONTACT_NUMBER AS ownerPhone,
+               owner.NICK_NAME AS ownerName, COALESCE(t.CONTACT_NUMBER, owner.PHONENUMBER) AS ownerPhone,
                s.STATUS AS schedulerState, s.CRON_EXPRESSION AS cronExpression,
                ti.START_TIME AS lastExecuteTime, ti.END_TIME AS lastExecuteEndTime, ti.STATUS AS lastExecuteStatus
         FROM DPP_ETL_TASK t
+        LEFT JOIN SYSTEM_USER owner ON t.PERSON_CHARGE = owner.USER_ID AND owner.DEL_FLAG = '0'
         LEFT JOIN SYSTEM_USER u ON t.CREATOR_ID=u.USER_ID AND u.DEL_FLAG='0'
         LEFT JOIN DPP_ETL_SCHEDULER s ON s.ID=(
             SELECT MAX(sc.ID) FROM DPP_ETL_SCHEDULER sc WHERE sc.TASK_ID=t.ID AND sc.DEL_FLAG='0')

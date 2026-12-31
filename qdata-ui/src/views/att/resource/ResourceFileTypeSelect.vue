@@ -29,7 +29,7 @@
   >
     <template #reference>
       <el-input ref="triggerInput" class="file-type-trigger" :model-value="modelValue" :disabled="disabled"
-                :placeholder="placeholder || t('att.resource.fileTypePlaceholder')" readonly
+                :placeholder="placeholder || t('att.resource.fileTypePlaceholder')" :validate-event="validateEvent" readonly
                 aria-haspopup="dialog" :aria-controls="panelId" :aria-expanded="visible"
                 @keydown.enter.stop.prevent="visible = !visible"
                 @keydown.space.stop.prevent="visible = !visible"
@@ -42,7 +42,7 @@
     <div :id="panelId" class="file-type-selector" role="dialog" :aria-label="t('att.resource.fileTypeDialog')"
          @keydown.esc.stop.prevent="close"
     >
-      <el-input ref="searchInput" v-model="keyword" :prefix-icon="Search" clearable maxlength="20"
+      <el-input ref="searchInput" v-model="keyword" :prefix-icon="Search" :validate-event="false" clearable maxlength="20"
                 :placeholder="t('att.resource.fileTypeInput')" :aria-label="t('att.resource.fileTypeSearch')"
                 @input="activeCategory = ''" @keydown.enter.stop.prevent="chooseSearch"
       />
@@ -63,7 +63,7 @@
         </nav>
         <div class="type-results">
           <div class="type-list">
-            <el-radio-group :model-value="modelValue" :aria-label="t('att.resource.fileType')" @change="choose">
+            <el-radio-group :model-value="modelValue" :validate-event="false" :aria-label="t('att.resource.fileType')" @change="choose">
               <el-radio v-for="type in visibleTypes" :key="type" :value="type" class="type-option"
                         :class="{ active: modelValue === type }"
               >
@@ -102,6 +102,7 @@ import { fileTypeGroups, normalizeFileType, validFileType } from './resourceDisp
 const { t } = useI18n();
 
 const props = defineProps({
+  validateEvent: { type: Boolean, default: true },
   modelValue: { type: String, default: '' },
   disabled: Boolean,
   placeholder: { type: String },

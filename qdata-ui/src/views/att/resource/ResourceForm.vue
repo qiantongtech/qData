@@ -26,7 +26,7 @@
   <el-dialog class="resource-form-dialog autoHeight" align-center :model-value="true" :title="resource.id ? t('att.resource.editResource') : t('att.resource.newResource')" width="min(700px, 94vw)"
              :close-on-click-modal="false" :show-close="!saving" :close-on-press-escape="!saving" @close="$emit('close')"
   >
-    <el-alert class="form-notice" type="info" show-icon :closable="false"
+    <QtGuideTipPanel class="form-notice" type="primary" allow-wrap
               :title="t('att.resource.formHelp')"
     />
     <el-form ref="formRef" :model="form" label-width="101px" @submit.prevent="save">
@@ -46,8 +46,8 @@
           <el-option :label="t('att.resource.functionJar')" value="UDF_JAR" />
         </el-select>
       </el-form-item>
-      <el-form-item v-if="form.resourceType && form.resourceType !== 'JAR'" :label="t('att.resource.fileType')" prop="fileType" :rules="fileTypeRules">
-        <ResourceFileTypeSelect v-model="form.fileType" @update:model-value="fileTypeManual = Boolean($event) && $event !== suggestedType" />
+      <el-form-item v-if="form.resourceType && form.resourceType !== 'JAR'" :label="t('att.resource.fileType')" prop="fileType" :rules="fileTypeRules" class="file-type-field">
+        <ResourceFileTypeSelect v-model="form.fileType" :validate-event="false" @update:model-value="changeFileType" />
         <div class="help">
           {{ suggestedType ? t('att.resource.detectedType', { type: suggestedType }) : t('att.resource.autoDetect') }}
           <el-button v-if="suggestedType && fileTypeManual" link type="primary" @click="useDetectedType">{{ t('att.resource.useDetected') }}</el-button>
@@ -64,26 +64,16 @@
           : t('att.resource.engineHelp') }}</div>
       </el-form-item>
       <el-form-item :label="t('att.resource.upload')" required>
-          <input ref="input" type="file" hidden :accept="form.resourceType === 'JAR' ? '.jar' : undefined"
-                 @change="localPicked($event.target.files[0]); $event.target.value = ''"
-          />
-          <button v-if="!displayedFile" type="button" class="upload-area" @click="input.click()" @dragover.prevent
-                  @drop.prevent="localPicked($event.dataTransfer.files[0])"
+        <div class="local-upload">
+          <el-upload v-model:file-list="localFiles" :auto-upload="false" :limit="1" drag
+                     :accept="form.resourceType === 'JAR' ? '.jar' : undefined" :disabled="saving"
+                     :on-change="onLocalFileChange" :on-exceed="onLocalFileExceed" :on-remove="resetFile"
           >
-            <el-icon><UploadFilled /></el-icon>
-            <span>{{ t('att.resource.dropFile') }}</span>
-            <small>{{ uploadFormats }}</small>
-          </button>
-        <div v-if="displayedFile" class="file-preview">
-          <ResourceFileIcon :type="form.resourceType === 'JAR' ? 'JAR' : form.fileType" />
-          <div class="file-info">
-            <div class="file-name" :title="displayedFile.name">{{ displayedFile.name }}</div>
-            <div class="help">{{ formatSize(displayedFile.size) }} · {{ keepOriginal ? t('att.resource.currentVersionTag', { version: resource.versionNo }) : t('att.resource.fileSelected') }}</div>
-          </div>
-          <el-button link type="primary" @click="input.click()">{{ t('att.resource.replaceFile') }}</el-button>
-          <el-button v-if="picked" link icon="Close" :aria-label="t('att.resource.removeFile')" @click="resetFile" />
+            <el-icon class="el-icon--upload"><UploadFilled /></el-icon>
+            <div class="el-upload__text">{{ t('att.resource.dropFileLead') }}<em>{{ t('att.resource.selectUpload') }}</em></div>
+          </el-upload>
         </div>
-        <div class="help">{{ fileSourceHelp }}</div>
+        <div v-if="!fileError" class="help">{{ fileSourceHelp }}</div>
         <div v-if="fileError" class="el-form-item__error">{{ fileError }}</div>
       </el-form-item>
       <el-form-item v-if="resource.id && picked" :label="t('att.resource.changeNote')">
@@ -108,7 +98,8 @@
         </el-radio-group>
       </el-form-item>
       <el-form-item :label="t('att.resource.description')">
-        <el-input v-model="form.description" maxlength="256" type="textarea" :rows="3" show-word-limit
+        <el-input v-model="form.description" class="description-input" maxlength="256" type="textarea" :rows="3" show-word-limit
+                  :style="{ '--resource-character-unit': JSON.stringify(t('att.resource.characterUnit')) }"
                   :placeholder="t('att.resource.descriptionPlaceholder')"
         />
       </el-form-item>
@@ -128,9 +119,8 @@ import { ElMessage } from 'element-plus';
 import useUserStore from '@/store/system/user';
 import { listAvailableComputeEngines } from '@/api/att/resource/resource';
 import { addAttResource, listAttResourceOwners, updateAttResource } from '@/api/att/resource/resource';
-import ResourceFileIcon from './ResourceFileIcon.vue';
 import ResourceFileTypeSelect from './ResourceFileTypeSelect.vue';
-import { detectFileType, getEngines, formatSize, matchesResourceType, normalizeFileType, validFileType } from './resourceDisplay';
+import { detectFileType, getEngines, matchesResourceType, normalizeFileType, validFileType } from './resourceDisplay';
 
 const { t } = useI18n();
 const engines = computed(() => getEngines(t));
@@ -164,11 +154,6 @@ const resourceTypeHelp = computed(() => {
   if (form.resourceType) return t('att.resource.fileHelp');
   return t('att.resource.resourceTypeHelp');
 });
-const uploadFormats = computed(() => {
-  if (form.resourceType === 'JAR') return t('att.resource.jarFiles');
-  if (form.resourceType) return t('att.resource.anyFileFormat');
-  return t('att.resource.resourceTypeFirst');
-});
 const fileSourceHelp = computed(() => {
   return resource.id ? t('att.resource.versionHelp') : t('att.resource.uploadLimit');
 });
@@ -176,7 +161,8 @@ const suggestedType = computed(() => detectFileType(displayedFile.value?.name));
 const fileTypeManual = ref(Boolean(form.fileType && form.fileType !== suggestedType.value));
 const fileError = ref('');
 const formRef = ref();
-const input = ref();
+const localFiles = ref(displayedFile.value
+  ? [{ name: displayedFile.value.name, status: 'ready' }] : []);
 const saving = ref(false);
 const ownersLoading = ref(false);
 const hasProjectSpark = ref(false);
@@ -185,8 +171,12 @@ const ownerOptions = ref(initialOwner ? [initialOwner] : []);
 const required = [{ required: true, message: t('att.resource.selectRequired'), trigger: 'change' }];
 const nameRules = [{ required: true, whitespace: true, message: t('att.resource.enterName'), trigger: 'blur' }];
 const fileTypeRules = [{
-  validator: (_rule, value, callback) => validFileType(normalizeFileType(value))
-    ? callback() : callback(new Error(t('att.resource.fileTypeLength'))),
+  validator: (_rule, value, callback) => {
+    const type = normalizeFileType(value);
+    if (!type) return callback(new Error(t('att.resource.selectFileType')));
+    if (!validFileType(type)) return callback(new Error(t('att.resource.fileTypeLength')));
+    callback();
+  },
   trigger: 'change',
 }];
 let ownerRequest = 0;
@@ -229,11 +219,19 @@ function resetFile() {
   form.fileType = '';
   fileTypeManual.value = false;
   fileError.value = '';
+  localFiles.value = [];
+  formRef.value?.clearValidate('fileType');
+}
+
+function changeFileType(value) {
+  fileTypeManual.value = Boolean(value) && value !== suggestedType.value;
+  formRef.value?.validateField('fileType').catch(() => {});
 }
 
 function useDetectedType() {
   form.fileType = suggestedType.value;
   fileTypeManual.value = false;
+  formRef.value?.clearValidate('fileType');
 }
 
 function selectFile(file) {
@@ -258,7 +256,19 @@ function selectFile(file) {
   fileError.value = '';
 }
 
-function localPicked(file) { selectFile(file); }
+function onLocalFileChange(file) {
+  selectFile(file.raw);
+  syncLocalFiles();
+}
+
+function onLocalFileExceed(files) {
+  selectFile(files[0]);
+  syncLocalFiles();
+}
+
+function syncLocalFiles() {
+  localFiles.value = displayedFile.value ? [{ name: displayedFile.value.name, status: 'ready' }] : [];
+}
 
 async function save() {
   if (saving.value) return;
@@ -287,9 +297,13 @@ async function save() {
 }
 
 .el-select,
-.help,
-.file-preview,
-.upload-area {
+.help {
+  width: 100%;
+}
+
+.local-upload,
+.local-upload :deep(.el-upload),
+.local-upload :deep(.el-upload-dragger) {
   width: 100%;
 }
 
@@ -301,60 +315,15 @@ async function save() {
 
 .help .el-button {
   margin-left: 6px;
+  font: inherit;
 }
 
-.file-preview,
-.upload-area {
-  display: flex;
-  align-items: center;
-  gap: var(--qt-space-2);
+.file-type-field.is-error .help {
+  display: none;
 }
 
-.file-preview {
-  margin-top: 6px;
-  padding: var(--qt-space-2) 10px;
-  border: 1px solid var(--el-border-color);
-  border-radius: var(--el-border-radius-base);
-  background: var(--el-fill-color-light);
-}
-
-.file-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.file-name {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.5;
-}
-
-.upload-area {
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--qt-space-1);
-  padding: 15px;
-  color: var(--el-text-color-regular);
-  background: var(--el-fill-color-blank);
-  border: 1px dashed var(--el-border-color);
-  border-radius: var(--el-border-radius-base);
-  cursor: pointer;
-  line-height: 1.5;
-}
-
-.upload-area .el-icon {
-  color: var(--el-text-color-secondary);
-  font-size: 24px;
-}
-
-.upload-area small {
-  color: var(--el-text-color-secondary);
-}
-
-.upload-area:hover,
-.upload-area:focus-visible {
-  border-color: var(--el-color-primary);
+.description-input :deep(.el-input__count)::after {
+  content: var(--resource-character-unit);
 }
 
 :global(.resource-form-dialog > .el-dialog__body) {

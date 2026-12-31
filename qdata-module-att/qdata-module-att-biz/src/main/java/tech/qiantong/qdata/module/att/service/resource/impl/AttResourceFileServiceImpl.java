@@ -450,6 +450,7 @@ public class AttResourceFileServiceImpl implements IAttResourceFileService {
     public List<Long> checkDelete(Collection<Long> ids) {
         return resourceMapper.selectBatchIds(new TreeSet<>(ids)).stream()
                 .filter(this::canDeleteResource)
+                .filter(resource -> refMapper.selectCount(AttResourceRefDO::getResourceId, resource.getId()) == 0)
                 .map(AttResourceDO::getId)
                 .collect(Collectors.toList());
     }
@@ -457,7 +458,6 @@ public class AttResourceFileServiceImpl implements IAttResourceFileService {
     private boolean canDeleteResource(AttResourceDO resource) {
         return access.canWrite(resource)
                 && !Boolean.TRUE.equals(resource.getValidFlag())
-                && refMapper.selectCount(AttResourceRefDO::getResourceId, resource.getId()) == 0
                 && versionMapper.selectCount(Wrappers.<AttResourceVersionDO>lambdaQuery()
                         .eq(AttResourceVersionDO::getResourceId, resource.getId())
                         .eq(AttResourceVersionDO::getStatus, "UPLOADING")) == 0;
@@ -469,7 +469,7 @@ public class AttResourceFileServiceImpl implements IAttResourceFileService {
         for (Long id : new TreeSet<>(ids)) {
             Integer count = transaction.execute(status -> {
                 AttResourceDO resource = resourceMapper.selectByIdForUpdate(id);
-                if (!canDeleteResource(resource)) {
+                if (!canDeleteResource(resource) || refMapper.hasReferencesForUpdate(id)) {
                     return 0;
                 }
                 List<AttResourceVersionDO> rows = versionMapper.selectList(AttResourceVersionDO::getResourceId, id);

@@ -109,6 +109,7 @@ public class AttResourceCatalog {
         for (AttResourceVersionRespVO version : history) {
             AttResourcePersonRespVO actor = users.get(version.getCreatorId());
             version.setOperatorName(actor == null ? version.getCreateBy() : actor.getName());
+            version.setOperatorPhone(actor == null ? null : actor.getPhone());
             if (version.getFileType() == null) {
                 version.setFileType(AttResourceFormats.detectFileType(version.getFileName()));
             }

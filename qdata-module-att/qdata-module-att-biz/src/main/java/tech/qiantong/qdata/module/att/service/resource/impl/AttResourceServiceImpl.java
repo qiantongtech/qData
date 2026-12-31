@@ -132,6 +132,10 @@ public class AttResourceServiceImpl extends ServiceImpl<AttResourceMapper, AttRe
     public int updateAttResource(AttResourceSaveReqVO reqVO) {
         AttResourceDO existing = lockResource(reqVO.getId());
         access.requireWrite(existing);
+        if (Boolean.TRUE.equals(existing.getValidFlag()) && Boolean.FALSE.equals(reqVO.getValidFlag())
+                && refMapper.hasReferencesForUpdate(existing.getId())) {
+            throw new ServiceException("att.resource.disableInUse", "Resources referenced by tasks cannot be disabled.");
+        }
         if (!Objects.equals(existing.getScope(), reqVO.getScope())
                 || !Objects.equals(existing.getProjectId(), reqVO.getProjectId())
                 || !Objects.equals(existing.getResourceType(), reqVO.getResourceType())
@@ -175,10 +179,14 @@ public class AttResourceServiceImpl extends ServiceImpl<AttResourceMapper, AttRe
     public int removeAttResource(Collection<Long> ids) {
         int removed = 0;
         for (Long id : new TreeSet<>(ids)) {
-            access.requireWrite(lockResource(id));
+            AttResourceDO resource = lockResource(id);
+            access.requireWrite(resource);
+            if (Boolean.TRUE.equals(resource.getValidFlag())) {
+                throw new ServiceException("att.resource.deleteEnabled", "Disable the resource before deleting it.");
+            }
             if (versionMapper.selectCount(AttResourceVersionDO::getResourceId, id) > 0
                     || functionMapper.selectCount(AttResourceFunctionDO::getResourceId, id) > 0
-                    || refMapper.selectCount(AttResourceRefDO::getResourceId, id) > 0) {
+                    || refMapper.hasReferencesForUpdate(id)) {
                 throw new ServiceException("att.resource.deletePrerequisites", "Remove task references, functions and versions first.");
             }
             AttResourceDO audit = new AttResourceDO();
@@ -201,12 +209,14 @@ public class AttResourceServiceImpl extends ServiceImpl<AttResourceMapper, AttRe
         List<Long> eligibleIds = new ArrayList<>();
         boolean hasReferences = false;
         for (AttResourceDO resource : baseMapper.selectBatchIds(new TreeSet<>(ids))) {
-            if (canSetStatus(resource, enabled)) {
-                eligibleIds.add(resource.getId());
-                if (!enabled && !hasReferences) {
-                    hasReferences = refMapper.selectCount(AttResourceRefDO::getResourceId, resource.getId()) > 0;
-                }
+            if (!canSetStatus(resource, enabled)) {
+                continue;
             }
+            if (!enabled && refMapper.selectCount(AttResourceRefDO::getResourceId, resource.getId()) > 0) {
+                hasReferences = true;
+                continue;
+            }
+            eligibleIds.add(resource.getId());
         }
         Map<String, Object> result = new HashMap<>();
         result.put("eligibleIds", eligibleIds);
@@ -229,7 +239,7 @@ public class AttResourceServiceImpl extends ServiceImpl<AttResourceMapper, AttRe
         int count = 0;
         for (Long id : new TreeSet<>(ids)) {
             AttResourceDO resource = baseMapper.selectByIdForUpdate(id);
-            if (!canSetStatus(resource, enabled)) {
+            if (!canSetStatus(resource, enabled) || (!enabled && refMapper.hasReferencesForUpdate(id))) {
                 continue;
             }
             resource.setUpdatorId(SecurityUtils.getUserId());

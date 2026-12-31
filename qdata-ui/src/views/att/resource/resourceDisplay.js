@@ -72,3 +72,8 @@ export async function copyPath(path) {
     ElMessage.warning(i18n.global.t('att.resource.copyManually') + path);
   }
 }
+
+export function formatVersion(version) {
+  if (version == null || version === '') return '-';
+  return /^\d+$/.test(String(version)) ? `${version}.0.0` : String(version);
+}

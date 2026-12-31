@@ -88,12 +88,15 @@
                     <span v-else>—</span>
                   </template>
                 </el-table-column>
-                <el-table-column v-if="visible('refs')" :label="t('att.resource.refCount')" width="200">
+                <el-table-column v-if="visible('refs')" :label="t('att.resource.refCount')" min-width="205">
                   <template #default="{ row }">
                     <div class="reference-counts">
-                      <el-button v-for="(label, kind) in taskTabs" :key="kind" type="primary" link :disabled="!canQuery"
-                                 @click="openDetail(row, kind)"
-                      >{{ label }} {{ row[kind + 'Count'] ?? 0 }}</el-button>
+                      <button v-for="(label, kind) in taskTabs" :key="kind" type="button" class="reference-link"
+                              :disabled="!canQuery" @click="openDetail(row, kind)">
+                        <el-tag size="small" :type="kind === 'offline' ? 'primary' : 'success'">
+                          {{ label }} {{ row[kind + 'Count'] ?? 0 }}
+                        </el-tag>
+                      </button>
                     </div>
                   </template>
                 </el-table-column>
@@ -101,22 +104,30 @@
                   <template #default="{ row }">{{ formatSize(row.fileSize) }}</template>
                 </el-table-column>
                 <el-table-column v-if="visible('engine')" :label="t('att.resource.engineType')" width="104" align="center">
-                  <template #default="{ row }">{{ engines[row.engineType] || '—' }}</template>
+                  <template #default="{ row }">
+                    <el-tag v-if="engines[row.engineType]" size="small" :type="engineIcons[row.engineType] ? 'primary' : 'info'">
+                      <span class="engine-tag">
+                        <img v-if="engineIcons[row.engineType]" :src="engineIcons[row.engineType]" alt="" />
+                        {{ engines[row.engineType] }}
+                      </span>
+                    </el-tag>
+                    <span v-else>—</span>
+                  </template>
                 </el-table-column>
                 <el-table-column v-if="visible('status')" :label="t('att.resource.status')" width="65" align="center">
                   <template #default="{ row }">
                     <el-switch :model-value="Boolean(row.validFlag)" :disabled="!row.writable || !canEdit || mutating"
-                               :aria-label="t('att.resource.statusLabel', { name: row.name })" @change="changeStatus([row], $event)"
+                               :aria-label="t('att.resource.statusLabel', { name: row.name })" :before-change="() => changeRowStatus(row)"
                     />
                   </template>
                 </el-table-column>
-                <el-table-column v-if="visible('owner')" :label="t('att.resource.owner')" width="120" align="center">
+                <el-table-column v-if="visible('owner')" :label="t('att.resource.owner')" width="120" align="left">
                   <template #default="{ row }">
                     <div class="truncate" :title="row.ownerName">{{ row.ownerName || '—' }}</div>
                     <div class="secondary truncate" :title="row.ownerPhone">{{ row.ownerPhone || '—' }}</div>
                   </template>
                 </el-table-column>
-                <el-table-column v-if="visible('creator')" :label="t('att.resource.creator')" width="120" align="center">
+                <el-table-column v-if="visible('creator')" :label="t('att.resource.creator')" width="120" align="left">
                   <template #default="{ row }">
                     <div class="truncate" :title="row.creatorName">{{ row.creatorName || '—' }}</div>
                     <div class="secondary truncate" :title="row.creatorPhone">{{ row.creatorPhone || '—' }}</div>
@@ -179,6 +190,8 @@ import {
   checkAttResourceDelete, checkAttResourceStatus, delAttResource, downloadAttResource, listAttResource, setAttResourceStatus,
 } from '@/api/att/resource/resource';
 import { batchDelete } from '@/utils/batchDelete';
+import flinkIcon from '@/assets/common/icons/flink.svg';
+import sparkIcon from '@/assets/common/icons/spark.svg';
 import ResourceForm from './ResourceForm.vue';
 import ResourceFileIcon from './ResourceFileIcon.vue';
 import ResourceFileTypeSelect from './ResourceFileTypeSelect.vue';
@@ -189,6 +202,7 @@ const { t } = useI18n();
 const taskTabs = computed(() => getTaskTabs(t));
 const engines = computed(() => getEngines(t));
 
+const engineIcons = { FLINK: flinkIcon, SPARK: sparkIcon };
 const route = useRoute();
 const router = useRouter();
 const user = useUserStore();
@@ -303,14 +317,22 @@ function saved(isNew) {
   else load();
 }
 
+async function changeRowStatus(row) {
+  await changeStatus([row], !row.validFlag);
+  return false;
+}
+
 async function changeStatus(selection, enabled, batch = false) {
   if (mutating.value) return;
   const action = t(enabled ? 'att.resource.enableAction' : 'att.resource.disableAction');
   mutating.value = true;
   try {
-    const { data: { eligibleIds, hasReferences } } = await checkAttResourceStatus(selection.map(row => row.id), enabled);
+    const ids = selection.map(row => row.id);
+    const { data } = await checkAttResourceStatus(ids, enabled);
+    const eligibleIds = checkedIds(ids, data?.eligibleIds);
+    const hasReferences = data?.hasReferences;
     if (!eligibleIds.length) {
-      ElMessage.warning(t('att.resource.noEligibleStatus', { action }));
+      ElMessage.warning(hasReferences ? t('att.resource.disableHasRefs') : t('att.resource.noEligibleStatus', { action }));
       return;
     }
     const skipped = selection.length - eligibleIds.length;
@@ -328,11 +350,12 @@ async function changeStatus(selection, enabled, batch = false) {
         : (enabled ? 'att.resource.enableResource' : 'att.resource.disableResource')),
       { type: 'warning', confirmButtonText: t('att.resource.confirmStatus', { action }), cancelButtonText: t('att.resource.cancel') },
     );
-    const { data } = await setAttResourceStatus(eligibleIds, enabled);
-    const failed = eligibleIds.length - data;
-    if (!data) ElMessage.warning(t('att.resource.statusFailed', { action }));
-    else if (failed) ElMessage.warning(t('att.resource.statusPartial', { action, count: data, failed }));
-    else ElMessage.success(t(enabled ? 'att.resource.enabledCount' : 'att.resource.disabledCount', { count: data }));
+    const { data: result } = await setAttResourceStatus(eligibleIds, enabled);
+    const changed = operationCount(result, eligibleIds.length);
+    const failed = eligibleIds.length - changed;
+    if (!changed) ElMessage.warning(t('att.resource.statusFailed', { action }));
+    else if (failed) ElMessage.warning(t('att.resource.statusPartial', { action, count: changed, failed }));
+    else ElMessage.success(t(enabled ? 'att.resource.enabledCount' : 'att.resource.disabledCount', { count: changed }));
     await load();
   } catch {
     // Request errors are shown by the interceptor.
@@ -341,15 +364,40 @@ async function changeStatus(selection, enabled, batch = false) {
   }
 }
 
+function checkedIds(requested, allowed) {
+  if (!Array.isArray(allowed)) {
+    ElMessage.warning(t('att.resource.operationCheckFailed'));
+    throw new Error('Invalid resource precheck response');
+  }
+  const allowedIds = new Set(allowed.map(String));
+  return requested.filter(id => allowedIds.has(String(id)));
+}
+
+function operationCount(count, requestedCount) {
+  if (!Number.isInteger(count) || count < 0 || count > requestedCount) {
+    ElMessage.warning(t('att.resource.operationResultFailed'));
+    throw new Error('Invalid resource operation count');
+  }
+  return count;
+}
+
 async function remove(selection, batch = false) {
   if (mutating.value) return;
   try {
-    await batchDelete({
+    const result = await batchDelete({
       rows: selection,
-      checkApi: checkAttResourceDelete,
+      checkApi: async ids => {
+        const { data } = await checkAttResourceDelete(ids);
+        const allowed = checkedIds(ids, data);
+        if (!allowed.length) {
+          ElMessage.warning(t('att.resource.noEligibleDelete'));
+          throw new Error('No resources can be deleted');
+        }
+        return { data: allowed };
+      },
       remove: async ids => {
         const { data } = await delAttResource(ids.join(','));
-        return { data: { deletedCount: data } };
+        return { data: { deletedCount: operationCount(data, ids.length) } };
       },
       loading: mutating,
       onSuccess: load,
@@ -365,6 +413,7 @@ async function remove(selection, batch = false) {
         fail: () => t(batch ? 'att.resource.batchDeleteFailed' : 'att.resource.deleteFailed'),
       },
     });
+    if (result.status === 'fail') await load();
   } catch {
     // Request errors are shown by the interceptor.
   }
@@ -383,8 +432,27 @@ async function remove(selection, batch = false) {
   gap: 6px;
 }
 
-.reference-counts .el-button + .el-button {
-  margin-left: var(--qt-space-1);
+.reference-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.reference-link:disabled {
+  cursor: default;
+}
+
+.engine-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.engine-tag img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
 }
 
 .secondary {

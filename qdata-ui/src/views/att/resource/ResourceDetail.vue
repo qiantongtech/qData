@@ -51,14 +51,18 @@
       <el-tabs v-model="tab" class="demo-tabs">
         <el-tab-pane v-for="pane in detailTabs" :key="pane.name" :label="pane.label" :name="pane.name">
           <template v-if="tab === pane.name">
-            <DescriptionsInfo v-if="tab === 'basic'" :data="resource" :items="basic" :column="3" placeholder="—">
-              <template #storagePath>
-                <div class="file-name">
-                  <span class="ellipsis" :title="resource.referencePath">{{ resource.referencePath || '—' }}</span>
-                  <el-button v-if="resource.referencePath" link icon="CopyDocument" :aria-label="t('att.resource.copyPath')" @click="copyPath(resource.referencePath)" />
-                </div>
-              </template>
-            </DescriptionsInfo>
+            <div v-if="tab === 'basic'">
+              <div class="h2-titles row-full mb15">{{ t('att.resource.resourceInfo') }}</div>
+              <DescriptionsInfo :data="resource" :items="basic" :column="3" placeholder="—">
+                <template #storagePath>
+                  <div class="file-name">
+                    <span class="ellipsis" :title="resource.referencePath">{{ resource.referencePath || '—' }}</span>
+                    <el-button v-if="resource.referencePath" link icon="CopyDocument" :aria-label="t('att.resource.copyPath')" @click="copyPath(resource.referencePath)" />
+                  </div>
+                </template>
+              </DescriptionsInfo>
+              <DescriptionsInfo :data="resource" :items="descriptionItems" :column="1" placeholder="-" class="mt15" />
+            </div>
             <QtWrap v-else :config="tableLayout" :table-ref="tableActions">
               <template #actions-data>
                 <QtSearchBar class="detail-search" :items="searchItems" :params="filters" :table-ref="searchActions"
@@ -69,11 +73,11 @@
                 <div class="qt-table--main" :class="{ 'is-empty': !pageRows.length }">
                   <el-table :data="pageRows" stripe>
                     <el-table-column :label="t('att.resource.id')" width="85">
-                      <template #default="{ row }">{{ resource.id }}-{{ row.versionNo }}</template>
+                      <template #default="{ $index }">{{ (page - 1) * size + $index + 1 }}</template>
                     </el-table-column>
                     <el-table-column :label="t('att.resource.versionNo')" width="147">
                       <template #default="{ row }">
-                        V{{ row.versionNo }}
+                        {{ formatVersion(row.versionNo) }}
                         <el-tag v-if="row.id === resource.currentVersionId" size="small">{{ t('att.resource.current') }}</el-tag>
                         <el-tag v-else-if="row.status !== 'READY'" size="small" type="info">{{ row.status === 'UPLOADING' ? t('att.resource.uploading') : t('att.resource.failure') }}</el-tag>
                       </template>
@@ -86,18 +90,23 @@
                         </div>
                       </template>
                     </el-table-column>
+                    <el-table-column :label="t('att.resource.changeNote')" prop="changeNote" min-width="150" show-overflow-tooltip />
                     <el-table-column :label="t('att.resource.fileSize')" width="106">
                       <template #default="{ row }">{{ formatSize(row.fileSize) }}</template>
                     </el-table-column>
                     <el-table-column :label="t('att.resource.fileSource')" width="106">
                       <template #default="{ row }">{{ t('att.resource.local') }}</template>
                     </el-table-column>
-                    <el-table-column :label="t('att.resource.operator')" prop="operatorName" width="110" show-overflow-tooltip />
+                    <el-table-column :label="t('att.resource.operator')" width="130">
+                      <template #default="{ row }">
+                        <div class="ellipsis" :title="row.operatorName">{{ row.operatorName || '-' }}</div>
+                        <div v-if="row.operatorPhone" class="desc-text">{{ row.operatorPhone }}</div>
+                      </template>
+                    </el-table-column>
                     <el-table-column :label="t('att.resource.versionCreated')" width="166">
                       <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
                     </el-table-column>
-                    <el-table-column :label="t('att.resource.changeNote')" prop="changeNote" min-width="150" show-overflow-tooltip />
-                    <el-table-column :label="t('att.resource.action')" width="82" fixed="right">
+                    <el-table-column :label="t('att.resource.action')" width="120" align="center" fixed="right">
                       <template #default="{ row }">
                         <el-button v-hasPermi="['att:resource:download']" link type="primary" icon="Download" :disabled="row.status !== 'READY'"
                                    @click="downloadAttResource(row.id, row.fileName)"
@@ -165,41 +174,13 @@
       </el-tabs>
     </div>
 
-    <el-dialog v-if="task" align-center :model-value="true" :title="t('att.resource.taskDetail')" width="min(830px, 92vw)" @close="task = null">
-      <DescriptionsInfo :data="task" :items="taskInfo" :column="2" placeholder="—" />
-      <div class="h2-titles row-full mt15 mb15">{{ t('att.resource.referencedResources') }}</div>
-      <div class="qt-table">
-        <div class="qt-table--main" :class="{ 'is-empty': !task.resources?.length }">
-          <el-table :data="task.resources || []">
-            <el-table-column :label="t('att.resource.name')" prop="name" show-overflow-tooltip />
-            <el-table-column :label="t('att.resource.path')" min-width="200" show-overflow-tooltip>
-              <template #default="{ row }">{{ linkedStoragePath(row) }}</template>
-            </el-table-column>
-            <el-table-column :label="t('att.resource.referencedVersion')" width="150">
-              <template #default="{ row }">
-                V{{ row.versionNo }}
-                <el-tag v-if="row.resourceId === resource.id" size="small">{{ t('att.resource.currentResource') }}</el-tag>
-              </template>
-            </el-table-column>
-            <template #empty>
-              <div class="empty-bg">
-                <span class="empty-bg-image" aria-hidden="true"></span>
-                <p>{{ t('att.resource.emptyReferences') }}</p>
-              </div>
-            </template>
-          </el-table>
-        </div>
-      </div>
-      <template #footer>
-        <el-button @click="task = null">{{ t('att.resource.close') }}</el-button>
-      </template>
-    </el-dialog>
   </section>
 </template>
 
 <script setup>
 import { useI18n } from 'vue-i18n';
 import { computed, reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import moment from 'moment';
 import { Clock } from '@element-plus/icons-vue';
 import DescriptionsInfo from '@/components/QtDescriptionsInfo/index.vue';
@@ -212,8 +193,8 @@ import { formatScheduleTime } from '@/utils/cronUtils';
 import LastRunInfo from '@/views/dpp/task/components/lastRunInfo.vue';
 import { getScriptTypeIcon } from '@/views/dpp/task/developTask/taskIcon';
 import ResourceFileIcon from './ResourceFileIcon.vue';
-import { downloadAttResource, getAttResourceTask } from '@/api/att/resource/resource';
-import { copyPath, detectFileType, getEngines, getExecutionStates, formatSize, formatTime, getTaskTabs } from './resourceDisplay';
+import { downloadAttResource } from '@/api/att/resource/resource';
+import { copyPath, detectFileType, getEngines, getExecutionStates, formatSize, formatTime, formatVersion, getTaskTabs } from './resourceDisplay';
 
 const { t } = useI18n();
 const { dpp_script_type } = useDict('dpp_script_type');
@@ -242,7 +223,8 @@ const filters = reactive({});
 const applied = ref({});
 const page = ref(1);
 const size = ref(10);
-const task = ref(null);
+const route = useRoute();
+const router = useRouter();
 const taskTables = ref([]);
 const taskTableConfig = { notPagination: true, table: { stripe: true, rowKey: 'id' } };
 const taskColumns = computed(() => [
@@ -269,7 +251,7 @@ const summary = computed(() => [
   { label: t('att.resource.resourceType'), value: props.resource.resourceType === 'JAR' ? 'JAR' : 'File' },
   ...(props.resource.resourceType === 'JAR' ? [] : [{ label: t('att.resource.fileType'), slot: 'fileType' }]),
   { label: t('att.resource.engineType'), value: engines.value[props.resource.engineType] },
-  { label: t('att.resource.currentVersion'), value: props.resource.versionNo ? 'V' + props.resource.versionNo : '—' },
+  { label: t('att.resource.currentVersion'), value: formatVersion(props.resource.versionNo) },
   { label: t('att.resource.fileName'), key: 'fileName' },
   { label: t('att.resource.fileSize'), value: formatSize(props.resource.fileSize) },
   { label: t('att.resource.owner'), key: 'ownerName' },
@@ -283,24 +265,9 @@ const basic = computed(() => {
     { label: t('att.resource.createdAt'), value: formatTime(resource.createTime) },
     { label: t('att.resource.updatedAt'), value: formatTime(resource.updateTime) },
     { label: t('att.resource.path'), slot: 'storagePath', span: 3 },
-    { label: t('att.resource.description'), key: 'description', span: 3 },
   ];
 });
-const taskInfo = computed(() => [
-  { label: t('att.resource.taskName'), key: 'name' },
-  { label: t('att.resource.taskType'), value: taskTypeLabel(task.value.taskType) },
-  { label: t('att.resource.taskStatus'), value: task.value.status === '1' ? t('att.resource.enabled') : t('att.resource.disabled') },
-  { label: t('att.resource.executionStatus'), value: executionStates.value[task.value.executionStatus] },
-  { label: t('att.resource.owner'), key: 'ownerName' },
-  { label: t('att.resource.contact'), key: 'ownerPhone' },
-  { label: t('att.resource.creator'), key: 'creatorName' },
-  { label: t('att.resource.createdAt'), value: formatTime(task.value.createTime) },
-  ...(task.value.kind === 'offline' ? [
-    { label: t('att.resource.executionPolicy'), value: executionPolicies[task.value.executionType] || task.value.executionType },
-    { label: t('att.resource.executionPlan'), key: 'cronExpression' },
-  ] : []),
-  { label: t('att.resource.taskDescription'), key: 'description', span: 2 },
-]);
+const descriptionItems = computed(() => [{ label: t('att.resource.description'), value: props.resource.description?.trim() || '-' }]);
 const versions = computed(() => props.resource.versions || []);
 const operators = computed(() => [...new Set(versions.value.map(version => version.operatorName).filter(Boolean))]);
 const searchItems = computed(() => tab.value === 'versions' ? [
@@ -324,7 +291,7 @@ const filtered = computed(() => {
   const query = applied.value;
   if (tab.value === 'versions') {
     return versions.value.filter(row =>
-      (!query.version || ('V' + row.versionNo).toLowerCase().includes(query.version.toLowerCase()))
+      (!query.version || formatVersion(row.versionNo).includes(query.version.replace(/^v/i, '')))
       && (!query.operator || row.operatorName === query.operator)
       && (!query.date || formatTime(row.createTime, 'YYYY-MM-DD') === query.date));
   }
@@ -355,15 +322,15 @@ function duration(row) {
   return seconds >= 60 ? t('att.resource.minutesSeconds', { minutes: Math.floor(seconds / 60), seconds: seconds % 60 }) : t('att.resource.seconds', { seconds });
 }
 
-function linkedStoragePath(row) {
-  if (row.resourceId !== props.resource.id) return '—';
-  if (row.versionId && row.versionId === props.resource.currentVersionId) return props.resource.referencePath || '—';
-  return versions.value.find(version => version.id === row.versionId)?.storagePath || '—';
-}
-
 async function openTask(row) {
-  const { data } = await getAttResourceTask(props.resource.id, row.id);
-  task.value = data;
+  if (route.query.tab !== row.kind) {
+    const failure = await router.replace({ query: { ...route.query, tab: row.kind } });
+    if (failure) return;
+  }
+  return router.push({
+    path: row.kind === 'realtime' ? '/dpp/developTask/stream/detail' : '/dpp/developTask/batch/detail',
+    query: { id: row.id, info: true },
+  });
 }
 </script>
 

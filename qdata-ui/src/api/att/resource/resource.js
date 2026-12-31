@@ -58,11 +58,11 @@ export function listAttResourceOwners(params) {
 }
 
 export function checkAttResourceStatus(ids, enabled) {
-    return request({ url: resourceUrl + '/status-check/' + enabled, method: 'post', data: ids });
+    return request({ url: resourceUrl + '/status-check/' + enabled, method: 'post', data: ids, headers: { repeatSubmit: false } });
 }
 
 export function checkAttResourceDelete(ids) {
-    return request({ url: resourceUrl + '/delete-check', method: 'post', data: ids });
+    return request({ url: resourceUrl + '/delete-check', method: 'post', data: ids, headers: { repeatSubmit: false } });
 }
 
 export function setAttResourceStatus(ids, enabled) {

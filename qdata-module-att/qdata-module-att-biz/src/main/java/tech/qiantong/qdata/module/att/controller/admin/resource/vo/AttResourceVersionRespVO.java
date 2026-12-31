@@ -84,4 +84,6 @@ public class AttResourceVersionRespVO implements Serializable {
     private Long creatorId;
     private String createBy;
     private String operatorName;
+
+    private String operatorPhone;
 }

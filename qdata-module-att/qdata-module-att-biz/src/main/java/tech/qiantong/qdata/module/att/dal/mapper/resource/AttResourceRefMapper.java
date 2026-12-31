@@ -25,6 +25,7 @@
 package tech.qiantong.qdata.module.att.dal.mapper.resource;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import tech.qiantong.qdata.common.core.page.PageResult;
 import tech.qiantong.qdata.module.att.controller.admin.resource.vo.AttResourceRefPageReqVO;
 import tech.qiantong.qdata.module.att.dal.dataobject.resource.AttResourceRefDO;
@@ -32,6 +33,14 @@ import tech.qiantong.qdata.mybatis.core.mapper.BaseMapperX;
 import tech.qiantong.qdata.mybatis.core.query.LambdaQueryWrapperX;
 
 public interface AttResourceRefMapper extends BaseMapperX<AttResourceRefDO> {
+
+    // Read committed references after locking the resource, even if the transaction already read a snapshot.
+    default boolean hasReferencesForUpdate(Long resourceId) {
+        return !selectList(Wrappers.<AttResourceRefDO>lambdaQuery()
+                .select(AttResourceRefDO::getId)
+                .eq(AttResourceRefDO::getResourceId, resourceId)
+                .last("FOR UPDATE")).isEmpty();
+    }
 
     default PageResult<AttResourceRefDO> selectPage(AttResourceRefPageReqVO reqVO) {
         LambdaQueryWrapper<AttResourceRefDO> query = new LambdaQueryWrapperX<AttResourceRefDO>()

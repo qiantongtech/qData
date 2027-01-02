@@ -24,7 +24,7 @@
 
 import request from '@/utils/requestAi.js';
 
-import { fetchEventSource } from '@microsoft/fetch-event-source';
+import { fetchEventSource } from 'fetch-sse-kit';
 
 import { getToken } from '@/utils/auth';
 // import { data } from 'vis-network';
